@@ -17,6 +17,12 @@ import type { ChangelogEntry } from '../src/models/release.model';
  */
 export const CHANGELOG: readonly ChangelogEntry[] = [
     {
+        version: '1.76.0',
+        date: '2026-11-30',
+        summary: 'A word read aloud now says the pitch accent drawn over its reading, where the voice used to guess another, and more example sentences can be played.',
+        issue: 269,
+    },
+    {
         version: '1.75.0',
         date: '2026-11-27',
         summary: 'A word\'s page, in the app and the dictionary, now shows its common patterns (不思議に思う, 年を取る) and how many sentences use each (in the app, a pattern opens them), and for the most common words, how each close synonym differs from it.',
