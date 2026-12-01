@@ -19,7 +19,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     {
         version: '1.76.0',
         date: '2026-11-30',
-        summary: 'A word read aloud now says the pitch accent drawn over its reading, where the voice used to guess another, and more example sentences can be played.',
+        summary: 'A word read aloud now says the pitch accent drawn over its reading, where the voice used to guess another, about 270 words the voice misread now say their reading (母 was read わわ), and more example sentences can be played.',
         issue: 269,
     },
     {
