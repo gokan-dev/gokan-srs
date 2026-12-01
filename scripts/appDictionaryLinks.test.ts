@@ -22,8 +22,10 @@ const LIST_PAGES = new Set([
     urls.grammarConjugationsIndexPath(),
 ]);
 
+const html = readFileSync(INDEX_HTML, 'utf8');
+
 describe("the app's crawler fallback links into the dictionary", () => {
-    const hrefs = [...readFileSync(INDEX_HTML, 'utf8').matchAll(/href="(\/dictionary\/[^"]*)"/g)].map(match => match[1]);
+    const hrefs = [...html.matchAll(/href="(\/dictionary\/[^"]*)"/g)].map(match => match[1]);
 
     it('has dictionary links', () => {
         expect(hrefs.length).toBeGreaterThan(0);
@@ -31,5 +33,23 @@ describe("the app's crawler fallback links into the dictionary", () => {
 
     it.each(hrefs)('%s is a list page the dictionary builds', href => {
         expect(LIST_PAGES).toContain(href);
+    });
+});
+
+// The app's stylesheet loads with the fallback, and its preflight resets every link to the
+// surrounding ink with no underline, so the fallback's own <style> has to make its links look
+// like links: coloured, and underlined where they sit in running text (the list items).
+describe("the app's crawler fallback styles its links", () => {
+    const style = /<noscript>\s*<style>([\s\S]*?)<\/style>/.exec(html)?.[1] ?? '';
+    const rules = new Map(
+        [...style.matchAll(/([^{}]+)\{([^}]*)\}/g)].map(match => [match[1].trim(), match[2]]),
+    );
+
+    it('colours every link', () => {
+        expect(rules.get('a')).toMatch(/(^|[;\s])color:/);
+    });
+
+    it('underlines a link in a list item', () => {
+        expect(rules.get('li a')).toMatch(/text-decoration:\s*underline/);
     });
 });
