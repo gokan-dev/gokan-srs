@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>/kanji/jlpt-n5/: the N5 kanji list, most common first, each row with its meanings, readings, two words and KKLC and RTK steps</title>
+
+<link rel="stylesheet" href="../dictionary.css">
+</head>
+<body>
+<!-- title: /kanji/jlpt-n5/: the N5 kanji list, most common first, each row with its meanings, readings, two words and KKLC and RTK steps -->
+<style>
+  /* Would be styles/pages/kanji-jlpt.scss. Tokens only. */
+  .kanji-rows { list-style: none; padding: 0; margin: 0; }
+  .kanji-rows > li {
+    display: grid;
+    grid-template-columns: 3.5rem minmax(0, 1fr);
+    gap: 0 1rem;
+    padding: 1rem 0.25rem;
+  }
+  .kanji-rows > li + li { border-top: 1px solid var(--divider); }
+  .kanji-rows-head { display: none; }
+  .kanji-row-glyph {
+    grid-row: span 3;
+    align-self: start;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 3.5rem;
+    height: 3.5rem;
+    font-family: var(--font-mincho);
+    font-size: 1.875rem;
+    color: var(--primary);
+    background-color: var(--surface);
+    border: 1px solid var(--divider);
+    border-radius: 0.375rem;
+  }
+  .kanji-row-glyph:hover { border-color: var(--accent); background-color: var(--surface-hover); text-decoration: none; }
+  .kanji-row-body { min-width: 0; }
+  .kanji-row-meaning { margin: 0; color: var(--primary); }
+  .kanji-row-readings { display: flex; flex-wrap: wrap; gap: 0 1rem; margin: 0.25rem 0 0; font-size: 0.875rem; }
+  .kanji-row-readings dt { display: inline; color: var(--tertiary); margin-right: 0.25rem; }
+  .kanji-row-readings dd { display: inline; margin: 0; font-family: var(--font-gothic); color: var(--secondary); }
+  .kanji-row-words { list-style: none; padding: 0; margin: 0.25rem 0 0; display: flex; flex-wrap: wrap; gap: 0 1rem; min-width: 0; }
+  .kanji-row-words li { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.5rem; }
+  .kanji-row-words a { display: inline-flex; align-items: center; min-height: 2.75rem; font-family: var(--font-mincho); font-size: 1.125rem; text-decoration: underline; text-underline-offset: 0.2em; }
+  .kanji-row-words .reading { font-family: var(--font-gothic); font-size: 0.875rem; color: var(--secondary); }
+  .kanji-row-words .gloss { font-size: 0.875rem; color: var(--secondary); }
+  .kanji-row-readings dd span { white-space: nowrap; }
+  .kanji-level-links { margin-top: 2rem; }
+  .kanji-row-books { display: flex; gap: 0 1rem; margin: 0; font-size: 0.875rem; }
+  .kanji-row-books a { display: inline-flex; align-items: center; min-height: 2.75rem; text-decoration: underline; text-underline-offset: 0.2em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  @media (min-width: 56rem) {
+    .kanji-rows-head {
+      display: grid;
+      grid-template-columns: 3.5rem minmax(0, 1.2fr) minmax(0, 1fr) 7rem;
+      gap: 0 1rem;
+      padding: 0 0.25rem 0.5rem;
+      border-bottom: 1px solid var(--divider);
+      color: var(--tertiary);
+      font-size: 0.875rem;
+    }
+    .kanji-rows > li { grid-template-columns: 3.5rem minmax(0, 1.2fr) minmax(0, 1fr) 7rem; align-items: start; }
+    .kanji-row-glyph { grid-row: auto; }
+    .kanji-row-words { flex-direction: column; margin: 0; }
+    .kanji-row-words a { min-height: 2rem; }
+    .kanji-row-books { flex-direction: column; }
+    .kanji-row-books a { min-height: 2rem; }
+  }
+</style>
+<a class="skip-link" href="#content">Skip to content</a>
+<header class="site-header">
+  <div class="container container--wide site-header-inner">
+    <a class="site-title" href="#"><span lang="ja">語感</span> <span class="site-title-word">Dictionary</span></a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="#">Vocabulary</a>
+      <a href="#" aria-current="page">Kanji</a>
+      <a href="#">Grammar</a>
+    </nav>
+    <form class="search" role="search">
+      <label class="visually-hidden" for="search-input">Search the dictionary</label>
+      <input id="search-input" class="search-input" type="search" placeholder="Search words, kanji and grammar">
+    </form>
+  </div>
+</header>
+
+<main id="content">
+  <div class="container container--wide">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="#">Dictionary</a><span class="breadcrumb-sep" aria-hidden="true">/</span><a href="#">Kanji</a><span class="breadcrumb-sep" aria-hidden="true">/</span><span aria-current="page">JLPT N5</span></nav>
+
+    <div class="page-intro">
+      <h1>JLPT N5 kanji</h1>
+      <p>80 kanji, most common first, each with its meanings, readings and two of its most common words.</p>
+      <p>KKLC and RTK give its step in Kodansha Kanji Learner's Course and Remembering the Kanji. <a href="#">A step leads to the words you can read at that point in the book</a>.</p>
+    </div>
+
+    <div class="kanji-rows-head" aria-hidden="true"><span></span><span>Meanings and readings</span><span>Common words</span><span>Kanji books</span></div>
+    <ul class="kanji-rows">
+      <li>
+        <a class="kanji-row-glyph" href="#" lang="ja">日</a>
+        <div class="kanji-row-body">
+          <p class="kanji-row-meaning">day, sun, Japan, counter for days</p>
+          <dl class="kanji-row-readings"><div><dt>On</dt><dd lang="ja"><span>ニチ</span>、<span>ジツ</span></dd></div><div><dt>Kun</dt><dd lang="ja"><span>ひ</span>、<span>-び</span>、<span>-か</span></dd></div></dl>
+        </div>
+        <ul class="kanji-row-words">
+          <li><a href="#" lang="ja">日本</a><span class="reading" lang="ja">にほん</span><span class="gloss">Japan</span></li>
+          <li><a href="#" lang="ja">今日</a><span class="reading" lang="ja">きょう</span><span class="gloss">today</span></li>
+        </ul>
+        <p class="kanji-row-books"><a href="#">KKLC 13<span class="visually-hidden">: the words you can read at this step</span></a><a href="#">RTK 12<span class="visually-hidden">: the words you can read at this step</span></a></p>
+      </li>
+      <li>
+        <a class="kanji-row-glyph" href="#" lang="ja">一</a>
+        <div class="kanji-row-body">
+          <p class="kanji-row-meaning">one</p>
+          <dl class="kanji-row-readings"><div><dt>On</dt><dd lang="ja"><span>イチ</span>、<span>イツ</span></dd></div><div><dt>Kun</dt><dd lang="ja"><span>ひと-</span>、<span>ひと(つ)</span></dd></div></dl>
+        </div>
+        <ul class="kanji-row-words">
+          <li><a href="#" lang="ja">一つ</a><span class="reading" lang="ja">ひとつ</span><span class="gloss">one</span></li>
+          <li><a href="#" lang="ja">一人</a><span class="reading" lang="ja">ひとり</span><span class="gloss">one person</span></li>
+        </ul>
+        <p class="kanji-row-books"><a href="#">KKLC 1</a><a href="#">RTK 1</a></p>
+      </li>
+      <li>
+        <a class="kanji-row-glyph" href="#" lang="ja">国</a>
+        <div class="kanji-row-body">
+          <p class="kanji-row-meaning">country</p>
+          <dl class="kanji-row-readings"><div><dt>On</dt><dd lang="ja">コク</dd></div><div><dt>Kun</dt><dd lang="ja">くに</dd></div></dl>
+        </div>
+        <ul class="kanji-row-words">
+          <li><a href="#" lang="ja">国</a><span class="reading" lang="ja">くに</span><span class="gloss">country</span></li>
+          <li><a href="#" lang="ja">外国</a><span class="reading" lang="ja">がいこく</span><span class="gloss">foreign country</span></li>
+        </ul>
+        <p class="kanji-row-books"><a href="#">KKLC 129</a><a href="#">RTK 600</a></p>
+      </li>
+      <li>
+        <a class="kanji-row-glyph" href="#" lang="ja">人</a>
+        <div class="kanji-row-body">
+          <p class="kanji-row-meaning">person</p>
+          <dl class="kanji-row-readings"><div><dt>On</dt><dd lang="ja"><span>ジン</span>、<span>ニン</span></dd></div><div><dt>Kun</dt><dd lang="ja"><span>ひと</span>、<span>-り</span>、<span>-と</span></dd></div></dl>
+        </div>
+        <ul class="kanji-row-words">
+          <li><a href="#" lang="ja">人</a><span class="reading" lang="ja">ひと</span><span class="gloss">person</span></li>
+          <li><a href="#" lang="ja">日本人</a><span class="reading" lang="ja">にほんじん</span><span class="gloss">Japanese person</span></li>
+        </ul>
+        <p class="kanji-row-books"><a href="#">KKLC 9</a><a href="#">RTK 951</a></p>
+      </li>
+      <li>
+        <a class="kanji-row-glyph" href="#" lang="ja">年</a>
+        <div class="kanji-row-body">
+          <p class="kanji-row-meaning">year, counter for years</p>
+          <dl class="kanji-row-readings"><div><dt>On</dt><dd lang="ja">ネン</dd></div><div><dt>Kun</dt><dd lang="ja">とし</dd></div></dl>
+        </div>
+        <ul class="kanji-row-words">
+          <li><a href="#" lang="ja">今年</a><span class="reading" lang="ja">ことし</span><span class="gloss">this year</span></li>
+          <li><a href="#" lang="ja">去年</a><span class="reading" lang="ja">きょねん</span><span class="gloss">last year</span></li>
+        </ul>
+        <p class="kanji-row-books"><a href="#">KKLC 46</a><a href="#">RTK 1051</a></p>
+      </li>
+      <li>
+        <a class="kanji-row-glyph" href="#" lang="ja">大</a>
+        <div class="kanji-row-body">
+          <p class="kanji-row-meaning">large, big</p>
+          <dl class="kanji-row-readings"><div><dt>On</dt><dd lang="ja"><span>ダイ</span>、<span>タイ</span></dd></div><div><dt>Kun</dt><dd lang="ja"><span>おお-</span>、<span>おお(きい)</span>、<span>-おお(いに)</span></dd></div></dl>
+        </div>
+        <ul class="kanji-row-words">
+          <li><a href="#" lang="ja">大きい</a><span class="reading" lang="ja">おおきい</span><span class="gloss">big</span></li>
+          <li><a href="#" lang="ja">大学</a><span class="reading" lang="ja">だいがく</span><span class="gloss">university</span></li>
+        </ul>
+        <p class="kanji-row-books"><a href="#">KKLC 12</a><a href="#">RTK 113</a></p>
+      </li>
+    </ul>
+
+    <div class="kanji-level-links">
+      <nav class="level-nav" aria-label="Other levels">
+        <span class="meta">Other levels:</span>
+        <a href="#">N4</a><a href="#">N3</a><a href="#">N2</a><a href="#">N1</a>
+      </nav>
+      <nav class="level-nav" aria-label="Same level">
+        <span class="meta">Same level:</span>
+        <a href="#">N5 vocabulary</a><a href="#">N5 grammar</a>
+      </nav>
+    </div>
+  </div>
+</main>
+</body>
+</html>
