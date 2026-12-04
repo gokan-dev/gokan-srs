@@ -50,7 +50,7 @@ const pitchAccentWords = (downsteps: readonly number[]) => `音调：${downsteps
 /** How common a word is, by its round top (a word page's facts, a romaji page's rows). */
 const frequencyReference = (top: { top: number; beyond: boolean } | null) => (top === null ? '不在词频表中' : top.beyond ? `前 ${grouped(top.top)} 名以外` : `前 ${grouped(top.top)} 个词`);
 
-const COUNTER: Record<CountedNoun, string> = { word: '个词', stroke: '画', 'grammar point': '个语法点', point: '个语法点', character: '个汉字', synonym: '个近义词', sentence: '个例句' };
+const COUNTER: Record<CountedNoun, string> = { word: '个词', stroke: '画', 'grammar point': '个语法点', point: '个语法点', character: '个汉字', kanji: '个汉字', synonym: '个近义词', sentence: '个例句' };
 
 function count(n: number, noun: CountedNoun): string {
     return `${grouped(n)} ${COUNTER[noun]}`;
@@ -188,6 +188,23 @@ export const zhHans: Messages = {
         otherLevels: '其他级别的语法',
         otherLevelsLead: '其他级别的语法：',
         sameLevel: level => `${jlptLabel(level)} 词汇和汉字`,
+        sameLevelLead: level => `${jlptLevel(level)} 的其他内容：`,
+    },
+    kanjiJlpt: {
+        heading: (level, page) => `${jlptLabel(level)} 汉字${page > 1 ? `，第 ${page} 页` : ''}`,
+        intro: kanjiCount => `${count(kanjiCount, 'kanji')}，最常用的在前，每个附意思、读音和两个最常用的词。`,
+        range: (first, last) => `第 ${grouped(first)} 至 ${grouped(last)} 个汉字。`,
+        books: orders => ['KKLC 和 RTK 是它在《Kodansha Kanji Learner\'s Course》和《Remembering the Kanji》中的步数。', { text: '点击步数，查看学到书中那一步时能读的词', href: orders }, '。'],
+        columns: { meanings: '意思和读音', words: '常用词', books: '汉字教材' },
+        on: '音读',
+        kun: '训读',
+        stepLink: '：学到这一步能读的词',
+        tilesHeading: '按 JLPT 级别排列的汉字表',
+        tilesSupport: '每个汉字附意思、读音、常用词，以及它在 KKLC 和 RTK 中的步数。',
+        tileMeta: kanjiCount => count(kanjiCount, 'kanji'),
+        otherLevels: '其他级别的汉字',
+        otherLevelsLead: '其他级别的汉字：',
+        sameLevel: level => `${jlptLabel(level)} 词汇和语法`,
         sameLevelLead: level => `${jlptLevel(level)} 的其他内容：`,
     },
     detailTabs: {
@@ -372,6 +389,13 @@ export const zhHans: Messages = {
         },
         kanjiIndex(kanjiCount: number) {
             return { title: `按 JLPT 级别排列的汉字表 - ${SITE_NAME}`, description: `全部 ${grouped(kanjiCount)} 个汉字，按 JLPT 级别分组，附使用每个汉字的词。` };
+        },
+        kanjiJlpt(level: number, kanjiCount: number, page = 1) {
+            const pageLabel = page > 1 ? `，第 ${page} 页` : '';
+            return {
+                title: `${jlptLabel(level)} 汉字表（${count(kanjiCount, 'kanji')}，附意思和读音）${pageLabel} - ${SITE_NAME}`,
+                description: `${jlptLabel(level)} 全部 ${count(kanjiCount, 'kanji')}${pageLabel}，最常用的在前，每个附意思、音读和训读、两个常用词，以及它在 KKLC 和 RTK 中的步数。`,
+            };
         },
         kanjiOrders(orders: readonly KanjiOrder[]) {
             const named = orders.slice(0, 2).map(order => order.label).join('、');

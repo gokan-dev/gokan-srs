@@ -28,6 +28,13 @@ describe('count', () => {
         expect(en.home.tiles.grammar(1).meta).toBe('1 point');
         expect(en.home.tiles.kanji(1).meta).toBe('1 character');
     });
+
+    it('writes "kanji" the same in the plural: "80 kanji", never "80 kanjis"', () => {
+        expect(en.count(1, 'kanji')).toBe('1 kanji');
+        expect(en.kanjiJlpt.tileMeta(1232)).toBe('1,232 kanji');
+        expect(en.meta.kanjiJlpt(5, 79).title).toBe('JLPT N5 Kanji List (79 kanji) with Meanings and Readings - Gokan Dictionary');
+        expect(en.meta.kanjiJlpt(1, 1232, 2).title).toMatch(/^JLPT N1 Kanji List \(1,232 kanji\) with Meanings and Readings, page 2 - /);
+    });
 });
 
 describe('meta.home', () => {

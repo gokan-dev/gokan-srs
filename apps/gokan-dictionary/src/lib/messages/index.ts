@@ -22,7 +22,7 @@ export interface PageMeta {
 }
 
 /** The things a page counts: a catalog writes each count with its noun ("1 word", "3 strokes"). */
-export type CountedNoun = 'word' | 'stroke' | 'grammar point' | 'point' | 'character' | 'synonym' | 'sentence';
+export type CountedNoun = 'word' | 'stroke' | 'grammar point' | 'point' | 'character' | 'kanji' | 'synonym' | 'sentence';
 
 /**
  * A catalog's sentence in its own word order: the plain runs, and each marked run's text with its
@@ -171,6 +171,34 @@ export interface Messages {
         sameLevel: (level: number) => string;
         sameLevelLead: (level: number) => string;
     };
+    /** A JLPT kanji list page (#294), and the kanji index's tiles that link one per level. */
+    kanjiJlpt: {
+        /** The page's heading; a page after the first says which it is (its breadcrumb step is chrome.pageCrumb). */
+        heading: (level: number, page: number) => string;
+        /** How many kanji the level has, in which order, and what each row shows. */
+        intro: (kanjiCount: number) => string;
+        /** Which kanji a page of a split list holds, by place in the level's list. */
+        range: (first: number, last: number) => string;
+        /** What a row's book steps are, linking the kanji learning orders (`orders`). */
+        books: (orders: string) => LinkedText;
+        /** The column heads above the rows on a wide screen (hidden from screen readers: each row says it). */
+        columns: { meanings: string; words: string; books: string };
+        /** A row's reading labels. */
+        on: string;
+        kun: string;
+        /** Said after a book step's visible "KKLC 13" to a screen reader: where the link leads. */
+        stepLink: string;
+        /** The kanji index's section of level tiles: its heading, the line under it, a tile's count. */
+        tilesHeading: string;
+        tilesSupport: string;
+        tileMeta: (kanjiCount: number) => string;
+        /** The other levels' kanji lists: the nav's accessible name, the words before the links. */
+        otherLevels: string;
+        otherLevelsLead: string;
+        /** The same level's vocabulary and grammar lists: the nav's accessible name, the words before the links. */
+        sameLevel: (level: number) => string;
+        sameLevelLead: (level: number) => string;
+    };
     /**
      * A detail page's tab row below 1024px (pages/DetailTabs.svelte): its accessible name and each
      * section's tab, in the app's words: a word's (Dict to Related), a kanji's (Kanji, Words), a
@@ -294,6 +322,8 @@ export interface Messages {
         /** A JLPT list page; pages after the first say which page they are, so their titles stay distinct. */
         vocabJlpt: (level: number, wordCount: number, page?: number) => PageMeta;
         kanjiIndex: (kanjiCount: number) => PageMeta;
+        /** A JLPT kanji list page (#294); pages after the first say which page they are. */
+        kanjiJlpt: (level: number, kanjiCount: number, page?: number) => PageMeta;
         kanjiOrders: (orders: readonly KanjiOrder[]) => PageMeta;
         kanjiOrder: (order: KanjiOrder, kanjiCount: number, wordCount: number) => PageMeta;
         kanjiRange: (order: KanjiOrder, range: { first: number; last: number }, wordCount: number) => PageMeta;
