@@ -192,6 +192,8 @@ export interface Messages {
         tilesHeading: string;
         tilesSupport: string;
         tileMeta: (kanjiCount: number) => string;
+        /** The words before the kanji index's links to its own glyph sections, so they do not read as the level tiles' links. */
+        jumpLead: string;
         /** The other levels' kanji lists: the nav's accessible name, the words before the links. */
         otherLevels: string;
         otherLevelsLead: string;

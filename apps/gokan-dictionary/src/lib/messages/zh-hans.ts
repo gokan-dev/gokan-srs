@@ -192,9 +192,9 @@ export const zhHans: Messages = {
     },
     kanjiJlpt: {
         heading: (level, page) => `${jlptLabel(level)} 汉字${page > 1 ? `，第 ${page} 页` : ''}`,
-        intro: kanjiCount => `${count(kanjiCount, 'kanji')}，最常用的在前，每个附意思、读音和两个最常用的词。`,
+        intro: kanjiCount => `${count(kanjiCount, 'kanji')}，最常用的在前，每个附意思、读音和至多两个最常用的词。`,
         range: (first, last) => `第 ${grouped(first)} 至 ${grouped(last)} 个汉字。`,
-        books: orders => ['KKLC 和 RTK 是它在《Kodansha Kanji Learner\'s Course》和《Remembering the Kanji》中的步数。', { text: '点击步数，查看学到书中那一步时能读的词', href: orders }, '。'],
+        books: orders => ['KKLC 和 RTK 是每个汉字在《Kodansha Kanji Learner\'s Course》和《Remembering the Kanji》中的步数。', { text: '点击步数，查看学到书中那一步时能读的词', href: orders }, '。'],
         columns: { meanings: '意思和读音', words: '常用词', books: '汉字教材' },
         on: '音读',
         kun: '训读',
@@ -202,6 +202,7 @@ export const zhHans: Messages = {
         tilesHeading: '按 JLPT 级别排列的汉字表',
         tilesSupport: '每个汉字附意思、读音、常用词，以及它在 KKLC 和 RTK 中的步数。',
         tileMeta: kanjiCount => count(kanjiCount, 'kanji'),
+        jumpLead: '跳到：',
         otherLevels: '其他级别的汉字',
         otherLevelsLead: '其他级别的汉字：',
         sameLevel: level => `${jlptLabel(level)} 词汇和语法`,
@@ -394,7 +395,7 @@ export const zhHans: Messages = {
             const pageLabel = page > 1 ? `，第 ${page} 页` : '';
             return {
                 title: `${jlptLabel(level)} 汉字表（${count(kanjiCount, 'kanji')}，附意思和读音）${pageLabel} - ${SITE_NAME}`,
-                description: `${jlptLabel(level)} 全部 ${count(kanjiCount, 'kanji')}${pageLabel}，最常用的在前，每个附意思、音读和训读、两个常用词，以及它在 KKLC 和 RTK 中的步数。`,
+                description: `${jlptLabel(level)} 全部 ${count(kanjiCount, 'kanji')}${pageLabel}，最常用的在前，每个附意思、音读和训读、至多两个常用词，以及它在 KKLC 和 RTK 中的步数。`,
             };
         },
         kanjiOrders(orders: readonly KanjiOrder[]) {

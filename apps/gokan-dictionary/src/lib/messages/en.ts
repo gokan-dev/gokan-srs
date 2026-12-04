@@ -228,9 +228,9 @@ export const en: Messages = {
     },
     kanjiJlpt: {
         heading: (level, page) => `${jlptLabel(level)} kanji${page > 1 ? `, page ${page}` : ''}`,
-        intro: kanjiCount => `${count(kanjiCount, 'kanji')}, most common first, each with its meanings, readings and two of its most common words.`,
+        intro: kanjiCount => `${count(kanjiCount, 'kanji')}, most common first, each with its meanings, readings and up to two of its most common words.`,
         range: (first, last) => `Kanji ${first.toLocaleString('en')} to ${last.toLocaleString('en')}.`,
-        books: orders => ['KKLC and RTK give its step in Kodansha Kanji Learner\'s Course and Remembering the Kanji. ', { text: 'A step leads to the words you can read at that point in the book', href: orders }, '.'],
+        books: orders => ['KKLC and RTK give each kanji\'s step in Kodansha Kanji Learner\'s Course and Remembering the Kanji. ', { text: 'A step leads to the words you can read at that point in the book', href: orders }, '.'],
         columns: { meanings: 'Meanings and readings', words: 'Common words', books: 'Kanji books' },
         on: 'On',
         kun: 'Kun',
@@ -238,6 +238,7 @@ export const en: Messages = {
         tilesHeading: 'Kanji lists by JLPT level',
         tilesSupport: 'Each kanji with its meanings, readings, common words and step in KKLC and RTK.',
         tileMeta: kanjiCount => count(kanjiCount, 'kanji'),
+        jumpLead: 'Jump to:',
         otherLevels: 'Other kanji levels',
         otherLevelsLead: 'Other levels:',
         sameLevel: level => `${jlptLabel(level)} vocabulary and grammar`,
@@ -442,7 +443,7 @@ export const en: Messages = {
             const pageLabel = page > 1 ? `, page ${page}` : '';
             return {
                 title: `${jlptLabel(level)} Kanji List (${count(kanjiCount, 'kanji')}) with Meanings and Readings${pageLabel} - ${SITE_NAME}`,
-                description: `All ${count(kanjiCount, 'kanji')} of ${jlptLabel(level)}${pageLabel}, most common first, each with its meanings, on and kun readings, two common words and its step in KKLC and RTK.`,
+                description: `All ${count(kanjiCount, 'kanji')} of ${jlptLabel(level)}${pageLabel}, most common first, each with its meanings, on and kun readings, up to two common words and its step in KKLC and RTK.`,
             };
         },
         kanjiOrders(orders: readonly KanjiOrder[]) {
