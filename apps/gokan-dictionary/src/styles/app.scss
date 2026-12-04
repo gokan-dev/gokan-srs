@@ -228,7 +228,10 @@ main {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: $space-2;
+  // No row gap: a link that wraps under its heading on a phone is a 44px box already, and a gap on
+  // top of it floated its label between the heading and the rows (check:layout measures it).
+  column-gap: $space-2;
+  row-gap: 0;
   flex-wrap: wrap;
   margin-bottom: $space-2;
 

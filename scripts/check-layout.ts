@@ -10,6 +10,8 @@
  * - the dictionary's nav links, pager links, toggles, tiles, disclosure summaries and single links
  *   in a row (a kanji's book position, a range step's glyph) are at least 44px tall;
  * - a kanji's course step (`.kanji-courses dd`) is 44px tall even when it is not a link;
+ * - a dictionary section heading's link (`.section-head > a`, a level list's "Chapter 19") that
+ *   wraps under its heading on a phone sits right under it, not a row gap away (checkSectionHeadLinks);
  * - a dictionary list row (`.entry-list a`, `.grammar-list > li > a`, `.range-list a`) is plain:
  *   primary ink, no underline (docs/DESIGN_SYSTEM.md section 8: a row is a link by its shape); a
  *   JLPT grammar list's example sentence under a row is a sentence, its words the sentence's links;
@@ -1934,6 +1936,25 @@ async function checkEntryGlossColumn(tab: Tab, page: string, width: number, stac
 }
 
 /**
+ * A link beside a section heading ("Chapter 19" on a JLPT grammar list, "All 660 words") wraps
+ * under the heading on a phone. It is a 44px box, so a row gap on top of that floated its label
+ * between the heading and the rows, belonging to neither (#293, rc.2): once wrapped, its box starts
+ * where the heading ends (1px for rounding).
+ */
+async function checkSectionHeadLinks(tab: Tab, page: string, width: number): Promise<void> {
+    const loose = await tab.evaluate<{ link: string; gap: number }[]>(`[...document.querySelectorAll('.section-head')].flatMap(head => {
+        const heading = head.querySelector(':scope > h2, :scope > h3');
+        const link = head.querySelector(':scope > a');
+        if (!heading || !link || link.getBoundingClientRect().width === 0) return [];
+        const bottom = heading.getBoundingClientRect().bottom;
+        const top = link.getBoundingClientRect().top;
+        if (top < bottom - 1) return [];
+        return Math.abs(top - bottom) > 1 ? [{ link: link.textContent.trim().slice(0, 30), gap: Math.round(top - bottom) }] : [];
+    })`);
+    for (const { link, gap } of loose.slice(0, 3)) failures.push(`${width}px ${page}: the section heading's link "${link}" wraps ${gap}px below its heading (row-gap: 0 on .section-head, so it sits right under it)`);
+}
+
+/**
  * A section's source credit (a Chinese word page's 来源：...) is set off from what comes before it,
  * at least 8px (docs/DESIGN_SYSTEM.md section 4), so it reads as a note on the whole section and not
  * as part of its last meaning or disclosure. It once sat flush under them (#227). 食べる credits
@@ -3338,6 +3359,7 @@ try {
         for (const page of DICTIONARY_PAGES) {
             await tab.goto(`http://127.0.0.1:${dictionary.port}/dictionary${page.path}`, page.ready);
             await measure(tab, `dictionary ${page.path}`, width, DICTIONARY_TAP_TARGETS);
+            await checkSectionHeadLinks(tab, `dictionary ${page.path}`, width);
             if (DICTIONARY_LIST_PAGES.includes(page.path)) await checkEntryGlossColumn(tab, `dictionary ${page.path}`, width, true);
             await checkListFirstScreen(tab, `dictionary ${page.path}`, page.path, width);
         }
