@@ -850,6 +850,7 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   | Home page HTML | 13 KB |
   | `/grammar/` HTML, to the end of its first screen | 13 KB |
   | Each JLPT list page, to the end of its first screen | 13 KB |
+  | Each JLPT grammar list page, to the end of its first screen | 13 KB |
   | Each kanji order page (hub, order, range of 100 steps), to the end of its first screen | 13 KB |
   | Romaji page HTML, the heaviest | 13 KB |
   | A page's blocking stylesheets together (`app.scss`, its page sheet, its locale's) | 14 KB |
@@ -870,14 +871,16 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   edge: the response headers (about 0.5 KB) count against it, the TLS handshake comes first on a
   new HTTPS connection, a CDN may tune its window higher, and a reused connection (any page after
   the first) is not limited this way. So a page's HTML is held to 13 KB of brotli. Beyond the
-  first screen, size matters much less: a long list page (the JLPT lists, the kanji order pages,
-  `/grammar/`) is not split (its URLs, sitemap and pagination stay), and is held to the rule up
+  first screen, size matters much less: a long list page (the JLPT lists, the JLPT grammar lists,
+  the kanji order pages, `/grammar/`) is not split (its URLs, sitemap and pagination stay), and is held to the rule up
   to the end of its first screen at 375x812, counted as its HTML through its first N rows inside
-  `<main>` (`FIRST_SCREEN_ROWS`: 5 grammar points, 10 words, 10 rows or tiles of an order page,
-  above the 3, 7 and 7 measured on 2026-11-22). `check:layout` fails when those rows no longer
-  reach that screen's end, on one page of every shape counted so (`/grammar/`, a JLPT list's first
-  and numbered pages, every order's hub and a range page of each: `dictionaryListShapes`), so the
-  count covers what a reader sees first.
+  `<main>` (`FIRST_SCREEN_ROWS`: 10 rows of `/grammar/`, its five level tiles and five points
+  since #293, 10 words, 5 points of a JLPT grammar list with their examples, 10 rows or tiles of
+  an order page, above the 3, 7 and 7 measured on 2026-11-22). `check:layout` fails when those
+  rows no longer reach that screen's end, on one page of every shape counted so (`/grammar/`, a
+  JLPT list's first and numbered pages, a JLPT grammar list's first and numbered pages, every
+  order's hub and a range page of each: `dictionaryListShapes`), so the count covers what a
+  reader sees first.
 
   The stylesheets are a second round trip whatever their size: the browser asks for them once the
   HTML starts arriving, on the same connection, by which time the window has roughly doubled, so a
