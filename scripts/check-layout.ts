@@ -1919,7 +1919,7 @@ async function checkLookupKeepsHover(tab: Tab, page: string, width: number): Pro
  * only as wide as that column. A Chinese gloss once fell into the reading's column, onto the
  * headword's line, or under the headword in its column (#227).
  */
-const DICTIONARY_LIST_PAGES = ['/vocab/jlpt-n5/', ...(DICTIONARY_PAGES.some(page => page.path === '/zh-hans/vocab/jlpt-n5/') ? ['/zh-hans/vocab/jlpt-n5/'] : [])];
+const DICTIONARY_LIST_PAGES = ['/vocab/jlpt-n5/', '/vocab/common/top-1000/', ...(DICTIONARY_PAGES.some(page => page.path === '/zh-hans/vocab/jlpt-n5/') ? ['/zh-hans/vocab/jlpt-n5/'] : [])];
 /** する: its aside's lists (Made of, Used in) hold kana and kanji words, in English and in Chinese. */
 const ASIDE_LIST_WORD = '1157170';
 const ASIDE_LIST_PAGES = [`/vocab/${ASIDE_LIST_WORD}/`, ...(DICTIONARY_PAGES.some(page => page.path.startsWith('/zh-hans/')) ? [`/zh-hans/vocab/${ASIDE_LIST_WORD}/`] : [])];

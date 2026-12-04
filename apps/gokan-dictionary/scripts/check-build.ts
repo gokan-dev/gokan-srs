@@ -151,6 +151,15 @@ function measure(manifest: Record<string, ViteManifestEntry>): { measurements: M
         }
     }
 
+    // Every locale's most common words lists (#297): the hub, vocab/common/top-1000/, vocab/common/top-5000/2/...
+    for (const common of ['vocab', path.join('zh-hans', 'vocab')].map(dir => path.join(dir, 'common')).filter(dir => fs.existsSync(path.join(DIST_DIR, dir)))) {
+        measurements.push(page('frequencyPage', pageOf(common), `${common}/`));
+        for (const list of subdirectories(common)) {
+            measurements.push(page('frequencyPage', pageOf(common, list), `${common}/${list}/`));
+            for (const n of subdirectories(path.join(common, list))) measurements.push(page('frequencyPage', pageOf(common, list, n), `${common}/${list}/${n}/`));
+        }
+    }
+
     // Every page of every JLPT kanji list (#294): kanji/jlpt-n5/, kanji/jlpt-n1/2/...
     for (const list of subdirectories('kanji').filter(name => /^jlpt-n\d$/.test(name))) {
         measurements.push(page('kanjiJlptPage', pageOf('kanji', list), `kanji/${list}/`));
@@ -562,7 +571,7 @@ async function unmatchedPathProblems(): Promise<string[]> {
 const problems = [...over.map(m => `over budget: ${describe(m)}`), ...modeProblems(), ...unmeasuredStylesheetProblems(manifest, measuredSheets), ...assetProblems(), ...searchProblems(), ...localeSearches.flatMap(found => found.problems), ...sitemapProblems(), ...romajiProblems(), ...routingProblems(), ...linkProblems(), ...alternatesProblems(), ...sourceNameProblems(), ...(await unmatchedPathProblems())];
 
 // A budget over many pages reports its heaviest.
-const MANY_PAGES: Partial<Record<BudgetName, string>> = { jlptPage: 'JLPT list pages', kanjiOrderPage: 'kanji order pages' };
+const MANY_PAGES: Partial<Record<BudgetName, string>> = { jlptPage: 'JLPT list pages', frequencyPage: 'most common words pages', kanjiOrderPage: 'kanji order pages' };
 for (const m of measurements.filter(m => MANY_PAGES[m.budget] === undefined)) console.log(`[check-build] ${describe(m)}`);
 for (const [budget, pages] of Object.entries(MANY_PAGES)) {
     const group = measurements.filter(m => m.budget === budget);

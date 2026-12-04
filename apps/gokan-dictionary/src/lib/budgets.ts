@@ -49,6 +49,8 @@ export const BUDGETS = {
     grammarIndex: PAGE,
     /** Each page of a JLPT word list, to the end of its first screen. */
     jlptPage: PAGE,
+    /** The most common words lists' hub and each page of a list (#297), its rows a JLPT list's with a level chip, to the end of its first screen. */
+    frequencyPage: PAGE,
     /** Each page of a JLPT grammar list (#293), each point with an example sentence, to the end of its first screen. */
     grammarJlptPage: PAGE,
     /** Each page of a JLPT kanji list (#294), each kanji with its readings, up to two words and its book steps, to the end of its first screen. */
@@ -95,6 +97,8 @@ export const FIRST_SCREEN_ROWS = {
     // opens on its five level tiles since #293, so its count is those and five points.
     grammarIndex: 10,
     jlptPage: 10,
+    // A JLPT list's rows with a level chip at the end of each gloss (#297): as many to a screen.
+    frequencyPage: 10,
     // A grammar list row is a point and its example sentence: about 2 to 3 to a phone's first screen (#293).
     grammarJlptPage: 5,
     // A kanji list row on a phone is its glyph, meanings, readings, up to two words (a word list,
@@ -112,11 +116,12 @@ export function firstScreenRowsOf(budget: BudgetName): number | null {
     return budget in FIRST_SCREEN_ROWS ? FIRST_SCREEN_ROWS[budget as FirstScreenBudget] : null;
 }
 
-/** The list page budget a page path (`/grammar/`, `/zh-hans/vocab/jlpt-n5/2/`, `/grammar/jlpt-n3/`, `/kanji/jlpt-n1/2/`) is held to on its first screen, if any. */
+/** The list page budget a page path (`/grammar/`, `/zh-hans/vocab/jlpt-n5/2/`, `/vocab/common/top-5000/3/`, `/grammar/jlpt-n3/`, `/kanji/jlpt-n1/2/`) is held to on its first screen, if any. */
 export function firstScreenBudgetOf(pagePath: string): FirstScreenBudget | null {
     const path = pagePath.replace(/^\/zh-hans(?=\/)/, '');
     if (path === '/grammar/') return 'grammarIndex';
     if (/^\/vocab\/jlpt-n\d\/(\d+\/)?$/.test(path)) return 'jlptPage';
+    if (/^\/vocab\/common\/(top-\d+\/(\d+\/)?)?$/.test(path)) return 'frequencyPage';
     if (/^\/grammar\/jlpt-n\d\/(\d+\/)?$/.test(path)) return 'grammarJlptPage';
     if (/^\/kanji\/jlpt-n\d\/(\d+\/)?$/.test(path)) return 'kanjiJlptPage';
     if (path.startsWith('/kanji/orders/')) return 'kanjiOrderPage';
