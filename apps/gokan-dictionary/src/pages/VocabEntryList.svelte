@@ -2,6 +2,7 @@
   import type { Snippet } from 'svelte';
   import type { VocabSummary } from '../lib/types';
   import { langOnChinesePage } from '../lib/documentShell';
+  import Chip from './Chip.svelte';
   import { pageLocale } from './pageLocale';
 
   const { urls, messages, lang } = pageLocale();
@@ -37,9 +38,14 @@
      * are what tell its words apart); its class centres the headword and reading on the two.
      */
     noteInGloss?: boolean;
+    /**
+     * Each row's JLPT level as a neutral chip at the end of its gloss (a most common words list,
+     * #297, where the level is what a row adds); a word with none has none.
+     */
+    levels?: boolean;
   }
 
-  let { entries, visible, stacked = false, briefRest = false, more, reading, noteInGloss = false }: Props = $props();
+  let { entries, visible, stacked = false, briefRest = false, more, reading, noteInGloss = false, levels = false }: Props = $props();
 
   const shown = $derived(visible === undefined ? entries : entries.slice(0, visible));
   const rest = $derived(visible === undefined ? [] : entries.slice(visible));
@@ -48,7 +54,7 @@
 {#snippet rows(words: VocabSummary[], brief: boolean)}
   <ul class="entry-list" class:entry-list--stacked={stacked} class:entry-list--brief={brief} class:entry-list--note-in-gloss={noteInGloss}>
     {#each words as word (word.id)}
-      <li><a href={urls.vocabPath(word.id)} lang="ja">{word.word}{#if reading}{@render reading(word)}{:else if word.reading}<span>{word.reading}</span>{/if}{#if !brief}<span lang={word.localGloss ? (langOnChinesePage(word.localGloss) ?? lang) : 'en'}>{word.localGloss || (word.gloss ?? '')}{#if noteInGloss && word.note}<small lang={lang}>{word.note}</small>{/if}</span>{#if !noteInGloss && word.note}<small lang={lang}>{word.note}</small>{/if}{/if}</a></li>
+      <li><a href={urls.vocabPath(word.id)} lang="ja">{word.word}{#if reading}{@render reading(word)}{:else if word.reading}<span>{word.reading}</span>{/if}{#if !brief}<span lang={word.localGloss ? (langOnChinesePage(word.localGloss) ?? lang) : 'en'}>{word.localGloss || (word.gloss ?? '')}{#if levels && word.jlpt} <Chip label={messages.jlptLevel(word.jlpt)} />{/if}{#if noteInGloss && word.note}<small lang={lang}>{word.note}</small>{/if}</span>{#if !noteInGloss && word.note}<small lang={lang}>{word.note}</small>{/if}{/if}</a></li>
     {/each}
   </ul>
 {/snippet}
