@@ -152,6 +152,14 @@ $motion: 150ms ease-in-out;
   }
 }
 
+/// A kanji's readings as KanjiReadingList writes them: a reading never breaks inside itself (と/り),
+/// the list breaks after a 、, between readings. The kanji page's header and a JLPT kanji list's rows.
+@mixin kanji-reading-list {
+  .kanji-reading {
+    white-space: nowrap;
+  }
+}
+
 /// The definition directly under a word or a kanji: the answer to the page's question. A mixin, not
 /// an app.scss rule, so the stylesheet every page loads stays within its budget.
 @mixin entry-gloss {

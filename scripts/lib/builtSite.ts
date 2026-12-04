@@ -254,6 +254,8 @@ export async function dictionaryPages(): Promise<{ path: string; ready: string }
         { path: `/vocab/${dictionaryVocab}/`, ready: 'Meanings' },
         { path: '/vocab/jlpt-n5/', ready: 'N5' },
         { path: '/kanji/', ready: 'Kanji' },
+        // A JLPT kanji list (#294): a kanji, its readings, two words and its book steps a row.
+        { path: '/kanji/jlpt-n5/', ready: 'JLPT N5 kanji' },
         { path: `/kanji/${encodeURIComponent('学')}/`, ready: 'In kanji courses' },
         { path: `/kanji/${encodeURIComponent('一')}/`, ready: 'Strokes' },
         { path: '/kanji/orders/', ready: 'Vocabulary by kanji learning order' },
@@ -282,6 +284,8 @@ export function dictionaryListShapes(): { path: string; ready: string }[] {
         { path: '/vocab/jlpt-n1/2/', ready: 'N1' },
         // A later page of a grammar list opens on a chapter continued from the page before.
         { path: '/grammar/jlpt-n1/2/', ready: 'JLPT N1 grammar, page 2' },
+        // N1's kanji run past one page: a later page opens on its pager.
+        { path: '/kanji/jlpt-n1/2/', ready: 'JLPT N1 kanji, page 2' },
         ...KANJI_ORDERS.flatMap(order => [
             // KKLC's hub is one of dictionaryPages.
             ...(order.id === 'kklc' ? [] : [{ path: `/kanji/orders/${kanjiOrderSlug(order.id)}/`, ready: `Steps 1 to ${KANJI_RANGE_SIZE}` }]),

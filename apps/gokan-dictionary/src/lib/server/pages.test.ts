@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AudioIndex, GrammarExample, GrammarPoint, GrammarTeachingOrder, Kanji, KanjiOrderId, Sentence, VocabIndexEntry, Vocabulary } from '@gokan/dataset-schema';
 import { grammarExample, grammarPoint, kanji, sentence, vocabulary, wordText } from '../../test/fixtures';
-import { GRAMMAR_JLPT_PAGE_SIZE } from '../pagination';
+import { GRAMMAR_JLPT_PAGE_SIZE, KANJI_JLPT_PAGE_SIZE } from '../pagination';
 import type { DictionaryData, LocaleText, WordText } from '../types';
 import { LOCAL_GLOSS_LENGTH, shortWordTextSummary, wordTextSummary } from '../senses';
 import { grammarSummaryOf } from '../grammarBrowse';
@@ -30,6 +30,10 @@ interface World {
     teachingOrder?: GrammarTeachingOrder;
     /** Each point's corpus-mined examples; none by default. */
     mined?: Record<string, GrammarExample[]>;
+    /** index/kanji-vocab.json: each kanji's words, most frequent first; none by default. */
+    kanjiVocab?: Record<string, string[]>;
+    /** The JLPT kanji order; by default it, like every order, lists the kanji in their order. */
+    jlptOrder?: string[];
 }
 
 /**
@@ -85,8 +89,8 @@ function memorySource(world: World): { source: DictionaryData; calls: Map<string
         wordSummaries: () => ask('wordSummaries', () => new Map(world.words.map(word => [word.id, vocabSummaryFrom(word)]))),
         grammarSummaries: () => ask('grammarSummaries', () => new Map([...points.values()].map(point => [point.id, grammarSummaryOf(point)]))),
         kanjiList: () => ask('kanjiList', () => world.kanji ?? []),
-        kanjiVocabIndex: () => ask('kanjiVocabIndex', () => ({})),
-        kanjiOrder: (_order: KanjiOrderId) => ask('kanjiOrder', () => (world.kanji ?? []).map(entry => entry.character)),
+        kanjiVocabIndex: () => ask('kanjiVocabIndex', () => world.kanjiVocab ?? {}),
+        kanjiOrder: (order: KanjiOrderId) => ask('kanjiOrder', () => (order === 'jlpt' ? world.jlptOrder : undefined) ?? (world.kanji ?? []).map(entry => entry.character)),
         vocabJlptIndex: () => ask('vocabJlptIndex', () => Object.fromEntries(Object.entries(world.jlpt ?? {}).map(([level, ids]) => [level, ids.map(entry)]))),
         frequencyIndex: () => ask('frequencyIndex', () => (world.frequency ?? world.words.map(word => word.id)).map(entry)),
         grammarIds: () => ask('grammarIds', () => [...points.keys()]),
@@ -292,6 +296,65 @@ describe('pagesOf: the JLPT grammar lists (#293)', () => {
         const chinese = pagesOf(memorySource({ ...world, chinese: ['1589350'] }).source, 'zh-hans');
         await expect(chinese.grammarJlptPage(3, 1)).rejects.toBeInstanceOf(PageNotFound);
         expect(await chinese.pageEntries.grammarJlpt()).toEqual([]);
+    });
+});
+
+describe('pagesOf: the JLPT kanji lists (#294)', () => {
+    // N1 past one page; N5 in the JLPT kanji order, which is not the list's; one kanji outside the JLPT.
+    const n1 = Array.from({ length: KANJI_JLPT_PAGE_SIZE + 3 }, (_, i) => kanji({ character: String.fromCodePoint(0x4e00 + i), steps: { jlpt: 1 } }));
+    const n5 = [kanji({ character: '学', steps: { jlpt: 5, kklc: 99, rtk: 346 } }), kanji({ character: '日', steps: { jlpt: 5 } }), kanji({ character: '思', steps: { jlpt: 5 } })];
+    const outside = kanji({ character: '鬱', steps: {} });
+    const all = [...n5, outside, ...n1];
+    const gakusei = vocabulary({ id: '1206900', writtenForm: { kanji: '学生', alternatives: [], containedKanji: ['学'] } });
+    const world: World = {
+        words: [omou, gakusei],
+        kanji: all,
+        jlptOrder: ['日', '思', '学', ...n1.map(entry => entry.character)],
+        kanjiVocab: { 学: [gakusei.id] },
+    };
+    const pages = () => pagesOf(memorySource(world).source, 'en');
+
+    /** Every row of a level's pages, in order. */
+    async function rowsOf(level: number) {
+        const first = await pages().kanjiJlptPage(level, 1);
+        const rest = await Promise.all(Array.from({ length: first.props.pageCount - 1 }, (_, i) => pages().kanjiJlptPage(level, i + 2)));
+        return [first, ...rest].flatMap(page => page.props.rows.map(row => row.character));
+    }
+
+    it('lists every kanji with a JLPT level on exactly one level page, its own, the most common first', async () => {
+        const [five, one] = [await rowsOf(5), await rowsOf(1)];
+        expect(five).toEqual(['日', '思', '学']);
+        expect(one).toEqual(n1.map(entry => entry.character));
+        expect([...five, ...one].sort()).toEqual(all.filter(entry => entry.steps.jlpt !== undefined).map(entry => entry.character).sort());
+        await expect(pages().kanjiJlptPage(3, 1)).rejects.toBeInstanceOf(PageNotFound);
+    });
+
+    it('shows a row with its words and its book steps, linked to their range page', async () => {
+        const row = (await pages().kanjiJlptPage(5, 1)).props.rows.find(entry => entry.character === '学');
+        expect(row?.words.map(word => word.id)).toEqual([gakusei.id]);
+        expect(row?.books.map(book => [book.label, book.position])).toEqual([['KKLC', 99], ['RTK', 346]]);
+    });
+
+    it('pages a level past one page, no page past the last', async () => {
+        const first = await pages().kanjiJlptPage(1, 1);
+        expect(first.props).toMatchObject({ total: KANJI_JLPT_PAGE_SIZE + 3, page: 1, pageCount: 2, first: 1, last: KANJI_JLPT_PAGE_SIZE, allLevels: [5, 1] });
+        const second = await pages().kanjiJlptPage(1, 2);
+        expect(second.props).toMatchObject({ first: KANJI_JLPT_PAGE_SIZE + 1, last: KANJI_JLPT_PAGE_SIZE + 3 });
+        expect(second.document).toMatchObject({ canonicalPath: urls.kanjiJlptPath(1, 2), style: 'kanjiJlpt' });
+        expect(second.document.title).toMatch(/^JLPT N1 Kanji List \(503 kanji\) with Meanings and Readings, page 2 - /);
+        await expect(pages().kanjiJlptPage(1, 3)).rejects.toBeInstanceOf(PageNotFound);
+    });
+
+    it('lists its pages in the entries and the sitemap, right after the kanji index, and has none in another locale', async () => {
+        expect(await pages().pageEntries.kanjiJlpt()).toEqual([{ level: '5' }, { level: '1' }]);
+        expect(await pages().pageEntries.kanjiJlptPage()).toEqual([{ level: '1', page: '2' }]);
+        const paths = await pages().sitemapPaths();
+        const at = paths.indexOf(urls.kanjiIndexPath());
+        expect(paths.slice(at + 1, at + 4)).toEqual([urls.kanjiJlptPath(5), urls.kanjiJlptPath(1), urls.kanjiJlptPath(1, 2)]);
+        const chinese = pagesOf(memorySource({ ...world, chinese: [omou.id] }).source, 'zh-hans');
+        await expect(chinese.kanjiJlptPage(5, 1)).rejects.toBeInstanceOf(PageNotFound);
+        expect(await chinese.pageEntries.kanjiJlpt()).toEqual([]);
+        expect(await chinese.pageEntries.kanjiJlptPage()).toEqual([]);
     });
 });
 

@@ -75,6 +75,6 @@ describe('GrammarJlptPage', () => {
         const otherLevels = /<nav class="level-nav" aria-label="Other grammar levels">(.*?)<\/nav>/.exec(body)?.[1] ?? '';
         expect(Array.from(otherLevels.matchAll(/href="([^"]*)"/g), match => match[1])).toEqual([5, 4, 2, 1].map(level => urls.grammarJlptPath(level)));
         expect(body).toContain(`href="${urls.vocabJlptPath(3)}"`);
-        expect(body).toContain(`href="${urls.kanjiLevelPath(3)}"`);
+        expect(body).toContain(`href="${urls.kanjiJlptPath(3)}"`);
     });
 });

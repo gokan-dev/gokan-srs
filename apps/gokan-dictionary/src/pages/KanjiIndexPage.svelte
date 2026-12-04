@@ -9,6 +9,8 @@
   let { groups }: Props = $props();
 
   const total = $derived(groups.reduce((sum, group) => sum + group.kanji.length, 0));
+  /** The levels with a list page of their own: every group but the kanji outside the JLPT lists. */
+  const levels = $derived(groups.flatMap(group => (group.level === null ? [] : [{ level: group.level, kanji: group.kanji }])));
   const idOf = (level: number | null) => (level === null ? 'outside-jlpt' : kanjiLevelAnchor(level));
   const labelOf = (level: number | null) => (level === null ? 'Outside JLPT' : `JLPT N${level}`);
 </script>
@@ -20,7 +22,20 @@
     <p>Following a kanji book? <a href={urls.kanjiOrdersPath()}>See the words each step of its order unlocks</a>.</p>
   </div>
 
+  <!-- Each level's own list first (issue 294): what a learner searching "N5 kanji list" came for. -->
+  <section class="section">
+    <h2>{messages.kanjiJlpt.tilesHeading}</h2>
+    <p class="support">{messages.kanjiJlpt.tilesSupport}</p>
+    <ul class="tiles" style={`--tiles: ${levels.length}`}>
+      {#each levels as group (group.level)}
+        <li><a class="tile" href={urls.kanjiJlptPath(group.level)}><span class="tile-title">{messages.jlptLabel(group.level)}</span><span class="tile-meta">{messages.kanjiJlpt.tileMeta(group.kanji.length)}</span></a></li>
+      {/each}
+    </ul>
+  </section>
+
+  <!-- A jump within the page, led as such: its N5 to N1 lead to this page's glyphs, the tiles' to the lists. -->
   <nav class="level-nav" aria-label="Levels">
+    <span class="meta">{messages.kanjiJlpt.jumpLead}</span>
     {#each groups as group (group.level)}
       <a href={`#${idOf(group.level)}`}>{group.level === null ? 'Outside JLPT' : `N${group.level}`}</a>
     {/each}

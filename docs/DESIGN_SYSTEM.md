@@ -795,7 +795,9 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
 - **Shared between page sheets**: a rule two page types use goes in `app.scss`, unless most
   pages would carry it for nothing (every page downloads `app.scss`, and it counts in every page's
   blocking stylesheets' budget); then it is a mixin in `_tokens.scss` (`glyph-tiles`, `entry-gloss`,
-  `stacked-entries`, `app-panel`, `play-buttons`) included by each page sheet, so the source stays one copy.
+  `stacked-entries`, `app-panel`, `play-buttons`, `kanji-reading-list`) included by each page sheet, so the
+  source stays one copy. Enforced: `check:conventions` (`one-page-rule`) fails on a rule (same selector, same
+  declarations) written in two page sheets.
 - **Frame**: "Skip to content" is the first focusable element of every page. The header's
   inner container is the wide measure (960px) on every page, so it lines up with the entry
   pages. Wide screens: one row (logo, nav, search on the right). Phones (below 40rem): at
@@ -812,6 +814,11 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   (`shortWordTextSummary`). `check:layout` holds the column at 1280px and the own line on a
   phone. A long list shows its head and puts the rest in a `<details>` ("All 401 words"):
   collapsed, but every link stays in the HTML.
+- **Level links** (`.level-nav` in `app.scss`: a level page's other levels and its same level's
+  lists, the kanji index's jump row): plain accent links, each a 44px target. A row may open with
+  a `.meta` lead from the catalog ("Also at N5:", "Jump to:"), which sits inline from 40rem and on
+  its own line below it, so the links start together under it rather than one wrapping alone
+  under the lead.
 - **Romaji** (#278, English pages only): a reading in Hepburn (`romajiOf`, `kanaToHepburn`:
   勉強 benkyou, こんな konna), set in the UI sans face (Inter), `lang="ja-Latn"`, in the ink of the
   kana it spells (secondary), never accent: a fact about the word, not an action. In a word page's
@@ -851,6 +858,7 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   | `/grammar/` HTML, to the end of its first screen | 13 KB |
   | Each JLPT list page, to the end of its first screen | 13 KB |
   | Each JLPT grammar list page, to the end of its first screen | 13 KB |
+  | Each JLPT kanji list page, to the end of its first screen | 13 KB |
   | Each kanji order page (hub, order, range of 100 steps), to the end of its first screen | 13 KB |
   | Romaji page HTML, the heaviest | 13 KB |
   | A page's blocking stylesheets together (`app.scss`, its page sheet, its locale's) | 14 KB |
@@ -871,14 +879,15 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   edge: the response headers (about 0.5 KB) count against it, the TLS handshake comes first on a
   new HTTPS connection, a CDN may tune its window higher, and a reused connection (any page after
   the first) is not limited this way. So a page's HTML is held to 13 KB of brotli. Beyond the
-  first screen, size matters much less: a long list page (the JLPT lists, the JLPT grammar lists,
+  first screen, size matters much less: a long list page (the JLPT lists, the JLPT grammar and kanji lists,
   the kanji order pages, `/grammar/`) is not split (its URLs, sitemap and pagination stay), and is held to the rule up
   to the end of its first screen at 375x812, counted as its HTML through its first N rows inside
   `<main>` (`FIRST_SCREEN_ROWS`: 10 rows of `/grammar/`, its five level tiles and five points
-  since #293, 10 words, 5 points of a JLPT grammar list with their examples, 10 rows or tiles of
-  an order page, above the 3, 7 and 7 measured on 2026-11-22). `check:layout` fails when those
+  since #293, 10 words, 5 points of a JLPT grammar list with their examples, 12 rows of a JLPT
+  kanji list (at least four kanji: a kanji is its row and one `<li>` per word, at most two, #294), 10 rows or tiles of an order page,
+  above the 3, 7 and 7 measured on 2026-11-22). `check:layout` fails when those
   rows no longer reach that screen's end, on one page of every shape counted so (`/grammar/`, a
-  JLPT list's first and numbered pages, a JLPT grammar list's first and numbered pages, every
+  JLPT list's first and numbered pages, a JLPT grammar list's and a JLPT kanji list's first and numbered pages, every
   order's hub and a range page of each: `dictionaryListShapes`), so the count covers what a
   reader sees first.
 

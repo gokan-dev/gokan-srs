@@ -28,6 +28,20 @@ describe('count', () => {
         expect(en.home.tiles.grammar(1).meta).toBe('1 point');
         expect(en.home.tiles.kanji(1).meta).toBe('1 character');
     });
+
+    it('writes "kanji" the same in the plural: "80 kanji", never "80 kanjis"', () => {
+        expect(en.count(1, 'kanji')).toBe('1 kanji');
+        expect(en.kanjiJlpt.tileMeta(1232)).toBe('1,232 kanji');
+        expect(en.meta.kanjiJlpt(5, 79).title).toBe('JLPT N5 Kanji List (79 kanji) with Meanings and Readings - Gokan Dictionary');
+        expect(en.meta.kanjiJlpt(1, 1232, 2).title).toMatch(/^JLPT N1 Kanji List \(1,232 kanji\) with Meanings and Readings, page 2 - /);
+    });
+
+    // A row shows its most common words up to two, and none for a kanji only rare words use (#294 review).
+    it('promises a kanji list row up to two words, and names each kanji before its book steps', () => {
+        expect(en.kanjiJlpt.intro(79)).toContain('up to two of its most common words');
+        expect(en.meta.kanjiJlpt(5, 79).description).toContain('up to two common words');
+        expect(en.kanjiJlpt.books('/orders/')[0]).toBe("KKLC and RTK give each kanji's step in Kodansha Kanji Learner's Course and Remembering the Kanji. ");
+    });
 });
 
 describe('meta.home', () => {

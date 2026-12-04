@@ -58,6 +58,6 @@
   </nav>
   <nav class="level-nav" aria-label={copy.sameLevel(level)}>
     <span class="meta">{copy.sameLevelLead(level)}</span>
-    <a href={urls.vocabJlptPath(level)}>{messages.chrome.sections.vocab}</a><a href={urls.kanjiLevelPath(level)}>{messages.chrome.sections.kanji}</a>
+    <a href={urls.vocabJlptPath(level)}>{messages.chrome.sections.vocab}</a><a href={urls.kanjiJlptPath(level)}>{messages.chrome.sections.kanji}</a>
   </nav>
 </PageLayout>

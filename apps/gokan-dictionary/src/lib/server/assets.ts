@@ -47,6 +47,7 @@ const PAGE_STYLES = {
     kanji: 'src/styles/pages/kanji.scss',
     kanjiIndex: 'src/styles/pages/kanji-index.scss',
     kanjiOrders: 'src/styles/pages/kanji-orders.scss',
+    kanjiJlpt: 'src/styles/pages/kanji-jlpt.scss',
     grammar: 'src/styles/pages/grammar.scss',
     grammarIndex: 'src/styles/pages/grammar-index.scss',
     grammarJlpt: 'src/styles/pages/grammar-jlpt.scss',

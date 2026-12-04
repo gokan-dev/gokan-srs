@@ -1,8 +1,14 @@
-// Splitting a long list into numbered pages: the JLPT word and grammar lists, so no list page is
-// too heavy to load on a phone.
+// Splitting a long list into numbered pages: the JLPT word, kanji and grammar lists, so no list
+// page is too heavy to load on a phone.
 
 /** Words on one JLPT list page. */
 export const JLPT_PAGE_SIZE = 500;
+
+/**
+ * Kanji on one JLPT kanji list page (#294): as many as a word list's, as the approved mockups drew
+ * them, so only N1's 1,232 kanji run past one page.
+ */
+export const KANJI_JLPT_PAGE_SIZE = 500;
 
 /**
  * Grammar points on one JLPT grammar list page (#293): each row carries an example sentence, so

@@ -50,9 +50,12 @@ const SPOKEN_APART: Record<RomajiSpoken, string> = {
     'partly-unknown': ', but when spoken, their readings tell some of them apart.',
 };
 
-/** `n` with `noun` in the singular for exactly one, else with an s; the number grouped as in English. */
+/** Nouns whose plural is the singular: "80 kanji". */
+const UNCHANGED_PLURAL: ReadonlySet<CountedNoun> = new Set(['kanji']);
+
+/** `n` with `noun` in the singular for exactly one, else with an s (none for "kanji"); the number grouped as in English. */
 function count(n: number, noun: CountedNoun): string {
-    return `${n.toLocaleString('en')} ${noun}${n === 1 ? '' : 's'}`;
+    return `${n.toLocaleString('en')} ${noun}${n === 1 || UNCHANGED_PLURAL.has(noun) ? '' : 's'}`;
 }
 
 /**
@@ -221,6 +224,24 @@ export const en: Messages = {
         otherLevels: 'Other grammar levels',
         otherLevelsLead: 'Other levels:',
         sameLevel: level => `${jlptLabel(level)} vocabulary and kanji`,
+        sameLevelLead: level => `Also at ${jlptLevel(level)}:`,
+    },
+    kanjiJlpt: {
+        heading: (level, page) => `${jlptLabel(level)} kanji${page > 1 ? `, page ${page}` : ''}`,
+        intro: kanjiCount => `${count(kanjiCount, 'kanji')}, most common first, each with its meanings, readings and up to two of its most common words.`,
+        range: (first, last) => `Kanji ${first.toLocaleString('en')} to ${last.toLocaleString('en')}.`,
+        books: orders => ['KKLC and RTK give each kanji\'s step in Kodansha Kanji Learner\'s Course and Remembering the Kanji. ', { text: 'A step leads to the words you can read at that point in the book', href: orders }, '.'],
+        columns: { meanings: 'Meanings and readings', words: 'Common words', books: 'Kanji books' },
+        on: 'On',
+        kun: 'Kun',
+        stepLink: ': the words you can read at this step',
+        tilesHeading: 'Kanji lists by JLPT level',
+        tilesSupport: 'Each kanji with its meanings, readings, common words and step in KKLC and RTK.',
+        tileMeta: kanjiCount => count(kanjiCount, 'kanji'),
+        jumpLead: 'Jump to:',
+        otherLevels: 'Other kanji levels',
+        otherLevelsLead: 'Other levels:',
+        sameLevel: level => `${jlptLabel(level)} vocabulary and grammar`,
         sameLevelLead: level => `Also at ${jlptLevel(level)}:`,
     },
     detailTabs: {
@@ -415,6 +436,14 @@ export const en: Messages = {
             return {
                 title: `Kanji List by JLPT Level - ${SITE_NAME}`,
                 description: `All ${kanjiCount.toLocaleString('en')} kanji, grouped by JLPT level, each with its KKLC step and the vocabulary that uses it.`,
+            };
+        },
+        /** A JLPT kanji list page (#294): the words learners search it by ("n5 kanji list with meaning"). */
+        kanjiJlpt(level: number, kanjiCount: number, page = 1) {
+            const pageLabel = page > 1 ? `, page ${page}` : '';
+            return {
+                title: `${jlptLabel(level)} Kanji List (${count(kanjiCount, 'kanji')}) with Meanings and Readings${pageLabel} - ${SITE_NAME}`,
+                description: `All ${count(kanjiCount, 'kanji')} of ${jlptLabel(level)}${pageLabel}, most common first, each with its meanings, on and kun readings, up to two common words and its step in KKLC and RTK.`,
             };
         },
         kanjiOrders(orders: readonly KanjiOrder[]) {
