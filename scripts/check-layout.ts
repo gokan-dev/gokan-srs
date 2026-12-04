@@ -10,6 +10,8 @@
  * - the dictionary's nav links, pager links, toggles, tiles, disclosure summaries and single links
  *   in a row (a kanji's book position, a range step's glyph) are at least 44px tall;
  * - a kanji's course step (`.kanji-courses dd`) is 44px tall even when it is not a link;
+ * - a JLPT kanji list's links (`.kanji-rows a`: a glyph, a word, a book step) are 44px tall on a
+ *   phone, and its readings each whole on one line (checkKanjiReadingsUnbroken);
  * - a dictionary section heading's link (`.section-head > a`, a level list's "Chapter 19") that
  *   wraps under its heading on a phone sits right under it, not a row gap away (checkSectionHeadLinks);
  * - a dictionary list row (`.entry-list a`, `.grammar-list > li > a`, `.range-list a`) is plain:
@@ -217,7 +219,7 @@ const MEASURE = (deviceWidth: number, tapTargets: string) => `(() => {
     return problems;
 })()`;
 
-const DICTIONARY_TAP_TARGETS = '.site-nav a, .pager a, .search-sections a, .detail-tabs a, summary, .kanji-tiles a, .range-list a, .kanji-courses a, .range-step h3 a, button.button, button.play, .section-head > a';
+const DICTIONARY_TAP_TARGETS = '.site-nav a, .pager a, .search-sections a, .detail-tabs a, summary, .kanji-tiles a, .range-list a, .kanji-courses a, .range-step h3 a, button.button, button.play, .section-head > a, .kanji-rows a';
 
 const failures: string[] = [];
 let checked = 0;
@@ -3361,6 +3363,8 @@ try {
             await measure(tab, `dictionary ${page.path}`, width, DICTIONARY_TAP_TARGETS);
             await checkSectionHeadLinks(tab, `dictionary ${page.path}`, width);
             if (DICTIONARY_LIST_PAGES.includes(page.path)) await checkEntryGlossColumn(tab, `dictionary ${page.path}`, width, true);
+            // A JLPT kanji list's readings each whole on one line, as a kanji page's (#294).
+            if (page.path.startsWith('/kanji/jlpt-n')) await checkKanjiReadingsUnbroken(tab, `dictionary ${page.path}`, width);
             await checkListFirstScreen(tab, `dictionary ${page.path}`, page.path, width);
         }
         if (width === LIST_FIRST_SCREEN.width) {
