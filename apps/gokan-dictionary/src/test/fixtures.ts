@@ -2,7 +2,7 @@
  * Shared test fixtures for the dictionary. Tests build dataset objects here rather than
  * declaring their own copy, so a schema change updates one factory (AGENTS.md, No duplication).
  */
-import { KANJI_ORDERS, type GrammarPoint, type Kanji, type Sentence, type Vocabulary } from '@gokan/dataset-schema';
+import { KANJI_ORDERS, type GrammarExample, type GrammarPoint, type Kanji, type Sentence, type Vocabulary } from '@gokan/dataset-schema';
 import type { LinkedText, Messages } from '../lib/messages';
 import type { WordText } from '../lib/types';
 
@@ -34,6 +34,23 @@ export function grammarPoint(overrides: Partial<GrammarPoint> = {}): GrammarPoin
         formation: 'Noun + を問わず',
         kind: 'construction',
         examples: [],
+        ...overrides,
+    };
+}
+
+/** A grammar example: 毎日勉強するように, its pattern the third word. */
+export function grammarExample(overrides: Partial<GrammarExample> = {}): GrammarExample {
+    return {
+        jp: '毎日勉強するようにしています。',
+        romaji: 'Mainichi benkyou suru you ni shite imasu.',
+        en: 'I make a point of studying every day.',
+        words: [
+            { surface: '毎日', vocabId: '1584970', reading: 'まいにち' },
+            { surface: '勉強する', vocabId: '1508870', reading: 'べんきょうする' },
+            { surface: 'ようにしています', vocabId: null },
+            { surface: '。', vocabId: null },
+        ],
+        patternWordIndices: [2],
         ...overrides,
     };
 }
