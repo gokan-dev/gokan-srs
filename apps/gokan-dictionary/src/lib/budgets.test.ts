@@ -36,7 +36,7 @@ group('the 14 KB rule', () => {
     it('holds every page budget within the first round trip, less headers and margin', () => {
         // RFC 6928: an initial window of 10 segments, at most 14,600 bytes.
         // Every budget marked a page's, so one added later is held to it with no edit here.
-        expect(PAGE_BUDGETS).toEqual(expect.arrayContaining(['wordPageP90', 'kanjiPageMax', 'grammarPageMax', 'homePage', 'grammarIndex', 'jlptPage', 'grammarJlptPage', 'kanjiOrderPage', 'romajiPageMax']));
+        expect(PAGE_BUDGETS).toEqual(expect.arrayContaining(['wordPageP90', 'kanjiPageMax', 'grammarPageMax', 'homePage', 'grammarIndex', 'jlptPage', 'grammarJlptPage', 'kanjiJlptPage', 'kanjiOrderPage', 'romajiPageMax']));
         for (const name of PAGE_BUDGETS) {
             expect(BUDGETS[name].encoding).toBe('brotli');
             expect(BUDGETS[name].bytes).toBeLessThanOrEqual(14_600 - 512);
@@ -69,6 +69,9 @@ group('firstScreenBudgetOf', () => {
         expect(firstScreenBudgetOf('/zh-hans/vocab/jlpt-n2/3/')).toBe('jlptPage');
         expect(firstScreenBudgetOf('/grammar/jlpt-n3/')).toBe('grammarJlptPage');
         expect(firstScreenBudgetOf('/grammar/jlpt-n1/4/')).toBe('grammarJlptPage');
+        expect(firstScreenBudgetOf('/kanji/jlpt-n5/')).toBe('kanjiJlptPage');
+        expect(firstScreenBudgetOf('/kanji/jlpt-n1/2/')).toBe('kanjiJlptPage');
+        expect(firstScreenBudgetOf('/kanji/')).toBeNull();
         expect(firstScreenBudgetOf('/kanji/orders/')).toBe('kanjiOrderPage');
         expect(firstScreenBudgetOf('/kanji/orders/jlpt/301-400/')).toBe('kanjiOrderPage');
     });

@@ -35,9 +35,12 @@ export function localeUrls(locale: Locale) {
         kanjiIndexPath(): string {
             return `${root}/kanji/`;
         },
-        /** A JLPT level's kanji, on the kanji index (no level has a page of its own): "/dictionary/kanji/#n3". */
-        kanjiLevelPath(level: number): string {
-            return `${urls.kanjiIndexPath()}#${kanjiLevelAnchor(level)}`;
+        /**
+         * One page of a JLPT level's kanji list (#294), the most common first: "/dictionary/kanji/jlpt-n5/"
+         * for the first page, "/dictionary/kanji/jlpt-n1/2/" for the next ones.
+         */
+        kanjiJlptPath(level: number, page = 1): string {
+            return `${root}/kanji/jlpt-n${level}/${page > 1 ? `${page}/` : ''}`;
         },
         vocabPath(id: string): string {
             return `${root}/vocab/${id}/`;
