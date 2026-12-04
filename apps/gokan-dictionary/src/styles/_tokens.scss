@@ -110,14 +110,16 @@ $motion: 150ms ease-in-out;
 
 /// Bordered rows, each a link that is one by its shape: plain ink, a surface on hover, never
 /// underlined (docs/DESIGN_SYSTEM.md section 8). The row's own layout stays with its list.
-@mixin link-rows {
+/// `$row` is the row's link: every link in the list by default; `"> li > a"` where a row holds
+/// other links too (a JLPT grammar list's example sentence, whose words link to their entries).
+@mixin link-rows($row: a) {
   @include bare-list;
 
   li + li {
     border-top: 1px solid var(--divider);
   }
 
-  a {
+  #{$row} {
     min-height: $target;
     padding: $space-1 $space-half;
     color: var(--primary);
@@ -284,13 +286,6 @@ $motion: 150ms ease-in-out;
   // and never its preview above it.
   .detail-preview {
     display: none;
-
-    // "All 660 words →", which opens the section it previews: a 44px target beside the heading.
-    .section-head > a {
-      display: inline-flex;
-      align-items: center;
-      min-height: $target;
-    }
   }
 
   @include detail-tabbed {

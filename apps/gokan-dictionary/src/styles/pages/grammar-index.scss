@@ -1,6 +1,11 @@
-// Grammar index page (GrammarIndexPage.svelte) only: the filter over its static rows.
+// Grammar index page (GrammarIndexPage.svelte) only: its level tiles and the filter over its static rows.
 
 @use '../tokens' as *;
+
+// The five level pages (#293), above the tabs: a section's gap before them.
+.tiles {
+  margin-bottom: $space-4;
+}
 
 .grammar-filter {
   display: flex;

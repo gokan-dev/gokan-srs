@@ -17,6 +17,7 @@ const LIST_PAGES = new Set([
     urls.kanjiIndexPath(),
     urls.kanjiOrdersPath(),
     urls.grammarIndexPath(),
+    ...[1, 2, 3, 4, 5].map(level => urls.grammarJlptPath(level)),
     urls.grammarChaptersIndexPath(),
     urls.grammarFamiliesIndexPath(),
     urls.grammarConjugationsIndexPath(),

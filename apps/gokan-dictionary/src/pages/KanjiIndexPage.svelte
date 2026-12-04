@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { KanjiIndexPageProps as Props } from '../lib/pageProps';
+  import { kanjiLevelAnchor } from '../lib/urls';
   import { pageLocale } from './pageLocale';
   import PageLayout from './PageLayout.svelte';
 
@@ -8,7 +9,7 @@
   let { groups }: Props = $props();
 
   const total = $derived(groups.reduce((sum, group) => sum + group.kanji.length, 0));
-  const idOf = (level: number | null) => (level === null ? 'outside-jlpt' : `n${level}`);
+  const idOf = (level: number | null) => (level === null ? 'outside-jlpt' : kanjiLevelAnchor(level));
   const labelOf = (level: number | null) => (level === null ? 'Outside JLPT' : `JLPT N${level}`);
 </script>
 

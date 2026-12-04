@@ -5,7 +5,7 @@
   import GrammarList from './GrammarList.svelte';
   import GrammarTabs from './GrammarTabs.svelte';
 
-  const { messages } = pageLocale();
+  const { urls, messages } = pageLocale();
 
   let { groups, total }: Props = $props();
 </script>
@@ -15,6 +15,13 @@
     <h1>Japanese grammar</h1>
     <p>{total.toLocaleString('en')} grammar points from JLPT N5 to N1, in the order they are taught.</p>
   </div>
+
+  <!-- Each level's own list first (issue 293): what a learner searching "N3 grammar list" came for. -->
+  <ul class="tiles" style={`--tiles: ${groups.length}`}>
+    {#each groups as group (group.level)}
+      <li><a class="tile" href={urls.grammarJlptPath(group.level)}><span class="tile-title">{messages.jlptLabel(group.level)}</span><span class="tile-meta">{messages.grammarJlpt.tileMeta(group.items.length)}</span></a></li>
+    {/each}
+  </ul>
 
   <GrammarTabs current="level" />
 

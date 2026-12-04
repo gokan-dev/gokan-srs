@@ -50,7 +50,7 @@ const pitchAccentWords = (downsteps: readonly number[]) => `音调：${downsteps
 /** How common a word is, by its round top (a word page's facts, a romaji page's rows). */
 const frequencyReference = (top: { top: number; beyond: boolean } | null) => (top === null ? '不在词频表中' : top.beyond ? `前 ${grouped(top.top)} 名以外` : `前 ${grouped(top.top)} 个词`);
 
-const COUNTER: Record<CountedNoun, string> = { word: '个词', stroke: '画', 'grammar point': '个语法点', synonym: '个近义词', sentence: '个例句' };
+const COUNTER: Record<CountedNoun, string> = { word: '个词', stroke: '画', 'grammar point': '个语法点', point: '个语法点', character: '个汉字', synonym: '个近义词', sentence: '个例句' };
 
 function count(n: number, noun: CountedNoun): string {
     return `${grouped(n)} ${COUNTER[noun]}`;
@@ -77,6 +77,7 @@ export const zhHans: Messages = {
         sections: { vocab: '词汇', kanji: '汉字', grammar: '语法' },
         breadcrumb: '当前位置',
         breadcrumbHome: '词典',
+        pageCrumb: page => `第 ${page} 页`,
         crumbs: { kanjiOrders: '学习顺序', search: '搜索' },
         footer: links => [
             '数据来自以 CC BY-SA 许可开放的 ',
@@ -143,6 +144,10 @@ export const zhHans: Messages = {
             text: ['在真实例句中以填空方式练习这个句型，按它自己的复习计划安排。'],
             action: `试用 Gokan SRS${AFTER_LINK}`,
         },
+        grammarLevel: {
+            text: ['在真实例句中以填空方式按这个顺序练习这些句型，每个句型按它自己的复习计划安排。'],
+            action: `试用 Gokan SRS${AFTER_LINK}`,
+        },
         home: {
             text: ['告诉 Gokan 你用的汉字教材和学到哪里，它就安排你能读的词，附例句和语法练习。'],
             action: `试用 Gokan SRS${AFTER_LINK}`,
@@ -164,13 +169,27 @@ export const zhHans: Messages = {
     },
     vocabJlpt: {
         heading: (level, page) => `${jlptLabel(level)} 词汇${page > 1 ? `，第 ${page} 页` : ''}`,
-        pageCrumb: page => `第 ${page} 页`,
         intro: wordCount => `${grouped(wordCount)} 个词，按使用频率排列。`,
         range: (first, last) => `第 ${grouped(first)} 至 ${grouped(last)} 个词。`,
         otherLevels: '其他级别',
         otherLevelsLead: '其他级别：',
     },
     // The kanji and grammar pages are served in English only for now (#170): their words are ready for when they are.
+    grammarJlpt: {
+        heading: (level, page) => `${jlptLabel(level)} 语法${page > 1 ? `，第 ${page} 页` : ''}`,
+        intro: pointCount => `${count(pointCount, 'grammar point')}，每个附意思和一个例句。`,
+        order: chapters => ['按教学顺序逐章排列，所以这个列表也是学习它们的顺序。', { text: '浏览各章', href: chapters }, '。'],
+        range: (first, last, chapters) => [`第 ${grouped(first)} 至 ${grouped(last)} 个语法点，按教学顺序排列。`, { text: '浏览各章', href: chapters }, '。'],
+        chapter: n => `第 ${n} 章`,
+        continued: '（续）',
+        variants: '变体形式',
+        variantsNote: '每个变体随它所属的语法点一起讲解，不单独成章。',
+        tileMeta: pointCount => count(pointCount, 'grammar point'),
+        otherLevels: '其他级别的语法',
+        otherLevelsLead: '其他级别的语法：',
+        sameLevel: level => `${jlptLabel(level)} 词汇和汉字`,
+        sameLevelLead: level => `${jlptLevel(level)} 的其他内容：`,
+    },
     detailTabs: {
         label: '词条内容', dict: '释义', sentences: '例句', synonyms: '近义词', kanji: '汉字', related: '相关词',
         words: '词语', point: '要点', examples: '例句',
@@ -372,6 +391,13 @@ export const zhHans: Messages = {
         },
         grammarIndex(pointCount: number) {
             return { title: `按 JLPT 级别排列的日语语法 - ${SITE_NAME}`, description: `全部 ${pointCount} 个日语语法点，从 N5 到 N1，附接续、讲解和例句。` };
+        },
+        grammarJlpt(level: number, pointCount: number, page = 1) {
+            const pageLabel = page > 1 ? `，第 ${page} 页` : '';
+            return {
+                title: `${jlptLabel(level)} 语法表（${grouped(pointCount)} 个语法点，附例句）${pageLabel} - ${SITE_NAME}`,
+                description: `${jlptLabel(level)} 全部 ${count(pointCount, 'grammar point')}${pageLabel}，每个附意思和一个例句，按教学顺序逐章排列。`,
+            };
         },
         grammarFamiliesIndex(familyCount: number) {
             return { title: `日语近义语法比较 - ${SITE_NAME}`, description: `${familyCount} 组日语近义语法，每组在单独的页面上比较。` };

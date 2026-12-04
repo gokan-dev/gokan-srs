@@ -49,6 +49,8 @@ export const BUDGETS = {
     grammarIndex: PAGE,
     /** Each page of a JLPT word list, to the end of its first screen. */
     jlptPage: PAGE,
+    /** Each page of a JLPT grammar list (#293), each point with an example sentence, to the end of its first screen. */
+    grammarJlptPage: PAGE,
     /**
      * Each kanji order page, to the end of its first screen: the orders hub, an order, and a range
      * of 100 steps with the words they unlock (the heaviest, held by WORDS_PER_KANJI in lib/kanjiOrders.ts).
@@ -87,9 +89,12 @@ export const PAGE_BUDGETS: readonly PageBudgetName[] = (Object.keys(BUDGETS) as 
  */
 export const FIRST_SCREEN_ROWS = {
     // Measured 2026-11-22 (#268): 3 grammar points, 6 to 7 words of a JLPT list, 1 to 7 rows or
-    // tiles of an order page. Counts above them only make the budget stricter.
-    grammarIndex: 5,
+    // tiles of an order page. Counts above them only make the budget stricter. The grammar index
+    // opens on its five level tiles since #293, so its count is those and five points.
+    grammarIndex: 10,
     jlptPage: 10,
+    // A grammar list row is a point and its example sentence: about 2 to 3 to a phone's first screen (#293).
+    grammarJlptPage: 5,
     kanjiOrderPage: 10,
 } as const satisfies Partial<Record<PageBudgetName, number>>;
 
@@ -100,11 +105,12 @@ export function firstScreenRowsOf(budget: BudgetName): number | null {
     return budget in FIRST_SCREEN_ROWS ? FIRST_SCREEN_ROWS[budget as FirstScreenBudget] : null;
 }
 
-/** The list page budget a page path (`/grammar/`, `/zh-hans/vocab/jlpt-n5/2/`) is held to on its first screen, if any. */
+/** The list page budget a page path (`/grammar/`, `/zh-hans/vocab/jlpt-n5/2/`, `/grammar/jlpt-n3/`) is held to on its first screen, if any. */
 export function firstScreenBudgetOf(pagePath: string): FirstScreenBudget | null {
     const path = pagePath.replace(/^\/zh-hans(?=\/)/, '');
     if (path === '/grammar/') return 'grammarIndex';
     if (/^\/vocab\/jlpt-n\d\/(\d+\/)?$/.test(path)) return 'jlptPage';
+    if (/^\/grammar\/jlpt-n\d\/(\d+\/)?$/.test(path)) return 'grammarJlptPage';
     if (path.startsWith('/kanji/orders/')) return 'kanjiOrderPage';
     return null;
 }

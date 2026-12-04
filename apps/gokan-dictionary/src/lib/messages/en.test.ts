@@ -20,6 +20,14 @@ describe('count', () => {
         expect(en.count(1, 'word')).toBe('1 word');
         expect(en.count(1000, 'word')).toBe('1,000 words');
     });
+
+    // Once written by hand as "N points": a level of one point read "1 points".
+    it('counts the tiles that name a number of points or characters', () => {
+        expect(en.grammarJlpt.tileMeta(1)).toBe('1 point');
+        expect(en.grammarJlpt.tileMeta(1200)).toBe('1,200 points');
+        expect(en.home.tiles.grammar(1).meta).toBe('1 point');
+        expect(en.home.tiles.kanji(1).meta).toBe('1 character');
+    });
 });
 
 describe('meta.home', () => {

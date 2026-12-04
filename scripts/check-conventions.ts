@@ -174,6 +174,11 @@ const BREADCRUMB_TRAIL = /trail=\{\[([\s\S]*?)\]\}/g;
 // A quoted label, or a backtick one with nothing interpolated (`Orders`). The templated steps
 // (`Chapter ${n}`, `JLPT N${level}`, `Page ${page}`, a kanji range) wait for #170's catalog phrases.
 const QUOTED_LABEL = /\blabel:\s*(?:['"]|`(?![^`]*\$\{))/g;
+// A count with its noun is the catalog's `count` ("1 point", "3 points"): a literal that is only a
+// number and a plural noun wrote "1 points". Only that whole shape, so a sentence with a count in it
+// ("All N words") is not swept in.
+const HAND_PLURAL_COUNT = /`\$\{[\w.]+\.toLocaleString\([^)]*\)\} [a-z]+s`/;
+const DICTIONARY_MESSAGES = /^apps\/gokan-dictionary\/src\/lib\/messages\/[^/]+(?<!\.test)\.ts$/;
 const ENGLISH_FILE_SOURCE = /^(apps\/(gokan-srs|gokan-dictionary)\/(src|scripts)\/.*\.(tsx?|svelte)|scripts\/.*\.ts|apps\/gokan-srs\/vite\.config\.ts)$/;
 
 /**
@@ -875,6 +880,11 @@ function check(files: string[]): Violation[] {
         if (DICTIONARY_PAGE_COMPONENT.test(file) && !WORD_PAGE_COMPONENTS.has(file)) {
             eachLine(text, l => VOCAB_MESSAGES.test(l), line =>
                 add({ file, line, rule: 'word-page-messages', message: 'Reads the word page\'s catalog words (messages.vocab) outside the word page. Take a tab label from messages.detailTabs, and a page\'s own words from its own key (messages.kanji, messages.grammar).' }));
+        }
+
+        if (DICTIONARY_MESSAGES.test(file)) {
+            eachLine(text, l => HAND_PLURAL_COUNT.test(l), line =>
+                add({ file, line, rule: 'catalog-count', message: 'A count written by hand with a plural noun ("${n.toLocaleString(\'en\')} points" reads "1 points"). Write it through the catalog\'s count(n, noun), adding the noun to CountedNoun.' }));
         }
 
         if (DICTIONARY_PAGE_COMPONENT.test(file)) {

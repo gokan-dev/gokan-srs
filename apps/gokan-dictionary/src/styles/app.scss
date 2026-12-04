@@ -228,12 +228,22 @@ main {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: $space-2;
+  // No row gap: a link that wraps under its heading on a phone is a 44px box already, and a gap on
+  // top of it floated its label between the heading and the rows (check:layout measures it).
+  column-gap: $space-2;
+  row-gap: 0;
   flex-wrap: wrap;
   margin-bottom: $space-2;
 
   h2 {
     margin: 0;
+  }
+
+  // The link beside a heading ("All 660 words", a level list's "Chapter 9"): a 44px target.
+  > a {
+    display: inline-flex;
+    align-items: center;
+    min-height: $target;
   }
 }
 
@@ -544,9 +554,14 @@ a.chip {
 
 // -- List rows: words and grammar points --------------------------------------
 
-.entry-list,
-.grammar-list {
+.entry-list {
   @include link-rows;
+}
+
+// Only the row's own link: a JLPT grammar list's row also holds an example sentence, whose
+// words link to their entries as quiet inline links (#293).
+.grammar-list {
+  @include link-rows("> li > a");
 }
 
 // -- Word lists: headword | reading | gloss ---------------------------------
@@ -629,10 +644,10 @@ a.chip {
   }
 }
 
-// -- Grammar rows (grammar index, families, chapters, family page) -----------
+// -- Grammar rows (grammar index, families, chapters, family page, JLPT lists) -
 
 .grammar-list {
-  a {
+  > li > a {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
