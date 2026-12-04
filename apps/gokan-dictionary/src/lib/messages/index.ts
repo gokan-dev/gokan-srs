@@ -9,6 +9,7 @@
 import type { Closeness, FormLabel, FrequencyBandName, GrammarChapter, GrammarPoint, Kanji, KanjiOrder, Vocabulary } from '@gokan/dataset-schema';
 import type { DictionaryPlacement } from '@gokan/analytics';
 import type { AppLink } from '../appLinks';
+import type { FrequencyTierTop } from '../frequencyLists';
 import type { OrderStep } from '../kanjiOrders';
 import type { ServedLocale } from '../locale';
 import type { RomajiSpoken } from '../romaji';
@@ -153,7 +154,7 @@ export interface Messages {
         /** A tile's line: how many words a list holds, and the ranks they are. */
         tierMeta: (first: number, top: number, wordCount: number) => string;
         /** What each list's words are, by its last rank, on the hub's tiles. */
-        tierBlurbs: Readonly<Record<number, string>>;
+        tierBlurbs: Readonly<Record<FrequencyTierTop, string>>;
         /** A list's heading; a page after the first says which it is (its breadcrumb step is chrome.pageCrumb). */
         heading: (top: number, page: number) => string;
         /** A list's ranks and how many words it holds. */

@@ -2,6 +2,7 @@
   import type { VocabIndexPageProps as Props } from '../lib/pageProps';
   import { pageLocale } from './pageLocale';
   import PageLayout from './PageLayout.svelte';
+  import Tiles from './Tiles.svelte';
 
   const { urls, messages } = pageLocale();
 
@@ -20,33 +21,14 @@
   -->
   <section class="section">
     <div class="section-head"><h2>{messages.vocabIndex.byLevel}</h2></div>
-    <ul class="tiles" style={`--tiles: ${levels.length}`}>
-      {#each levels as { level, count } (level)}
-        <li>
-          <a class="tile" href={urls.vocabJlptPath(level)}>
-            <span class="tile-title">{messages.jlptLabel(level)}</span>
-            <span class="tile-meta">{messages.count(count, 'word')}</span>
-            <span class="tile-blurb">{messages.vocabIndex.levelBlurbs[level]}</span>
-          </a>
-        </li>
-      {/each}
-    </ul>
+    <Tiles tiles={levels.map(({ level, count }) => ({ href: urls.vocabJlptPath(level), title: messages.jlptLabel(level), meta: messages.count(count, 'word'), blurb: messages.vocabIndex.levelBlurbs[level] }))} />
   </section>
 
   <!-- The most common words lists (issue 297), for a learner with no exam or book in mind. -->
   {#if tiers.length > 0}
     <section class="section">
       <div class="section-head"><h2>{messages.vocabIndex.byFrequency}</h2><a href={urls.vocabCommonPath()}>{messages.vocabIndex.allFrequencyLists}</a></div>
-      <ul class="tiles" style={`--tiles: ${tiers.length}`}>
-        {#each tiers as tier (tier.top)}
-          <li>
-            <a class="tile" href={urls.vocabFrequencyPath(tier.top)}>
-              <span class="tile-title">{messages.frequencyLists.tierLabel(tier.top)}</span>
-              <span class="tile-meta">{messages.frequencyLists.tierMeta(tier.first, tier.top, tier.count)}</span>
-            </a>
-          </li>
-        {/each}
-      </ul>
+      <Tiles tiles={tiers.map(tier => ({ href: urls.vocabFrequencyPath(tier.top), title: messages.frequencyLists.tierLabel(tier.top), meta: messages.frequencyLists.tierMeta(tier.first, tier.top, tier.count) }))} />
     </section>
   {/if}
 </PageLayout>

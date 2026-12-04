@@ -11,6 +11,7 @@ import { quotedGlosses, searchablePattern, sentenceCase, truncate } from '../seo
 import { SITE_NAME } from '../site';
 import type { VocabSummary } from '../types';
 import type { CountedNoun, LinkedText, Messages } from './index';
+import { linkedList } from './linkedList';
 
 const jlptLevel = (level: number) => `N${level}`;
 const jlptLabel = (level: number) => `JLPT ${jlptLevel(level)}`;
@@ -55,14 +56,6 @@ const grouped = (n: number) => n.toLocaleString('en');
 
 /** A most common words list's name, by its last rank (lib/frequencyLists.ts). */
 const tierLabel = (top: number) => `Top ${grouped(top)}`;
-
-/** Links in a sentence, joined as English joins a list: "A", "A and B", "A, B and C". */
-function linkedList(links: readonly { label: string; href: string }[]): LinkedText {
-    return links.flatMap(({ label, href }, index) => [
-        ...(index === 0 ? [] : [index === links.length - 1 ? ' and ' : ', ']),
-        { text: label, href },
-    ]);
-}
 
 /** Nouns whose plural is the singular: "80 kanji". */
 const UNCHANGED_PLURAL: ReadonlySet<CountedNoun> = new Set(['kanji']);
@@ -234,12 +227,12 @@ export const en: Messages = {
         tierBlurbs: {
             1_000: 'The words in almost every conversation. Start here.',
             2_000: 'Everyday words past the core.',
-            5_000: 'Enough to follow most of what you read and hear.',
+            5_000: 'With the lists before it, enough to follow most of what you read and hear.',
             10_000: 'Wider reading: news, novels and work.',
         },
         heading: (top, page) => `${grouped(top)} most common Japanese words${page > 1 ? `, page ${page}` : ''}`,
         intro: (first, top, wordCount) => `The words ranked ${grouped(first)} to ${grouped(top)} in how often they are met, most frequent first: ${count(wordCount, 'word')}.`,
-        earlier: lists => ['The ones ranked before them are on ', ...linkedList(lists), '.'],
+        earlier: lists => ['The ones ranked before them are on ', ...linkedList(lists, { between: ', ', last: ' and ' }), '.'],
         range: (first, last, wordCount) => `Words ${grouped(first)} to ${grouped(last)} of ${grouped(wordCount)}.`,
         otherLists: 'Other lists',
         otherListsLead: 'Other lists:',

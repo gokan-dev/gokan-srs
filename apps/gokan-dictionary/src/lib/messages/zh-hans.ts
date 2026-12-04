@@ -12,6 +12,7 @@ import { searchablePattern, truncate } from '../seo';
 import { wordTextSummary } from '../senses';
 import type { VocabSummary, WordText } from '../types';
 import type { CountedNoun, LinkedText, Messages } from './index';
+import { linkedList } from './linkedList';
 
 /** The site's name in a Chinese title: the brand as it is, with what it is. */
 const SITE_NAME = 'Gokan 日语词典';
@@ -52,14 +53,6 @@ const frequencyReference = (top: { top: number; beyond: boolean } | null) => (to
 
 /** A most common words list's name, by its last rank (lib/frequencyLists.ts). */
 const tierLabel = (top: number) => `前 ${grouped(top)} 词`;
-
-/** Links in a sentence, joined with 、 and 和: "A", "A和B", "A、B和C". */
-function linkedList(links: readonly { label: string; href: string }[]): LinkedText {
-    return links.flatMap(({ label, href }, index) => [
-        ...(index === 0 ? [] : [index === links.length - 1 ? '和' : '、']),
-        { text: label, href },
-    ]);
-}
 
 const COUNTER: Record<CountedNoun, string> = { word: '个词', stroke: '画', 'grammar point': '个语法点', point: '个语法点', character: '个汉字', kanji: '个汉字', synonym: '个近义词', sentence: '个例句' };
 
@@ -194,12 +187,12 @@ export const zhHans: Messages = {
         tierBlurbs: {
             1_000: '几乎每次对话都会用到的词。从这里开始。',
             2_000: '核心词之外的日常用词。',
-            5_000: '足以读懂和听懂大部分内容。',
+            5_000: '加上之前的列表，足以读懂和听懂大部分内容。',
             10_000: '更广的阅读：新闻、小说和工作。',
         },
         heading: (top, page) => `最常用的 ${grouped(top)} 个日语单词${page > 1 ? `，第 ${page} 页` : ''}`,
         intro: (first, top, wordCount) => `使用频率排名第 ${grouped(first)} 至 ${grouped(top)} 的词，按频率排列：${count(wordCount, 'word')}。`,
-        earlier: lists => ['排在它们之前的词在', ...linkedList(lists), '。'],
+        earlier: lists => ['排在它们之前的词在', ...linkedList(lists, { between: '、', last: '和' }), '。'],
         range: (first, last, wordCount) => `第 ${grouped(first)} 至 ${grouped(last)} 个词，共 ${grouped(wordCount)} 个。`,
         otherLists: '其他列表',
         otherListsLead: '其他列表：',

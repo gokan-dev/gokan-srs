@@ -397,7 +397,8 @@ gokan-dictionary:
   `SearchBox.svelte`, footer). Grammar browse pages share `pages/GrammarTabs.svelte`.
 - Lists: `pages/VocabEntryList.svelte` (every word list: headword | reading | gloss, the rest
   in a disclosure; `stacked` for a narrow column, as a JLPT kanji row's words; enforced: `one-word-list`),
-  `pages/GrammarList.svelte` (every list of grammar points),
+  `pages/GrammarList.svelte` (every list of grammar points), `pages/WordListPage.svelte` (the frame of a
+  list of words over pages: a JLPT level's, a most common words list), `pages/Tiles.svelte` (a row of tiles),
   `pages/Chip.svelte` (neutral metadata), `pages/Pager.svelte`.
 - Sentences: `pages/SentenceText.svelte` renders runs from `lib/furigana.ts`
   (`sentenceRuns`, over the shared `rubyParts`); `pages/GrammarExamples.svelte` for grammar examples;

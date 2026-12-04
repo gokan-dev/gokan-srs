@@ -11,9 +11,12 @@
  */
 export const FREQUENCY_TIERS = [1_000, 2_000, 5_000, 10_000] as const;
 
+/** A tier's last rank: what names a list (its URL, its blurb in each catalog). */
+export type FrequencyTierTop = (typeof FREQUENCY_TIERS)[number];
+
 /** A list of the most common words: the ranks it holds, `first` to `top`. */
 export interface FrequencyTier {
-    top: number;
+    top: FrequencyTierTop;
     first: number;
 }
 

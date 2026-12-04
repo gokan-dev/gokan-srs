@@ -3,6 +3,7 @@
   import LinkedText from './LinkedText.svelte';
   import { pageLocale } from './pageLocale';
   import PageLayout from './PageLayout.svelte';
+  import Tiles from './Tiles.svelte';
 
   const { urls, messages } = pageLocale();
   const lists = messages.frequencyLists;
@@ -17,15 +18,5 @@
     <p class="meta"><LinkedText parts={lists.source('JPDB')} /></p>
   </div>
 
-  <ul class="tiles" style={`--tiles: ${tiers.length}`}>
-    {#each tiers as tier (tier.top)}
-      <li>
-        <a class="tile" href={urls.vocabFrequencyPath(tier.top)}>
-          <span class="tile-title">{lists.tierLabel(tier.top)}</span>
-          <span class="tile-meta">{lists.tierMeta(tier.first, tier.top, tier.count)}</span>
-          <span class="tile-blurb">{lists.tierBlurbs[tier.top]}</span>
-        </a>
-      </li>
-    {/each}
-  </ul>
+  <Tiles tiles={tiers.map(tier => ({ href: urls.vocabFrequencyPath(tier.top), title: lists.tierLabel(tier.top), meta: lists.tierMeta(tier.first, tier.top, tier.count), blurb: lists.tierBlurbs[tier.top] }))} />
 </PageLayout>
