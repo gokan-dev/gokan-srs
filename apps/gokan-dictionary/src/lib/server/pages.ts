@@ -832,10 +832,15 @@ export function pagesOf(source: DictionaryData, locale: ServedLocale) {
         return words ? paginate(words, FREQUENCY_PAGE_SIZE).length : 0;
     };
 
-    /** Each most common words list's pages, in order: the sitemap's. */
-    const frequencyPaths = async () => [
+    /**
+     * The vocabulary lists' pages, in the sitemap's order, every locale's last: each JLPT list's, the
+     * most common words hub and each of its lists' (#297), then the vocabulary index.
+     */
+    const vocabListPaths = async () => [
+        ...(await jlptLevelWords()).flatMap(({ level, words }) => paginate(words, JLPT_PAGE_SIZE).map((_, index) => urls.vocabJlptPath(level, index + 1))),
         urls.vocabCommonPath(),
         ...(await frequencyTierWords()).flatMap(({ tier, words }) => paginate(words, FREQUENCY_PAGE_SIZE).map((_, index) => urls.vocabFrequencyPath(tier.top, index + 1))),
+        urls.vocabIndexPath(),
     ];
 
     /** Whether the locale has a page: its counterpart of a page in another locale (dictionary.ts, alternatesOf). */
@@ -862,17 +867,10 @@ export function pagesOf(source: DictionaryData, locale: ServedLocale) {
      */
     async function sitemapPaths(): Promise<string[]> {
         if (text !== null) {
-            const [ids, levels] = await Promise.all([localeWordIds(), jlptLevelWords()]);
-            return [
-                urls.homePath(),
-                ...ids.map(id => urls.vocabPath(id)),
-                ...levels.flatMap(({ level, words }) => paginate(words, JLPT_PAGE_SIZE).map((_, index) => urls.vocabJlptPath(level, index + 1))),
-                ...(await frequencyPaths()),
-                urls.vocabIndexPath(),
-            ];
+            return [urls.homePath(), ...(await localeWordIds()).map(id => urls.vocabPath(id)), ...(await vocabListPaths())];
         }
-        const [ids, list, points, families, chapters, orders, levels, grammarLevelLists, kanjiLevelLists] = await Promise.all([
-            vocabIds(), kanjiList(), grammarPoints(), familyPages(), chapterRows(), orderRanges(), jlptLevelWords(), grammarLevels(), kanjiLevels(),
+        const [ids, list, points, families, chapters, orders, grammarLevelLists, kanjiLevelLists] = await Promise.all([
+            vocabIds(), kanjiList(), grammarPoints(), familyPages(), chapterRows(), orderRanges(), grammarLevels(), kanjiLevels(),
         ]);
         return [
             urls.homePath(),
@@ -890,9 +888,7 @@ export function pagesOf(source: DictionaryData, locale: ServedLocale) {
             ...kanjiLevelLists.flatMap(({ level, kanji }) => paginate(kanji, KANJI_JLPT_PAGE_SIZE).map((_, index) => urls.kanjiJlptPath(level, index + 1))),
             ...[...orders.values()].flatMap(({ order, ranges }) => [urls.kanjiOrderPath(order.id), ...ranges.map(range => urls.kanjiRangePath(order.id, range))]),
             urls.kanjiOrdersPath(),
-            ...levels.flatMap(({ level, words }) => paginate(words, JLPT_PAGE_SIZE).map((_, index) => urls.vocabJlptPath(level, index + 1))),
-            ...(await frequencyPaths()),
-            urls.vocabIndexPath(),
+            ...(await vocabListPaths()),
         ];
     }
 
