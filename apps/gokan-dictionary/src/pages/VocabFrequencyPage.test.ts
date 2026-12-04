@@ -43,7 +43,8 @@ describe('VocabFrequencyPage', () => {
         const body = text(html(VocabFrequencyPage, props({ page: 2, firstRow: 501 })));
         expect(body).toContain('1,000 most common Japanese words, page 2');
         expect(body).toContain('The words ranked 1 to 1,000 in how often they are met, most frequent first: 771 words.');
-        expect(body).toContain('Words 501 to 502.');
+        expect(body).toContain('This page: words 501 to 502 of the list.');
+        expect(text(html(VocabFrequencyPage, props({ page: 2, firstRow: 501 }), 'zh-hans'))).toContain('本页：表中第 501 至 502 个词。');
     });
 
     it('names the lists before a later one, and links every other list at its foot', () => {
@@ -82,7 +83,7 @@ describe('VocabIndexPage', () => {
 
     it('heads the JLPT tiles and the frequency tiles, the latter linking the hub', () => {
         const body = html(VocabIndexPage, index);
-        expect(body).toContain(`<div class="section-head"><h2>By frequency</h2><a href="${urls.vocabCommonPath()}">All most common words lists</a></div>`);
+        expect(body).toContain(`<div class="section-head"><h2>By frequency</h2><a href="${urls.vocabCommonPath()}">All lists of most common words</a></div>`);
         expect(body).toContain(`<a class="tile" href="${urls.vocabFrequencyPath(1_000)}"><span class="tile-title">Top 1,000</span>`);
         expect(text(body)).toContain('By JLPT level');
     });

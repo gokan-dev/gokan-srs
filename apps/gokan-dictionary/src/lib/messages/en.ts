@@ -212,7 +212,7 @@ export const en: Messages = {
         },
         byLevel: 'By JLPT level',
         byFrequency: 'By frequency',
-        allFrequencyLists: 'All most common words lists',
+        allFrequencyLists: 'All lists of most common words',
     },
     frequencyLists: {
         hubHeading: 'Most common Japanese words',
@@ -233,7 +233,7 @@ export const en: Messages = {
         heading: (top, page) => `${grouped(top)} most common Japanese words${page > 1 ? `, page ${page}` : ''}`,
         intro: (first, top, wordCount) => `The words ranked ${grouped(first)} to ${grouped(top)} in how often they are met, most frequent first: ${count(wordCount, 'word')}.`,
         earlier: lists => ['The ones ranked before them are on ', ...linkedList(lists, { between: ', ', last: ' and ' }), '.'],
-        range: (first, last) => `Words ${grouped(first)} to ${grouped(last)}.`,
+        range: (first, last) => `This page: words ${grouped(first)} to ${grouped(last)} of the list.`,
         otherLists: 'Other lists',
         otherListsLead: 'Other lists:',
     },

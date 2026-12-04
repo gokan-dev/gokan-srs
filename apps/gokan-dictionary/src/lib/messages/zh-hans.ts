@@ -193,7 +193,7 @@ export const zhHans: Messages = {
         heading: (top, page) => `最常用的 ${grouped(top)} 个日语单词${page > 1 ? `，第 ${page} 页` : ''}`,
         intro: (first, top, wordCount) => `使用频率排名第 ${grouped(first)} 至 ${grouped(top)} 的词，按频率排列：${count(wordCount, 'word')}。`,
         earlier: lists => ['排在它们之前的词在', ...linkedList(lists, { between: '、', last: '和' }), '。'],
-        range: (first, last) => `第 ${grouped(first)} 至 ${grouped(last)} 个词。`,
+        range: (first, last) => `本页：表中第 ${grouped(first)} 至 ${grouped(last)} 个词。`,
         otherLists: '其他列表',
         otherListsLead: '其他列表：',
     },
