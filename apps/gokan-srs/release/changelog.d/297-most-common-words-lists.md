@@ -1,1 +1,1 @@
-The dictionary lists the most common Japanese words in four lists, the top 1,000, 2,000, 5,000 and 10,000, most frequent first, each word with its reading, meaning and JLPT level.
+The dictionary lists the most common Japanese words, most frequent first, in four lists up to the 10,000th, each word with its reading, meaning and JLPT level.

@@ -813,7 +813,10 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   per row; a Chinese gloss is cut at about 20 characters, at a 、 or ； when one falls inside
   (`shortWordTextSummary`). `check:layout` holds the column at 1280px and the own line on a
   phone. A long list shows its head and puts the rest in a `<details>` ("All 401 words"):
-  collapsed, but every link stays in the HTML.
+  collapsed, but every link stays in the HTML. A list whose rows are not all one level (the most
+  common words lists, #297) ends each gloss with the word's JLPT level as a neutral chip
+  (`VocabEntryList`'s `levels`, `Chip`), inside the gloss's span so the gloss stays the row's last
+  cell; a word with no level has none.
 - **Level links** (`.level-nav` in `app.scss`: a level page's other levels and its same level's
   lists, the kanji index's jump row): plain accent links, each a 44px target. A row may open with
   a `.meta` lead from the catalog ("Also at N5:", "Jump to:"), which sits inline from 40rem and on
@@ -857,6 +860,7 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   | Home page HTML | 13 KB |
   | `/grammar/` HTML, to the end of its first screen | 13 KB |
   | Each JLPT list page, to the end of its first screen | 13 KB |
+  | The most common words hub and each list page, to the end of its first screen | 13 KB |
   | Each JLPT grammar list page, to the end of its first screen | 13 KB |
   | Each JLPT kanji list page, to the end of its first screen | 13 KB |
   | Each kanji order page (hub, order, range of 100 steps), to the end of its first screen | 13 KB |
@@ -879,15 +883,15 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   edge: the response headers (about 0.5 KB) count against it, the TLS handshake comes first on a
   new HTTPS connection, a CDN may tune its window higher, and a reused connection (any page after
   the first) is not limited this way. So a page's HTML is held to 13 KB of brotli. Beyond the
-  first screen, size matters much less: a long list page (the JLPT lists, the JLPT grammar and kanji lists,
+  first screen, size matters much less: a long list page (the JLPT lists, the most common words lists, the JLPT grammar and kanji lists,
   the kanji order pages, `/grammar/`) is not split (its URLs, sitemap and pagination stay), and is held to the rule up
   to the end of its first screen at 375x812, counted as its HTML through its first N rows inside
   `<main>` (`FIRST_SCREEN_ROWS`: 10 rows of `/grammar/`, its five level tiles and five points
-  since #293, 10 words, 5 points of a JLPT grammar list with their examples, 12 rows of a JLPT
+  since #293, 10 words of a JLPT or most common words list, 5 points of a JLPT grammar list with their examples, 12 rows of a JLPT
   kanji list (at least four kanji: a kanji is its row and one `<li>` per word, at most two, #294), 10 rows or tiles of an order page,
   above the 3, 7 and 7 measured on 2026-11-22). `check:layout` fails when those
   rows no longer reach that screen's end, on one page of every shape counted so (`/grammar/`, a
-  JLPT list's first and numbered pages, a JLPT grammar list's and a JLPT kanji list's first and numbered pages, every
+  JLPT list's first and numbered pages, a most common words list's first and numbered pages, a JLPT grammar list's and a JLPT kanji list's first and numbered pages, every
   order's hub and a range page of each: `dictionaryListShapes`), so the count covers what a
   reader sees first.
 
