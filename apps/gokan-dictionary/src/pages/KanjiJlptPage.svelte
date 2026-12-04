@@ -5,6 +5,7 @@
   import { pageLocale } from './pageLocale';
   import PageLayout from './PageLayout.svelte';
   import Pager from './Pager.svelte';
+  import VocabEntryList from './VocabEntryList.svelte';
 
   const { urls, messages } = pageLocale();
   const copy = messages.kanjiJlpt;
@@ -40,11 +41,7 @@
           {/if}
         </div>
         {#if row.words.length > 0}
-          <ul class="kanji-row-words">
-            {#each row.words as word (word.id)}
-              <li><a href={urls.vocabPath(word.id)} lang="ja">{word.word}</a>{#if word.reading}<span class="reading" lang="ja">{word.reading}</span>{/if}{#if word.gloss}<span class="gloss">{word.gloss}</span>{/if}</li>
-            {/each}
-          </ul>
+          <div class="kanji-row-words"><VocabEntryList entries={row.words} stacked /></div>
         {/if}
         {#if row.books.length > 0}
           <p class="kanji-row-books">

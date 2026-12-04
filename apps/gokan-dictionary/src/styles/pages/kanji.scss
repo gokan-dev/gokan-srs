@@ -50,10 +50,7 @@
   }
 }
 
-// A reading never breaks inside itself (と/り): the list breaks after a 、, between readings.
-.kanji-reading {
-  white-space: nowrap;
-}
+@include kanji-reading-list;
 
 // Each course that teaches the kanji, with its step there.
 .kanji-courses {

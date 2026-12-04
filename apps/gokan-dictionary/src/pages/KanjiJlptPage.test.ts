@@ -36,9 +36,9 @@ describe('KanjiJlptPage', () => {
         expect(body).toContain('<dt>On</dt><dd lang="ja"><span class="kanji-reading" data-kanji-reading="">ニチ</span>、<span class="kanji-reading" data-kanji-reading="">ジツ</span></dd>');
     });
 
-    it("links a row's words to their pages and its book steps to their range page, saying where a step leads", () => {
+    it("lists a row's words as every word list, the gloss marked English, and its book steps to their range page, saying where a step leads", () => {
         const body = html(props());
-        expect(body).toContain(`<a href="${urls.vocabPath('1')}" lang="ja">日本</a><span class="reading" lang="ja">にほん</span><span class="gloss">Japan</span>`);
+        expect(body).toContain(`<ul class="entry-list entry-list--stacked"><li><a href="${urls.vocabPath('1')}" lang="ja">日本<span>にほん</span><span lang="en">Japan</span></a></li>`);
         expect(body).toContain(`<a href="${urls.kanjiStepPath('kklc', { first: 1, last: 100 }, 13)}">KKLC 13<span class="visually-hidden">: the words you can read at this step</span></a>`);
     });
 

@@ -97,9 +97,10 @@ export const FIRST_SCREEN_ROWS = {
     jlptPage: 10,
     // A grammar list row is a point and its example sentence: about 2 to 3 to a phone's first screen (#293).
     grammarJlptPage: 5,
-    // A kanji list row on a phone is its glyph, meanings, readings, two words and its book steps,
-    // stacked: about 2 to 3 kanji to the first screen under the intro (#294). Each kanji is three
-    // `<li>` (its row and its two words), so 12 is four kanji.
+    // A kanji list row on a phone is its glyph, meanings, readings, up to two words (a word list,
+    // each word a `<li>`) and its book steps, stacked: about 2 to 3 kanji to the first screen under
+    // the intro (#294). A kanji is its row's `<li>` and one per word, so at most three: 12 is at
+    // least four kanji, more where a row has fewer words.
     kanjiJlptPage: 12,
     kanjiOrderPage: 10,
 } as const satisfies Partial<Record<PageBudgetName, number>>;

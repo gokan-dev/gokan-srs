@@ -795,7 +795,9 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
 - **Shared between page sheets**: a rule two page types use goes in `app.scss`, unless most
   pages would carry it for nothing (every page downloads `app.scss`, and it counts in every page's
   blocking stylesheets' budget); then it is a mixin in `_tokens.scss` (`glyph-tiles`, `entry-gloss`,
-  `stacked-entries`, `app-panel`, `play-buttons`) included by each page sheet, so the source stays one copy.
+  `stacked-entries`, `app-panel`, `play-buttons`, `kanji-reading-list`) included by each page sheet, so the
+  source stays one copy. Enforced: `check:conventions` (`one-page-rule`) fails on a rule (same selector, same
+  declarations) written in two page sheets.
 - **Frame**: "Skip to content" is the first focusable element of every page. The header's
   inner container is the wide measure (960px) on every page, so it lines up with the entry
   pages. Wide screens: one row (logo, nav, search on the right). Phones (below 40rem): at
@@ -877,7 +879,7 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   to the end of its first screen at 375x812, counted as its HTML through its first N rows inside
   `<main>` (`FIRST_SCREEN_ROWS`: 10 rows of `/grammar/`, its five level tiles and five points
   since #293, 10 words, 5 points of a JLPT grammar list with their examples, 12 rows of a JLPT
-  kanji list (four kanji, each its row and its two words, #294), 10 rows or tiles of an order page,
+  kanji list (at least four kanji: a kanji is its row and one `<li>` per word, at most two, #294), 10 rows or tiles of an order page,
   above the 3, 7 and 7 measured on 2026-11-22). `check:layout` fails when those
   rows no longer reach that screen's end, on one page of every shape counted so (`/grammar/`, a
   JLPT list's first and numbered pages, a JLPT grammar list's and a JLPT kanji list's first and numbered pages, every

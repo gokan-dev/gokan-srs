@@ -1,6 +1,6 @@
 // A JLPT kanji list page (KanjiJlptPage.svelte, #294) only: one row per kanji, its boxed glyph,
-// then its meanings and readings, two common words and its step in KKLC and RTK. On a phone all
-// after the glyph stacks beside it, every link a 44px target; from $bp-wide the row is four
+// then its meanings and readings, up to two common words and its step in KKLC and RTK. On a phone all
+// after the glyph stacks beside it; every link is a 44px target at every width. From $bp-wide the row is four
 // columns under a quiet header row.
 
 @use '../tokens' as *;
@@ -77,47 +77,17 @@ $columns: $glyph minmax(0, 1.2fr) minmax(0, 1fr) 7rem;
   }
 }
 
-// A reading never breaks inside itself (と/り): the list breaks after a 、, between readings.
-.kanji-reading {
-  white-space: nowrap;
-}
+@include kanji-reading-list;
 
 .kanji-row-words {
-  @include bare-list;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 $space-2;
   min-width: 0;
   margin-top: $space-half;
+}
 
-  li {
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0 $space-1;
-    min-width: 0;
-  }
-
-  a {
-    display: inline-flex;
-    align-items: center;
-    min-height: $target;
-    font-family: $font-mincho;
-    font-size: $text-lg;
-    // Underlined as the book steps beside it (a paragraph's links): a word among words, not a row.
-    text-decoration: underline;
-    text-underline-offset: 0.15em;
-  }
-
-  .reading {
-    font-family: $font-gothic;
-  }
-
-  .reading,
-  .gloss {
-    color: var(--secondary);
-    font-size: $text-sm;
-  }
+// The row's words are a word list (VocabEntryList), in a narrow column at every width: headword
+// and reading on a line, the gloss under them.
+.entry-list--stacked {
+  @include stacked-entries;
 }
 
 .kanji-row-books {
@@ -169,14 +139,12 @@ $columns: $glyph minmax(0, 1.2fr) minmax(0, 1fr) 7rem;
     grid-column: 4;
   }
 
-  // One link a line in its column: a mouse needs no 44px row, so the rows stay compact.
-  .kanji-row-words,
+  .kanji-row-words {
+    margin-top: 0;
+  }
+
+  // One step a line in its column, each still a 44px target: a tablet is touch at this width too.
   .kanji-row-books {
     flex-direction: column;
-    margin-top: 0;
-
-    a {
-      min-height: 2rem;
-    }
   }
 }
