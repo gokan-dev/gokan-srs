@@ -10,8 +10,9 @@
  * - the dictionary's nav links, pager links, toggles, tiles, disclosure summaries and single links
  *   in a row (a kanji's book position, a range step's glyph) are at least 44px tall;
  * - a kanji's course step (`.kanji-courses dd`) is 44px tall even when it is not a link;
- * - a dictionary list row (`.entry-list a`, `.grammar-list a`, `.range-list a`) is plain: primary
- *   ink, no underline (docs/DESIGN_SYSTEM.md section 8: a row is a link by its shape);
+ * - a dictionary list row (`.entry-list a`, `.grammar-list > li > a`, `.range-list a`) is plain:
+ *   primary ink, no underline (docs/DESIGN_SYSTEM.md section 8: a row is a link by its shape); a
+ *   JLPT grammar list's example sentence under a row is a sentence, its words the sentence's links;
  * - a word in a dictionary sentence (`.sentence-jp a`) has no text underline: the running-text
  *   underline on `p a` must not stack on its dotted border;
  * - a dictionary pager link's spoken name contains its visible text (WCAG 2.5.3, Label in Name):
@@ -158,7 +159,7 @@ const MEASURE = (deviceWidth: number, tapTargets: string) => `(() => {
     probe.style.color = 'var(--primary)';
     const ink = getComputedStyle(probe).color;
     probe.remove();
-    const inked = [...document.querySelectorAll('.entry-list a, .grammar-list a, .range-list a')].filter(el => visible(el) && (getComputedStyle(el).color !== ink || getComputedStyle(el).textDecorationLine !== 'none'));
+    const inked = [...document.querySelectorAll('.entry-list a, .grammar-list > li > a, .range-list a')].filter(el => visible(el) && (getComputedStyle(el).color !== ink || getComputedStyle(el).textDecorationLine !== 'none'));
     if (inked.length) problems.push('list row not plain (primary ink, no underline): ' + inked.slice(0, 3).map(el => describe(el) + ' ' + getComputedStyle(el).color).join(', '));
     const renamed = [...document.querySelectorAll('.pager a[aria-label]')].filter(el => !el.getAttribute('aria-label').includes(el.textContent.trim()));
     if (renamed.length) problems.push('pager link named without its visible text (WCAG 2.5.3; prefix it with a visually hidden span instead): ' + renamed.slice(0, 3).map(el => describe(el) + ' named "' + el.getAttribute('aria-label') + '"').join(', '));
