@@ -775,6 +775,14 @@ a.chip {
     min-height: $target;
     padding: 0 $space-1;
   }
+
+  // On a phone a lead ("Also at N5:", "Jump to:") takes its own line, so a wrapped link starts
+  // with the others under it rather than alone under the lead.
+  @include narrow {
+    > .meta {
+      flex-basis: 100%;
+    }
+  }
 }
 
 // -- Example sentences (word and grammar pages) --------------------------------
