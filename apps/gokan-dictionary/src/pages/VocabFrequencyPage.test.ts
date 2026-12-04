@@ -43,7 +43,7 @@ describe('VocabFrequencyPage', () => {
         const body = text(html(VocabFrequencyPage, props({ page: 2, firstRow: 501 })));
         expect(body).toContain('1,000 most common Japanese words, page 2');
         expect(body).toContain('The words ranked 1 to 1,000 in how often they are met, most frequent first: 771 words.');
-        expect(body).toContain('Words 501 to 502 of 771.');
+        expect(body).toContain('Words 501 to 502.');
     });
 
     it('names the lists before a later one, and links every other list at its foot', () => {
@@ -72,7 +72,7 @@ describe('VocabCommonPage', () => {
     it('links each list as a tile, with its words and ranks, and says where the ranking comes from', () => {
         const body = html(VocabCommonPage, hub);
         expect(hrefsIn(/<ul class="tiles"[^>]*>(.*?)<\/ul>/.exec(body)?.[1] ?? '')).toEqual(FREQUENCY_TIER_RANGES.map(tier => urls.vocabFrequencyPath(tier.top)));
-        expect(text(body)).toContain('701 words, ranked 1,001 to 2,000');
+        expect(text(body)).toContain('701 words, ranked 1,001\u00a0to\u00a02,000');
         expect(body).toContain('<a href="https://jpdb.io">JPDB</a>');
     });
 });
@@ -82,8 +82,13 @@ describe('VocabIndexPage', () => {
 
     it('heads the JLPT tiles and the frequency tiles, the latter linking the hub', () => {
         const body = html(VocabIndexPage, index);
-        expect(body).toContain(`<div class="section-head"><h2>By frequency</h2><a href="${urls.vocabCommonPath()}">All frequency lists</a></div>`);
+        expect(body).toContain(`<div class="section-head"><h2>By frequency</h2><a href="${urls.vocabCommonPath()}">All most common words lists</a></div>`);
         expect(body).toContain(`<a class="tile" href="${urls.vocabFrequencyPath(1_000)}"><span class="tile-title">Top 1,000</span>`);
         expect(text(body)).toContain('By JLPT level');
+    });
+
+    it('names the JLPT lists and the most common words lists in its intro, in every locale', () => {
+        expect(text(html(VocabIndexPage, index))).toContain('Browse the JLPT lists or the most common words, or search for any word.');
+        expect(text(html(VocabIndexPage, index, 'zh-hans'))).toContain('可以浏览 JLPT 词汇表或最常用词表，或直接搜索。');
     });
 });

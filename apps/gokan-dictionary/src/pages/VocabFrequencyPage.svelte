@@ -28,6 +28,6 @@
   {#snippet intro()}
     {lists.intro(tier.first, tier.top, total)}
     {#if earlier.length > 0}<LinkedText parts={lists.earlier(earlier)} />{/if}
-    {#if pageCount > 1}{lists.range(firstRow, firstRow + words.length - 1, total)}{/if}
+    {#if pageCount > 1}{lists.range(firstRow, firstRow + words.length - 1)}{/if}
   {/snippet}
 </WordListPage>

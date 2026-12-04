@@ -162,7 +162,7 @@ export const zhHans: Messages = {
         },
     },
     vocabIndex: {
-        intro: wordCount => `${grouped(wordCount)} 个有中文释义的日语单词，附读音和例句。可以浏览 JLPT 词汇表，或直接搜索。`,
+        intro: wordCount => `${grouped(wordCount)} 个有中文释义的日语单词，附读音和例句。可以浏览 JLPT 词汇表或最常用词表，或直接搜索。`,
         levelBlurbs: {
             5: '日常用词、基础动词和核心词汇。',
             4: '常见的日常词汇，在 N5 的基础上扩展。',
@@ -172,7 +172,7 @@ export const zhHans: Messages = {
         },
         byLevel: '按 JLPT 级别',
         byFrequency: '按使用频率',
-        allFrequencyLists: '全部词频表',
+        allFrequencyLists: '全部最常用词表',
     },
     frequencyLists: {
         hubHeading: '最常用的日语单词',
@@ -183,7 +183,7 @@ export const zhHans: Messages = {
             ' 的日语媒体语料中出现的频率，与每个词页面上的“常用程度”相同。它也给助词和在这里不算单独词的写法排名，所以一个列表的词比它的排名少。',
         ],
         tierLabel,
-        tierMeta: (first, top, wordCount) => `${count(wordCount, 'word')}，排名第 ${grouped(first)} 至 ${grouped(top)}`,
+        tierMeta: (first, top, wordCount) => `${count(wordCount, 'word')}，排名第\u00a0${grouped(first)}\u00a0至\u00a0${grouped(top)}`,
         tierBlurbs: {
             1_000: '几乎每次对话都会用到的词。从这里开始。',
             2_000: '核心词之外的日常用词。',
@@ -193,7 +193,7 @@ export const zhHans: Messages = {
         heading: (top, page) => `最常用的 ${grouped(top)} 个日语单词${page > 1 ? `，第 ${page} 页` : ''}`,
         intro: (first, top, wordCount) => `使用频率排名第 ${grouped(first)} 至 ${grouped(top)} 的词，按频率排列：${count(wordCount, 'word')}。`,
         earlier: lists => ['排在它们之前的词在', ...linkedList(lists, { between: '、', last: '和' }), '。'],
-        range: (first, last, wordCount) => `第 ${grouped(first)} 至 ${grouped(last)} 个词，共 ${grouped(wordCount)} 个。`,
+        range: (first, last) => `第 ${grouped(first)} 至 ${grouped(last)} 个词。`,
         otherLists: '其他列表',
         otherListsLead: '其他列表：',
     },

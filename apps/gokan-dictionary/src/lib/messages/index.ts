@@ -151,7 +151,7 @@ export interface Messages {
         source: (source: string) => LinkedText;
         /** A list's name, by its last rank: "Top 1,000" (a tile, a breadcrumb step, a link to it). */
         tierLabel: (top: number) => string;
-        /** A tile's line: how many words a list holds, and the ranks they are. */
+        /** A tile's line: how many words a list holds, and the ranks they are (the range unbroken, so a narrow tile wraps before it). */
         tierMeta: (first: number, top: number, wordCount: number) => string;
         /** What each list's words are, by its last rank, on the hub's tiles. */
         tierBlurbs: Readonly<Record<FrequencyTierTop, string>>;
@@ -161,8 +161,8 @@ export interface Messages {
         intro: (first: number, top: number, wordCount: number) => string;
         /** After a later list's intro: the lists that hold the words ranked before it (`lists`, linked). */
         earlier: (lists: readonly { label: string; href: string }[]) => LinkedText;
-        /** Which words a page of a split list holds, by place in the list. */
-        range: (first: number, last: number, wordCount: number) => string;
+        /** Which words a page of a split list holds, by place in the list (the intro has given the count). */
+        range: (first: number, last: number) => string;
         /** The other lists' links: the nav's accessible name, the words before them. */
         otherLists: string;
         otherListsLead: string;

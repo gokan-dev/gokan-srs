@@ -212,7 +212,7 @@ export const en: Messages = {
         },
         byLevel: 'By JLPT level',
         byFrequency: 'By frequency',
-        allFrequencyLists: 'All frequency lists',
+        allFrequencyLists: 'All most common words lists',
     },
     frequencyLists: {
         hubHeading: 'Most common Japanese words',
@@ -223,7 +223,7 @@ export const en: Messages = {
             "'s corpus of Japanese media, the ranking each word page's How common uses. It also ranks particles and spellings that are not words of their own here, so a list holds fewer words than its ranks.",
         ],
         tierLabel,
-        tierMeta: (first, top, wordCount) => `${count(wordCount, 'word')}, ranked ${grouped(first)} to ${grouped(top)}`,
+        tierMeta: (first, top, wordCount) => `${count(wordCount, 'word')}, ranked ${grouped(first)}\u00a0to\u00a0${grouped(top)}`,
         tierBlurbs: {
             1_000: 'The words in almost every conversation. Start here.',
             2_000: 'Everyday words past the core.',
@@ -233,7 +233,7 @@ export const en: Messages = {
         heading: (top, page) => `${grouped(top)} most common Japanese words${page > 1 ? `, page ${page}` : ''}`,
         intro: (first, top, wordCount) => `The words ranked ${grouped(first)} to ${grouped(top)} in how often they are met, most frequent first: ${count(wordCount, 'word')}.`,
         earlier: lists => ['The ones ranked before them are on ', ...linkedList(lists, { between: ', ', last: ' and ' }), '.'],
-        range: (first, last, wordCount) => `Words ${grouped(first)} to ${grouped(last)} of ${grouped(wordCount)}.`,
+        range: (first, last) => `Words ${grouped(first)} to ${grouped(last)}.`,
         otherLists: 'Other lists',
         otherListsLead: 'Other lists:',
     },
