@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The hub, /dictionary/vocab/common/: the four tiers and where the ranking comes from</title>
+
+<link rel="stylesheet" href="../dictionary.css">
+</head>
+<body>
+<!-- title: The hub, /dictionary/vocab/common/: the four tiers and where the ranking comes from -->
+<header class="site-header">
+  <div class="container container--wide site-header-inner">
+    <a class="site-title" href="#"><span lang="ja">語感</span> <span class="site-title-word">Dictionary</span></a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="#" aria-current="page">Vocabulary</a>
+      <a href="#">Kanji</a>
+      <a href="#">Grammar</a>
+    </nav>
+    <form class="search" role="search" action="#">
+      <label class="visually-hidden" for="search-input">Search the dictionary</label>
+      <input id="search-input" class="search-input" type="search" name="q" placeholder="Search words, kanji and grammar" autocomplete="off">
+    </form>
+  </div>
+</header>
+
+<main id="content" tabindex="-1">
+  <div class="container container--wide">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="#">Dictionary</a><span class="breadcrumb-sep" aria-hidden="true">/</span><a href="#">Vocabulary</a><span class="breadcrumb-sep" aria-hidden="true">/</span><span aria-current="page">Most common words</span></nav>
+
+    <div class="page-intro">
+      <h1>Most common Japanese words</h1>
+      <p>The 10,000 words met most often in Japanese, most frequent first, in four lists. Each list holds only the words past the one before it, so no word is on two lists.</p>
+      <p class="meta">Ranked by how often each word appears in <a href="https://jpdb.io">JPDB</a>'s corpus of Japanese media, the ranking each word page's How common uses.</p>
+    </div>
+
+    <ul class="tiles" style="--tiles: 4">
+      <li>
+        <a class="tile" href="#">
+          <span class="tile-title">Top 1,000</span>
+          <span class="tile-meta">Words 1 to 1,000</span>
+          <span class="tile-blurb">The words in almost every conversation. Start here.</span>
+        </a>
+      </li>
+      <li>
+        <a class="tile" href="#">
+          <span class="tile-title">Top 2,000</span>
+          <span class="tile-meta">Words 1,001 to 2,000</span>
+          <span class="tile-blurb">Everyday words past the core.</span>
+        </a>
+      </li>
+      <li>
+        <a class="tile" href="#">
+          <span class="tile-title">Top 5,000</span>
+          <span class="tile-meta">Words 2,001 to 5,000</span>
+          <span class="tile-blurb">Enough to follow most of what you read and hear.</span>
+        </a>
+      </li>
+      <li>
+        <a class="tile" href="#">
+          <span class="tile-title">Top 10,000</span>
+          <span class="tile-meta">Words 5,001 to 10,000</span>
+          <span class="tile-blurb">Wider reading: news, novels and work.</span>
+        </a>
+      </li>
+    </ul>
+  </div>
+</main>
+</body>
+</html>
