@@ -123,6 +123,8 @@ export interface Messages {
         range: (through: OrderStep) => PanelCopy;
         order: (order: KanjiOrder) => PanelCopy;
         grammar: PanelCopy;
+        /** A JLPT grammar list page (#293): its points, in the order it lists them. */
+        grammarLevel: PanelCopy;
         home: PanelCopy;
         general: PanelCopy;
     };
@@ -142,6 +144,32 @@ export interface Messages {
         /** The other levels' links (each a jlptLevel): the nav's accessible name, the words before them. */
         otherLevels: string;
         otherLevelsLead: string;
+    };
+    /** A JLPT grammar list page (#293): one level's points in teaching order, under their chapters. */
+    grammarJlpt: {
+        /** The page's heading; a page after the first says which it is (its breadcrumb step is vocabJlpt.pageCrumb). */
+        heading: (level: number, page: number) => string;
+        /** How many points the level has, and what each row shows. */
+        intro: (pointCount: number) => string;
+        /** The first page's line on the order, linking the chapter browser (`chapters`). */
+        order: (chapters: string) => LinkedText;
+        /** A later page's line: which points it holds, in which order, linking the chapter browser. */
+        range: (first: number, last: number, chapters: string) => LinkedText;
+        /** A chapter heading's link to the chapter's page: "Chapter 9". */
+        chapter: (n: number) => string;
+        /** Beside a chapter's heading when the chapter began on the page before. */
+        continued: string;
+        /** The heading over the points no chapter teaches, and the line under it. */
+        variants: string;
+        variantsNote: string;
+        /** The tile line on the grammar index naming a level's page (its title is jlptLabel). */
+        tileMeta: (pointCount: number) => string;
+        /** The other levels' grammar lists: the nav's accessible name, the words before the links. */
+        otherLevels: string;
+        otherLevelsLead: string;
+        /** The same level's vocabulary list and kanji: the nav's accessible name, the words before the links. */
+        sameLevel: (level: number) => string;
+        sameLevelLead: (level: number) => string;
     };
     /**
      * A detail page's tab row below 1024px (pages/DetailTabs.svelte): its accessible name and each
@@ -270,6 +298,8 @@ export interface Messages {
         kanjiOrder: (order: KanjiOrder, kanjiCount: number, wordCount: number) => PageMeta;
         kanjiRange: (order: KanjiOrder, range: { first: number; last: number }, wordCount: number) => PageMeta;
         grammarIndex: (pointCount: number) => PageMeta;
+        /** A JLPT grammar list page (#293); pages after the first say which page they are. */
+        grammarJlpt: (level: number, pointCount: number, page?: number) => PageMeta;
         grammarFamiliesIndex: (familyCount: number) => PageMeta;
         grammarFamily: (familyName: string, memberCount: number) => PageMeta;
         grammarChaptersIndex: (chapterCount: number, pointCount: number) => PageMeta;

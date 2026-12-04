@@ -177,6 +177,10 @@ export const en: Messages = {
             text: ['Practice this pattern as fill-in-the-blank on real sentences, on its own review schedule.'],
             action: 'Try Gokan SRS',
         },
+        grammarLevel: {
+            text: ['Practice these patterns as fill-in-the-blank on real sentences, in this order, each on its own review schedule.'],
+            action: 'Try Gokan SRS',
+        },
         home: {
             text: ['Tell Gokan your kanji book and how far you are, and it schedules the words you can read, with example sentences and grammar practice.'],
             action: 'Try Gokan SRS',
@@ -203,6 +207,21 @@ export const en: Messages = {
         range: (first, last) => `Words ${first.toLocaleString('en')} to ${last.toLocaleString('en')}.`,
         otherLevels: 'Other levels',
         otherLevelsLead: 'Other levels:',
+    },
+    grammarJlpt: {
+        heading: (level, page) => `${jlptLabel(level)} grammar${page > 1 ? `, page ${page}` : ''}`,
+        intro: pointCount => `${count(pointCount, 'grammar point')}, each with its meaning and an example sentence.`,
+        order: chapters => ['Listed in the order they are taught, chapter by chapter, so the list is also an order to study them in. ', { text: 'Browse the chapters', href: chapters }, '.'],
+        range: (first, last, chapters) => [`Points ${first.toLocaleString('en')} to ${last.toLocaleString('en')}, in the order they are taught. `, { text: 'Browse the chapters', href: chapters }, '.'],
+        chapter: n => `Chapter ${n}`,
+        continued: 'continued',
+        variants: 'Variant forms',
+        variantsNote: 'Each is taught with the point it is a form of, so it has no chapter of its own.',
+        tileMeta: pointCount => `${pointCount.toLocaleString('en')} points`,
+        otherLevels: 'Other grammar levels',
+        otherLevelsLead: 'Grammar at other levels:',
+        sameLevel: level => `${jlptLabel(level)} vocabulary and kanji`,
+        sameLevelLead: level => `Also at ${jlptLevel(level)}:`,
     },
     detailTabs: {
         label: 'Sections', dict: 'Dict', sentences: 'Sentences', synonyms: 'Synonyms', kanji: 'Kanji', related: 'Related',
@@ -424,6 +443,14 @@ export const en: Messages = {
             return {
                 title: `Japanese Grammar Points by JLPT Level - ${SITE_NAME}`,
                 description: `All ${pointCount} Japanese grammar points, organized from JLPT N5 to N1, each with its formation pattern, explanation, and example sentences.`,
+            };
+        },
+        /** A JLPT grammar list page: the words learners search it by ("n3 grammar list", "with examples"). */
+        grammarJlpt(level: number, pointCount: number, page = 1) {
+            const pageLabel = page > 1 ? `, page ${page}` : '';
+            return {
+                title: `${jlptLabel(level)} Grammar List (${pointCount.toLocaleString('en')} points) with Examples${pageLabel} - ${SITE_NAME}`,
+                description: `All ${count(pointCount, 'grammar point')} of ${jlptLabel(level)}${pageLabel}, each with its meaning and an example sentence, in the order they are taught, chapter by chapter.`,
             };
         },
         grammarFamiliesIndex(familyCount: number) {
