@@ -438,14 +438,21 @@ export function pagesOf(source: DictionaryData, locale: ServedLocale) {
      * Each most common words list's words with a page in the locale (#297, lib/frequencyLists.ts),
      * most frequent first; a list with none is left out. A word's rank is the one its page's How
      * common shows (wordFrequencyRank), so the two agree. The frequency index is in that rank's
-     * order, so the words past the last list are never read.
+     * order, so the words past the last list are never read. That order is the dataset's sort (its
+     * own copy of the formula), so a word out of it is refused: stopping early would silently drop
+     * every word ranked after it.
      */
     const frequencyTierWords = kept(async () => {
         const [index, summaryById, served] = await Promise.all([frequencyIndex(), summaries(), inLocale()]);
         const lastRank = FREQUENCY_TIERS[FREQUENCY_TIERS.length - 1];
         const ranked: RankedWord[] = [];
+        let previous: RankedWord | null = null;
         for (const { id } of index) {
             const rank = wordFrequencyRank(await source.vocab(id));
+            if (previous !== null && rank < previous.rank) {
+                throw new Error(`frequency index out of rank order: word ${id} (rank ${rank}) comes after word ${previous.id} (rank ${previous.rank})`);
+            }
+            previous = { id, rank };
             if (rank > lastRank) break;
             if (served === null || served.has(id)) ranked.push({ id, rank });
         }

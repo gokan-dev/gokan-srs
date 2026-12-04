@@ -409,7 +409,7 @@ describe('pagesOf: the most common words lists (#297)', () => {
 
     it('lists its routes, numbering only the pages after the first, and its pages in the sitemap before the vocabulary index', async () => {
         const many = Array.from({ length: FREQUENCY_PAGE_SIZE + 1 }, (_, index) => ranked(String(100 + index), 2_001 + index));
-        const split = pagesOf(memorySource({ words: [...words.slice(0, 8), ...many, ...words.slice(8)] }).source, 'en');
+        const split = pagesOf(memorySource({ words: [...words.slice(0, 6), ...many, ...words.slice(6)] }).source, 'en');
         expect(await split.pageEntries.vocabCommon()).toEqual([{}]);
         expect(await split.pageEntries.vocabFrequency()).toEqual(['1000', '2000', '5000', '10000'].map(top => ({ top })));
         expect(await split.pageEntries.vocabFrequencyPage()).toEqual([{ top: '5000', page: '2' }]);
@@ -438,6 +438,15 @@ describe('pagesOf: the most common words lists (#297)', () => {
         expect(await chinese.servesPage({ type: 'vocabFrequency', top: 1_000, page: 1 })).toBe(true);
         expect(await chinese.servesPage({ type: 'vocabFrequency', top: 2_000, page: 1 })).toBe(false);
         expect(await chinese.servesPage({ type: 'vocabFrequency', top: 1_000, page: 2 })).toBe(false);
+    });
+
+    it('refuses a frequency index out of rank order, rather than dropping the words past the break', async () => {
+        // The index in kanji-spelling order, as it once was: する (kana rank 11) then sits past 10,000
+        // and would drop off every list. A second word learned in kana, kanji rank 3,000 and kana rank
+        // 500, sits among the first 10,000 out of order, and the build stops on it.
+        const kanjiOrdered = [...words, ranked('11', 3_000, 500)];
+        const outOfOrder = pagesOf(memorySource({ words: kanjiOrdered, frequency: ['2', '3', '4', '5', '6', '11', '7', '8', '9', '10', '1'] }).source, 'en');
+        await expect(outOfOrder.vocabCommonPage()).rejects.toThrow('word 11 (rank 500) comes after word 6 (rank 2001)');
     });
 
     it('never reads a word past the last list', async () => {
