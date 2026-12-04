@@ -58,8 +58,9 @@ function wordPages(prefix = ''): string[] {
     const dir = path.join(prefix, 'vocab');
     return fs.existsSync(path.join(DIST_DIR, dir)) ? subdirectories(dir).filter(name => /^\d+$/.test(name)) : [];
 }
-// kanji/orders/ is the learning order pages, not a kanji: no kanji is named with a Latin word.
-const kanjiPages = () => subdirectories('kanji').filter(name => name !== 'orders');
+// kanji/orders/ is the learning order pages and kanji/jlpt-n5/ a level's list (#294), not a kanji:
+// no kanji is named with a Latin word.
+const kanjiPages = () => subdirectories('kanji').filter(name => name !== 'orders' && !/^jlpt-n\d$/.test(name));
 
 /**
  * Brotli as CloudFront sends a page or an asset. Quality 5 matched what it served on 2026-11-19
@@ -134,6 +135,11 @@ function measure(manifest: Record<string, ViteManifestEntry>): { measurements: M
     measurements.push(page('homePage', 'index.html', 'home'));
     if (fs.existsSync(path.join(DIST_DIR, 'zh-hans', 'index.html'))) measurements.push(page('homePage', pageOf('zh-hans'), 'zh-hans/'));
     measurements.push(page('grammarIndex', pageOf('grammar'), 'grammar/'));
+    // Every page of every JLPT grammar list (#293): grammar/jlpt-n3/, grammar/jlpt-n3/2/...
+    for (const list of subdirectories('grammar').filter(name => /^jlpt-n\d$/.test(name))) {
+        measurements.push(page('grammarJlptPage', pageOf('grammar', list), `grammar/${list}/`));
+        for (const n of subdirectories(path.join('grammar', list))) measurements.push(page('grammarJlptPage', pageOf('grammar', list, n), `grammar/${list}/${n}/`));
+    }
 
     // Every locale's JLPT lists: English's, and Chinese's when the build serves it.
     for (const vocab of ['vocab', path.join('zh-hans', 'vocab')].filter(dir => fs.existsSync(path.join(DIST_DIR, dir)))) {
@@ -143,6 +149,12 @@ function measure(manifest: Record<string, ViteManifestEntry>): { measurements: M
                 measurements.push(page('jlptPage', pageOf(vocab, list, n), `${vocab}/${list}/${n}/`));
             }
         }
+    }
+
+    // Every page of every JLPT kanji list (#294): kanji/jlpt-n5/, kanji/jlpt-n1/2/...
+    for (const list of subdirectories('kanji').filter(name => /^jlpt-n\d$/.test(name))) {
+        measurements.push(page('kanjiJlptPage', pageOf('kanji', list), `kanji/${list}/`));
+        for (const n of subdirectories(path.join('kanji', list))) measurements.push(page('kanjiJlptPage', pageOf('kanji', list, n), `kanji/${list}/${n}/`));
     }
 
     measurements.push(page('kanjiOrderPage', pageOf('kanji', 'orders'), 'kanji/orders/'));

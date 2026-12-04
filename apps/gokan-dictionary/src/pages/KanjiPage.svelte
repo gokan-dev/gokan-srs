@@ -10,6 +10,7 @@
   import Chip from './Chip.svelte';
   import DetailTabs from './DetailTabs.svelte';
   import HowCommon from './HowCommon.svelte';
+  import KanjiReadingList from './KanjiReadingList.svelte';
   import SectionSearch from './SectionSearch.svelte';
   import VocabEntryList from './VocabEntryList.svelte';
 
@@ -43,9 +44,6 @@
   ]);
 </script>
 
-<!-- Each reading whole on its line, as the app's (KanjiReadings): a list breaks only after a 、, between readings. -->
-{#snippet readingList(readings: string[])}{#each readings as reading, index (index)}{index > 0 ? '、' : ''}<span class="kanji-reading" data-kanji-reading>{reading}</span>{/each}{/snippet}
-
 <PageLayout trail={[{ label: messages.chrome.sections.kanji, href: urls.kanjiIndexPath() }, { label: kanji.character, jp: true }]} section="kanji" wide>
   <header class="entry-head">
     <h1 class="kanji-glyph" lang="ja">{kanji.character}</h1>
@@ -54,16 +52,16 @@
     {#if kanji.readings.on.length > 0 || kun.length > 0}
       <dl class="kanji-readings">
         {#if kanji.readings.on.length > 0}
-          <div><dt>On</dt><dd lang="ja">{@render readingList(kanji.readings.on)}</dd></div>
+          <div><dt>On</dt><dd lang="ja"><KanjiReadingList readings={kanji.readings.on} /></dd></div>
         {/if}
         {#if kun.length > 0}
           <!-- The okurigana in parentheses: まな(ぶ) is read まなぶ, written 学ぶ. -->
-          <div><dt>Kun</dt><dd lang="ja">{@render readingList(kun)}</dd></div>
+          <div><dt>Kun</dt><dd lang="ja"><KanjiReadingList readings={kun} /></dd></div>
         {/if}
       </dl>
     {/if}
 
-    <p class="chips">{#if level}<Chip label={`JLPT N${level}`} href={`${urls.kanjiIndexPath()}#n${level}`} />{:else}<span class="meta">Outside the JLPT lists</span>{/if}</p>
+    <p class="chips">{#if level}<Chip label={`JLPT N${level}`} href={urls.kanjiJlptPath(level)} />{:else}<span class="meta">Outside the JLPT lists</span>{/if}</p>
 
     <!-- The facts row, as the app's header: how common in newspapers (on the kanji scale), school grade, strokes, radical. -->
     <dl class="entry-facts">

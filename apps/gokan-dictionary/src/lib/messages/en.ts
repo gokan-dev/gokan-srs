@@ -50,9 +50,12 @@ const SPOKEN_APART: Record<RomajiSpoken, string> = {
     'partly-unknown': ', but when spoken, their readings tell some of them apart.',
 };
 
-/** `n` with `noun` in the singular for exactly one, else with an s; the number grouped as in English. */
+/** Nouns whose plural is the singular: "80 kanji". */
+const UNCHANGED_PLURAL: ReadonlySet<CountedNoun> = new Set(['kanji']);
+
+/** `n` with `noun` in the singular for exactly one, else with an s (none for "kanji"); the number grouped as in English. */
 function count(n: number, noun: CountedNoun): string {
-    return `${n.toLocaleString('en')} ${noun}${n === 1 ? '' : 's'}`;
+    return `${n.toLocaleString('en')} ${noun}${n === 1 || UNCHANGED_PLURAL.has(noun) ? '' : 's'}`;
 }
 
 /**
@@ -110,6 +113,7 @@ export const en: Messages = {
         sections: { vocab: 'Vocabulary', kanji: 'Kanji', grammar: 'Grammar' },
         breadcrumb: 'Breadcrumb',
         breadcrumbHome: 'Dictionary',
+        pageCrumb: page => `Page ${page}`,
         crumbs: { kanjiOrders: 'Orders', search: 'Search' },
         // The line break is the footer's original source indentation, kept so its output stays as
         // it was. A change here re-uploads the prerendered list pages; the word, kanji and grammar
@@ -140,9 +144,9 @@ export const en: Messages = {
         browse: 'Browse',
         tiles: {
             vocab: { title: 'Vocabulary', meta: 'By JLPT level', blurb: 'Readings, meanings, forms and example sentences.' },
-            kanji: kanjiCount => ({ title: 'Kanji', meta: `${kanjiCount.toLocaleString('en')} characters`, blurb: 'The words that use each character.' }),
+            kanji: kanjiCount => ({ title: 'Kanji', meta: count(kanjiCount, 'character'), blurb: 'The words that use each character.' }),
             kanjiOrders: { title: 'Kanji learning orders', meta: 'KKLC, RTK and more', blurb: 'The words you can read at each step of your kanji book.' },
-            grammar: pointCount => ({ title: 'Grammar', meta: `${pointCount.toLocaleString('en')} points`, blurb: 'Patterns, explanations and worked examples.' }),
+            grammar: pointCount => ({ title: 'Grammar', meta: count(pointCount, 'point'), blurb: 'Patterns, explanations and worked examples.' }),
         },
         commonWords: 'Common words',
         counts: ({ words, kanji, grammar, sentences }) => `${words.toLocaleString('en')} words · ${kanji.toLocaleString('en')} kanji · ${grammar.toLocaleString('en')} grammar points · ${sentences.toLocaleString('en')} example sentences`,
@@ -177,6 +181,10 @@ export const en: Messages = {
             text: ['Practice this pattern as fill-in-the-blank on real sentences, on its own review schedule.'],
             action: 'Try Gokan SRS',
         },
+        grammarLevel: {
+            text: ['Practice these patterns as fill-in-the-blank on real sentences, in this order, each on its own review schedule.'],
+            action: 'Try Gokan SRS',
+        },
         home: {
             text: ['Tell Gokan your kanji book and how far you are, and it schedules the words you can read, with example sentences and grammar practice.'],
             action: 'Try Gokan SRS',
@@ -198,11 +206,43 @@ export const en: Messages = {
     },
     vocabJlpt: {
         heading: (level, page) => `${jlptLabel(level)} vocabulary${page > 1 ? `, page ${page}` : ''}`,
-        pageCrumb: page => `Page ${page}`,
         intro: wordCount => `${wordCount.toLocaleString('en')} words, most frequent first.`,
         range: (first, last) => `Words ${first.toLocaleString('en')} to ${last.toLocaleString('en')}.`,
         otherLevels: 'Other levels',
         otherLevelsLead: 'Other levels:',
+    },
+    grammarJlpt: {
+        heading: (level, page) => `${jlptLabel(level)} grammar${page > 1 ? `, page ${page}` : ''}`,
+        intro: pointCount => `${count(pointCount, 'grammar point')}, each with its meaning and an example sentence.`,
+        order: chapters => ['Listed in the order they are taught, chapter by chapter, so the list is also an order to study them in. ', { text: 'Browse the chapters', href: chapters }, '.'],
+        range: (first, last, chapters) => [`Points ${first.toLocaleString('en')} to ${last.toLocaleString('en')}, in the order they are taught. `, { text: 'Browse the chapters', href: chapters }, '.'],
+        chapter: n => `Chapter ${n}`,
+        continued: 'continued',
+        variants: 'Variant forms',
+        variantsNote: 'Each is taught with the point it is a form of, so it has no chapter of its own.',
+        tileMeta: pointCount => count(pointCount, 'point'),
+        otherLevels: 'Other grammar levels',
+        otherLevelsLead: 'Other levels:',
+        sameLevel: level => `${jlptLabel(level)} vocabulary and kanji`,
+        sameLevelLead: level => `Also at ${jlptLevel(level)}:`,
+    },
+    kanjiJlpt: {
+        heading: (level, page) => `${jlptLabel(level)} kanji${page > 1 ? `, page ${page}` : ''}`,
+        intro: kanjiCount => `${count(kanjiCount, 'kanji')}, most common first, each with its meanings, readings and up to two of its most common words.`,
+        range: (first, last) => `Kanji ${first.toLocaleString('en')} to ${last.toLocaleString('en')}.`,
+        books: orders => ['KKLC and RTK give each kanji\'s step in Kodansha Kanji Learner\'s Course and Remembering the Kanji. ', { text: 'A step leads to the words you can read at that point in the book', href: orders }, '.'],
+        columns: { meanings: 'Meanings and readings', words: 'Common words', books: 'Kanji books' },
+        on: 'On',
+        kun: 'Kun',
+        stepLink: ': the words you can read at this step',
+        tilesHeading: 'Kanji lists by JLPT level',
+        tilesSupport: 'Each kanji with its meanings, readings, common words and step in KKLC and RTK.',
+        tileMeta: kanjiCount => count(kanjiCount, 'kanji'),
+        jumpLead: 'Jump to:',
+        otherLevels: 'Other kanji levels',
+        otherLevelsLead: 'Other levels:',
+        sameLevel: level => `${jlptLabel(level)} vocabulary and grammar`,
+        sameLevelLead: level => `Also at ${jlptLevel(level)}:`,
     },
     detailTabs: {
         label: 'Sections', dict: 'Dict', sentences: 'Sentences', synonyms: 'Synonyms', kanji: 'Kanji', related: 'Related',
@@ -398,6 +438,14 @@ export const en: Messages = {
                 description: `All ${kanjiCount.toLocaleString('en')} kanji, grouped by JLPT level, each with its KKLC step and the vocabulary that uses it.`,
             };
         },
+        /** A JLPT kanji list page (#294): the words learners search it by ("n5 kanji list with meaning"). */
+        kanjiJlpt(level: number, kanjiCount: number, page = 1) {
+            const pageLabel = page > 1 ? `, page ${page}` : '';
+            return {
+                title: `${jlptLabel(level)} Kanji List (${count(kanjiCount, 'kanji')}) with Meanings and Readings${pageLabel} - ${SITE_NAME}`,
+                description: `All ${count(kanjiCount, 'kanji')} of ${jlptLabel(level)}${pageLabel}, most common first, each with its meanings, on and kun readings, up to two common words and its step in KKLC and RTK.`,
+            };
+        },
         kanjiOrders(orders: readonly KanjiOrder[]) {
             const named = orders.slice(0, 2).map(order => order.label).join(', ');
             return {
@@ -424,6 +472,14 @@ export const en: Messages = {
             return {
                 title: `Japanese Grammar Points by JLPT Level - ${SITE_NAME}`,
                 description: `All ${pointCount} Japanese grammar points, organized from JLPT N5 to N1, each with its formation pattern, explanation, and example sentences.`,
+            };
+        },
+        /** A JLPT grammar list page: the words learners search it by ("n3 grammar list", "with examples"). */
+        grammarJlpt(level: number, pointCount: number, page = 1) {
+            const pageLabel = page > 1 ? `, page ${page}` : '';
+            return {
+                title: `${jlptLabel(level)} Grammar List (${pointCount.toLocaleString('en')} points) with Examples${pageLabel} - ${SITE_NAME}`,
+                description: `All ${count(pointCount, 'grammar point')} of ${jlptLabel(level)}${pageLabel}, each with its meaning and an example sentence, in the order they are taught, chapter by chapter.`,
             };
         },
         grammarFamiliesIndex(familyCount: number) {

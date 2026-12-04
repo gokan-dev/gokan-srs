@@ -30,6 +30,12 @@ describe('path builders', () => {
         expect(urls.vocabJlptPath(1)).toBe(`${BASE_PATH}/vocab/jlpt-n1/`);
         expect(urls.vocabJlptPath(1, 1)).toBe(`${BASE_PATH}/vocab/jlpt-n1/`);
         expect(urls.vocabJlptPath(1, 3)).toBe(`${BASE_PATH}/vocab/jlpt-n1/3/`);
+        expect(urls.grammarJlptPath(3)).toBe(`${BASE_PATH}/grammar/jlpt-n3/`);
+        expect(urls.grammarJlptPath(3, 1)).toBe(`${BASE_PATH}/grammar/jlpt-n3/`);
+        expect(urls.grammarJlptPath(3, 2)).toBe(`${BASE_PATH}/grammar/jlpt-n3/2/`);
+        expect(urls.kanjiJlptPath(5)).toBe(`${BASE_PATH}/kanji/jlpt-n5/`);
+        expect(urls.kanjiJlptPath(1, 1)).toBe(`${BASE_PATH}/kanji/jlpt-n1/`);
+        expect(urls.kanjiJlptPath(1, 2)).toBe(`${BASE_PATH}/kanji/jlpt-n1/2/`);
     });
 
     it('puts the kanji orders under the kanji, an order in kebab case, a range by its steps', () => {

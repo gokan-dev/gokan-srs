@@ -1,7 +1,12 @@
-// Kanji index page (KanjiIndexPage.svelte) only: the glyph grid.
+// Kanji index page (KanjiIndexPage.svelte) only: its level tiles and the glyph grid.
 
 @use 'sass:math';
 @use '../tokens' as *;
+
+// The jump links to each level's glyphs, a section's gap below the level list tiles (#294).
+.section + .level-nav {
+  margin-top: $space-5;
+}
 
 .glyph-grid {
   @include bare-list;

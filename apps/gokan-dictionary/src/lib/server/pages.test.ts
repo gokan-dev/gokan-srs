@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { AudioIndex, GrammarPoint, Kanji, KanjiOrderId, Sentence, VocabIndexEntry, Vocabulary } from '@gokan/dataset-schema';
-import { grammarPoint, kanji, sentence, vocabulary, wordText } from '../../test/fixtures';
+import type { AudioIndex, GrammarExample, GrammarPoint, GrammarTeachingOrder, Kanji, KanjiOrderId, Sentence, VocabIndexEntry, Vocabulary } from '@gokan/dataset-schema';
+import { grammarExample, grammarPoint, kanji, sentence, vocabulary, wordText } from '../../test/fixtures';
+import { GRAMMAR_JLPT_PAGE_SIZE, KANJI_JLPT_PAGE_SIZE } from '../pagination';
 import type { DictionaryData, LocaleText, WordText } from '../types';
 import { LOCAL_GLOSS_LENGTH, shortWordTextSummary, wordTextSummary } from '../senses';
 import { grammarSummaryOf } from '../grammarBrowse';
@@ -25,6 +26,14 @@ interface World {
     chineseTexts?: Record<string, WordText>;
     /** index/audio.json; none by default, as a dataset with no clip. */
     audio?: AudioIndex;
+    /** The curriculum; by default every point in its order, in no chapter. */
+    teachingOrder?: GrammarTeachingOrder;
+    /** Each point's corpus-mined examples; none by default. */
+    mined?: Record<string, GrammarExample[]>;
+    /** index/kanji-vocab.json: each kanji's words, most frequent first; none by default. */
+    kanjiVocab?: Record<string, string[]>;
+    /** The JLPT kanji order; by default it, like every order, lists the kanji in their order. */
+    jlptOrder?: string[];
 }
 
 /**
@@ -80,8 +89,8 @@ function memorySource(world: World): { source: DictionaryData; calls: Map<string
         wordSummaries: () => ask('wordSummaries', () => new Map(world.words.map(word => [word.id, vocabSummaryFrom(word)]))),
         grammarSummaries: () => ask('grammarSummaries', () => new Map([...points.values()].map(point => [point.id, grammarSummaryOf(point)]))),
         kanjiList: () => ask('kanjiList', () => world.kanji ?? []),
-        kanjiVocabIndex: () => ask('kanjiVocabIndex', () => ({})),
-        kanjiOrder: (_order: KanjiOrderId) => ask('kanjiOrder', () => (world.kanji ?? []).map(entry => entry.character)),
+        kanjiVocabIndex: () => ask('kanjiVocabIndex', () => world.kanjiVocab ?? {}),
+        kanjiOrder: (order: KanjiOrderId) => ask('kanjiOrder', () => (order === 'jlpt' ? world.jlptOrder : undefined) ?? (world.kanji ?? []).map(entry => entry.character)),
         vocabJlptIndex: () => ask('vocabJlptIndex', () => Object.fromEntries(Object.entries(world.jlpt ?? {}).map(([level, ids]) => [level, ids.map(entry)]))),
         frequencyIndex: () => ask('frequencyIndex', () => (world.frequency ?? world.words.map(word => word.id)).map(entry)),
         grammarIds: () => ask('grammarIds', () => [...points.keys()]),
@@ -90,11 +99,11 @@ function memorySource(world: World): { source: DictionaryData; calls: Map<string
             if (point === undefined) throw new Error(`no point ${id}`);
             return point;
         }),
-        grammarTeachingOrder: () => ask('grammarTeachingOrder', () => ({ order: [...points.keys()], chapters: [] })),
+        grammarTeachingOrder: () => ask('grammarTeachingOrder', () => world.teachingOrder ?? { order: [...points.keys()], chapters: [] }),
         grammarContrasts: () => ask('grammarContrasts', () => ({})),
         grammarVariantGroups: () => ask('grammarVariantGroups', () => ({})),
         grammarConjugations: () => ask('grammarConjugations', () => ({})),
-        grammarMinedExamples: _id => ask('grammarMinedExamples', () => null),
+        grammarMinedExamples: id => ask('grammarMinedExamples', () => world.mined?.[id] ?? null),
         audioIndex: () => ask('audioIndex', () => world.audio ?? null),
         localeText: world.chinese ? chineseText(world.chinese, world.chineseTexts) : null,
     };
@@ -222,6 +231,130 @@ describe('pagesOf: list pages', () => {
         const pages = pagesOf(memorySource({ words: [omou], points: [grammarPoint()] }).source, 'en');
         expect(pages.searchPage().document.noindex).toBe(true);
         expect((await pages.grammarIndexPage()).document).toMatchObject({ canonicalPath: urls.grammarIndexPath(), style: 'grammarIndex', script: 'grammarFilter' });
+    });
+});
+
+describe('pagesOf: the JLPT grammar lists (#293)', () => {
+    // N3: 65 points over two chapters, so a chapter runs across the page break; the second chapter
+    // also teaches an N4 point. A variant no chapter teaches, and a conjugation form with no curated example.
+    const n3 = Array.from({ length: 65 }, (_, i) => grammarPoint({ id: `n3-${String(i + 1).padStart(3, '0')}`, jlptLevel: 3, examples: [grammarExample({ en: `Example ${i + 1}.` }), grammarExample()] }));
+    const n4 = grammarPoint({ id: 'n4-001', jlptLevel: 4, examples: [grammarExample({ en: 'N4.' })] });
+    const variant = grammarPoint({ id: 'n3-900', jlptLevel: 3, examples: [grammarExample({ en: 'Variant.' })] });
+    const form = grammarPoint({ id: 'n4-901', jlptLevel: 4, examples: [] });
+    const taught = [...n3].reverse();
+    const teachingOrder: GrammarTeachingOrder = {
+        order: [...taught.map(point => point.id), n4.id, form.id],
+        chapters: [
+            { id: 'c1', title: 'First', summary: '', jlptLevel: 3, points: taught.slice(0, 40).map(point => point.id) },
+            { id: 'c2', title: 'Second', summary: '', jlptLevel: 3, points: [...taught.slice(40).map(point => point.id), n4.id, form.id] },
+        ],
+    };
+    const world: World = { words: [omou], points: [...n3, n4, variant, form], teachingOrder, mined: { 'n4-901': [grammarExample({ en: 'Mined.' })] } };
+    const pages = () => pagesOf(memorySource(world).source, 'en');
+
+    /** Every row of a level's pages, in order. */
+    async function rowsOf(level: number) {
+        const first = await pages().grammarJlptPage(level, 1);
+        const rest = await Promise.all(Array.from({ length: first.props.pageCount - 1 }, (_, i) => pages().grammarJlptPage(level, i + 2)));
+        return [first, ...rest].flatMap(page => page.props.groups.flatMap(group => group.items));
+    }
+
+    it('lists each point on exactly one level page, its own, in teaching order, the variants last', async () => {
+        const [three, four] = [await rowsOf(3), await rowsOf(4)];
+        expect(three.map(row => row.id)).toEqual([...taught.map(point => point.id), variant.id]);
+        expect(four.map(row => row.id)).toEqual([n4.id, form.id]);
+        expect([...three, ...four].map(row => row.id).sort()).toEqual(world.points?.map(point => point.id).sort());
+    });
+
+    it('shows each point with one example: its first curated one, else its first from the corpus', async () => {
+        const rows = [...await rowsOf(3), ...await rowsOf(4)];
+        const byId = new Map(world.points?.map(point => [point.id, point]));
+        for (const row of rows) expect(row.example).toBe(byId.get(row.id)?.examples[0] ?? world.mined?.[row.id]?.[0]);
+        expect(rows.find(row => row.id === form.id)?.example?.en).toBe('Mined.');
+    });
+
+    it('pages a level, a chapter cut by the break continued, the panel below the first screen, no page past the last', async () => {
+        const first = await pages().grammarJlptPage(3, 1);
+        expect(first.props).toMatchObject({ total: 66, page: 1, pageCount: 2, first: 1, last: GRAMMAR_JLPT_PAGE_SIZE, allLevels: [4, 3] });
+        expect(first.props.groups.map(group => [group.chapter?.id, group.continued, group.items.length])).toEqual([['c1', false, 40], ['c2', false, 20]]);
+        expect(first.props.panelAfter).toBe(0);
+        const second = await pages().grammarJlptPage(3, 2);
+        expect(second.props).toMatchObject({ first: 61, last: 66 });
+        expect(second.props.groups.map(group => [group.chapter?.id ?? null, group.continued, group.items.length])).toEqual([['c2', true, 5], [null, false, 1]]);
+        expect(second.document).toMatchObject({ canonicalPath: urls.grammarJlptPath(3, 2), style: 'grammarJlpt' });
+        expect(second.document.title).toMatch(/^JLPT N3 Grammar List \(66 points\) with Examples, page 2 - /);
+        await expect(pages().grammarJlptPage(3, 3)).rejects.toBeInstanceOf(PageNotFound);
+        await expect(pages().grammarJlptPage(1, 1)).rejects.toBeInstanceOf(PageNotFound);
+    });
+
+    it('lists its pages in the entries and the sitemap, right after the grammar index, and has none in another locale', async () => {
+        expect(await pages().pageEntries.grammarJlpt()).toEqual([{ level: '4' }, { level: '3' }]);
+        expect(await pages().pageEntries.grammarJlptPage()).toEqual([{ level: '3', page: '2' }]);
+        const paths = await pages().sitemapPaths();
+        const at = paths.indexOf(urls.grammarIndexPath());
+        expect(paths.slice(at + 1, at + 4)).toEqual([urls.grammarJlptPath(4), urls.grammarJlptPath(3), urls.grammarJlptPath(3, 2)]);
+        const chinese = pagesOf(memorySource({ ...world, chinese: ['1589350'] }).source, 'zh-hans');
+        await expect(chinese.grammarJlptPage(3, 1)).rejects.toBeInstanceOf(PageNotFound);
+        expect(await chinese.pageEntries.grammarJlpt()).toEqual([]);
+    });
+});
+
+describe('pagesOf: the JLPT kanji lists (#294)', () => {
+    // N1 past one page; N5 in the JLPT kanji order, which is not the list's; one kanji outside the JLPT.
+    const n1 = Array.from({ length: KANJI_JLPT_PAGE_SIZE + 3 }, (_, i) => kanji({ character: String.fromCodePoint(0x4e00 + i), steps: { jlpt: 1 } }));
+    const n5 = [kanji({ character: '学', steps: { jlpt: 5, kklc: 99, rtk: 346 } }), kanji({ character: '日', steps: { jlpt: 5 } }), kanji({ character: '思', steps: { jlpt: 5 } })];
+    const outside = kanji({ character: '鬱', steps: {} });
+    const all = [...n5, outside, ...n1];
+    const gakusei = vocabulary({ id: '1206900', writtenForm: { kanji: '学生', alternatives: [], containedKanji: ['学'] } });
+    const world: World = {
+        words: [omou, gakusei],
+        kanji: all,
+        jlptOrder: ['日', '思', '学', ...n1.map(entry => entry.character)],
+        kanjiVocab: { 学: [gakusei.id] },
+    };
+    const pages = () => pagesOf(memorySource(world).source, 'en');
+
+    /** Every row of a level's pages, in order. */
+    async function rowsOf(level: number) {
+        const first = await pages().kanjiJlptPage(level, 1);
+        const rest = await Promise.all(Array.from({ length: first.props.pageCount - 1 }, (_, i) => pages().kanjiJlptPage(level, i + 2)));
+        return [first, ...rest].flatMap(page => page.props.rows.map(row => row.character));
+    }
+
+    it('lists every kanji with a JLPT level on exactly one level page, its own, the most common first', async () => {
+        const [five, one] = [await rowsOf(5), await rowsOf(1)];
+        expect(five).toEqual(['日', '思', '学']);
+        expect(one).toEqual(n1.map(entry => entry.character));
+        expect([...five, ...one].sort()).toEqual(all.filter(entry => entry.steps.jlpt !== undefined).map(entry => entry.character).sort());
+        await expect(pages().kanjiJlptPage(3, 1)).rejects.toBeInstanceOf(PageNotFound);
+    });
+
+    it('shows a row with its words and its book steps, linked to their range page', async () => {
+        const row = (await pages().kanjiJlptPage(5, 1)).props.rows.find(entry => entry.character === '学');
+        expect(row?.words.map(word => word.id)).toEqual([gakusei.id]);
+        expect(row?.books.map(book => [book.label, book.position])).toEqual([['KKLC', 99], ['RTK', 346]]);
+    });
+
+    it('pages a level past one page, no page past the last', async () => {
+        const first = await pages().kanjiJlptPage(1, 1);
+        expect(first.props).toMatchObject({ total: KANJI_JLPT_PAGE_SIZE + 3, page: 1, pageCount: 2, first: 1, last: KANJI_JLPT_PAGE_SIZE, allLevels: [5, 1] });
+        const second = await pages().kanjiJlptPage(1, 2);
+        expect(second.props).toMatchObject({ first: KANJI_JLPT_PAGE_SIZE + 1, last: KANJI_JLPT_PAGE_SIZE + 3 });
+        expect(second.document).toMatchObject({ canonicalPath: urls.kanjiJlptPath(1, 2), style: 'kanjiJlpt' });
+        expect(second.document.title).toMatch(/^JLPT N1 Kanji List \(503 kanji\) with Meanings and Readings, page 2 - /);
+        await expect(pages().kanjiJlptPage(1, 3)).rejects.toBeInstanceOf(PageNotFound);
+    });
+
+    it('lists its pages in the entries and the sitemap, right after the kanji index, and has none in another locale', async () => {
+        expect(await pages().pageEntries.kanjiJlpt()).toEqual([{ level: '5' }, { level: '1' }]);
+        expect(await pages().pageEntries.kanjiJlptPage()).toEqual([{ level: '1', page: '2' }]);
+        const paths = await pages().sitemapPaths();
+        const at = paths.indexOf(urls.kanjiIndexPath());
+        expect(paths.slice(at + 1, at + 4)).toEqual([urls.kanjiJlptPath(5), urls.kanjiJlptPath(1), urls.kanjiJlptPath(1, 2)]);
+        const chinese = pagesOf(memorySource({ ...world, chinese: [omou.id] }).source, 'zh-hans');
+        await expect(chinese.kanjiJlptPage(5, 1)).rejects.toBeInstanceOf(PageNotFound);
+        expect(await chinese.pageEntries.kanjiJlpt()).toEqual([]);
+        expect(await chinese.pageEntries.kanjiJlptPage()).toEqual([]);
     });
 });
 
