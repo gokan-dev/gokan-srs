@@ -33,6 +33,7 @@ describe('path builders', () => {
         expect(urls.grammarJlptPath(3)).toBe(`${BASE_PATH}/grammar/jlpt-n3/`);
         expect(urls.grammarJlptPath(3, 1)).toBe(`${BASE_PATH}/grammar/jlpt-n3/`);
         expect(urls.grammarJlptPath(3, 2)).toBe(`${BASE_PATH}/grammar/jlpt-n3/2/`);
+        expect(urls.kanjiLevelPath(3)).toBe(`${BASE_PATH}/kanji/#n3`);
     });
 
     it('puts the kanji orders under the kanji, an order in kebab case, a range by its steps', () => {

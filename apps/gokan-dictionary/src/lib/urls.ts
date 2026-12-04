@@ -35,6 +35,10 @@ export function localeUrls(locale: Locale) {
         kanjiIndexPath(): string {
             return `${root}/kanji/`;
         },
+        /** A JLPT level's kanji, on the kanji index (no level has a page of its own): "/dictionary/kanji/#n3". */
+        kanjiLevelPath(level: number): string {
+            return `${urls.kanjiIndexPath()}#${kanjiLevelAnchor(level)}`;
+        },
         vocabPath(id: string): string {
             return `${root}/vocab/${id}/`;
         },
@@ -111,6 +115,11 @@ export function kanjiOrderSlug(order: KanjiOrderId): string {
 /** The segment naming a range of steps: "1-100", or "2201-2300". */
 export function kanjiRangeSlug(range: { first: number; last: number }): string {
     return `${range.first}-${range.last}`;
+}
+
+/** The id of a JLPT level's section on the kanji index. */
+export function kanjiLevelAnchor(level: number): string {
+    return `n${level}`;
 }
 
 /** The id of one step's section on its range page. */

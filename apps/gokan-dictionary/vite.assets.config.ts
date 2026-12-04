@@ -52,6 +52,7 @@ export default defineConfig({
         stylesKanjiOrders: entry('./src/styles/pages/kanji-orders.scss'),
         stylesGrammar: entry('./src/styles/pages/grammar.scss'),
         stylesGrammarIndex: entry('./src/styles/pages/grammar-index.scss'),
+        stylesGrammarJlpt: entry('./src/styles/pages/grammar-jlpt.scss'),
         stylesGrammarChapters: entry('./src/styles/pages/grammar-chapters.scss'),
         stylesGrammarFamily: entry('./src/styles/pages/grammar-family.scss'),
         stylesGrammarConjugations: entry('./src/styles/pages/grammar-conjugations.scss'),

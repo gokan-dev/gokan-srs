@@ -8,6 +8,7 @@ import type { ConjugationTable } from './grammarConjugations';
 import type { ChapterIndexRow, ChapterLocator } from './grammarChapters';
 import type { FamilyPageData } from './grammarFamilies';
 import type { LevelGroup } from './grammarBrowse';
+import type { GrammarExampleRow, LevelPageGroup } from './grammarLevels';
 import type { VariantSibling } from './grammarVariants';
 import type { KanjiRange, OrderStep, StepRange } from './kanjiOrders';
 import type { WordSynonyms } from './synonyms';
@@ -170,6 +171,24 @@ export interface GrammarIndexPageProps {
   /** Every point, grouped N5 first, in teaching order within a level. */
   groups: LevelGroup<GrammarSummary>[];
   total: number;
+}
+
+/** GrammarJlptPage.svelte: one page of a JLPT level's grammar list (#293). */
+export interface GrammarJlptPageProps {
+  level: number;
+  /** This page's points in teaching order, under the chapter that teaches each, each with one example. */
+  groups: LevelPageGroup<GrammarExampleRow>[];
+  /** The group the app panel follows: below the list's first screen (panelAfterGroup). */
+  panelAfter: number;
+  /** The level's point count across every page. */
+  total: number;
+  page: number;
+  pageCount: number;
+  /** 1-based positions of this page's first and last points in the level's list. */
+  first: number;
+  last: number;
+  /** Every level with points, for the cross-links at the foot of the page. */
+  allLevels: number[];
 }
 
 /** GrammarFamiliesIndexPage.svelte */

@@ -1,0 +1,26 @@
+// A JLPT grammar list page (GrammarJlptPage.svelte, #293) only: each point's example sentence under
+// its row, smaller than on the point's own page so a row stays a row, and the app panel.
+
+@use '../tokens' as *;
+
+@include app-panel;
+
+// Under the row's link, in line with its text (the link's own inline padding).
+.grammar-list > li > p {
+  padding-inline: $space-half;
+}
+
+.grammar-list .sentence-jp {
+  font-size: $text-lg;
+  line-height: 2;
+}
+
+.grammar-list .sentence-en {
+  padding-bottom: $space-1;
+  font-size: $text-sm;
+}
+
+// The line under the variants' heading, above their rows.
+.section-head + .meta {
+  margin: 0 0 $space-1;
+}

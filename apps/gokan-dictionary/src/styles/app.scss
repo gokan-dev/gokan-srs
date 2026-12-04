@@ -544,9 +544,14 @@ a.chip {
 
 // -- List rows: words and grammar points --------------------------------------
 
-.entry-list,
-.grammar-list {
+.entry-list {
   @include link-rows;
+}
+
+// Only the row's own link: a JLPT grammar list's row also holds an example sentence, whose
+// words link to their entries as quiet inline links (#293).
+.grammar-list {
+  @include link-rows("> li > a");
 }
 
 // -- Word lists: headword | reading | gloss ---------------------------------
@@ -629,10 +634,10 @@ a.chip {
   }
 }
 
-// -- Grammar rows (grammar index, families, chapters, family page) -----------
+// -- Grammar rows (grammar index, families, chapters, family page, JLPT lists) -
 
 .grammar-list {
-  a {
+  > li > a {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
