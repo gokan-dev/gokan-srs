@@ -219,7 +219,7 @@ export const en: Messages = {
         variantsNote: 'Each is taught with the point it is a form of, so it has no chapter of its own.',
         tileMeta: pointCount => count(pointCount, 'point'),
         otherLevels: 'Other grammar levels',
-        otherLevelsLead: 'Grammar at other levels:',
+        otherLevelsLead: 'Other levels:',
         sameLevel: level => `${jlptLabel(level)} vocabulary and kanji`,
         sameLevelLead: level => `Also at ${jlptLevel(level)}:`,
     },
