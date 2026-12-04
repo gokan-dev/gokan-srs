@@ -51,7 +51,7 @@ export const BUDGETS = {
     jlptPage: PAGE,
     /** Each page of a JLPT grammar list (#293), each point with an example sentence, to the end of its first screen. */
     grammarJlptPage: PAGE,
-    /** Each page of a JLPT kanji list (#294), each kanji with its readings, two words and its book steps, to the end of its first screen. */
+    /** Each page of a JLPT kanji list (#294), each kanji with its readings, up to two words and its book steps, to the end of its first screen. */
     kanjiJlptPage: PAGE,
     /**
      * Each kanji order page, to the end of its first screen: the orders hub, an order, and a range
