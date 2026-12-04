@@ -44,7 +44,7 @@ describe('GrammarJlptPage', () => {
     it("puts a row's example under its link, outside it, its translation after it, and a row without one bare", () => {
         const rows = html(props()).match(/<li>.*?<\/li>/g) ?? [];
         expect(rows).toHaveLength(4);
-        const [first] = rows;
+        const first = rows[0] ?? '';
         const link = /^<li><a href="([^"]*)">(.*?)<\/a>/.exec(first);
         expect(link?.[1]).toBe(urls.grammarPath('a'));
         expect(link?.[2]).not.toContain('sentence-jp');
