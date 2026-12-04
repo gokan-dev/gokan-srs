@@ -814,6 +814,11 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   (`shortWordTextSummary`). `check:layout` holds the column at 1280px and the own line on a
   phone. A long list shows its head and puts the rest in a `<details>` ("All 401 words"):
   collapsed, but every link stays in the HTML.
+- **Level links** (`.level-nav` in `app.scss`: a level page's other levels and its same level's
+  lists, the kanji index's jump row): plain accent links, each a 44px target. A row may open with
+  a `.meta` lead from the catalog ("Also at N5:", "Jump to:"), which sits inline from 40rem and on
+  its own line below it, so the links start together under it rather than one wrapping alone
+  under the lead.
 - **Romaji** (#278, English pages only): a reading in Hepburn (`romajiOf`, `kanaToHepburn`:
   勉強 benkyou, こんな konna), set in the UI sans face (Inter), `lang="ja-Latn"`, in the ink of the
   kana it spells (secondary), never accent: a fact about the word, not an action. In a word page's

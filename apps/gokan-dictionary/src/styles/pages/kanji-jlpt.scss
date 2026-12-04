@@ -130,21 +130,22 @@ $columns: $glyph minmax(0, 1.2fr) minmax(0, 1fr) 7rem;
     grid-row: auto;
   }
 
-  // Each in its own column even when a row has no words (a kanji only rare words use).
+  // Each in its own column even when a row has no words (a kanji only rare words use). The words'
+  // list takes back its links' padding, so the first headword starts at the column edge, on the
+  // meaning's line.
   .kanji-row-words {
     grid-column: 3;
-  }
-
-  .kanji-row-books {
-    grid-column: 4;
-  }
-
-  .kanji-row-words {
-    margin-top: 0;
+    margin: (-$space-1) (-$space-half) 0;
   }
 
   // One step a line in its column, each still a 44px target: a tablet is touch at this width too.
+  // A step's text sits at the top of its target, on the meaning's line.
   .kanji-row-books {
+    grid-column: 4;
     flex-direction: column;
+
+    a {
+      align-items: flex-start;
+    }
   }
 }
