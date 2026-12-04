@@ -134,6 +134,37 @@ export interface Messages {
         intro: (wordCount: number) => string;
         /** What each JLPT level's words are, by level. */
         levelBlurbs: Readonly<Record<number, string>>;
+        /** The headings of its two sections of tiles: the JLPT lists, the most common words lists (#297). */
+        byLevel: string;
+        byFrequency: string;
+        /** The link beside By frequency, to the most common words lists' hub. */
+        allFrequencyLists: string;
+    };
+    /** The most common words lists (#297, lib/frequencyLists.ts): their hub and each list's pages. */
+    frequencyLists: {
+        /** The hub's heading, and its breadcrumb step on a list's page. */
+        hubHeading: string;
+        crumb: string;
+        hubIntro: string;
+        /** Where the ranking comes from, in one line, its source linked (`source`). */
+        source: (source: string) => LinkedText;
+        /** A list's name, by its last rank: "Top 1,000" (a tile, a breadcrumb step, a link to it). */
+        tierLabel: (top: number) => string;
+        /** A tile's line: how many words a list holds, and the ranks they are. */
+        tierMeta: (first: number, top: number, wordCount: number) => string;
+        /** What each list's words are, by its last rank, on the hub's tiles. */
+        tierBlurbs: Readonly<Record<number, string>>;
+        /** A list's heading; a page after the first says which it is (its breadcrumb step is chrome.pageCrumb). */
+        heading: (top: number, page: number) => string;
+        /** A list's ranks and how many words it holds. */
+        intro: (first: number, top: number, wordCount: number) => string;
+        /** After a later list's intro: the lists that hold the words ranked before it (`lists`, linked). */
+        earlier: (lists: readonly { label: string; href: string }[]) => LinkedText;
+        /** Which words a page of a split list holds, by place in the list. */
+        range: (first: number, last: number, wordCount: number) => string;
+        /** The other lists' links: the nav's accessible name, the words before them. */
+        otherLists: string;
+        otherListsLead: string;
     };
     vocabJlpt: {
         /** The page's heading; a page after the first says which it is (its breadcrumb step is chrome.pageCrumb). */
@@ -323,6 +354,10 @@ export interface Messages {
         vocabIndex: (vocabCount: number) => PageMeta;
         /** A JLPT list page; pages after the first say which page they are, so their titles stay distinct. */
         vocabJlpt: (level: number, wordCount: number, page?: number) => PageMeta;
+        /** The most common words lists' hub (#297), over its lists' last ranks. */
+        vocabCommon: (tiers: readonly number[]) => PageMeta;
+        /** A most common words list's page (#297); pages after the first say which page they are. */
+        vocabFrequency: (first: number, top: number, wordCount: number, page?: number) => PageMeta;
         kanjiIndex: (kanjiCount: number) => PageMeta;
         /** A JLPT kanji list page (#294); pages after the first say which page they are. */
         kanjiJlpt: (level: number, kanjiCount: number, page?: number) => PageMeta;

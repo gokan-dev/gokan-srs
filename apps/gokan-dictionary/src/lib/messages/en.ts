@@ -50,6 +50,20 @@ const SPOKEN_APART: Record<RomajiSpoken, string> = {
     'partly-unknown': ', but when spoken, their readings tell some of them apart.',
 };
 
+/** A number grouped as in English: 1,000. */
+const grouped = (n: number) => n.toLocaleString('en');
+
+/** A most common words list's name, by its last rank (lib/frequencyLists.ts). */
+const tierLabel = (top: number) => `Top ${grouped(top)}`;
+
+/** Links in a sentence, joined as English joins a list: "A", "A and B", "A, B and C". */
+function linkedList(links: readonly { label: string; href: string }[]): LinkedText {
+    return links.flatMap(({ label, href }, index) => [
+        ...(index === 0 ? [] : [index === links.length - 1 ? ' and ' : ', ']),
+        { text: label, href },
+    ]);
+}
+
 /** Nouns whose plural is the singular: "80 kanji". */
 const UNCHANGED_PLURAL: ReadonlySet<CountedNoun> = new Set(['kanji']);
 
@@ -195,7 +209,7 @@ export const en: Messages = {
         },
     },
     vocabIndex: {
-        intro: wordCount => `${wordCount.toLocaleString('en')} words with readings, meanings and example sentences. Browse the JLPT lists, or search for any word.`,
+        intro: wordCount => `${wordCount.toLocaleString('en')} words with readings, meanings and example sentences. Browse the JLPT lists or the most common words, or search for any word.`,
         levelBlurbs: {
             5: 'Everyday words, basic verbs and core vocabulary.',
             4: 'Common daily vocabulary, building on N5.',
@@ -203,6 +217,32 @@ export const en: Messages = {
             2: 'Vocabulary for news, work and study.',
             1: 'Advanced and specialised vocabulary.',
         },
+        byLevel: 'By JLPT level',
+        byFrequency: 'By frequency',
+        allFrequencyLists: 'All frequency lists',
+    },
+    frequencyLists: {
+        hubHeading: 'Most common Japanese words',
+        crumb: 'Most common words',
+        hubIntro: 'The words met most often in Japanese, most frequent first, in lists by rank. Each list holds only the words past the one before it, so no word is on two lists.',
+        source: source => [
+            'Ranked by how often each word appears in ', { text: source, href: 'https://jpdb.io' },
+            "'s corpus of Japanese media, the ranking each word page's How common uses. It also ranks particles and spellings that are not words of their own here, so a list holds fewer words than its ranks.",
+        ],
+        tierLabel,
+        tierMeta: (first, top, wordCount) => `${count(wordCount, 'word')}, ranked ${grouped(first)} to ${grouped(top)}`,
+        tierBlurbs: {
+            1_000: 'The words in almost every conversation. Start here.',
+            2_000: 'Everyday words past the core.',
+            5_000: 'Enough to follow most of what you read and hear.',
+            10_000: 'Wider reading: news, novels and work.',
+        },
+        heading: (top, page) => `${grouped(top)} most common Japanese words${page > 1 ? `, page ${page}` : ''}`,
+        intro: (first, top, wordCount) => `The words ranked ${grouped(first)} to ${grouped(top)} in how often they are met, most frequent first: ${count(wordCount, 'word')}.`,
+        earlier: lists => ['The ones ranked before them are on ', ...linkedList(lists), '.'],
+        range: (first, last, wordCount) => `Words ${grouped(first)} to ${grouped(last)} of ${grouped(wordCount)}.`,
+        otherLists: 'Other lists',
+        otherListsLead: 'Other lists:',
     },
     vocabJlpt: {
         heading: (level, page) => `${jlptLabel(level)} vocabulary${page > 1 ? `, page ${page}` : ''}`,
@@ -430,6 +470,20 @@ export const en: Messages = {
             return {
                 title: `${jlptLabel(level)} Vocabulary List (${wordCount.toLocaleString('en')} words)${pageLabel} - ${SITE_NAME}`,
                 description: `The complete ${jlptLabel(level)} vocabulary list${pageLabel}: ${wordCount.toLocaleString('en')} words ordered by frequency, each with its reading, English meaning, and example sentences.`,
+            };
+        },
+        vocabCommon(tiers: readonly number[]) {
+            return {
+                title: `Most Common Japanese Words: Top ${tiers.join(', ')} Lists - ${SITE_NAME}`,
+                description: `The most common Japanese words, most frequent first, in ${tiers.length} lists up to the top ${grouped(tiers[tiers.length - 1] ?? 0)}, each word with its reading, English meaning and JLPT level.`,
+            };
+        },
+        /** A most common words list (#297): the words learners search it by ("1000 most common japanese words"). */
+        vocabFrequency(first: number, top: number, wordCount: number, page = 1) {
+            const pageLabel = page > 1 ? `, page ${page}` : '';
+            return {
+                title: `${top} Most Common Japanese Words (with Meanings and Examples)${pageLabel} - ${SITE_NAME}`,
+                description: `The Japanese words ranked ${grouped(first)} to ${grouped(top)} by frequency${pageLabel}: ${count(wordCount, 'word')}, most frequent first, each with its reading, English meaning, JLPT level and example sentences.`,
             };
         },
         kanjiIndex(kanjiCount: number) {

@@ -50,6 +50,17 @@ const pitchAccentWords = (downsteps: readonly number[]) => `音调：${downsteps
 /** How common a word is, by its round top (a word page's facts, a romaji page's rows). */
 const frequencyReference = (top: { top: number; beyond: boolean } | null) => (top === null ? '不在词频表中' : top.beyond ? `前 ${grouped(top.top)} 名以外` : `前 ${grouped(top.top)} 个词`);
 
+/** A most common words list's name, by its last rank (lib/frequencyLists.ts). */
+const tierLabel = (top: number) => `前 ${grouped(top)} 词`;
+
+/** Links in a sentence, joined with 、 and 和: "A", "A和B", "A、B和C". */
+function linkedList(links: readonly { label: string; href: string }[]): LinkedText {
+    return links.flatMap(({ label, href }, index) => [
+        ...(index === 0 ? [] : [index === links.length - 1 ? '和' : '、']),
+        { text: label, href },
+    ]);
+}
+
 const COUNTER: Record<CountedNoun, string> = { word: '个词', stroke: '画', 'grammar point': '个语法点', point: '个语法点', character: '个汉字', kanji: '个汉字', synonym: '个近义词', sentence: '个例句' };
 
 function count(n: number, noun: CountedNoun): string {
@@ -166,6 +177,32 @@ export const zhHans: Messages = {
             2: '新闻、工作和学习中的词汇。',
             1: '高级和专业词汇。',
         },
+        byLevel: '按 JLPT 级别',
+        byFrequency: '按使用频率',
+        allFrequencyLists: '全部词频表',
+    },
+    frequencyLists: {
+        hubHeading: '最常用的日语单词',
+        crumb: '最常用的词',
+        hubIntro: '日语中最常遇到的词，按使用频率排列，按排名分成几个列表。每个列表只收前一个列表之后的词，所以没有一个词出现在两个列表里。',
+        source: source => [
+            '排名依据每个词在 ', { text: source, href: 'https://jpdb.io', lang: 'en' },
+            ' 的日语媒体语料中出现的频率，与每个词页面上的“常用程度”相同。它也给助词和在这里不算单独词的写法排名，所以一个列表的词比它的排名少。',
+        ],
+        tierLabel,
+        tierMeta: (first, top, wordCount) => `${count(wordCount, 'word')}，排名第 ${grouped(first)} 至 ${grouped(top)}`,
+        tierBlurbs: {
+            1_000: '几乎每次对话都会用到的词。从这里开始。',
+            2_000: '核心词之外的日常用词。',
+            5_000: '足以读懂和听懂大部分内容。',
+            10_000: '更广的阅读：新闻、小说和工作。',
+        },
+        heading: (top, page) => `最常用的 ${grouped(top)} 个日语单词${page > 1 ? `，第 ${page} 页` : ''}`,
+        intro: (first, top, wordCount) => `使用频率排名第 ${grouped(first)} 至 ${grouped(top)} 的词，按频率排列：${count(wordCount, 'word')}。`,
+        earlier: lists => ['排在它们之前的词在', ...linkedList(lists), '。'],
+        range: (first, last, wordCount) => `第 ${grouped(first)} 至 ${grouped(last)} 个词，共 ${grouped(wordCount)} 个。`,
+        otherLists: '其他列表',
+        otherListsLead: '其他列表：',
     },
     vocabJlpt: {
         heading: (level, page) => `${jlptLabel(level)} 词汇${page > 1 ? `，第 ${page} 页` : ''}`,
@@ -386,6 +423,19 @@ export const zhHans: Messages = {
             return {
                 title: `${jlptLabel(level)} 词汇表（${grouped(wordCount)} 个词）${pageLabel} - ${SITE_NAME}`,
                 description: `${jlptLabel(level)} 词汇表${pageLabel}：${grouped(wordCount)} 个词，按使用频率排列，每个词附读音、中文释义和例句。`,
+            };
+        },
+        vocabCommon(tiers: readonly number[]) {
+            return {
+                title: `最常用的日语单词：前 ${tiers.join('、')} 词 - ${SITE_NAME}`,
+                description: `最常用的日语单词，按使用频率排列，分成 ${tiers.length} 个列表，直到前 ${grouped(tiers[tiers.length - 1] ?? 0)} 个词，每个词附读音、中文释义和 JLPT 级别。`,
+            };
+        },
+        vocabFrequency(first: number, top: number, wordCount: number, page = 1) {
+            const pageLabel = page > 1 ? `，第 ${page} 页` : '';
+            return {
+                title: `最常用的 ${top} 个日语单词（附释义和例句）${pageLabel} - ${SITE_NAME}`,
+                description: `使用频率排名第 ${grouped(first)} 至 ${grouped(top)} 的日语单词${pageLabel}：${count(wordCount, 'word')}，按频率排列，每个词附读音、中文释义、JLPT 级别和例句。`,
             };
         },
         kanjiIndex(kanjiCount: number) {
