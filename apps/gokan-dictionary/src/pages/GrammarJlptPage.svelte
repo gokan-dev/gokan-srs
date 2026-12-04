@@ -32,7 +32,8 @@
     <section class="section">
       <div class="section-head">
         {#if group.chapter}
-          <h2 lang={langOf(group.chapter.title)}>{group.chapter.title}{#if group.continued} <span class="meta">{copy.continued}</span>{/if}</h2>
+          <!-- The space before "continued" as an expression: Svelte trims one at the start of a block. -->
+          <h2 lang={langOf(group.chapter.title)}>{group.chapter.title}{group.continued ? ' ' : ''}{#if group.continued}<span class="meta">{copy.continued}</span>{/if}</h2>
           <a href={urls.grammarChapterPath(group.chapter.id)}>{copy.chapter(group.chapter.number)}</a>
         {:else}
           <h2>{copy.variants}</h2>
