@@ -634,14 +634,16 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
 - **Language switcher**: on a page that has a counterpart in the other language (a word with no
   Chinese page has none), one small line above the breadcrumb at its end: the other page,
   named in its own language (English, 简体中文), a 44px tap target. Neutral text link, no flag:
-  `secondary` at the breadcrumb's size, underlined only on hover (a Chinese breadcrumb's links
-  are underlined at rest; the switcher, on a line of its own, is not).
+  `secondary` at the breadcrumb's size, underlined only on hover (a breadcrumb's links are
+  underlined at rest; the switcher, on a line of its own, is not).
 - **Links to English from a Chinese page** (a kanji, a grammar point, the dataset, the app):
   marked for a reader as well as by `hreflang="en"`. In the header, a small tertiary 英文 beside
   the section's name (12px), and the same 英文 after the type chip of a search row that opens a
   kanji or a grammar point and beside the `/search/` page's count of each (`inEnglish`, the search catalog's); in a tile or a sentence, in the catalog's words (英文页面,
-  汉字（英文）); under the Kanji used tiles, one line (汉字页面为英文). A Chinese breadcrumb's
-  links are underlined: its steps are a word or two, so the trail reads as running text.
+  汉字（英文）); under the Kanji used tiles, one line (汉字页面为英文).
+- **Breadcrumb**: its links are underlined, in every language: its steps are a word or two, so
+  the trail reads as running text, and its secondary links are 1.3:1 against its tertiary text
+  (Lighthouse's link-in-text-block failed the English `/vocab/` on colour alone, #297).
 - **Shape**: 6px radius for cards, chips, tiles, inputs and buttons; the search field is
   the one pill. No shadow except the search panel. Spacing on the 8px scale. Page
   sections are a heading plus spacing, not boxes; a box is an object (a tile, a kanji).
