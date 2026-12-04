@@ -10,6 +10,7 @@ import type { FamilyPageData } from './grammarFamilies';
 import type { LevelGroup } from './grammarBrowse';
 import type { GrammarExampleRow, LevelPageGroup } from './grammarLevels';
 import type { VariantSibling } from './grammarVariants';
+import type { KanjiLevelRow } from './kanjiLevels';
 import type { KanjiRange, OrderStep, StepRange } from './kanjiOrders';
 import type { WordSynonyms } from './synonyms';
 import type { GrammarSummary, SentenceTranslation, VocabSummary, WordText } from './types';
@@ -121,6 +122,22 @@ export interface KanjiPageProps {
 export interface KanjiIndexPageProps {
   /** Groups in presentation order (N5 first); `level` is null for kanji outside the JLPT lists. */
   groups: { level: number | null; kanji: Kanji[] }[];
+}
+
+/** KanjiJlptPage.svelte: one page of a JLPT level's kanji list (#294). */
+export interface KanjiJlptPageProps {
+  level: number;
+  /** This page's kanji, the most common first (the JLPT kanji order). */
+  rows: KanjiLevelRow[];
+  /** The level's kanji count across every page. */
+  total: number;
+  page: number;
+  pageCount: number;
+  /** 1-based positions of this page's first and last kanji in the level's list. */
+  first: number;
+  last: number;
+  /** Every level with kanji, for the cross-links at the foot of the page. */
+  allLevels: number[];
 }
 
 /** KanjiOrdersPage.svelte */

@@ -1,0 +1,173 @@
+// A JLPT kanji list page (KanjiJlptPage.svelte, #294) only: one row per kanji, its boxed glyph,
+// then its meanings and readings, two common words and its step in KKLC and RTK. On a phone all
+// after the glyph stacks beside it, every link a 44px target; from $bp-wide the row is four
+// columns under a quiet header row.
+
+@use '../tokens' as *;
+
+$glyph: 3.5rem;
+$columns: $glyph minmax(0, 1.2fr) minmax(0, 1fr) 7rem;
+
+.kanji-rows {
+  @include bare-list;
+
+  > li {
+    display: grid;
+    grid-template-columns: $glyph minmax(0, 1fr);
+    gap: 0 $space-2;
+    padding: $space-2 $space-half;
+  }
+
+  > li + li {
+    border-top: 1px solid var(--divider);
+  }
+}
+
+// Each column's name, shown only where the row is columns: a phone's stacked row says what each is.
+.kanji-rows-head {
+  display: none;
+}
+
+.kanji-row-glyph {
+  @include surface(0);
+  @include interactive-surface;
+  grid-row: span 3;
+  align-self: start;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: $glyph;
+  height: $glyph;
+  font-family: $font-mincho;
+  font-size: $text-3xl;
+  color: var(--primary);
+
+  &:hover {
+    color: var(--primary);
+  }
+}
+
+.kanji-row-body {
+  min-width: 0;
+}
+
+.kanji-row-meaning {
+  margin: 0;
+  color: var(--primary);
+}
+
+.kanji-row-readings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 $space-2;
+  margin: $space-half 0 0;
+  font-size: $text-sm;
+
+  dt {
+    display: inline;
+    margin-right: $space-half;
+    color: var(--tertiary);
+  }
+
+  dd {
+    display: inline;
+    margin: 0;
+    font-family: $font-gothic;
+    color: var(--secondary);
+  }
+}
+
+// A reading never breaks inside itself (と/り): the list breaks after a 、, between readings.
+.kanji-reading {
+  white-space: nowrap;
+}
+
+.kanji-row-words {
+  @include bare-list;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 $space-2;
+  min-width: 0;
+  margin-top: $space-half;
+
+  li {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 $space-1;
+    min-width: 0;
+  }
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: $target;
+    font-family: $font-mincho;
+    font-size: $text-lg;
+    // Underlined as the book steps beside it (a paragraph's links): a word among words, not a row.
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+  }
+
+  .reading {
+    font-family: $font-gothic;
+  }
+
+  .reading,
+  .gloss {
+    color: var(--secondary);
+    font-size: $text-sm;
+  }
+}
+
+.kanji-row-books {
+  display: flex;
+  gap: 0 $space-2;
+  margin: 0;
+  font-size: $text-sm;
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: $target;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+}
+
+// The other levels' lists and the same level's, set off from the pager above them.
+.kanji-level-links {
+  margin-top: $space-4;
+}
+
+@include wide {
+  .kanji-rows-head {
+    display: grid;
+    grid-template-columns: $columns;
+    gap: 0 $space-2;
+    padding: 0 $space-half $space-1;
+    border-bottom: 1px solid var(--divider);
+    color: var(--tertiary);
+    font-size: $text-sm;
+  }
+
+  .kanji-rows > li {
+    grid-template-columns: $columns;
+    align-items: start;
+  }
+
+  .kanji-row-glyph {
+    grid-row: auto;
+  }
+
+  // One link a line in its column: a mouse needs no 44px row, so the rows stay compact.
+  .kanji-row-words,
+  .kanji-row-books {
+    flex-direction: column;
+    margin-top: 0;
+
+    a {
+      min-height: 2rem;
+    }
+  }
+}
