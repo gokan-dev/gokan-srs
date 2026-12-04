@@ -1,0 +1,89 @@
+import type { Component } from 'svelte';
+import { render } from 'svelte/server';
+import { describe, expect, it } from 'vitest';
+import { FREQUENCY_TIER_RANGES } from '../lib/frequencyLists';
+import type { Locale } from '../lib/locale';
+import type { VocabCommonPageProps, VocabFrequencyPageProps, VocabIndexPageProps } from '../lib/pageProps';
+import { localeUrls } from '../lib/urls';
+import Localized from '../test/Localized.svelte';
+import VocabCommonPage from './VocabCommonPage.svelte';
+import VocabFrequencyPage from './VocabFrequencyPage.svelte';
+import VocabIndexPage from './VocabIndexPage.svelte';
+
+const urls = localeUrls('en');
+const [first, second, third] = FREQUENCY_TIER_RANGES;
+
+function props(overrides: Partial<VocabFrequencyPageProps> = {}): VocabFrequencyPageProps {
+    return {
+        tier: first,
+        words: [{ id: '1157170', word: 'する', gloss: 'to do', jlpt: 5 }, { id: '1', word: '俺', reading: 'おれ', gloss: 'I, me' }],
+        total: 771,
+        page: 1,
+        pageCount: 2,
+        firstRow: 1,
+        allTiers: [...FREQUENCY_TIER_RANGES],
+        ...overrides,
+    };
+}
+
+/** A page's markup, without Svelte's hydration comments. */
+const html = <P extends object>(page: Component<P>, pageProps: P, locale: Locale = 'en') =>
+    render(Localized<P>, { props: { locale, page, props: pageProps } }).body.replace(/<!--.*?-->/g, '');
+const text = (markup: string) => markup.replace(/<[^>]+>/g, '');
+const hrefsIn = (markup: string) => Array.from(markup.matchAll(/href="([^"]*)"/g), match => match[1]);
+
+describe('VocabFrequencyPage', () => {
+    it("ends a row's gloss with its JLPT level as a neutral chip, and gives a word with no level none", () => {
+        const body = html(VocabFrequencyPage, props());
+        expect(body).toContain(`<li><a href="${urls.vocabPath('1157170')}" lang="ja">する<span lang="en">to do <span class="chip">N5</span></span></a></li>`);
+        expect(body).toContain(`<li><a href="${urls.vocabPath('1')}" lang="ja">俺<span>おれ</span><span lang="en">I, me</span></a></li>`);
+    });
+
+    it('says the ranks it holds and which words a page of a split list shows', () => {
+        const body = text(html(VocabFrequencyPage, props({ page: 2, firstRow: 501 })));
+        expect(body).toContain('1,000 most common Japanese words, page 2');
+        expect(body).toContain('The words ranked 1 to 1,000 in how often they are met, most frequent first: 771 words.');
+        expect(body).toContain('Words 501 to 502 of 771.');
+    });
+
+    it('names the lists before a later one, and links every other list at its foot', () => {
+        const body = html(VocabFrequencyPage, props({ tier: third, total: 2_265, pageCount: 1 }));
+        expect(text(body)).toContain('The ones ranked before them are on Top 1,000 and Top 2,000.');
+        expect(body).toContain(`<a href="${urls.vocabFrequencyPath(first.top)}">Top 1,000</a> and <a href="${urls.vocabFrequencyPath(second.top)}">Top 2,000</a>`);
+        const others = /<nav class="level-nav" aria-label="Other lists">(.*?)<\/nav>/.exec(body)?.[1] ?? '';
+        expect(hrefsIn(others)).toEqual([1_000, 2_000, 10_000].map(top => urls.vocabFrequencyPath(top)));
+    });
+
+    it('links its hub from its breadcrumb', () => {
+        expect(html(VocabFrequencyPage, props())).toContain(`<a href="${urls.vocabCommonPath()}">Most common words</a>`);
+    });
+
+    it("writes a Chinese page's words and links in Chinese", () => {
+        const zh = localeUrls('zh-hans');
+        const body = html(VocabFrequencyPage, props({ tier: second, pageCount: 1 }), 'zh-hans');
+        expect(text(body)).toContain('最常用的 2,000 个日语单词');
+        expect(body).toContain(`<a href="${zh.vocabFrequencyPath(first.top)}">前 1,000 词</a>`);
+    });
+});
+
+describe('VocabCommonPage', () => {
+    const hub: VocabCommonPageProps = { tiers: FREQUENCY_TIER_RANGES.map((tier, index) => ({ ...tier, count: 700 + index })) };
+
+    it('links each list as a tile, with its words and ranks, and says where the ranking comes from', () => {
+        const body = html(VocabCommonPage, hub);
+        expect(hrefsIn(/<ul class="tiles"[^>]*>(.*?)<\/ul>/.exec(body)?.[1] ?? '')).toEqual(FREQUENCY_TIER_RANGES.map(tier => urls.vocabFrequencyPath(tier.top)));
+        expect(text(body)).toContain('701 words, ranked 1,001 to 2,000');
+        expect(body).toContain('<a href="https://jpdb.io">JPDB</a>');
+    });
+});
+
+describe('VocabIndexPage', () => {
+    const index: VocabIndexPageProps = { levels: [{ level: 5, count: 684 }], tiers: [{ ...first, count: 771 }], totalCount: 36_000 };
+
+    it('heads the JLPT tiles and the frequency tiles, the latter linking the hub', () => {
+        const body = html(VocabIndexPage, index);
+        expect(body).toContain(`<div class="section-head"><h2>By frequency</h2><a href="${urls.vocabCommonPath()}">All frequency lists</a></div>`);
+        expect(body).toContain(`<a class="tile" href="${urls.vocabFrequencyPath(1_000)}"><span class="tile-title">Top 1,000</span>`);
+        expect(text(body)).toContain('By JLPT level');
+    });
+});

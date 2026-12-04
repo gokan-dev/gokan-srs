@@ -54,7 +54,7 @@
 {#snippet rows(words: VocabSummary[], brief: boolean)}
   <ul class="entry-list" class:entry-list--stacked={stacked} class:entry-list--brief={brief} class:entry-list--note-in-gloss={noteInGloss}>
     {#each words as word (word.id)}
-      <li><a href={urls.vocabPath(word.id)} lang="ja">{word.word}{#if reading}{@render reading(word)}{:else if word.reading}<span>{word.reading}</span>{/if}{#if !brief}<span lang={word.localGloss ? (langOnChinesePage(word.localGloss) ?? lang) : 'en'}>{word.localGloss || (word.gloss ?? '')}{#if levels && word.jlpt} <Chip label={messages.jlptLevel(word.jlpt)} />{/if}{#if noteInGloss && word.note}<small lang={lang}>{word.note}</small>{/if}</span>{#if !noteInGloss && word.note}<small lang={lang}>{word.note}</small>{/if}{/if}</a></li>
+      <li><a href={urls.vocabPath(word.id)} lang="ja">{word.word}{#if reading}{@render reading(word)}{:else if word.reading}<span>{word.reading}</span>{/if}{#if !brief}<span lang={word.localGloss ? (langOnChinesePage(word.localGloss) ?? lang) : 'en'}>{word.localGloss || (word.gloss ?? '')}{levels && word.jlpt ? ' ' : ''}{#if levels && word.jlpt}<Chip label={messages.jlptLevel(word.jlpt)} />{/if}{#if noteInGloss && word.note}<small lang={lang}>{word.note}</small>{/if}</span>{#if !noteInGloss && word.note}<small lang={lang}>{word.note}</small>{/if}{/if}</a></li>
     {/each}
   </ul>
 {/snippet}
