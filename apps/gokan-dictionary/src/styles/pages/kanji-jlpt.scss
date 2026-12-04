@@ -160,6 +160,15 @@ $columns: $glyph minmax(0, 1.2fr) minmax(0, 1fr) 7rem;
     grid-row: auto;
   }
 
+  // Each in its own column even when a row has no words (a kanji only rare words use).
+  .kanji-row-words {
+    grid-column: 3;
+  }
+
+  .kanji-row-books {
+    grid-column: 4;
+  }
+
   // One link a line in its column: a mouse needs no 44px row, so the rows stay compact.
   .kanji-row-words,
   .kanji-row-books {
