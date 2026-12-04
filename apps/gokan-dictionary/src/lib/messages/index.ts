@@ -22,7 +22,7 @@ export interface PageMeta {
 }
 
 /** The things a page counts: a catalog writes each count with its noun ("1 word", "3 strokes"). */
-export type CountedNoun = 'word' | 'stroke' | 'grammar point' | 'synonym' | 'sentence';
+export type CountedNoun = 'word' | 'stroke' | 'grammar point' | 'point' | 'character' | 'synonym' | 'sentence';
 
 /**
  * A catalog's sentence in its own word order: the plain runs, and each marked run's text with its
@@ -72,6 +72,8 @@ export interface Messages {
         breadcrumb: string;
         /** The breadcrumb's first step, the dictionary home. */
         breadcrumbHome: string;
+        /** The breadcrumb step naming a page after the first of a split list (the level's is jlptLabel). */
+        pageCrumb: (page: number) => string;
         /** Breadcrumb steps no section or grammar tab names. */
         crumbs: { kanjiOrders: string; search: string };
         footer: (links: { dataset: string; srs: AppLink }) => LinkedText;
@@ -134,10 +136,8 @@ export interface Messages {
         levelBlurbs: Readonly<Record<number, string>>;
     };
     vocabJlpt: {
-        /** The page's heading; a page after the first says which it is. */
+        /** The page's heading; a page after the first says which it is (its breadcrumb step is chrome.pageCrumb). */
         heading: (level: number, page: number) => string;
-        /** The breadcrumb step naming a page after the first (the level's is jlptLabel). */
-        pageCrumb: (page: number) => string;
         intro: (wordCount: number) => string;
         /** Which words a page of a split list holds, by rank. */
         range: (first: number, last: number) => string;
@@ -147,7 +147,7 @@ export interface Messages {
     };
     /** A JLPT grammar list page (#293): one level's points in teaching order, under their chapters. */
     grammarJlpt: {
-        /** The page's heading; a page after the first says which it is (its breadcrumb step is vocabJlpt.pageCrumb). */
+        /** The page's heading; a page after the first says which it is (its breadcrumb step is chrome.pageCrumb). */
         heading: (level: number, page: number) => string;
         /** How many points the level has, and what each row shows. */
         intro: (pointCount: number) => string;

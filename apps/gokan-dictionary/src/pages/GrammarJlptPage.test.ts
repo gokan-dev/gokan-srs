@@ -41,6 +41,14 @@ describe('GrammarJlptPage', () => {
         expect(body).toContain(`<a href="${urls.grammarChapterPath('n3-c09')}">Chapter 9</a>`);
     });
 
+    it('marks a Japanese chapter title as Japanese, and not the English "continued" beside it', () => {
+        const groups = [{ chapter: { id: 'n3-c09', title: '条件', number: 9 }, continued: true, items: [row('a')] }];
+        const heading = /<h2[^>]*>.*?<\/h2>/.exec(html(props({ groups, panelAfter: -1 })))?.[0] ?? '';
+        expect(heading).toMatch(/<span lang="ja">条件<\/span>/);
+        expect(heading).not.toMatch(/<h2[^>]*lang=/);
+        expect(heading).toMatch(/<\/span> <span class="meta">continued<\/span><\/h2>$/);
+    });
+
     it("puts a row's example under its link, outside it, its translation after it, and a row without one bare", () => {
         const rows = html(props()).match(/<li>.*?<\/li>/g) ?? [];
         expect(rows).toHaveLength(4);

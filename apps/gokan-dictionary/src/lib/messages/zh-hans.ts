@@ -50,7 +50,7 @@ const pitchAccentWords = (downsteps: readonly number[]) => `音调：${downsteps
 /** How common a word is, by its round top (a word page's facts, a romaji page's rows). */
 const frequencyReference = (top: { top: number; beyond: boolean } | null) => (top === null ? '不在词频表中' : top.beyond ? `前 ${grouped(top.top)} 名以外` : `前 ${grouped(top.top)} 个词`);
 
-const COUNTER: Record<CountedNoun, string> = { word: '个词', stroke: '画', 'grammar point': '个语法点', synonym: '个近义词', sentence: '个例句' };
+const COUNTER: Record<CountedNoun, string> = { word: '个词', stroke: '画', 'grammar point': '个语法点', point: '个语法点', character: '个汉字', synonym: '个近义词', sentence: '个例句' };
 
 function count(n: number, noun: CountedNoun): string {
     return `${grouped(n)} ${COUNTER[noun]}`;
@@ -77,6 +77,7 @@ export const zhHans: Messages = {
         sections: { vocab: '词汇', kanji: '汉字', grammar: '语法' },
         breadcrumb: '当前位置',
         breadcrumbHome: '词典',
+        pageCrumb: page => `第 ${page} 页`,
         crumbs: { kanjiOrders: '学习顺序', search: '搜索' },
         footer: links => [
             '数据来自以 CC BY-SA 许可开放的 ',
@@ -168,7 +169,6 @@ export const zhHans: Messages = {
     },
     vocabJlpt: {
         heading: (level, page) => `${jlptLabel(level)} 词汇${page > 1 ? `，第 ${page} 页` : ''}`,
-        pageCrumb: page => `第 ${page} 页`,
         intro: wordCount => `${grouped(wordCount)} 个词，按使用频率排列。`,
         range: (first, last) => `第 ${grouped(first)} 至 ${grouped(last)} 个词。`,
         otherLevels: '其他级别',

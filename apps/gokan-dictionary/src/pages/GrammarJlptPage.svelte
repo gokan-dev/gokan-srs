@@ -15,7 +15,7 @@
   let { level, groups, panelAfter, total, page, pageCount, first, last, allLevels }: Props = $props();
 </script>
 
-<PageLayout trail={[{ label: messages.chrome.sections.grammar, href: urls.grammarIndexPath() }, { label: messages.jlptLabel(level), href: page > 1 ? urls.grammarJlptPath(level) : undefined }, ...(page > 1 ? [{ label: messages.vocabJlpt.pageCrumb(page) }] : [])]} section="grammar">
+<PageLayout trail={[{ label: messages.chrome.sections.grammar, href: urls.grammarIndexPath() }, { label: messages.jlptLabel(level), href: page > 1 ? urls.grammarJlptPath(level) : undefined }, ...(page > 1 ? [{ label: messages.chrome.pageCrumb(page) }] : [])]} section="grammar">
   <div class="page-intro">
     <h1>{copy.heading(level, page)}</h1>
     {#if page === 1}
@@ -33,7 +33,8 @@
       <div class="section-head">
         {#if group.chapter}
           <!-- The space before "continued" as an expression: Svelte trims one at the start of a block. -->
-          <h2 lang={langOf(group.chapter.title)}>{group.chapter.title}{group.continued ? ' ' : ''}{#if group.continued}<span class="meta">{copy.continued}</span>{/if}</h2>
+          <!-- The lang on the title alone: "continued" beside a Japanese title is English. -->
+          <h2><span lang={langOf(group.chapter.title)}>{group.chapter.title}</span>{group.continued ? ' ' : ''}{#if group.continued}<span class="meta">{copy.continued}</span>{/if}</h2>
           <a href={urls.grammarChapterPath(group.chapter.id)}>{copy.chapter(group.chapter.number)}</a>
         {:else}
           <h2>{copy.variants}</h2>

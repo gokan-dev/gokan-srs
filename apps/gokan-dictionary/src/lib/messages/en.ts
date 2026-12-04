@@ -110,6 +110,7 @@ export const en: Messages = {
         sections: { vocab: 'Vocabulary', kanji: 'Kanji', grammar: 'Grammar' },
         breadcrumb: 'Breadcrumb',
         breadcrumbHome: 'Dictionary',
+        pageCrumb: page => `Page ${page}`,
         crumbs: { kanjiOrders: 'Orders', search: 'Search' },
         // The line break is the footer's original source indentation, kept so its output stays as
         // it was. A change here re-uploads the prerendered list pages; the word, kanji and grammar
@@ -140,9 +141,9 @@ export const en: Messages = {
         browse: 'Browse',
         tiles: {
             vocab: { title: 'Vocabulary', meta: 'By JLPT level', blurb: 'Readings, meanings, forms and example sentences.' },
-            kanji: kanjiCount => ({ title: 'Kanji', meta: `${kanjiCount.toLocaleString('en')} characters`, blurb: 'The words that use each character.' }),
+            kanji: kanjiCount => ({ title: 'Kanji', meta: count(kanjiCount, 'character'), blurb: 'The words that use each character.' }),
             kanjiOrders: { title: 'Kanji learning orders', meta: 'KKLC, RTK and more', blurb: 'The words you can read at each step of your kanji book.' },
-            grammar: pointCount => ({ title: 'Grammar', meta: `${pointCount.toLocaleString('en')} points`, blurb: 'Patterns, explanations and worked examples.' }),
+            grammar: pointCount => ({ title: 'Grammar', meta: count(pointCount, 'point'), blurb: 'Patterns, explanations and worked examples.' }),
         },
         commonWords: 'Common words',
         counts: ({ words, kanji, grammar, sentences }) => `${words.toLocaleString('en')} words · ${kanji.toLocaleString('en')} kanji · ${grammar.toLocaleString('en')} grammar points · ${sentences.toLocaleString('en')} example sentences`,
@@ -202,7 +203,6 @@ export const en: Messages = {
     },
     vocabJlpt: {
         heading: (level, page) => `${jlptLabel(level)} vocabulary${page > 1 ? `, page ${page}` : ''}`,
-        pageCrumb: page => `Page ${page}`,
         intro: wordCount => `${wordCount.toLocaleString('en')} words, most frequent first.`,
         range: (first, last) => `Words ${first.toLocaleString('en')} to ${last.toLocaleString('en')}.`,
         otherLevels: 'Other levels',
@@ -217,7 +217,7 @@ export const en: Messages = {
         continued: 'continued',
         variants: 'Variant forms',
         variantsNote: 'Each is taught with the point it is a form of, so it has no chapter of its own.',
-        tileMeta: pointCount => `${pointCount.toLocaleString('en')} points`,
+        tileMeta: pointCount => count(pointCount, 'point'),
         otherLevels: 'Other grammar levels',
         otherLevelsLead: 'Grammar at other levels:',
         sameLevel: level => `${jlptLabel(level)} vocabulary and kanji`,
