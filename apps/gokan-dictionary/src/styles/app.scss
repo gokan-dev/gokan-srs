@@ -235,6 +235,13 @@ main {
   h2 {
     margin: 0;
   }
+
+  // The link beside a heading ("All 660 words", a level list's "Chapter 9"): a 44px target.
+  > a {
+    display: inline-flex;
+    align-items: center;
+    min-height: $target;
+  }
 }
 
 .page-intro {
