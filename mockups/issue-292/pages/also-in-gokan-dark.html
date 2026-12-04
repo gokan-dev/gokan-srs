@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en" class="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Welcome page, Also in Gokan: the dictionary's word lists under the four items</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@400;600&amp;family=Noto+Serif+JP:wght@400;600&amp;family=Inter:wght@400;500;600&amp;family=Noto+Sans+JP:wght@400;500&amp;display=swap" onload="this.onload=null;this.rel='stylesheet'" />
+<link rel="stylesheet" href="../srs.css">
+</head>
+<body class="bg-background text-primary font-sans">
+<!-- title: Welcome page, Also in Gokan: the dictionary's word lists under the four items -->
+<section aria-labelledby="welcome-also" class="py-[72px] sm:py-24 bg-surface">
+    <div class="mx-auto w-full max-w-[1120px] px-5 sm:px-10">
+        <span class="type-label block mb-3">Also in Gokan</span>
+        <h2 id="welcome-also" class="type-display mb-5">A few other things it does</h2>
+        <div class="mt-10 grid grid-cols-1 gap-8 sm:grid-cols-2 sm:gap-x-16 sm:gap-y-10">
+            <div class="min-w-0">
+                <h3 class="type-section mb-2">Words you run into</h3>
+                <p class="type-body text-secondary max-w-[30em] m-0">Heard a word in a game or on a stream? Search it and add it to your reviews right there.</p>
+            </div>
+            <div class="min-w-0">
+                <h3 class="type-section mb-2">Grammar</h3>
+                <p class="type-body text-secondary max-w-[30em] m-0">Over 700 grammar points from N5 to N1. You practise them by filling the gap in real sentences, and the words in those sentences count as review too.</p>
+            </div>
+            <div class="min-w-0">
+                <h3 class="type-section mb-2">A dictionary</h3>
+                <p class="type-body text-secondary max-w-[30em] m-0">Every word, kanji and grammar point has its own page, nearly 36,000 words in all. You don't need to set anything up. <a href="/dictionary/" class="text-accent hover:text-accent-hover">Browse the dictionary</a></p>
+            </div>
+            <div class="min-w-0">
+                <h3 class="type-section mb-2">Your kanji book</h3>
+                <p class="type-body text-secondary max-w-[30em] m-0">KKLC, Remembering the Kanji in any edition, JLPT and frequency order, Kanji &amp; Kana (the school-grade order), Kanji in Context, Henshall, the White Rabbit and Tuttle cards, and Les Kanjis dans la tête.</p>
+            </div>
+        </div>
+
+        <div class="mt-12 border-t border-divider pt-10 sm:mt-14">
+            <h3 class="type-section mb-2">Lists in the dictionary</h3>
+            <p class="type-support mb-8 max-w-[34em]">What Gokan would teach you, list by list. Open one without setting anything up.</p>
+            <div class="grid grid-cols-1 gap-10 sm:grid-cols-2 sm:gap-x-16 lg:grid-cols-[minmax(0,5fr)_minmax(0,4fr)_minmax(0,3fr)]">
+                <div class="min-w-0 sm:col-span-2 lg:col-span-1">
+                    <h4 class="type-subsection mb-3">Your kanji book's words</h4>
+                    <ul class="m-0 grid list-none grid-cols-2 gap-x-6 gap-y-2 p-0">
+                        <li><a href="/dictionary/kanji/orders/kklc/" data-umami-event="welcome-dictionary-list" data-umami-event-placement="kanji-order" class="text-accent hover:text-accent-hover">KKLC</a></li>
+                        <li><a href="/dictionary/kanji/orders/rtk/" class="text-accent hover:text-accent-hover">RTK</a></li>
+                        <li><a href="/dictionary/kanji/orders/jlpt/" class="text-accent hover:text-accent-hover">JLPT kanji order</a></li>
+                        <li><a href="/dictionary/kanji/orders/frequency/" class="text-accent hover:text-accent-hover">Kanji frequency order</a></li>
+                        <li><a href="/dictionary/kanji/orders/kanji-kana/" class="text-accent hover:text-accent-hover">Kanji &amp; Kana</a></li>
+                        <li><a href="/dictionary/kanji/orders/kanji-in-context/" class="text-accent hover:text-accent-hover">Kanji in Context</a></li>
+                        <li><a href="/dictionary/kanji/orders/rtk-legacy/" class="text-accent hover:text-accent-hover">RTK 1st to 5th editions</a></li>
+                        <li><a href="/dictionary/kanji/orders/henshall/" class="text-accent hover:text-accent-hover">Henshall</a></li>
+                        <li><a href="/dictionary/kanji/orders/kanji-flashcards/" class="text-accent hover:text-accent-hover">White Rabbit kanji cards</a></li>
+                        <li><a href="/dictionary/kanji/orders/tuttle-cards/" class="text-accent hover:text-accent-hover">Tuttle kanji cards</a></li>
+                        <li><a href="/dictionary/kanji/orders/maniette/" class="text-accent hover:text-accent-hover">Les Kanjis dans la tête</a></li>
+                    </ul>
+                </div>
+                <div class="min-w-0">
+                    <h4 class="type-subsection mb-3">JLPT lists</h4>
+                    <ul class="m-0 grid list-none grid-cols-[2.5rem_auto_auto_auto] items-baseline justify-start gap-x-5 gap-y-2 p-0">
+                        <li class="contents"><span class="type-label tabular-nums">N5</span><a href="/dictionary/vocab/jlpt-n5/" class="text-accent hover:text-accent-hover">Words</a><a href="/dictionary/kanji/jlpt-n5/" class="text-accent hover:text-accent-hover">Kanji</a><a href="/dictionary/grammar/jlpt-n5/" class="text-accent hover:text-accent-hover">Grammar</a></li>
+                        <li class="contents"><span class="type-label tabular-nums">N4</span><a href="/dictionary/vocab/jlpt-n4/" class="text-accent hover:text-accent-hover">Words</a><a href="/dictionary/kanji/jlpt-n4/" class="text-accent hover:text-accent-hover">Kanji</a><a href="/dictionary/grammar/jlpt-n4/" class="text-accent hover:text-accent-hover">Grammar</a></li>
+                        <li class="contents"><span class="type-label tabular-nums">N3</span><a href="/dictionary/vocab/jlpt-n3/" class="text-accent hover:text-accent-hover">Words</a><a href="/dictionary/kanji/jlpt-n3/" class="text-accent hover:text-accent-hover">Kanji</a><a href="/dictionary/grammar/jlpt-n3/" class="text-accent hover:text-accent-hover">Grammar</a></li>
+                        <li class="contents"><span class="type-label tabular-nums">N2</span><a href="/dictionary/vocab/jlpt-n2/" class="text-accent hover:text-accent-hover">Words</a><a href="/dictionary/kanji/jlpt-n2/" class="text-accent hover:text-accent-hover">Kanji</a><a href="/dictionary/grammar/jlpt-n2/" class="text-accent hover:text-accent-hover">Grammar</a></li>
+                        <li class="contents"><span class="type-label tabular-nums">N1</span><a href="/dictionary/vocab/jlpt-n1/" class="text-accent hover:text-accent-hover">Words</a><a href="/dictionary/kanji/jlpt-n1/" class="text-accent hover:text-accent-hover">Kanji</a><a href="/dictionary/grammar/jlpt-n1/" class="text-accent hover:text-accent-hover">Grammar</a></li>
+                    </ul>
+                </div>
+                <div class="min-w-0">
+                    <h4 class="type-subsection mb-3">Most common words</h4>
+                    <p class="type-support m-0 mb-2">The words met most often, in bands from the top 100.</p>
+                    <a href="/dictionary/vocab/common/" class="text-accent hover:text-accent-hover">Browse by frequency</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+</body>
+</html>
