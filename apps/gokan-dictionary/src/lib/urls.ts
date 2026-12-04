@@ -64,6 +64,13 @@ export function localeUrls(locale: Locale) {
         grammarIndexPath(): string {
             return `${root}/grammar/`;
         },
+        /**
+         * One page of a JLPT level's grammar list (#293), in teaching order: "/dictionary/grammar/jlpt-n3/"
+         * for the first page, "/dictionary/grammar/jlpt-n3/2/" for the next ones.
+         */
+        grammarJlptPath(level: number, page = 1): string {
+            return `${root}/grammar/jlpt-n${level}/${page > 1 ? `${page}/` : ''}`;
+        },
         grammarPath(id: string): string {
             return `${root}/grammar/${id}/`;
         },
