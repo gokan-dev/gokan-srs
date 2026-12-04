@@ -134,6 +134,11 @@ function measure(manifest: Record<string, ViteManifestEntry>): { measurements: M
     measurements.push(page('homePage', 'index.html', 'home'));
     if (fs.existsSync(path.join(DIST_DIR, 'zh-hans', 'index.html'))) measurements.push(page('homePage', pageOf('zh-hans'), 'zh-hans/'));
     measurements.push(page('grammarIndex', pageOf('grammar'), 'grammar/'));
+    // Every page of every JLPT grammar list (#293): grammar/jlpt-n3/, grammar/jlpt-n3/2/...
+    for (const list of subdirectories('grammar').filter(name => /^jlpt-n\d$/.test(name))) {
+        measurements.push(page('grammarJlptPage', pageOf('grammar', list), `grammar/${list}/`));
+        for (const n of subdirectories(path.join('grammar', list))) measurements.push(page('grammarJlptPage', pageOf('grammar', list, n), `grammar/${list}/${n}/`));
+    }
 
     // Every locale's JLPT lists: English's, and Chinese's when the build serves it.
     for (const vocab of ['vocab', path.join('zh-hans', 'vocab')].filter(dir => fs.existsSync(path.join(DIST_DIR, dir)))) {
