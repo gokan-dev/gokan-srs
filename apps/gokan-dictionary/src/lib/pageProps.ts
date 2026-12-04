@@ -8,6 +8,7 @@ import type { ConjugationTable } from './grammarConjugations';
 import type { ChapterIndexRow, ChapterLocator } from './grammarChapters';
 import type { FamilyPageData } from './grammarFamilies';
 import type { LevelGroup } from './grammarBrowse';
+import type { FrequencyTier } from './frequencyLists';
 import type { GrammarExampleRow, LevelPageGroup } from './grammarLevels';
 import type { VariantSibling } from './grammarVariants';
 import type { KanjiLevelRow } from './kanjiLevels';
@@ -83,7 +84,34 @@ export interface RomajiPageProps {
 /** VocabIndexPage.svelte */
 export interface VocabIndexPageProps {
   levels: { level: number; count: number }[];
+  /** The most common words lists (#297), in tier order. */
+  tiers: FrequencyTierCount[];
   totalCount: number;
+}
+
+/** A most common words list (lib/frequencyLists.ts) and how many words it holds, for its tile. */
+export interface FrequencyTierCount extends FrequencyTier {
+  count: number;
+}
+
+/** VocabCommonPage.svelte: the most common words lists' hub (#297). */
+export interface VocabCommonPageProps {
+  tiers: FrequencyTierCount[];
+}
+
+/** VocabFrequencyPage.svelte: one page of a most common words list (#297). */
+export interface VocabFrequencyPageProps {
+  tier: FrequencyTier;
+  /** This page's words, most frequent first, each with its JLPT level when it has one. */
+  words: VocabSummary[];
+  /** The list's word count across every page. */
+  total: number;
+  page: number;
+  pageCount: number;
+  /** 1-based place in the list of this page's first word. */
+  firstRow: number;
+  /** Every list, in tier order: the ones before this one named in its intro, the others linked at its foot. */
+  allTiers: FrequencyTier[];
 }
 
 /** VocabJlptPage.svelte */
