@@ -1,0 +1,35 @@
+import { describe, expect, it } from 'vitest';
+import { KANJI_ORDERS } from '@gokan/dataset-schema';
+import { DICTIONARY_LINK_EVENT, dictionaryLinkEvent, dictionaryPaths, jlptListLinks, kanjiOrderLinks, welcomeListLinks } from './dictionaryLinks.utils';
+
+describe('dictionaryLinks', () => {
+    it('builds paths under the dictionary, an order in kebab case', () => {
+        expect(dictionaryPaths.home()).toBe('/dictionary/');
+        expect(dictionaryPaths.kanjiOrder('kanjiInContext')).toBe('/dictionary/kanji/orders/kanji-in-context/');
+        expect(dictionaryPaths.vocabJlpt(5)).toBe('/dictionary/vocab/jlpt-n5/');
+        expect(dictionaryPaths.kanjiJlpt(1)).toBe('/dictionary/kanji/jlpt-n1/');
+        expect(dictionaryPaths.grammarJlpt(3)).toBe('/dictionary/grammar/jlpt-n3/');
+        expect(dictionaryPaths.vocabCommon()).toBe('/dictionary/vocab/common/');
+    });
+
+    it('links every kanji order, in the picker order, by its search name', () => {
+        const links = kanjiOrderLinks();
+        expect(links.map(link => link.href)).toEqual(KANJI_ORDERS.map(order => dictionaryPaths.kanjiOrder(order.id)));
+        expect(links.find(link => link.href.endsWith('/rtk-legacy/'))?.label).toBe('RTK 1st to 5th editions');
+    });
+
+    it('links each JLPT level, N5 first, to its words, kanji and grammar', () => {
+        const levels = jlptListLinks();
+        expect(levels.map(level => level.level)).toEqual([5, 4, 3, 2, 1]);
+        expect(levels[0].links.map(link => link.label)).toEqual(['Words', 'Kanji', 'Grammar']);
+    });
+
+    it('links each page once', () => {
+        const hrefs = welcomeListLinks().map(link => link.href);
+        expect(new Set(hrefs).size).toBe(hrefs.length);
+    });
+
+    it('counts a click under its placement', () => {
+        expect(dictionaryLinkEvent('welcome-common')).toEqual({ 'data-umami-event': DICTIONARY_LINK_EVENT, 'data-umami-event-placement': 'welcome-common' });
+    });
+});
