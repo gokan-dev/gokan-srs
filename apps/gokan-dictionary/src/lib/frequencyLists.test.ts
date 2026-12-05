@@ -1,6 +1,6 @@
-import { frequencyTop } from '@gokan/dataset-schema';
+import { FREQUENCY_TIERS, frequencyTop } from '@gokan/dataset-schema';
 import { describe, expect, it } from 'vitest';
-import { FREQUENCY_TIER_RANGES, FREQUENCY_TIERS, isFrequencyTier, tierOf, wordsByTier } from './frequencyLists';
+import { FREQUENCY_TIER_RANGES, isFrequencyTier, tierOf, wordsByTier } from './frequencyLists';
 
 describe('FREQUENCY_TIERS', () => {
     it("is round sizes of a word page's own top lists, so a list's name is a reference a word page can give", () => {

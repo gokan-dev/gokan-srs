@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { supportedOrdersList } from "@gokan/dataset-schema";
-import { commonWordsLink, dictionaryLinkEvent, dictionaryPaths, jlptListLinks, kanjiOrderLinks, type DictionaryListLink } from "../../../utils/dictionaryLinks.utils";
+import { commonWordsLink, commonWordsSummary, dictionaryLinkEvent, dictionaryPaths, jlptListLinks, kanjiOrderLinks, type DictionaryListLink } from "../../../utils/dictionaryLinks.utils";
 import { SectionHead, WelcomeBand } from "./WelcomeSection";
 
 const LINK = "text-accent hover:text-accent-hover";
@@ -51,7 +51,7 @@ function DictionaryLists() {
                 </div>
                 <div className="min-w-0">
                     <h4 className="type-subsection mb-3">Most common words</h4>
-                    <p className="type-support m-0 mb-2 text-pretty">The words met most often, in bands from the top 100.</p>
+                    <p className="type-support m-0 mb-2 text-pretty">{commonWordsSummary()}</p>
                     <ListLink link={common} />
                 </div>
             </div>

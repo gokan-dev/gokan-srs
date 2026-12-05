@@ -2,14 +2,10 @@
 // on which list, in which order. A list is a tier of ranks, the words ranked past the tier before
 // it up to its own round number, so no word is on two lists. The ranks are the ones a word page's
 // How common reads (`wordFrequencyRank`, `frequencyBand`), so a word listed in Top 2,000 says "Top
-// 2,000 words" on its page. No import of its own: params.ts reads FREQUENCY_TIERS under Node.
+// 2,000 words" on its page. Its one import is the tiers' own module, by the package export that
+// names its file: params.ts reads isFrequencyTier under Node, which resolves no extensionless import.
 
-/**
- * Each list's last rank, in order: round sizes of `frequencyTop`'s (lib/frequencyLists.test.ts holds
- * them so), as the approved mockups drew them. They stop at 10,000: past it a list would hold words
- * a learner meets rarely, and a learner who wants them is better served by a book's order.
- */
-export const FREQUENCY_TIERS = [1_000, 2_000, 5_000, 10_000] as const;
+import { FREQUENCY_TIERS } from '@gokan/dataset-schema/frequency-tiers';
 
 /** A tier's last rank: what names a list (its URL, its blurb in each catalog). */
 export type FrequencyTierTop = (typeof FREQUENCY_TIERS)[number];

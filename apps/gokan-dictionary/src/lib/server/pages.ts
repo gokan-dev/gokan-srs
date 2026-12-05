@@ -7,7 +7,7 @@
 // rebuild them. Pure of I/O but what the source does: the source is chosen in dictionary.ts, the
 // asset hrefs added by the server hook, so this runs on fixtures in a test.
 
-import { headwordOf, JLPT_LEVELS, secondaryForm, KANJI_ORDERS, kanjiOrderSlug, kanjiStepIndex, orderPositions, primaryPitchAccent, summaryGloss, synonymEntriesOf, wordFrequencyRank } from '@gokan/dataset-schema';
+import { FREQUENCY_TIERS, headwordOf, JLPT_LEVELS, secondaryForm, KANJI_ORDERS, kanjiOrderSlug, kanjiStepIndex, orderPositions, primaryPitchAccent, summaryGloss, synonymEntriesOf, wordFrequencyRank } from '@gokan/dataset-schema';
 import type { AudioRef, GrammarPoint, Kanji, KanjiOrder, KanjiOrderId, KanjiOrderList } from '@gokan/dataset-schema';
 import { buildChapterIndexRows, buildChapterLocatorIndex } from '../grammarChapters';
 import { conjugationTables } from '../grammarConjugations';
@@ -20,7 +20,7 @@ import { kanjiOrderStep, kanjiRanges, unlockedThrough, wordOrderStep, WORDS_PER_
 import { FIRST_SCREEN_ROWS } from '../budgets';
 import { ankiText, grammarTable, kanjiTable, listIdOf, listPagePath, wordTable, type DownloadList, type DownloadTable, type GrammarDownloadRow, type WordDownloadRow } from '../listDownload';
 import { listDownloadFileName } from '../listDownloadFiles';
-import { FREQUENCY_TIERS, wordsByTier, type RankedWord } from '../frequencyLists';
+import { wordsByTier, type RankedWord } from '../frequencyLists';
 import { FREQUENCY_PAGE_SIZE, GRAMMAR_JLPT_PAGE_SIZE, JLPT_PAGE_SIZE, KANJI_JLPT_PAGE_SIZE, paginate } from '../pagination';
 import { searchGrammarRow, searchKanjiRow, searchWordRow, splitSearchIndex } from '../searchIndex';
 import { datasetLanguageOf, DEFAULT_LOCALE, type ServedLocale } from '../locale';

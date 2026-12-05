@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { KANJI_ORDERS } from '@gokan/dataset-schema';
-import { DICTIONARY_LINK_EVENT, dictionaryLinkEvent, dictionaryPaths, jlptListLinks, kanjiOrderLinks, welcomeListLinks } from './dictionaryLinks.utils';
+import { FREQUENCY_TIERS, KANJI_ORDERS } from '@gokan/dataset-schema';
+import { commonWordsSummary, DICTIONARY_LINK_EVENT, dictionaryLinkEvent, dictionaryPaths, jlptListLinks, kanjiOrderLinks, welcomeListLinks } from './dictionaryLinks.utils';
 
 describe('dictionaryLinks', () => {
     it('builds paths under the dictionary, an order in kebab case', () => {
@@ -28,6 +28,13 @@ describe('dictionaryLinks', () => {
     it('links each page once', () => {
         const hrefs = welcomeListLinks().map(link => link.href);
         expect(new Set(hrefs).size).toBe(hrefs.length);
+    });
+
+    it('names the most common words lists by the sizes the dictionary builds', () => {
+        const summary = commonWordsSummary();
+        expect(summary).toContain(`from the top ${FREQUENCY_TIERS[0].toLocaleString('en-US')} `);
+        expect(summary).toContain(`to the top ${FREQUENCY_TIERS[FREQUENCY_TIERS.length - 1].toLocaleString('en-US')}.`);
+        expect(summary).toBe('The words met most often, in lists from the top 1,000 to the top 10,000.');
     });
 
     it('counts a click under its placement', () => {

@@ -1,9 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { KANJI_ORDERS } from '@gokan/dataset-schema';
+import { FREQUENCY_TIERS, KANJI_ORDERS } from '@gokan/dataset-schema';
 import { dictionaryPaths, kanjiOrderLinks, welcomeListLinks } from '../apps/gokan-srs/src/utils/dictionaryLinks.utils';
-import { FREQUENCY_TIERS } from '../apps/gokan-dictionary/src/lib/frequencyLists';
 import { localeUrls } from '../apps/gokan-dictionary/src/lib/urls';
 
 // Every link from the app into the dictionary is a path the dictionary builds: the app's own
@@ -68,6 +67,12 @@ describe("the app's crawler fallback links into the dictionary", () => {
 
     it.each(kanjiOrderLinks().map(link => [link.href, link.label]))('names %s "%s", as the welcome page does', (href, label) => {
         expect(anchorText.get(href)).toBe(label);
+    });
+
+    // Each most common words list is named by its size, the size the dictionary builds it at, so a
+    // changed tier cannot leave the fallback naming a list that is gone.
+    it.each(FREQUENCY_TIERS.map(top => [urls.vocabFrequencyPath(top), top]))('names %s by its size, %d', (href, top) => {
+        expect(anchorText.get(href)).toMatch(new RegExp(`(^|\\s)${top.toLocaleString('en-US')}$`));
     });
 });
 

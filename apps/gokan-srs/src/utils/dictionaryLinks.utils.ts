@@ -4,7 +4,7 @@
 // A path here must be one the dictionary builds: scripts/appDictionaryLinks.test.ts holds each to
 // the dictionary's own URL builders.
 
-import { DICTIONARY_BASE_PATH, JLPT_LEVELS, KANJI_ORDERS, kanjiOrderSlug, type KanjiOrderId } from '@gokan/dataset-schema';
+import { DICTIONARY_BASE_PATH, FREQUENCY_TIERS, JLPT_LEVELS, KANJI_ORDERS, kanjiOrderSlug, type KanjiOrderId } from '@gokan/dataset-schema';
 
 export const dictionaryPaths = {
     home: (): string => `${DICTIONARY_BASE_PATH}/`,
@@ -77,6 +77,15 @@ export function jlptListLinks(): JlptLevelLinks[] {
 /** The most common words lists' hub. */
 export function commonWordsLink(): DictionaryListLink {
     return { label: 'Browse by frequency', href: dictionaryPaths.vocabCommon(), placement: 'welcome-common' };
+}
+
+/**
+ * What the most common words lists hold, their sizes from the tiers the dictionary builds them at,
+ * so the sentence cannot name a list that does not exist.
+ */
+export function commonWordsSummary(): string {
+    const size = (top: number) => `the top ${top.toLocaleString('en-US')}`;
+    return `The words met most often, in lists from ${size(FREQUENCY_TIERS[0])} to ${size(FREQUENCY_TIERS[FREQUENCY_TIERS.length - 1])}.`;
 }
 
 /** Every list the welcome page links, for the test that holds each to a page the dictionary builds. */

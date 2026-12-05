@@ -10,7 +10,8 @@
     "./english": "./src/englishView.server.ts",
     "./english-file": "./src/englishFile.ts",
     "./published-dataset": "./src/publishedDataset.ts",
-    "./text": "./src/text.ts"
+    "./text": "./src/text.ts",
+    "./frequency-tiers": "./src/frequencyTiers.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
