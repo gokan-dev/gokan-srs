@@ -23,7 +23,8 @@
 }
 
 // The same values as gokan-srs's index.css: one visual language across the two apps.
-:root {
+// The light theme's colours: the page's own, and a printed page's in any theme (Print, below).
+@mixin light-colours {
   --background: #F5F0E8;
   --surface: #FFFFFF;
   --surface-hover: #F3EEE6;
@@ -35,6 +36,10 @@
   --accent-hover: #2A405D;
   --accent-contrast: #FFFFFF;
   --error: #8A3A2E;
+}
+
+:root {
+  @include light-colours;
 
   // meta.inspect keeps the quotes: unquoted, Source Serif 4 is an invalid family name and
   // drops the whole stack.
@@ -265,6 +270,27 @@ main {
 .meta {
   color: var(--tertiary);
   font-size: $text-sm;
+}
+
+// A list page's download (#295), on its own line at the end of the intro: a link in running text,
+// a full tap target tall, what the file holds beside it.
+.list-download {
+  display: flex;
+  margin: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 $space-1;
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: $target;
+  }
+}
+
+// What only a printed page shows (a list's credit line): see Print, at the end.
+.print-only {
+  display: none;
 }
 
 .support {
@@ -889,5 +915,45 @@ a.chip {
 
   &:hover {
     border-color: var(--accent);
+  }
+}
+
+// -- Print (#295) ------------------------------------------------------------
+//
+// A list page printed is its heading, its intro, the source's credit and its rows: no header,
+// footer, breadcrumb, pager, download line, app panel or links to other lists. Always the light
+// colours on white, whatever the system theme, and links in ink, since paper cannot follow them.
+// The whole list, past the page printed, is the download's job.
+
+@media print {
+  :root {
+    @include light-colours;
+    --background: #FFFFFF;
+    --accent: var(--primary);
+    --accent-hover: var(--primary);
+  }
+
+  .skip-link,
+  .site-header,
+  .site-footer,
+  .locale-switch,
+  .breadcrumb,
+  .pager,
+  .list-download,
+  .app-panel,
+  .level-nav {
+    display: none;
+  }
+
+  .print-only {
+    display: block;
+  }
+
+  // A link prints in the ink of the text around it: in a secondary paragraph, a primary link
+  // would read as emphasis on paper.
+  a,
+  p a:where(:not(.chip)) {
+    color: inherit;
+    text-decoration: none;
   }
 }

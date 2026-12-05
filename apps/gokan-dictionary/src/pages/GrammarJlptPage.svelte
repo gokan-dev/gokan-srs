@@ -5,6 +5,7 @@
   import AppPanel from './AppPanel.svelte';
   import GrammarList from './GrammarList.svelte';
   import LinkedText from './LinkedText.svelte';
+  import ListDownload from './ListDownload.svelte';
   import { pageLocale } from './pageLocale';
   import PageLayout from './PageLayout.svelte';
   import Pager from './Pager.svelte';
@@ -24,6 +25,7 @@
     {:else}
       <p>{copy.intro(total)} <LinkedText parts={copy.range(first, last, urls.grammarChaptersIndexPath())} /></p>
     {/if}
+    <ListDownload list={{ type: 'grammarJlpt', level }} holds={messages.download.holds(total, 'grammar point')} />
   </div>
 
   <Pager count={pageCount} current={page} hrefOf={(p: number) => urls.grammarJlptPath(level, p)} label={messages.chrome.pages} />

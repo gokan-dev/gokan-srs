@@ -5,6 +5,7 @@
   import { kanjiRangeSlug, kanjiStepAnchor } from '../lib/urls';
   import { pageLocale } from './pageLocale';
   import AppPanel from './AppPanel.svelte';
+  import ListDownload from './ListDownload.svelte';
   import PageLayout from './PageLayout.svelte';
   import Pager from './Pager.svelte';
   import VocabEntryList from './VocabEntryList.svelte';
@@ -29,6 +30,7 @@
       under the kanji that completes it{/if}. {#if anyStepCapped(steps)}Each kanji shows its {WORDS_PER_KANJI} most frequent; its own
       page lists every word that uses it.{:else}Each kanji's own page lists every word that uses it.{/if}
     </p>
+    <ListDownload list={{ type: 'kanjiRange', order: order.id, range }} holds={messages.download.holdsBySteps(wordCount)} />
   </div>
 
   <AppPanel

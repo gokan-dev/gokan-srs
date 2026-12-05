@@ -1,6 +1,8 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import type { DownloadList } from '../lib/listDownload';
   import type { VocabSummary } from '../lib/types';
+  import ListDownload from './ListDownload.svelte';
   import { pageLocale } from './pageLocale';
   import PageLayout, { type Crumb } from './PageLayout.svelte';
   import Pager from './Pager.svelte';
@@ -19,6 +21,10 @@
     /** The intro paragraph's content. */
     intro: Snippet;
     words: VocabSummary[];
+    /** The list's word count across every page: what its download holds. */
+    total: number;
+    /** The list as its download names it (lib/listDownload.ts). */
+    download: DownloadList;
     page: number;
     pageCount: number;
     /** A page's address, for the pager. */
@@ -31,13 +37,14 @@
     othersLead: string;
   }
 
-  let { trail, heading, intro, words, page, pageCount, hrefOf, levels = false, others, othersLabel, othersLead }: Props = $props();
+  let { trail, heading, intro, words, total, download, page, pageCount, hrefOf, levels = false, others, othersLabel, othersLead }: Props = $props();
 </script>
 
 <PageLayout {trail} section="vocab" wide>
   <div class="page-intro">
     <h1>{heading}</h1>
     <p>{@render intro()}</p>
+    <ListDownload list={download} holds={messages.download.holds(total, 'word')} />
   </div>
 
   <Pager count={pageCount} current={page} {hrefOf} label={messages.chrome.pages} />

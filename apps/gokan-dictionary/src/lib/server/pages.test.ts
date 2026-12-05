@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest';
 import type { AudioIndex, GrammarExample, GrammarPoint, GrammarTeachingOrder, Kanji, KanjiOrderId, Sentence, VocabIndexEntry, Vocabulary } from '@gokan/dataset-schema';
 import { grammarExample, grammarPoint, kanji, sentence, vocabulary, wordText } from '../../test/fixtures';
 import { frequencyTop, wordFrequencyRank } from '@gokan/dataset-schema';
-import { FREQUENCY_PAGE_SIZE, GRAMMAR_JLPT_PAGE_SIZE, KANJI_JLPT_PAGE_SIZE } from '../pagination';
+import { FREQUENCY_PAGE_SIZE, GRAMMAR_JLPT_PAGE_SIZE, JLPT_PAGE_SIZE, KANJI_JLPT_PAGE_SIZE } from '../pagination';
+import { BYTE_ORDER_MARK, listIdOf, type DownloadList } from '../listDownload';
+import { listDownloadFileName } from '../listDownloadFiles';
 import type { DictionaryData, LocaleText, WordText } from '../types';
 import { LOCAL_GLOSS_LENGTH, shortWordTextSummary, wordTextSummary } from '../senses';
 import { grammarSummaryOf } from '../grammarBrowse';
 import { vocabSummaryFrom } from '../vocabSummary';
-import { kanjiOrderSlug, localeUrls } from '../urls';
+import { absoluteUrl, kanjiOrderSlug, kanjiRangeSlug, localeUrls } from '../urls';
 import { PageNotFound, pagesOf } from './pages';
 
 const urls = localeUrls('en');
@@ -393,6 +395,15 @@ describe('pagesOf: the most common words lists (#297)', () => {
         expect(listed).toEqual(['1', '2', '3', '4', '5', '6', '7', '8']);
     });
 
+    it('keeps a word learned in kana\'s kanji spelling in its download, beside its kana headword and reading', async () => {
+        const file = await pages.listDownload({ type: 'vocabFrequency', top: 1_000 }, listDownloadFileName('top-1000-words'));
+        const rows = file.slice(BYTE_ORDER_MARK.length).split('\n').filter(line => line !== '' && !line.startsWith('#')).map(line => line.split('\t'));
+        const kana = words[0];
+        expect(rows[0]?.slice(0, 4)).toEqual([kana.reading.primary, expect.any(String), kana.reading.primary, '語1']);
+        // A word learned in kanji has no spelling of its own to add.
+        expect(rows[1]?.[3]).toBe('');
+    });
+
     it('gives each row its JLPT level for its chip, and a list page its document', async () => {
         const page = await pages.vocabFrequencyPage(1_000, 1);
         expect(page.props.words.map(word => word.jlpt)).toEqual([5, 5, undefined, undefined]);
@@ -657,5 +668,129 @@ describe('pagesOf: romaji (#278)', () => {
         const pages = pagesOf(memorySource(romajiWorld).source, 'en');
         expect(await pages.romajiSitemapPaths()).toEqual([urls.romajiPath('hashi')]);
         expect(await pages.sitemapPaths()).not.toContain(urls.romajiPath('hashi'));
+    });
+});
+
+describe('pagesOf: the lists\' downloads (#295)', () => {
+    // N5 past one page of words, every word written with 学 (so the first range's first step unlocks
+    // more words than its page shows), then one with 学 and 生, and one with 日: the order teaches
+    // 学, 生, 日 in that order. Every word ranked, so the Top 1,000 list holds them all, also past one page.
+    const words = [
+        ...Array.from({ length: JLPT_PAGE_SIZE + 2 }, (_, i) => vocabulary({
+            id: String(2000 + i), writtenForm: { kanji: `学${i}`, alternatives: [], containedKanji: ['学'] }, reading: { primary: `がく${i}`, alternatives: [] }, frequency: { kanjiRank: i + 1 }, jlptLevel: 5,
+        })),
+        vocabulary({ id: '1206900', writtenForm: { kanji: '学生', alternatives: [], containedKanji: ['学', '生'] }, reading: { primary: 'がくせい', alternatives: [] }, frequency: { kanjiRank: 900 }, jlptLevel: 5 }),
+        vocabulary({ id: '1465580', writtenForm: { kanji: '日', alternatives: [], containedKanji: ['日'] }, reading: { primary: 'ひ', alternatives: [] }, frequency: { kanjiRank: 901 }, jlptLevel: 5 }),
+    ];
+    const kanjiList = [kanji(), kanji({ character: '生', steps: { kklc: 100, jlpt: 5 } }), kanji({ character: '日', steps: { kklc: 101, jlpt: 5 } })];
+    const points = Array.from({ length: GRAMMAR_JLPT_PAGE_SIZE + 5 }, (_, i) => grammarPoint({ id: `n5-${String(i + 1).padStart(3, '0')}`, title: `～${i}`, jlptLevel: 5, examples: [grammarExample({ en: `Example ${i}.` })] }));
+    const world: World = {
+        words,
+        jlpt: { 5: words.map(word => word.id) },
+        kanji: kanjiList,
+        kanjiVocab: { 学: ['2000', '1206900'], 生: ['1206900'], 日: ['1465580'] },
+        points,
+        sentences: { '2000': [sentence({ id: 's9', original: '学0です。', en: [{ id: 'e9', text: 'It is study 0.' }], matches: { '2000': [{ start: 0, length: 2, reading: 'がく0' }] } })] },
+        chinese: ['2001', '1206900'],
+    };
+    const pages = () => pagesOf(memorySource(world).source, 'en');
+
+    /** A file's rows, each as its cells: its lines past its byte order mark, the headers and the credit. */
+    const rowsOf = (file: string) => file.slice(BYTE_ORDER_MARK.length).split('\n').filter(line => line !== '' && !line.startsWith('#')).map(line => line.split('\t'));
+    const firstCells = (file: string) => rowsOf(file).map(row => row[0]);
+    const download = (list: DownloadList) => pages().listDownload(list, listDownloadFileName(listIdOf(list)));
+
+    /** Every page of a split list, in order. */
+    async function everyPage<Page extends { props: { pageCount: number } }>(build: (page: number) => Promise<Page>): Promise<Page[]> {
+        const first = await build(1);
+        return [first, ...await Promise.all(Array.from({ length: first.props.pageCount - 1 }, (_, i) => build(i + 2)))];
+    }
+
+    it('lists a JLPT vocabulary level\'s every word in its pages\' order, whatever page links it', async () => {
+        const shown = (await everyPage(page => pages().vocabJlptPage(5, page))).flatMap(page => page.props.words.map(word => word.word));
+        expect(shown.length).toBeGreaterThan(JLPT_PAGE_SIZE);
+        expect(firstCells(await download({ type: 'vocabJlpt', level: 5 }))).toEqual(shown);
+    });
+
+    it('lists a most common words list in its pages\' order', async () => {
+        const shown = (await everyPage(page => pages().vocabFrequencyPage(1000, page))).flatMap(page => page.props.words.map(word => word.word));
+        expect(shown.length).toBeGreaterThan(FREQUENCY_PAGE_SIZE);
+        expect(firstCells(await download({ type: 'vocabFrequency', top: 1000 }))).toEqual(shown);
+    });
+
+    it('lists a JLPT kanji level in its pages\' order, each with its meanings, readings and words', async () => {
+        const shown = (await everyPage(page => pages().kanjiJlptPage(5, page))).flatMap(page => page.props.rows.map(row => row.character));
+        const file = await download({ type: 'kanjiJlpt', level: 5 });
+        expect(firstCells(file)).toEqual(shown);
+        expect(rowsOf(file)[0]).toEqual(['学', 'study, learning, science', 'ガク', 'まな(ぶ)', '学0 がく0 to think; to consider / 学生 がくせい to think; to consider', 'gokan jlpt-n5-kanji']);
+    });
+
+    it('lists a JLPT grammar level in its pages\' order, each with its meaning and the example its row shows', async () => {
+        const shown = (await everyPage(page => pages().grammarJlptPage(5, page))).flatMap(page => page.props.groups.flatMap(group => group.items.map(item => item.title)));
+        expect(shown.length).toBeGreaterThan(GRAMMAR_JLPT_PAGE_SIZE);
+        const file = await download({ type: 'grammarJlpt', level: 5 });
+        expect(firstCells(file)).toEqual(shown);
+        expect(rowsOf(file)[0]).toEqual(['～0', "Means 'regardless of' or 'irrespective of'.", '毎日勉強するようにしています。', 'Example 0.', 'gokan jlpt-n5-grammar']);
+    });
+
+    it('lists a range\'s every word step by step, past the few its page shows, and an order\'s as its ranges\' in turn', async () => {
+        const { ranges } = (await pages().kanjiOrderPage('kklc')).props;
+        expect(ranges.length).toBe(1);
+        const rangePage = (await pages().kanjiRangePage('kklc', kanjiRangeSlug(ranges[0]))).props;
+        const range = await download({ type: 'kanjiRange', order: 'kklc', range: rangePage.range });
+        const rows = rowsOf(range);
+        // Each step's words as its page lists them, every one of them: the page shows its first few.
+        let at = 0;
+        for (const step of rangePage.steps) {
+            const own = rows.slice(at, at + step.total);
+            expect(own.map(row => row[0]).slice(0, step.words.length)).toEqual(step.words.map(word => word.word));
+            expect(own.every(row => row[5] === `KKLC ${step.step}`)).toBe(true);
+            at += step.total;
+        }
+        expect(rows.length).toBe(rangePage.wordCount);
+        expect(rows.length).toBe(words.length);
+        expect(firstCells(await download({ type: 'kanjiOrder', order: 'kklc' }))).toEqual(rows.map(row => row[0]));
+    });
+
+    it('writes its headers, its deck, its credit and a word\'s every column', async () => {
+        const file = await download({ type: 'vocabJlpt', level: 5 });
+        const lines = file.slice(BYTE_ORDER_MARK.length).split('\n');
+        expect(file.startsWith(BYTE_ORDER_MARK)).toBe(true);
+        expect(lines.slice(0, 5)).toEqual(['#separator:tab', '#html:true', '#deck:Gokan::JLPT N5 vocabulary', '#columns:Headword\tMeaning\tReading\tKanji spelling\tJLPT\tStep\tExample\tTranslation\tTags', '#tags column:9']);
+        expect(lines[5]).toBe(`# JLPT N5 vocabulary, from the Gokan dictionary: ${absoluteUrl(urls.vocabJlptPath(5))}`);
+        expect(lines.some(line => line.startsWith('#') && line.includes('CC BY-SA 4.0'))).toBe(true);
+        expect(rowsOf(file)[0]).toEqual(['学0', 'to think; to consider', 'がく0', '', 'N5', 'KKLC 1', '学0です。', 'It is study 0.', 'gokan jlpt-n5-vocabulary']);
+        // The order that teaches every kanji of the word: 学 and 生 are KKLC's first two steps.
+        expect(rowsOf(file).find(row => row[0] === '学生')?.[5]).toBe('KKLC 2');
+    });
+
+    it('is a PageNotFound for a list it does not have, or a file named for another list', async () => {
+        await expect(download({ type: 'vocabJlpt', level: 4 })).rejects.toBeInstanceOf(PageNotFound);
+        await expect(download({ type: 'kanjiRange', order: 'kklc', range: { first: 101, last: 200 } })).rejects.toBeInstanceOf(PageNotFound);
+        await expect(pages().listDownload({ type: 'vocabJlpt', level: 5 }, 'gokan-jlpt-n4-vocabulary.txt')).rejects.toBeInstanceOf(PageNotFound);
+        expect(() => pages().kanjiOrderList('no-such-order')).toThrow(PageNotFound);
+        await expect(pages().kanjiRangeList('kklc', '101-200')).rejects.toBeInstanceOf(PageNotFound);
+        expect(await pages().kanjiRangeList('kklc', '1-3')).toEqual({ type: 'kanjiRange', order: 'kklc', range: { first: 1, last: 3 } });
+    });
+
+    it('lists each list\'s file in the entries, beside its first page', async () => {
+        const { pageEntries } = pages();
+        expect(await pageEntries.vocabJlptDownload()).toEqual([{ level: '5', file: 'gokan-jlpt-n5-vocabulary.txt' }]);
+        expect(await pageEntries.vocabFrequencyDownload()).toEqual([{ top: '1000', file: 'gokan-top-1000-words.txt' }]);
+        expect(await pageEntries.kanjiJlptDownload()).toEqual([{ level: '5', file: 'gokan-jlpt-n5-kanji.txt' }]);
+        expect(await pageEntries.grammarJlptDownload()).toEqual([{ level: '5', file: 'gokan-jlpt-n5-grammar.txt' }]);
+        expect(await pageEntries.kanjiOrderDownload()).toContainEqual({ order: 'kklc', file: 'gokan-kklc-vocabulary.txt' });
+        expect(await pageEntries.kanjiRangeDownload()).toContainEqual({ order: 'kanji-in-context', range: '1-3', file: 'gokan-kanji-in-context-1-3-vocabulary.txt' });
+    });
+
+    it('lists in another locale its words with a page there, each with its gloss in it, and no kanji or grammar file', async () => {
+        const chinese = pagesOf(memorySource(world).source, 'zh-hans');
+        const list: DownloadList = { type: 'vocabJlpt', level: 5 };
+        const file = await chinese.listDownload(list, listDownloadFileName(listIdOf(list)));
+        expect(file.split('\n')[3]).toBe('#columns:词\t释义\t读音\t汉字写法\tJLPT\t步骤\t例句\t翻译\t标签');
+        expect(rowsOf(file).map(row => [row[0], row[1]])).toEqual([['学1', '想'], ['学生', '想']]);
+        await expect(chinese.listDownload({ type: 'kanjiJlpt', level: 5 }, 'gokan-jlpt-n5-kanji.txt')).rejects.toBeInstanceOf(PageNotFound);
+        expect(await chinese.pageEntries.vocabJlptDownload()).toEqual([{ level: '5', file: 'gokan-jlpt-n5-vocabulary.txt' }]);
+        expect(await chinese.pageEntries.kanjiRangeDownload()).toEqual([]);
     });
 });

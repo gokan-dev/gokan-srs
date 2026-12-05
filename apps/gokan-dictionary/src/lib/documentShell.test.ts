@@ -215,6 +215,7 @@ describe('englishWithoutLang', () => {
         expect(englishWithoutLang(chinese('<ol class="sense-list" lang="en"><li>wise</li></ol><p class="sentence-en" lang="en">I think so.</p>'))).toEqual([]);
         expect(englishWithoutLang(chinese('<ol class="sense-list"><li>聪明；CPU</li></ol><p class="sentence-en">我也这么想。</p>'))).toEqual([]);
         expect(englishWithoutLang(chinese('<a class="chip">JLPT N5</a><a href="/">gokan-dataset</a><a href="/">Gokan SRS</a><p>来源：Tatoeba</p>'))).toEqual([]);
+        expect(englishWithoutLang(chinese('<p>Gokan 词典</p><span>CC\u00a0BY-SA\u00a04.0</span>'))).toEqual([]);
     });
 
     it("leaves an English page's body alone", () => {

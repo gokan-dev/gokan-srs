@@ -111,6 +111,7 @@ function kanjiRangeHeading(order: KanjiOrder, range: { first: number; last: numb
 export const en: Messages = {
     count,
     kanjiRangeHeading,
+    kanjiOrderHeading: order => `${order.searchName} vocabulary by kanji step`,
     jlptLabel,
     jlptLevel,
     chrome: {
@@ -243,6 +244,23 @@ export const en: Messages = {
         range: (first, last) => ` Words ${first.toLocaleString('en')} to ${last.toLocaleString('en')}.`,
         otherLevels: 'Other levels',
         otherLevelsLead: 'Other levels:',
+    },
+    download: {
+        link: 'Download for Anki or a spreadsheet',
+        holds: (n, noun) => `All ${count(n, noun)}, in this order`,
+        holdsBySteps: wordCount => `All ${count(wordCount, 'word')}, step by step as the book unlocks them`,
+        printCredit: site => `Gokan dictionary, ${site} · CC\u00a0BY-SA\u00a04.0`,
+        deck: list => `Gokan::${list}`,
+        fileCredit: (list, url) => [
+            `${list}, from the Gokan dictionary: ${url}`,
+            'Data: gokan-dataset (https://github.com/gokan-dev/gokan-dataset), CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).',
+            'Meanings and kanji from JMdict and KANJIDIC2 (EDRDG), example sentences from Tatoeba, grammar from hanabira.org.',
+            'Share it under the same licence, with a link to the page above.',
+        ],
+        columns: {
+            headword: 'Headword', reading: 'Reading', meaning: 'Meaning', kanjiSpelling: 'Kanji spelling', jlpt: 'JLPT', step: 'Step', example: 'Example', translation: 'Translation',
+            kanji: 'Kanji', meanings: 'Meanings', on: 'On', kun: 'Kun', words: 'Words', pattern: 'Pattern', tags: 'Tags',
+        },
     },
     grammarJlpt: {
         heading: (level, page) => `${jlptLabel(level)} grammar${page > 1 ? `, page ${page}` : ''}`,

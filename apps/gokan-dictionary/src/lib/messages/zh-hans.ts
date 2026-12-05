@@ -72,6 +72,7 @@ function meaningOf(vocab: Vocabulary, text: WordText | undefined): string {
 export const zhHans: Messages = {
     count,
     kanjiRangeHeading,
+    kanjiOrderHeading: order => `${order.searchName} 按汉字进度的词汇表`,
     jlptLabel,
     jlptLevel,
     chrome: {
@@ -203,6 +204,23 @@ export const zhHans: Messages = {
         range: (first, last) => `第 ${grouped(first)} 至 ${grouped(last)} 个词。`,
         otherLevels: '其他级别',
         otherLevelsLead: '其他级别：',
+    },
+    download: {
+        link: '下载为 Anki 或电子表格文件',
+        holds: (n, noun) => `全部 ${count(n, noun)}，按此顺序`,
+        holdsBySteps: wordCount => `全部 ${count(wordCount, 'word')}，按书中解锁的顺序逐步排列`,
+        printCredit: site => `Gokan 词典，${site} · CC\u00a0BY-SA\u00a04.0`,
+        deck: list => `Gokan::${list}`,
+        fileCredit: (list, url) => [
+            `${list}，来自 Gokan 词典：${url}`,
+            '数据：gokan-dataset（https://github.com/gokan-dev/gokan-dataset），CC BY-SA 4.0（https://creativecommons.org/licenses/by-sa/4.0/）。',
+            '释义来自中文维基词典、日文维基词典、维基数据和 JMdict（EDRDG），例句来自 Tatoeba。',
+            '请以相同许可分享，并附上上面页面的链接。',
+        ],
+        columns: {
+            headword: '词', reading: '读音', meaning: '释义', kanjiSpelling: '汉字写法', jlpt: 'JLPT', step: '步骤', example: '例句', translation: '翻译',
+            kanji: '汉字', meanings: '释义', on: '音读', kun: '训读', words: '词', pattern: '句型', tags: '标签',
+        },
     },
     // The kanji and grammar pages are served in English only for now (#170): their words are ready for when they are.
     grammarJlpt: {

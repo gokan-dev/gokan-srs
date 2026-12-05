@@ -14,6 +14,8 @@ import { serveDictionaryOnRequest } from '../../../scripts/lib/builtSite';
 import { countedBytes, describe, firstScreen, firstScreenRowsOf, overBudget, percentile, type BudgetName, type Measurement, type PageBudgetName } from '../src/lib/budgets';
 import { alternateProblems, brokenLinks } from '../src/lib/builtLinks';
 import { DATASET_PATHS } from '../src/lib/datasetPaths';
+import { isListPageFile, linkedDownloadOf } from '../src/lib/listDownload';
+import { isListDownloadPath } from '../src/lib/listDownloadFiles';
 import { misroutedPaths } from '../src/lib/servedPaths';
 import { datasetLanguageOf, htmlLang, localePrefix, SERVED_LOCALES, type ServedLocale } from '../src/lib/locale';
 import { inSection, linkUrls } from '../src/lib/localeLinks';
@@ -214,6 +216,12 @@ function measure(manifest: Record<string, ViteManifestEntry>): { measurements: M
     measurements.push(withImports('playerScript', manifest['src/client/player.ts']));
 
     measurements.push(fileMeasurement('searchCore', path.join('data', 'search-core.json')));
+
+    // The lists' downloads (#295): the heaviest by what CloudFront sends, among the few heaviest raw
+    // (a whole kanji order's), rather than compressing every one of them.
+    const downloads = listFiles(DIST_DIR).filter(isListDownloadPath).map(file => ({ file, size: fs.statSync(path.join(DIST_DIR, file)).size }));
+    const largest = downloads.sort((a, b) => b.size - a.size).slice(0, 3).map(({ file }) => fileMeasurement('listDownloadMax', file));
+    if (largest.length > 0) measurements.push(heaviest(largest));
 
     for (const font of fs.readdirSync(path.join(DIST_DIR, 'assets')).filter(name => name.endsWith('.woff2'))) {
         measurements.push(fileMeasurement('webFont', path.join('assets', font)));
@@ -498,6 +506,26 @@ function linkProblems(): string[] {
 }
 
 /**
+ * Every list page links its list's download, a file the build wrote (#295), and the server's bundle
+ * holds none: CloudFront serves them from the bucket (vite.config.ts leaves them out of build/).
+ */
+function downloadProblems(): string[] {
+    const problems: string[] = [];
+    const pages = listFiles(DIST_DIR).filter(isListPageFile);
+    if (pages.length === 0) problems.push('no list page found to check its download link');
+    for (const page of pages) {
+        const href = linkedDownloadOf(readBuilt(page) ?? '');
+        if (href === null) problems.push(`${page} links no download`);
+        else if (!href.startsWith(`${BASE_PATH}/`) || !fs.existsSync(path.join(DIST_DIR, decodeURI(href.slice(BASE_PATH.length + 1))))) problems.push(`${page} links the download ${href}, which is not built`);
+    }
+    const prerendered = path.join(APP_DIR, 'build', 'prerendered');
+    if (ENTITY_PAGES === 'on-request' && fs.existsSync(prerendered)) {
+        for (const file of listFiles(prerendered).filter(isListDownloadPath).slice(0, 5)) problems.push(`build/prerendered/${file}: a download in the server's bundle, which CloudFront never asks for one`);
+    }
+    return problems.slice(0, 10);
+}
+
+/**
  * Every page's hreflang alternates answer each other (lib/builtLinks.ts, alternateProblems): each
  * Chinese page, and each English page of a type Chinese serves (home, words, vocabulary lists).
  */
@@ -568,7 +596,7 @@ async function unmatchedPathProblems(): Promise<string[]> {
     }
 }
 
-const problems = [...over.map(m => `over budget: ${describe(m)}`), ...modeProblems(), ...unmeasuredStylesheetProblems(manifest, measuredSheets), ...assetProblems(), ...searchProblems(), ...localeSearches.flatMap(found => found.problems), ...sitemapProblems(), ...romajiProblems(), ...routingProblems(), ...linkProblems(), ...alternatesProblems(), ...sourceNameProblems(), ...(await unmatchedPathProblems())];
+const problems = [...over.map(m => `over budget: ${describe(m)}`), ...modeProblems(), ...unmeasuredStylesheetProblems(manifest, measuredSheets), ...assetProblems(), ...searchProblems(), ...localeSearches.flatMap(found => found.problems), ...sitemapProblems(), ...romajiProblems(), ...routingProblems(), ...linkProblems(), ...downloadProblems(), ...alternatesProblems(), ...sourceNameProblems(), ...(await unmatchedPathProblems())];
 
 // A budget over many pages reports its heaviest.
 const MANY_PAGES: Partial<Record<BudgetName, string>> = { jlptPage: 'JLPT list pages', frequencyPage: 'most common words pages', kanjiOrderPage: 'kanji order pages' };

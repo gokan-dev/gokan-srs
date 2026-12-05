@@ -10,6 +10,7 @@ import type { Closeness, FormLabel, FrequencyBandName, GrammarChapter, GrammarPo
 import type { DictionaryPlacement } from '@gokan/analytics';
 import type { AppLink } from '../appLinks';
 import type { FrequencyTierTop } from '../frequencyLists';
+import type { DownloadColumns } from '../listDownload';
 import type { OrderStep } from '../kanjiOrders';
 import type { ServedLocale } from '../locale';
 import type { RomajiSpoken } from '../romaji';
@@ -58,6 +59,8 @@ export interface Messages {
     count: (n: number, noun: CountedNoun) => string;
     /** A kanji range page's heading, also its title. */
     kanjiRangeHeading: (order: KanjiOrder, range: { first: number; last: number }) => string;
+    /** A kanji order page's heading, also its download's name (#295). */
+    kanjiOrderHeading: (order: KanjiOrder) => string;
     /** A JLPT level as every page names it (a tile, a breadcrumb step, a chip): "JLPT N5". */
     jlptLabel: (level: number) => string;
     /** The level alone, where JLPT is already said (a list of the other levels): "N5". */
@@ -176,6 +179,24 @@ export interface Messages {
         /** The other levels' links (each a jlptLevel): the nav's accessible name, the words before them. */
         otherLevels: string;
         otherLevelsLead: string;
+    };
+    /**
+     * A list page's download (#295, lib/listDownload.ts): the link after the list's heading, what
+     * the file holds beside it, the credit a printed list carries, and the file's own words.
+     */
+    download: {
+        link: string;
+        /** Beside the link: the whole list, whatever page links it ("All 684 words, in this order"). */
+        holds: (n: number, noun: CountedNoun) => string;
+        /** Beside a kanji order's or range's link: its words, as the book unlocks them. */
+        holdsBySteps: (wordCount: number) => string;
+        /** Under a printed list's intro: where it is from, and the licence (`site` is the page's URL, no scheme). */
+        printCredit: (site: string) => string;
+        /** The deck Anki files the notes in, under one deck for the dictionary: `list` is its first page's heading. */
+        deck: (list: string) => string;
+        /** The file's comment lines: the list and its page, the dataset, its sources and its licence. */
+        fileCredit: (list: string, url: string) => string[];
+        columns: DownloadColumns;
     };
     /** A JLPT grammar list page (#293): one level's points in teaching order, under their chapters. */
     grammarJlpt: {
