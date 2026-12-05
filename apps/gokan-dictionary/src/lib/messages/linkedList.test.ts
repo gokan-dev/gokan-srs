@@ -22,7 +22,7 @@ describe('linkedList', () => {
 
     it("is how each catalog names a list's earlier lists", () => {
         const prose = (messages: Messages) => messages.frequencyLists.earlier(links).map(part => (typeof part === 'string' ? part : part.text)).join('');
-        expect(prose(en)).toBe('The ones ranked before them are on A, B and C.');
+        expect(prose(en)).toBe(' The ones ranked before them are on A, B and C.');
         expect(prose(zhHans)).toBe('排在它们之前的词在A、B和C。');
     });
 });

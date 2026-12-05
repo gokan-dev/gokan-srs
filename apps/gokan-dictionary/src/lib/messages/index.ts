@@ -159,9 +159,9 @@ export interface Messages {
         heading: (top: number, page: number) => string;
         /** A list's ranks and how many words it holds. */
         intro: (first: number, top: number, wordCount: number) => string;
-        /** After a later list's intro: the lists that hold the words ranked before it (`lists`, linked). */
+        /** After a later list's intro: the lists that hold the words ranked before it (`lists`, linked). Written right after the sentence before it, with no space between (a space after 。 is wrong in Chinese): an English one starts with its own. */
         earlier: (lists: readonly { label: string; href: string }[]) => LinkedText;
-        /** Which words a page of a split list holds, by place in the list (the intro has given the count). */
+        /** Which words a page of a split list holds, by place in the list (the intro has given the count). Written right after the sentence before it, with no space between (a space after 。 is wrong in Chinese): an English one starts with its own. */
         range: (first: number, last: number) => string;
         /** The other lists' links: the nav's accessible name, the words before them. */
         otherLists: string;
@@ -171,7 +171,7 @@ export interface Messages {
         /** The page's heading; a page after the first says which it is (its breadcrumb step is chrome.pageCrumb). */
         heading: (level: number, page: number) => string;
         intro: (wordCount: number) => string;
-        /** Which words a page of a split list holds, by rank. */
+        /** Which words a page of a split list holds, by rank. Written right after the sentence before it, with no space between (a space after 。 is wrong in Chinese): an English one starts with its own. */
         range: (first: number, last: number) => string;
         /** The other levels' links (each a jlptLevel): the nav's accessible name, the words before them. */
         otherLevels: string;

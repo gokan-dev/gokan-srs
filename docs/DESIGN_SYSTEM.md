@@ -806,7 +806,9 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   most two rows, the logo shortened to 語感 beside the nav, then the search field; the home
   page's hero is its search field, so the header leaves its own out. Nav links, pager
   links, toggles, tiles, disclosure summaries and a link that is its row's one action (a
-  kanji's book position, a range step's glyph) are at least 44px tall.
+  kanji's book position, a range step's glyph) are at least 44px tall. On a phone a pager's
+  links narrow to 36px wide with a 4px gap (still 44px tall), so a seven-page list's pager
+  fits one row at 320px.
 - **Lists**: a word list is three aligned columns, headword | reading | gloss (stacked
   on a phone and in the word page's aside); the reading shows only when it differs from
   the headword, and a word learned in kana is never listed by its kanji spelling. The gloss

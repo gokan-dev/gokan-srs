@@ -1,10 +1,12 @@
 <script lang="ts">
   import type { VocabIndexPageProps as Props } from '../lib/pageProps';
+  import { tierTile } from './frequencyTiers';
   import { pageLocale } from './pageLocale';
   import PageLayout from './PageLayout.svelte';
   import Tiles from './Tiles.svelte';
 
-  const { urls, messages } = pageLocale();
+  const locale = pageLocale();
+  const { urls, messages } = locale;
 
   let { levels, tiers, totalCount }: Props = $props();
 </script>
@@ -28,7 +30,7 @@
   {#if tiers.length > 0}
     <section class="section">
       <div class="section-head"><h2>{messages.vocabIndex.byFrequency}</h2><a href={urls.vocabCommonPath()}>{messages.vocabIndex.allFrequencyLists}</a></div>
-      <Tiles tiles={tiers.map(tier => ({ href: urls.vocabFrequencyPath(tier.top), title: messages.frequencyLists.tierLabel(tier.top), meta: messages.frequencyLists.tierMeta(tier.first, tier.top, tier.count) }))} />
+      <Tiles tiles={tiers.map(tier => tierTile(locale, tier))} />
     </section>
   {/if}
 </PageLayout>

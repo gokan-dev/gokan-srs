@@ -1,16 +1,18 @@
 <script lang="ts">
   import type { VocabFrequencyPageProps as Props } from '../lib/pageProps';
   import LinkedText from './LinkedText.svelte';
+  import { tierLink } from './frequencyTiers';
   import { pageLocale } from './pageLocale';
   import WordListPage from './WordListPage.svelte';
 
-  const { urls, messages } = pageLocale();
+  const locale = pageLocale();
+  const { urls, messages } = locale;
   const lists = messages.frequencyLists;
 
   let { tier, words, total, page, pageCount, firstRow, allTiers }: Props = $props();
 
   /** The lists before this one: a later list says where the words ranked before it are. */
-  const earlier = $derived(allTiers.filter(other => other.top < tier.top).map(other => ({ label: lists.tierLabel(other.top), href: urls.vocabFrequencyPath(other.top) })));
+  const earlier = $derived(allTiers.filter(other => other.top < tier.top).map(other => tierLink(locale, other)));
 </script>
 
 <WordListPage
@@ -21,13 +23,11 @@
   {pageCount}
   hrefOf={(p: number) => urls.vocabFrequencyPath(tier.top, p)}
   levels
-  others={allTiers.filter(other => other.top !== tier.top).map(other => ({ label: lists.tierLabel(other.top), href: urls.vocabFrequencyPath(other.top) }))}
+  others={allTiers.filter(other => other.top !== tier.top).map(other => tierLink(locale, other))}
   othersLabel={lists.otherLists}
   othersLead={lists.otherListsLead}
 >
   {#snippet intro()}
-    {lists.intro(tier.first, tier.top, total)}
-    {#if earlier.length > 0}<LinkedText parts={lists.earlier(earlier)} />{/if}
-    {#if pageCount > 1}{lists.range(firstRow, firstRow + words.length - 1)}{/if}
+    {lists.intro(tier.first, tier.top, total)}{#if earlier.length > 0}<LinkedText parts={lists.earlier(earlier)} />{/if}{#if pageCount > 1}{lists.range(firstRow, firstRow + words.length - 1)}{/if}
   {/snippet}
 </WordListPage>

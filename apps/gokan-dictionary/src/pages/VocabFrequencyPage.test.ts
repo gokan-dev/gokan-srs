@@ -30,6 +30,8 @@ function props(overrides: Partial<VocabFrequencyPageProps> = {}): VocabFrequency
 const html = <P extends object>(page: Component<P>, pageProps: P, locale: Locale = 'en') =>
     render(Localized<P>, { props: { locale, page, props: pageProps } }).body.replace(/<!--.*?-->/g, '');
 const text = (markup: string) => markup.replace(/<[^>]+>/g, '');
+/** The text of a page's intro paragraph. */
+const intro = (markup: string) => text(/<div class="page-intro">.*?<p>(.*?)<\/p>/s.exec(markup)?.[1] ?? '');
 const hrefsIn = (markup: string) => Array.from(markup.matchAll(/href="([^"]*)"/g), match => match[1]);
 
 describe('VocabFrequencyPage', () => {
@@ -45,6 +47,15 @@ describe('VocabFrequencyPage', () => {
         expect(body).toContain('The words ranked 1 to 1,000 in how often they are met, most frequent first: 771 words.');
         expect(body).toContain('This page: words 501 to 502 of the list.');
         expect(text(html(VocabFrequencyPage, props({ page: 2, firstRow: 501 }), 'zh-hans'))).toContain('本页：表中第 501 至 502 个词。');
+    });
+
+    it("keeps one space between an English intro's sentences, and none after a Chinese one's 。", () => {
+        const split = props({ tier: third, total: 2_265, page: 2, firstRow: 501 });
+        expect(intro(html(VocabFrequencyPage, split))).toBe('The words ranked 2,001 to 5,000 in how often they are met, most frequent first: 2,265 words. The ones ranked before them are on Top 1,000 and Top 2,000. This page: words 501 to 502 of the list.');
+        const zh = intro(html(VocabFrequencyPage, split, 'zh-hans'));
+        expect(zh).toContain('。排在它们之前的词在');
+        expect(zh).toContain('。本页：');
+        expect(zh).not.toMatch(/。\s/);
     });
 
     it('names the lists before a later one, and links every other list at its foot', () => {

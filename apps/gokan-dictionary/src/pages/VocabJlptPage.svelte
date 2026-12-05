@@ -21,7 +21,6 @@
   othersLead={jlpt.otherLevelsLead}
 >
   {#snippet intro()}
-    {jlpt.intro(total)}
-    {#if pageCount > 1}{jlpt.range(firstRank, firstRank + words.length - 1)}{/if}
+    {jlpt.intro(total)}{#if pageCount > 1}{jlpt.range(firstRank, firstRank + words.length - 1)}{/if}
   {/snippet}
 </WordListPage>
