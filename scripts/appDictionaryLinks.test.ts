@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { KANJI_ORDERS } from '@gokan/dataset-schema';
-import { dictionaryPaths, welcomeListLinks } from '../apps/gokan-srs/src/utils/dictionaryLinks.utils';
+import { dictionaryPaths, kanjiOrderLinks, welcomeListLinks } from '../apps/gokan-srs/src/utils/dictionaryLinks.utils';
 import { FREQUENCY_TIERS } from '../apps/gokan-dictionary/src/lib/frequencyLists';
 import { localeUrls } from '../apps/gokan-dictionary/src/lib/urls';
 
@@ -58,6 +58,16 @@ describe("the app's crawler fallback links into the dictionary", () => {
 
     it.each(hrefs)('%s is a list page the dictionary builds', href => {
         expect(LIST_PAGES).toContain(href);
+    });
+
+    // Each kanji book is named in the fallback as the welcome page names it (its `searchName`), so a
+    // renamed order cannot leave the crawler-facing name behind.
+    const anchorText = new Map(
+        [...html.matchAll(/<a href="(\/dictionary\/[^"]*)">([^<]*)<\/a>/g)].map(match => [match[1], match[2].replaceAll('&amp;', '&')]),
+    );
+
+    it.each(kanjiOrderLinks().map(link => [link.href, link.label]))('names %s "%s", as the welcome page does', (href, label) => {
+        expect(anchorText.get(href)).toBe(label);
     });
 });
 
