@@ -111,6 +111,7 @@ function kanjiRangeHeading(order: KanjiOrder, range: { first: number; last: numb
 export const en: Messages = {
     count,
     kanjiRangeHeading,
+    kanjiOrderHeading: order => `${order.searchName} vocabulary by kanji step`,
     jlptLabel,
     jlptLevel,
     chrome: {

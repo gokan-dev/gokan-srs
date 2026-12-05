@@ -72,6 +72,7 @@ function meaningOf(vocab: Vocabulary, text: WordText | undefined): string {
 export const zhHans: Messages = {
     count,
     kanjiRangeHeading,
+    kanjiOrderHeading: order => `${order.searchName} 按汉字进度的词汇表`,
     jlptLabel,
     jlptLevel,
     chrome: {

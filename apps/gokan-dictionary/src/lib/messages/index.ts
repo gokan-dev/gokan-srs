@@ -59,6 +59,8 @@ export interface Messages {
     count: (n: number, noun: CountedNoun) => string;
     /** A kanji range page's heading, also its title. */
     kanjiRangeHeading: (order: KanjiOrder, range: { first: number; last: number }) => string;
+    /** A kanji order page's heading, also its download's name (#295). */
+    kanjiOrderHeading: (order: KanjiOrder) => string;
     /** A JLPT level as every page names it (a tile, a breadcrumb step, a chip): "JLPT N5". */
     jlptLabel: (level: number) => string;
     /** The level alone, where JLPT is already said (a list of the other levels): "N5". */
