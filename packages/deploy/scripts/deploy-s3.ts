@@ -53,6 +53,7 @@ import {
 } from '../src/deployManifest';
 import { hashBuild } from '../src/buildFiles';
 import { invalidationFor, type Invalidation } from '../src/invalidation';
+import { uploadCommands } from '../src/uploadCommands';
 
 const PACKAGE_ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const REPO_ROOT = path.join(PACKAGE_ROOT, '..', '..');
@@ -260,7 +261,7 @@ function main(): void {
     for (const { cacheControl, files: batch } of batches) {
         stageFiles(distDir, stageDir, batch);
         console.log(`[deploy] uploading ${batch.length} file(s) with "${cacheControl}"...`);
-        aws(['s3', 'cp', stageDir, destination, '--recursive', '--cache-control', cacheControl, '--only-show-errors']);
+        for (const args of uploadCommands(stageDir, destination, cacheControl)) aws(args);
     }
 
     for (let i = 0; i < removed.length; i += DELETE_BATCH_SIZE) {
