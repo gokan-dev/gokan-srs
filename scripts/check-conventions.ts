@@ -11,6 +11,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { basename, dirname, join, posix } from 'node:path';
 import { BRANCH_CI_EVENTS } from './lib/fixCiGate';
 import { missedEvents, strandedListenerKeys, workflowEvents } from './lib/workflowYaml';
+import { listItemDropsRole } from './lib/listItemRole';
 
 interface Violation {
     file: string;
@@ -864,6 +865,11 @@ function check(files: string[]): Violation[] {
                 add({ file, line, rule: 'design-tokens', message: 'Removed token (muted/subtle/label-neutral/meaning-muted/quiz-*/error-accent). Use primary, secondary, tertiary or feedback-incorrect.' }));
             eachLine(text, l => RAW_COLOUR.test(l) && !/^\s*(\/\/|\*|\/\*)/.test(l), line =>
                 add({ file, line, rule: 'design-tokens', message: 'Raw colour value. Define it once in the token file and use the token.' }));
+        }
+
+        if (/^apps\/(gokan-srs|gokan-dictionary)\/src\/.*\.(tsx|svelte)$/.test(file) && !/\.test\.tsx$/.test(file)) {
+            eachLine(text, listItemDropsRole, line =>
+                add({ file, line, rule: 'list-item-role', message: 'display: contents on an <li> drops its listitem role in WebKit (VoiceOver): a screen reader hears a list with no items. Lay the row out as a subgrid of its list (grid grid-cols-subgrid col-span-N).' }));
         }
 
         if (/\.(tsx?|svelte)$/.test(file)) {
