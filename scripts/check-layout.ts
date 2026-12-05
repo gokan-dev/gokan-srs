@@ -11,7 +11,7 @@
  *   in a row (a kanji's book position, a range step's glyph) are at least 44px tall;
  * - a kanji's course step (`.kanji-courses dd`) is 44px tall even when it is not a link;
  * - a JLPT kanji list's links (`.kanji-rows a`: a glyph, a word, a book step) are 44px tall on a
- *   phone, and its readings each whole on one line (checkKanjiReadingsUnbroken);
+ *   phone, and its readings each whole on one line, a <wbr> after each 、 (checkKanjiReadingsUnbroken);
  * - a dictionary section heading's link (`.section-head > a`, a level list's "Chapter 19") that
  *   wraps under its heading on a phone sits right under it, not a row gap away (checkSectionHeadLinks);
  * - a dictionary list row (`.entry-list a`, `.grammar-list > li > a`, `.range-list a`) is plain:
@@ -47,7 +47,7 @@
  *   Synonyms search finding a synonym's meaning and never its closeness label, a Chinese page's
  *   source credits each measured in its own tab; at 1280px one full page, no tab row, every
  *   section, Kanji in the aside;
- * - the kanji (一, 学, 取) and grammar (a construction, an inflection) pages likewise (issue 169):
+ * - the kanji (一, 学, 取; on the dictionary also 行, its Kun readings in "-") and grammar (a construction, an inflection) pages likewise (issue 169):
  *   at 1280px and 1024px one full page, no tab row, every section, their long lists capped
  *   (KANJI_PAGE, GRAMMAR_PAGE), a hash landing on its section; on a phone a tab row running to the
  *   screen's edge and sticking from their longest tab;
@@ -551,14 +551,19 @@ async function checkPointDrillInHeader(tab: Tab, app: string, width: number): Pr
  * two readings, or one that does not exist. Lines break only between readings.
  */
 async function checkKanjiReadingsUnbroken(tab: Tab, page: string, width: number): Promise<void> {
-    const result = await tab.evaluate<{ count: number; broken: string[] }>(`(() => {
+    const result = await tab.evaluate<{ count: number; broken: string[]; unbreakable: string[] }>(`(() => {
         const readings = [...document.querySelectorAll('[data-kanji-reading]')].filter(el => el.getBoundingClientRect().width > 0);
         // One rect per text node (the reading and its 、 are two), so a break shows as rects on two rows.
         const broken = readings.filter(el => { const tops = [...el.getClientRects()].filter(r => r.width > 0).map(r => r.top); return tops.some(top => Math.abs(top - tops[0]) >= 2); });
-        return { count: readings.length, broken: broken.slice(0, 3).map(el => el.textContent.trim()) };
+        // Each reading followed by another ends in its 、 and a <wbr>: the list's break, whatever the next
+        // reading starts with (no break is allowed before a hyphen), and whatever font measures it here.
+        const last = el => { const all = el.parentElement.querySelectorAll(':scope > [data-kanji-reading]'); return all[all.length - 1] === el; };
+        const unbreakable = readings.filter(el => !last(el) && !(el.textContent.trim().endsWith('、') && el.nextSibling?.nodeName === 'WBR'));
+        return { count: readings.length, broken: broken.slice(0, 3).map(el => el.textContent.trim()), unbreakable: unbreakable.slice(0, 3).map(el => el.textContent.trim()) };
     })()`);
     if (result.count === 0) failures.push(`${width}px ${page}: no kanji reading ([data-kanji-reading]) to check`);
     for (const text of result.broken) failures.push(`${width}px ${page}: a kanji reading breaks across lines: ${text}`);
+    for (const text of result.unbreakable) failures.push(`${width}px ${page}: no break after the kanji reading ${text} (its 、 inside it, then a <wbr>), so the list may not break before the next`);
 }
 
 /**
@@ -1611,6 +1616,12 @@ async function checkCrossing(tab: Tab, app: string): Promise<void> {
 
 /** The kanji with the most words (660), a common one and one more (issue 169's pages). */
 const DETAIL_KANJI = ['一', '学', '取'];
+/**
+ * A kanji whose Kun readings run on in "-" (ゆ(く)、-ゆ(き)、-ゆき...): with no break allowed before a
+ * hyphen (UAX #14 LB21), its list ran off a phone's screen until each 、 had a <wbr> (1.77.0 review).
+ * The dictionary's kanji page only: its N5 list is one of dictionaryPages.
+ */
+const HYPHEN_KUN_KANJI = '行';
 /** A construction with curated and corpus examples, and an inflection with only a few. */
 const DETAIL_GRAMMAR = [GRAMMAR_POINT, 'n5-016'];
 
@@ -3001,7 +3012,7 @@ async function checkDictionaryPlayStops(tab: Tab, base: string, width: number): 
  * no preview (the section itself follows). A searchable section finds a row by its own English.
  */
 const DICTIONARY_DETAIL_PAGES: { path: string; ready: string; sections: string[]; searched?: string }[] = [
-    ...DETAIL_KANJI.map(glyph => ({ path: `/kanji/${encodeURIComponent(glyph)}/`, ready: 'Strokes', sections: ['kanji', 'words'], ...(glyph === '一' ? { searched: 'words' } : {}) })),
+    ...[...DETAIL_KANJI, HYPHEN_KUN_KANJI].map(glyph => ({ path: `/kanji/${encodeURIComponent(glyph)}/`, ready: 'Strokes', sections: ['kanji', 'words'], ...(glyph === '一' ? { searched: 'words' } : {}) })),
     ...DETAIL_GRAMMAR.map(id => ({ path: `/grammar/${id}/`, ready: 'JLPT', sections: ['point', 'examples', 'related'], ...(id === GRAMMAR_POINT ? { searched: 'examples' } : {}) })),
 ];
 const DETAIL_PREVIEWS_SHOWN = `[...document.querySelectorAll('.detail-preview')].filter(el => el.getBoundingClientRect().height > 0).length`;

@@ -33,7 +33,7 @@ describe('KanjiJlptPage', () => {
 
     it('shows each reading whole, the readings marked Japanese', () => {
         const body = html(props());
-        expect(body).toContain('<dt>On</dt><dd lang="ja"><span class="kanji-reading" data-kanji-reading="">ニチ</span>、<span class="kanji-reading" data-kanji-reading="">ジツ</span></dd>');
+        expect(body).toContain('<dt>On</dt><dd lang="ja"><span class="kanji-reading" data-kanji-reading="">ニチ、</span><wbr/><span class="kanji-reading" data-kanji-reading="">ジツ</span></dd>');
     });
 
     it("lists a row's words as every word list, the gloss marked English, and its book steps to their range page, saying where a step leads", () => {
