@@ -29,12 +29,12 @@ function DictionaryLists() {
     return (
         <div className="mt-12 border-t border-divider pt-10 sm:mt-14">
             <h3 className="type-section mb-2">Lists in the dictionary</h3>
-            <p className="type-support mb-8 max-w-[34em]">What Gokan would teach you, list by list. Open one without setting anything up.</p>
+            <p className="type-support mb-8 max-w-[34em] text-pretty">What Gokan would teach you, list by list. Open one without setting anything up.</p>
             <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 sm:gap-x-16 xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,14rem)]">
                 <div className="min-w-0 sm:col-span-2 xl:col-span-1">
                     <h4 className="type-subsection mb-3">Your kanji book's words</h4>
                     {/* Every order the picker offers, in its order, from the shared package. */}
-                    <ul className="m-0 grid list-none grid-cols-1 gap-x-6 gap-y-2 p-0 sm:grid-cols-2">
+                    <ul className="m-0 grid list-none grid-cols-1 gap-x-6 gap-y-2 p-0 sm:grid-cols-2 sm:gap-x-16 xl:gap-x-6">
                         {kanjiOrderLinks().map(link => <li key={link.href}><ListLink link={link} /></li>)}
                     </ul>
                 </div>
@@ -51,7 +51,7 @@ function DictionaryLists() {
                 </div>
                 <div className="min-w-0">
                     <h4 className="type-subsection mb-3">Most common words</h4>
-                    <p className="type-support m-0 mb-2">The words met most often, in bands from the top 100.</p>
+                    <p className="type-support m-0 mb-2 text-pretty">The words met most often, in bands from the top 100.</p>
                     <ListLink link={common} />
                 </div>
             </div>

@@ -413,7 +413,9 @@ purpose, and only here:
   level of its own, under the band's heading and beside the four items, so its heading is
   `type-section` like theirs, with a `type-support` intro. A book's name never wraps (a wrapped
   line reads as a link of its own): one per row on phones, two from `sm`, and the three groups
-  share a row only from `xl`, where the books' column has room for its longest name. Each JLPT
+  share a row only from `xl`, where the books' column has room for its longest name (checked by
+  `check:layout` at 320px, 375px and 1280px). From `sm` the books' two columns take the band's
+  64px gap, so the second lines up with the row below, and 24px again from `xl`. Each JLPT
   row is a subgrid `<li>`, never `contents`, which drops its list item role in WebKit (enforced:
   `list-item-role`).
 - **Boxed glyphs that do not link**: the Try it demo's tiles (toggle buttons, like the
