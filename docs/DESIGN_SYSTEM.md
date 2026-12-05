@@ -407,6 +407,9 @@ purpose, and only here:
 - **Buttons** are `Button` at size `lg` (52px); a link that looks like one ("Browse the
   dictionary first") takes `buttonClassName` (`components/ui/buttonStyles.ts`), never a copy.
 - **Motion** runs past 200ms in two places (section 4).
+- **Lists in the dictionary** (Also in Gokan, below its four items, after a divider): a secondary
+  way in, so plain accent links at body size in `type-subsection` groups, never a button. The JLPT
+  level names beside them are neutral `type-label`s, not links.
 - **Boxed glyphs that do not link**: the Try it demo's tiles (toggle buttons, like the
   known-kanji grid's) and step two's two boxes (an illustration of the known tiles above,
   `aria-hidden`). They are the only ones outside `KanjiTile` and the known-kanji grid.
