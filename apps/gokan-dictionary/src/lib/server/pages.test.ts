@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AudioIndex, GrammarExample, GrammarPoint, GrammarTeachingOrder, Kanji, KanjiOrderId, Sentence, VocabIndexEntry, Vocabulary } from '@gokan/dataset-schema';
 import { grammarExample, grammarPoint, kanji, sentence, vocabulary, wordText } from '../../test/fixtures';
-import { frequencyTop, wordFrequencyRank } from '@gokan/dataset-schema';
+import { frequencyTop, kanjiOrderSlug, wordFrequencyRank } from '@gokan/dataset-schema';
 import { FREQUENCY_PAGE_SIZE, GRAMMAR_JLPT_PAGE_SIZE, JLPT_PAGE_SIZE, KANJI_JLPT_PAGE_SIZE } from '../pagination';
 import { BYTE_ORDER_MARK, listIdOf, type DownloadList } from '../listDownload';
 import { listDownloadFileName } from '../listDownloadFiles';
@@ -9,7 +9,7 @@ import type { DictionaryData, LocaleText, WordText } from '../types';
 import { LOCAL_GLOSS_LENGTH, shortWordTextSummary, wordTextSummary } from '../senses';
 import { grammarSummaryOf } from '../grammarBrowse';
 import { vocabSummaryFrom } from '../vocabSummary';
-import { absoluteUrl, kanjiOrderSlug, kanjiRangeSlug, localeUrls } from '../urls';
+import { absoluteUrl, kanjiRangeSlug, localeUrls } from '../urls';
 import { PageNotFound, pagesOf } from './pages';
 
 const urls = localeUrls('en');

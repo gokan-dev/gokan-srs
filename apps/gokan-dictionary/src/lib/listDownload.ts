@@ -4,9 +4,9 @@
 // page's order, this writes them. Built with the pages, as static files beside them
 // (lib/listDownloadFiles.ts names them), never on request.
 
-import type { KanjiOrderId } from '@gokan/dataset-schema';
+import { kanjiOrderSlug, type KanjiOrderId } from '@gokan/dataset-schema';
 import { listDownloadFileName } from './listDownloadFiles';
-import { kanjiOrderSlug, kanjiRangeSlug, type LocaleUrls } from './urls';
+import { kanjiRangeSlug, type LocaleUrls } from './urls';
 
 /** A list with a download: one per list page type, the whole list whatever page links it. */
 export type DownloadList =
