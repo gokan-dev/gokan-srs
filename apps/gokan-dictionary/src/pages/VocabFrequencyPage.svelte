@@ -19,6 +19,8 @@
   trail={[{ label: messages.chrome.sections.vocab, href: urls.vocabIndexPath() }, { label: lists.crumb, href: urls.vocabCommonPath() }, { label: lists.tierLabel(tier.top), href: page > 1 ? urls.vocabFrequencyPath(tier.top) : undefined }, ...(page > 1 ? [{ label: messages.chrome.pageCrumb(page) }] : [])]}
   heading={lists.heading(tier.top, page)}
   {words}
+  {total}
+  download={{ type: 'vocabFrequency', top: tier.top }}
   {page}
   {pageCount}
   hrefOf={(p: number) => urls.vocabFrequencyPath(tier.top, p)}

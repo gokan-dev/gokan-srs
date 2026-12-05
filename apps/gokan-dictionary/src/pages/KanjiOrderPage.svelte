@@ -3,6 +3,7 @@
   import { pageLocale } from './pageLocale';
   import { appUrl } from '../lib/appLinks';
   import AppPanel from './AppPanel.svelte';
+  import ListDownload from './ListDownload.svelte';
   import PageLayout from './PageLayout.svelte';
 
   const { urls, messages } = pageLocale();
@@ -22,6 +23,7 @@
       lists the words you can read on reaching it: {messages.count(wordCount, 'word')} in all. Words
       usually written in kana, and words with a kanji this order does not teach, are not listed.
     </p>
+    <ListDownload list={{ type: 'kanjiOrder', order: order.id }} holds={messages.download.holdsBySteps(wordCount)} />
   </div>
 
   <AppPanel link={appUrl({ placement: 'order', order: order.id })} copy={messages.appPanel.order(order)} />

@@ -13,6 +13,8 @@
   trail={[{ label: messages.chrome.sections.vocab, href: urls.vocabIndexPath() }, { label: messages.jlptLabel(level), href: page > 1 ? urls.vocabJlptPath(level) : undefined }, ...(page > 1 ? [{ label: messages.chrome.pageCrumb(page) }] : [])]}
   heading={jlpt.heading(level, page)}
   {words}
+  {total}
+  download={{ type: 'vocabJlpt', level }}
   {page}
   {pageCount}
   hrefOf={(p: number) => urls.vocabJlptPath(level, p)}

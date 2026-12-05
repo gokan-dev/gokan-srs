@@ -2,6 +2,7 @@
   import type { KanjiJlptPageProps as Props } from '../lib/pageProps';
   import KanjiReadingList from './KanjiReadingList.svelte';
   import LinkedText from './LinkedText.svelte';
+  import ListDownload from './ListDownload.svelte';
   import { pageLocale } from './pageLocale';
   import PageLayout from './PageLayout.svelte';
   import Pager from './Pager.svelte';
@@ -21,6 +22,7 @@
       {#if pageCount > 1}{copy.range(first, last)}{/if}
     </p>
     <p><LinkedText parts={copy.books(urls.kanjiOrdersPath())} /></p>
+    <ListDownload list={{ type: 'kanjiJlpt', level }} holds={messages.download.holds(total, 'kanji')} />
   </div>
 
   <Pager count={pageCount} current={page} hrefOf={(p: number) => urls.kanjiJlptPath(level, p)} label={messages.chrome.pages} />

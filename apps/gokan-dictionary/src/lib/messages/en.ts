@@ -244,6 +244,23 @@ export const en: Messages = {
         otherLevels: 'Other levels',
         otherLevelsLead: 'Other levels:',
     },
+    download: {
+        link: 'Download for Anki or a spreadsheet',
+        holds: (n, noun) => `All ${count(n, noun)}, in this order`,
+        holdsBySteps: wordCount => `All ${count(wordCount, 'word')}, step by step as the book unlocks them`,
+        printCredit: site => `Gokan dictionary, ${site} · CC BY-SA 4.0`,
+        deck: list => `Gokan::${list}`,
+        fileCredit: (list, url) => [
+            `${list}, from the Gokan dictionary: ${url}`,
+            'Data: gokan-dataset (https://github.com/gokan-dev/gokan-dataset), CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).',
+            'Meanings and kanji from JMdict and KANJIDIC2 (EDRDG), example sentences from Tatoeba, grammar from hanabira.org.',
+            'Share it under the same licence, with a link to the page above.',
+        ],
+        columns: {
+            headword: 'Headword', reading: 'Reading', meaning: 'Meaning', jlpt: 'JLPT', step: 'Step', example: 'Example', translation: 'Translation',
+            kanji: 'Kanji', meanings: 'Meanings', on: 'On', kun: 'Kun', words: 'Words', pattern: 'Pattern', tags: 'Tags',
+        },
+    },
     grammarJlpt: {
         heading: (level, page) => `${jlptLabel(level)} grammar${page > 1 ? `, page ${page}` : ''}`,
         intro: pointCount => `${count(pointCount, 'grammar point')}, each with its meaning and an example sentence.`,
