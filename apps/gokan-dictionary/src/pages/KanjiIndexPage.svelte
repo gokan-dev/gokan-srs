@@ -2,7 +2,9 @@
   import type { KanjiIndexPageProps as Props } from '../lib/pageProps';
   import { kanjiLevelAnchor } from '../lib/urls';
   import { pageLocale } from './pageLocale';
+  import LevelLinks from './LevelLinks.svelte';
   import PageLayout from './PageLayout.svelte';
+  import Tiles from './Tiles.svelte';
 
   const { urls, messages } = pageLocale();
 
@@ -26,20 +28,11 @@
   <section class="section">
     <h2>{messages.kanjiJlpt.tilesHeading}</h2>
     <p class="support">{messages.kanjiJlpt.tilesSupport}</p>
-    <ul class="tiles" style={`--tiles: ${levels.length}`}>
-      {#each levels as group (group.level)}
-        <li><a class="tile" href={urls.kanjiJlptPath(group.level)}><span class="tile-title">{messages.jlptLabel(group.level)}</span><span class="tile-meta">{messages.kanjiJlpt.tileMeta(group.kanji.length)}</span></a></li>
-      {/each}
-    </ul>
+    <Tiles levels tiles={levels.map(group => ({ href: urls.kanjiJlptPath(group.level), title: messages.jlptLabel(group.level), meta: messages.kanjiJlpt.tileMeta(group.kanji.length) }))} />
   </section>
 
   <!-- A jump within the page, led as such: its N5 to N1 lead to this page's glyphs, the tiles' to the lists. -->
-  <nav class="level-nav" aria-label="Levels">
-    <span class="meta">{messages.kanjiJlpt.jumpLead}</span>
-    {#each groups as group (group.level)}
-      <a href={`#${idOf(group.level)}`}>{group.level === null ? 'Outside JLPT' : `N${group.level}`}</a>
-    {/each}
-  </nav>
+  <LevelLinks label="Levels" lead={messages.kanjiJlpt.jumpLead} links={groups.map(group => ({ label: group.level === null ? 'Outside JLPT' : `N${group.level}`, href: `#${idOf(group.level)}` }))} />
 
   <!--
     This page is why kanji pages are reachable at all: before it they were linked only from the

@@ -832,7 +832,14 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   common words lists, #297) ends each gloss with the word's JLPT level as a neutral chip
   (`VocabEntryList`'s `levels`, `Chip`), inside the gloss's span so the gloss stays the row's last
   cell; a word with no level has none.
-- **Level links** (`.level-nav` in `app.scss`: a level page's other levels and its same level's
+- **Tiles** (`pages/Tiles.svelte`, `.tiles` in `app.scss`, the only tile: `one-tile`): a list's or a
+  section's name, a line of figures and, on a hub, a line on what it is for. One column on a phone,
+  `--tiles` columns from 40rem. A row of the five JLPT levels (`levels`: the grammar and kanji
+  indexes, above an N5 to N1 filter or jump row of their own) is two to a row on a phone, so the
+  two rows of levels do not fill the first screen (three do not fit "1,232 kanji" on one line at
+  320px); `check:layout` holds its rows and one-line figures.
+- **Level links** (`pages/LevelLinks.svelte`, `.level-nav` in `app.scss`, the only such row:
+  `one-level-nav`: a level page's other levels and its same level's
   lists, the kanji index's jump row): plain accent links, each a 44px target. A row may open with
   a `.meta` lead from the catalog ("Also at N5:", "Jump to:"), which sits inline from 40rem and on
   its own line below it, so the links start together under it rather than one wrapping alone

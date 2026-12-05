@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { KanjiJlptPageProps as Props } from '../lib/pageProps';
   import KanjiReadingList from './KanjiReadingList.svelte';
+  import LevelLinks from './LevelLinks.svelte';
   import LinkedText from './LinkedText.svelte';
   import ListDownload from './ListDownload.svelte';
   import { pageLocale } from './pageLocale';
@@ -59,15 +60,7 @@
   <Pager count={pageCount} current={page} hrefOf={(p: number) => urls.kanjiJlptPath(level, p)} label={messages.chrome.pages} />
 
   <div class="kanji-level-links">
-    <nav class="level-nav" aria-label={copy.otherLevels}>
-      <span class="meta">{copy.otherLevelsLead}</span>
-      {#each allLevels.filter(other => other !== level) as other (other)}
-        <a href={urls.kanjiJlptPath(other)}>{messages.jlptLevel(other)}</a>
-      {/each}
-    </nav>
-    <nav class="level-nav" aria-label={copy.sameLevel(level)}>
-      <span class="meta">{copy.sameLevelLead(level)}</span>
-      <a href={urls.vocabJlptPath(level)}>{messages.chrome.sections.vocab}</a><a href={urls.grammarJlptPath(level)}>{messages.chrome.sections.grammar}</a>
-    </nav>
+    <LevelLinks label={copy.otherLevels} lead={copy.otherLevelsLead} links={allLevels.filter(other => other !== level).map(other => ({ label: messages.jlptLevel(other), href: urls.kanjiJlptPath(other) }))} />
+    <LevelLinks label={copy.sameLevel(level)} lead={copy.sameLevelLead(level)} links={[{ label: messages.chrome.sections.vocab, href: urls.vocabJlptPath(level) }, { label: messages.chrome.sections.grammar, href: urls.grammarJlptPath(level) }]} />
   </div>
 </PageLayout>

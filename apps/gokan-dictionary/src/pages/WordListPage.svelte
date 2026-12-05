@@ -2,6 +2,7 @@
   import type { Snippet } from 'svelte';
   import type { DownloadList } from '../lib/listDownload';
   import type { VocabSummary } from '../lib/types';
+  import LevelLinks from './LevelLinks.svelte';
   import ListDownload from './ListDownload.svelte';
   import { pageLocale } from './pageLocale';
   import PageLayout, { type Crumb } from './PageLayout.svelte';
@@ -53,10 +54,5 @@
 
   <Pager count={pageCount} current={page} {hrefOf} label={messages.chrome.pages} />
 
-  <nav class="level-nav" aria-label={othersLabel}>
-    <span class="meta">{othersLead}</span>
-    {#each others as other (other.href)}
-      <a href={other.href}>{other.label}</a>
-    {/each}
-  </nav>
+  <LevelLinks label={othersLabel} lead={othersLead} links={others} />
 </PageLayout>

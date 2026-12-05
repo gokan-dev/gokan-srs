@@ -10,6 +10,8 @@
  * - the dictionary's nav links, pager links, toggles, tiles, disclosure summaries and single links
  *   in a row (a kanji's book position, a range step's glyph) are at least 44px tall;
  * - a kanji's course step (`.kanji-courses dd`) is 44px tall even when it is not a link;
+ * - the grammar and kanji indexes' five level tiles are two to a row on a phone, their figures on
+ *   one line (checkLevelTiles);
  * - a JLPT kanji list's links (`.kanji-rows a`: a glyph, a word, a book step) are 44px tall on a
  *   phone, and its readings each whole on one line, a <wbr> after each 、 (checkKanjiReadingsUnbroken);
  * - a dictionary section heading's link (`.section-head > a`, a level list's "Chapter 19") that
@@ -219,7 +221,7 @@ const MEASURE = (deviceWidth: number, tapTargets: string) => `(() => {
     return problems;
 })()`;
 
-const DICTIONARY_TAP_TARGETS = '.site-nav a, .pager a, .search-sections a, .detail-tabs a, summary, .kanji-tiles a, .range-list a, .kanji-courses a, .range-step h3 a, button.button, button.play, .section-head > a, .kanji-rows a';
+const DICTIONARY_TAP_TARGETS = '.site-nav a, .pager a, .tile, .search-sections a, .detail-tabs a, summary, .kanji-tiles a, .range-list a, .kanji-courses a, .range-step h3 a, button.button, button.play, .section-head > a, .kanji-rows a';
 
 const failures: string[] = [];
 let checked = 0;
@@ -544,6 +546,32 @@ async function checkPointDrillInHeader(tab: Tab, app: string, width: number): Pr
         const height = await tab.evaluate<number>(`Math.round(document.querySelector('header a[href*="/grammar/drill/point/"]').getBoundingClientRect().height)`);
         if (height < 44) failures.push(`${width}px ${page}: "Drill against its siblings" is ${height}px tall (at least 44px on a phone)`);
     }
+}
+
+/** The pages with a row of the five JLPT levels' tiles (Tiles' `levels`) above an N5 to N1 row of their own. */
+const LEVEL_TILE_PAGES = ['/grammar/', '/kanji/'];
+
+/**
+ * A row of the five JLPT levels' tiles (1.77.0 review): two to a row on a phone (N5 N4, N3 N2, N1),
+ * so it does not fill the first screen above the page's own N5 to N1 row, and one row of five from
+ * 40rem; each tile's figures ("1,232 kanji") on one line.
+ */
+async function checkLevelTiles(tab: Tab, page: string, width: number): Promise<void> {
+    const result = await tab.evaluate<{ tiles: number; rows: number; wrapped: string[] } | null>(`(() => {
+        const row = document.querySelector('.tiles--levels');
+        if (!row) return null;
+        const tiles = [...row.querySelectorAll('.tile')];
+        const rows = new Set(tiles.map(el => Math.round(el.getBoundingClientRect().top))).size;
+        const wrapped = tiles.map(el => el.querySelector('.tile-meta')).filter(el => el && new Set([...el.getClientRects()].filter(r => r.width > 0).map(r => Math.round(r.top))).size > 1).map(el => el.textContent.trim());
+        return { tiles: tiles.length, rows, wrapped };
+    })()`);
+    if (result === null) {
+        failures.push(`${width}px ${page}: no row of level tiles (.tiles--levels)`);
+        return;
+    }
+    const expected = width < 640 ? Math.ceil(result.tiles / 2) : 1;
+    if (result.rows !== expected) failures.push(`${width}px ${page}: its ${result.tiles} level tiles take ${result.rows} rows, not ${expected} (${width < 640 ? 'two to a row on a phone' : 'one row from 40rem'})`);
+    for (const text of result.wrapped) failures.push(`${width}px ${page}: a level tile's figures wrap: ${text}`);
 }
 
 /**
@@ -3398,6 +3426,7 @@ try {
             if (DICTIONARY_LIST_PAGES.includes(page.path)) await checkEntryGlossColumn(tab, `dictionary ${page.path}`, width, true);
             // A JLPT kanji list's readings each whole on one line, as a kanji page's (#294).
             if (page.path.startsWith('/kanji/jlpt-n')) await checkKanjiReadingsUnbroken(tab, `dictionary ${page.path}`, width);
+            if (LEVEL_TILE_PAGES.includes(page.path)) await checkLevelTiles(tab, `dictionary ${page.path}`, width);
             await checkListFirstScreen(tab, `dictionary ${page.path}`, page.path, width);
         }
         if (width === LIST_FIRST_SCREEN.width) {

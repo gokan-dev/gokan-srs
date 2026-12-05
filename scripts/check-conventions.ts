@@ -171,6 +171,14 @@ const DETAIL_TABS_COMPONENT = 'apps/gokan-dictionary/src/pages/DetailTabs.svelte
 // links a word and shows its gloss is such a row.
 const WORD_LIST_COMPONENT = 'apps/gokan-dictionary/src/pages/VocabEntryList.svelte';
 const WORD_GLOSS = /\.gloss\b|\blocalGloss\b/;
+// Every tile is Tiles.svelte's, and every row of sibling links led by a word ("Other levels:",
+// "Jump to:") LevelLinks.svelte's: copies too short for check:duplicates drifted from each in 1.77.0
+// (two level tile rows and three level navs written by hand, its review). A class attribute naming
+// `tile`/`tiles` or `level-nav` is such a copy.
+const TILES_COMPONENT = 'apps/gokan-dictionary/src/pages/Tiles.svelte';
+const TILE_CLASS = /\bclass=(?:"[^"]*|\{[^}]*)(?<![\w-])tiles?(?![\w-])/;
+const LEVEL_LINKS_COMPONENT = 'apps/gokan-dictionary/src/pages/LevelLinks.svelte';
+const LEVEL_NAV_CLASS = /\bclass=(?:"[^"]*|\{[^}]*)(?<![\w-])level-nav(?![\w-])/;
 // A page sheet's rule another page sheet repeats (same selector, same declarations) is one rule
 // two page types use: app.scss, or a _tokens.scss mixin each includes (DESIGN_SYSTEM.md section 8,
 // "Shared between page sheets"). Two copies drift, as `.kanji-reading` was about to (#294 review).
@@ -962,6 +970,16 @@ function check(files: string[]): Violation[] {
         if (/^apps\/gokan-dictionary\/src\/.*\.svelte$/.test(file) && file !== DETAIL_TABS_COMPONENT) {
             eachLine(text, l => DETAIL_TABS_ROW.test(l), line =>
                 add({ file, line, rule: 'one-detail-tabs', message: 'Writes a detail page\'s tab row. Use DetailTabs (pages/DetailTabs.svelte), the one row client/detailTabs.ts reads, so every detail page\'s tabs stay alike.' }));
+        }
+
+        if (/^apps\/gokan-dictionary\/src\/.*\.svelte$/.test(file) && file !== TILES_COMPONENT) {
+            eachLine(text, l => TILE_CLASS.test(l), line =>
+                add({ file, line, rule: 'one-tile', message: 'Writes a tile by hand. Render the row with Tiles (pages/Tiles.svelte; `columns`, `levels`, a tile\'s `hreflang`), so every tile looks and links alike.' }));
+        }
+
+        if (/^apps\/gokan-dictionary\/src\/.*\.svelte$/.test(file) && file !== LEVEL_LINKS_COMPONENT) {
+            eachLine(text, l => LEVEL_NAV_CLASS.test(l), line =>
+                add({ file, line, rule: 'one-level-nav', message: 'Writes a row of sibling links (.level-nav) by hand. Use LevelLinks (pages/LevelLinks.svelte: its label, lead and links), so every such row stays alike.' }));
         }
 
         if (DICTIONARY_PAGE_COMPONENT.test(file) && file !== WORD_LIST_COMPONENT) {

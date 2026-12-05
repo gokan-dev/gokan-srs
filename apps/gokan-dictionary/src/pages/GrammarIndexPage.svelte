@@ -4,6 +4,7 @@
   import PageLayout from './PageLayout.svelte';
   import GrammarList from './GrammarList.svelte';
   import GrammarTabs from './GrammarTabs.svelte';
+  import Tiles from './Tiles.svelte';
 
   const { urls, messages } = pageLocale();
 
@@ -17,11 +18,7 @@
   </div>
 
   <!-- Each level's own list first (issue 293): what a learner searching "N3 grammar list" came for. -->
-  <ul class="tiles" style={`--tiles: ${groups.length}`}>
-    {#each groups as group (group.level)}
-      <li><a class="tile" href={urls.grammarJlptPath(group.level)}><span class="tile-title">{messages.jlptLabel(group.level)}</span><span class="tile-meta">{messages.grammarJlpt.tileMeta(group.items.length)}</span></a></li>
-    {/each}
-  </ul>
+  <Tiles levels tiles={groups.map(group => ({ href: urls.grammarJlptPath(group.level), title: messages.jlptLabel(group.level), meta: messages.grammarJlpt.tileMeta(group.items.length) }))} />
 
   <GrammarTabs current="level" />
 

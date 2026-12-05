@@ -703,7 +703,7 @@ a.chip {
   }
 }
 
-// -- Tiles (home, vocabulary index) --------------------------------------------
+// -- Tiles (Tiles.svelte: home, the indexes, the lists' hubs) -------------------------
 
 .tiles {
   @include bare-list;
@@ -713,6 +713,15 @@ a.chip {
 
   @include not-narrow {
     grid-template-columns: repeat(var(--tiles, 3), minmax(0, 1fr));
+  }
+}
+
+// A row of the five JLPT levels' lists (the grammar and kanji indexes, Tiles' `levels`), above an
+// N5 to N1 row of the page's own: two to a row on a phone, not five full-width tiles filling the
+// first screen before any content. Not three: "1,232 kanji" does not fit a third of 320px on one line.
+.tiles--levels {
+  @include narrow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
