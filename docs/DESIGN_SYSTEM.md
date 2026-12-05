@@ -826,6 +826,23 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   a `.meta` lead from the catalog ("Also at N5:", "Jump to:"), which sits inline from 40rem and on
   its own line below it, so the links start together under it rather than one wrapping alone
   under the lead.
+- **A list's download** (#295, `pages/ListDownload.svelte`, `.list-download` in `app.scss`): on
+  every list page (each page of a JLPT vocabulary, kanji or grammar list or a most common words
+  list, a kanji order and each of its ranges), one line at the end of the intro, before the pager
+  or the app panel: "Download for Anki or a spreadsheet", an underlined text link like any link in
+  running text (never a button: the page's one button-styled link stays the app panel's), its row a
+  44px tap target, and a `.meta` note beside it saying the file is the whole list, not the page
+  ("All 684 words, in this order"; on an order's pages "All 214 words, step by step as the book
+  unlocks them"). It wraps under the link on a phone.
+- **Print** (#295, the `@media print` block at the end of `app.scss`): a printed page is its
+  heading, its intro and its rows. The header, footer, language switcher, breadcrumb, pager,
+  download line, app panel and the links to other lists are hidden; the colours are the light
+  theme's on white in any system theme, and links print in ink (`--accent` is the primary colour),
+  not underlined. Under the intro a printed list carries one `.meta` line a screen never shows
+  (`.print-only`): "Gokan dictionary, gokan-srs.com/dictionary/vocab/jlpt-n5/ · CC BY-SA 4.0", the
+  credit the download's header carries. A list split over pages prints the page printed: the whole
+  list is the download's job (the issue's own words), since putting every row in one page's HTML
+  would break its budget.
 - **Romaji** (#278, English pages only): a reading in Hepburn (`romajiOf`, `kanaToHepburn`:
   勉強 benkyou, こんな konna), set in the UI sans face (Inter), `lang="ja-Latn"`, in the ink of the
   kana it spells (secondary), never accent: a fact about the word, not an action. In a word page's
@@ -875,6 +892,7 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   | Detail tabs script (word, kanji and grammar pages), with its shared chunks | 5 KB |
   | Clip player script (pages with a play button) | 1 KB |
   | `search-core.json` | 415 KB |
+  | A list's download (#295), the heaviest (a whole kanji order's words, 1.8 MB on 2026-12-05) | 2,300 KB |
   | Web fonts | one woff2, 40 KB as it is (compressed already) |
   | Svelte client runtime | none |
 
