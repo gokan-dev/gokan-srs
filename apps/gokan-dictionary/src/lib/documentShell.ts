@@ -178,7 +178,7 @@ const DATASET_ENGLISH_CLASSES = ['sense-list', 'sentence-en', 'entry-list'];
  * the kanji books, the dataset, the app, the sources a credit line names, the licence). Anything
  * else in Latin letters on a Chinese page is English, and must be marked so.
  */
-const LATIN_NAMES = /\b(?:JLPT|N[1-5]|KKLC|RTK|CC BY-SA|gokan-dataset|Gokan SRS|Gokan|JMdict|Tatoeba)\b/g;
+const LATIN_NAMES = /\b(?:JLPT|N[1-5]|KKLC|RTK|CC[ \u00a0]BY-SA|gokan-dataset|Gokan SRS|Gokan|JMdict|Tatoeba)\b/g;
 
 /**
  * English read as Chinese: a text run with Latin letters (names aside, LATIN_NAMES) and no Japanese

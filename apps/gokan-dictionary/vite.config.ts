@@ -3,9 +3,12 @@ import type { Adapter } from '@sveltejs/kit'
 import node from '@sveltejs/adapter-node'
 import { vitePreprocess } from '@sveltejs/vite-plugin-svelte'
 import { datasetVersion } from '@gokan/deploy/dataset-version'
+import fs from 'node:fs'
+import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import { configuredBasePath } from './src/lib/configuredBasePath.ts'
+import { isListDownloadPath } from './src/lib/listDownloadFiles.ts'
 
 /**
  * How the word, kanji and grammar point pages are served: `prerendered` (the static deploy, until
@@ -26,6 +29,18 @@ if (entityPages !== 'prerendered' && entityPages !== 'on-request') {
 const server = node({ out: 'build', precompress: false })
 
 /**
+ * The lists' downloads (#295) are files, which CloudFront serves from the bucket like every path
+ * with a dot: the server never answers one, so they are left out of its bundle (Lambda takes 50 MB
+ * zipped, and the kanji orders' files alone are tens of megabytes).
+ */
+function dropListDownloads(dir: string): void {
+  if (!fs.existsSync(dir)) return
+  for (const file of fs.readdirSync(dir, { recursive: true, encoding: 'utf-8' })) {
+    if (isListDownloadPath(file)) fs.rmSync(path.join(dir, file))
+  }
+}
+
+/**
  * Two outputs. The server (adapter-node, build/), and the static site: the prerendered pages and
  * files copied into dist/, beside the assets the asset build put there (vite.assets.config.ts),
  * and nothing else. No page loads SvelteKit's client, so neither its `_app/` output nor the
@@ -37,6 +52,7 @@ const dictionary = (dir: string): Adapter => ({
   name: 'gokan-dictionary',
   async adapt(builder) {
     await server.adapt(builder)
+    dropListDownloads(fileURLToPath(new URL('build/prerendered', import.meta.url)))
     const prerendered = `${builder.config.outDir}/output/prerendered`
     builder.copy(`${prerendered}/pages`, dir)
     builder.copy(`${prerendered}/dependencies`, dir, { filter: basename => basename !== '__data.json' })

@@ -34,8 +34,11 @@ export const SETUP_LINK_PARAMS = { order: 'order', known: 'known' } as const;
 /** The `utm_source` the dictionary's links carry. */
 export const DICTIONARY_SOURCE = 'dictionary';
 
-/** Where on a dictionary page a link into the app sits (its `utm_content`). */
-export const DICTIONARY_PLACEMENTS = ['word', 'kanji', 'range', 'order', 'grammar', 'home', 'footer', 'about'] as const;
+/**
+ * Where on a dictionary page a link into the app sits (its `utm_content`). `level` is a JLPT
+ * grammar list page's panel (#293); a word list page has none.
+ */
+export const DICTIONARY_PLACEMENTS = ['word', 'kanji', 'range', 'order', 'grammar', 'level', 'home', 'footer', 'about'] as const;
 
 export type DictionaryPlacement = (typeof DICTIONARY_PLACEMENTS)[number];
 

@@ -18,3 +18,11 @@ describe('messagesFor', () => {
         expect(incomplete.chrome).not.toHaveProperty('skipLink');
     });
 });
+
+describe('download.printCredit', () => {
+    it('joins the licence with non-breaking spaces, so a long address never wraps it apart', () => {
+        for (const locale of SERVED_LOCALES) {
+            expect(messagesFor(locale).download.printCredit('x')).toMatch(/ · CC\u00a0BY-SA\u00a04\.0$/);
+        }
+    });
+});

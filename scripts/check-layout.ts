@@ -10,8 +10,13 @@
  * - the dictionary's nav links, pager links, toggles, tiles, disclosure summaries and single links
  *   in a row (a kanji's book position, a range step's glyph) are at least 44px tall;
  * - a kanji's course step (`.kanji-courses dd`) is 44px tall even when it is not a link;
- * - a dictionary list row (`.entry-list a`, `.grammar-list a`, `.range-list a`) is plain: primary
- *   ink, no underline (docs/DESIGN_SYSTEM.md section 8: a row is a link by its shape);
+ * - a JLPT kanji list's links (`.kanji-rows a`: a glyph, a word, a book step) are 44px tall on a
+ *   phone, and its readings each whole on one line (checkKanjiReadingsUnbroken);
+ * - a dictionary section heading's link (`.section-head > a`, a level list's "Chapter 19") that
+ *   wraps under its heading on a phone sits right under it, not a row gap away (checkSectionHeadLinks);
+ * - a dictionary list row (`.entry-list a`, `.grammar-list > li > a`, `.range-list a`) is plain:
+ *   primary ink, no underline (docs/DESIGN_SYSTEM.md section 8: a row is a link by its shape); a
+ *   JLPT grammar list's example sentence under a row is a sentence, its words the sentence's links;
  * - a word in a dictionary sentence (`.sentence-jp a`) has no text underline: the running-text
  *   underline on `p a` must not stack on its dotted border;
  * - a dictionary pager link's spoken name contains its visible text (WCAG 2.5.3, Label in Name):
@@ -158,7 +163,7 @@ const MEASURE = (deviceWidth: number, tapTargets: string) => `(() => {
     probe.style.color = 'var(--primary)';
     const ink = getComputedStyle(probe).color;
     probe.remove();
-    const inked = [...document.querySelectorAll('.entry-list a, .grammar-list a, .range-list a')].filter(el => visible(el) && (getComputedStyle(el).color !== ink || getComputedStyle(el).textDecorationLine !== 'none'));
+    const inked = [...document.querySelectorAll('.entry-list a, .grammar-list > li > a, .range-list a')].filter(el => visible(el) && (getComputedStyle(el).color !== ink || getComputedStyle(el).textDecorationLine !== 'none'));
     if (inked.length) problems.push('list row not plain (primary ink, no underline): ' + inked.slice(0, 3).map(el => describe(el) + ' ' + getComputedStyle(el).color).join(', '));
     const renamed = [...document.querySelectorAll('.pager a[aria-label]')].filter(el => !el.getAttribute('aria-label').includes(el.textContent.trim()));
     if (renamed.length) problems.push('pager link named without its visible text (WCAG 2.5.3; prefix it with a visually hidden span instead): ' + renamed.slice(0, 3).map(el => describe(el) + ' named "' + el.getAttribute('aria-label') + '"').join(', '));
@@ -214,7 +219,7 @@ const MEASURE = (deviceWidth: number, tapTargets: string) => `(() => {
     return problems;
 })()`;
 
-const DICTIONARY_TAP_TARGETS = '.site-nav a, .pager a, .search-sections a, .detail-tabs a, summary, .kanji-tiles a, .range-list a, .kanji-courses a, .range-step h3 a, button.button, button.play';
+const DICTIONARY_TAP_TARGETS = '.site-nav a, .pager a, .search-sections a, .detail-tabs a, summary, .kanji-tiles a, .range-list a, .kanji-courses a, .range-step h3 a, button.button, button.play, .section-head > a, .kanji-rows a';
 
 const failures: string[] = [];
 let checked = 0;
@@ -1914,7 +1919,7 @@ async function checkLookupKeepsHover(tab: Tab, page: string, width: number): Pro
  * only as wide as that column. A Chinese gloss once fell into the reading's column, onto the
  * headword's line, or under the headword in its column (#227).
  */
-const DICTIONARY_LIST_PAGES = ['/vocab/jlpt-n5/', ...(DICTIONARY_PAGES.some(page => page.path === '/zh-hans/vocab/jlpt-n5/') ? ['/zh-hans/vocab/jlpt-n5/'] : [])];
+const DICTIONARY_LIST_PAGES = ['/vocab/jlpt-n5/', '/vocab/common/top-1000/', ...(DICTIONARY_PAGES.some(page => page.path === '/zh-hans/vocab/jlpt-n5/') ? ['/zh-hans/vocab/jlpt-n5/'] : [])];
 /** する: its aside's lists (Made of, Used in) hold kana and kanji words, in English and in Chinese. */
 const ASIDE_LIST_WORD = '1157170';
 const ASIDE_LIST_PAGES = [`/vocab/${ASIDE_LIST_WORD}/`, ...(DICTIONARY_PAGES.some(page => page.path.startsWith('/zh-hans/')) ? [`/zh-hans/vocab/${ASIDE_LIST_WORD}/`] : [])];
@@ -1930,6 +1935,25 @@ async function checkEntryGlossColumn(tab: Tab, page: string, width: number, stac
         ? rows.filter(row => Math.abs(row.left - row.rowLeft) > 1 || row.top - row.rowTop < 2 || Math.abs(row.width - row.rowWidth) > 1)
         : rows.filter(row => Math.abs(row.left - rows[0].left) > 1);
     if (strays.length > 0) failures.push(`${width}px ${page}: a row's gloss is out of its column (${stacked ? "not on its own line across the row, from its left edge" : 'not where the first row\'s starts'}): ${strays.slice(0, 3).map(row => row.row).join(', ')}`);
+}
+
+/**
+ * A link beside a section heading ("Chapter 19" on a JLPT grammar list, "All 660 words") wraps
+ * under the heading on a phone. It is a 44px box, so a row gap on top of that floated its label
+ * between the heading and the rows, belonging to neither (#293, rc.2): once wrapped, its box starts
+ * where the heading ends (1px for rounding).
+ */
+async function checkSectionHeadLinks(tab: Tab, page: string, width: number): Promise<void> {
+    const loose = await tab.evaluate<{ link: string; gap: number }[]>(`[...document.querySelectorAll('.section-head')].flatMap(head => {
+        const heading = head.querySelector(':scope > h2, :scope > h3');
+        const link = head.querySelector(':scope > a');
+        if (!heading || !link || link.getBoundingClientRect().width === 0) return [];
+        const bottom = heading.getBoundingClientRect().bottom;
+        const top = link.getBoundingClientRect().top;
+        if (top < bottom - 1) return [];
+        return Math.abs(top - bottom) > 1 ? [{ link: link.textContent.trim().slice(0, 30), gap: Math.round(top - bottom) }] : [];
+    })`);
+    for (const { link, gap } of loose.slice(0, 3)) failures.push(`${width}px ${page}: the section heading's link "${link}" wraps ${gap}px below its heading (row-gap: 0 on .section-head, so it sits right under it)`);
 }
 
 /**
@@ -3337,7 +3361,10 @@ try {
         for (const page of DICTIONARY_PAGES) {
             await tab.goto(`http://127.0.0.1:${dictionary.port}/dictionary${page.path}`, page.ready);
             await measure(tab, `dictionary ${page.path}`, width, DICTIONARY_TAP_TARGETS);
+            await checkSectionHeadLinks(tab, `dictionary ${page.path}`, width);
             if (DICTIONARY_LIST_PAGES.includes(page.path)) await checkEntryGlossColumn(tab, `dictionary ${page.path}`, width, true);
+            // A JLPT kanji list's readings each whole on one line, as a kanji page's (#294).
+            if (page.path.startsWith('/kanji/jlpt-n')) await checkKanjiReadingsUnbroken(tab, `dictionary ${page.path}`, width);
             await checkListFirstScreen(tab, `dictionary ${page.path}`, page.path, width);
         }
         if (width === LIST_FIRST_SCREEN.width) {

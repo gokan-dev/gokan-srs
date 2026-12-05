@@ -7,29 +7,36 @@
 // rebuild them. Pure of I/O but what the source does: the source is chosen in dictionary.ts, the
 // asset hrefs added by the server hook, so this runs on fixtures in a test.
 
-import { headwordOf, JLPT_LEVELS, KANJI_ORDERS, kanjiStepIndex, orderPositions, primaryPitchAccent, synonymEntriesOf, wordFrequencyRank } from '@gokan/dataset-schema';
+import { headwordOf, JLPT_LEVELS, secondaryForm, KANJI_ORDERS, kanjiStepIndex, orderPositions, primaryPitchAccent, summaryGloss, synonymEntriesOf, wordFrequencyRank } from '@gokan/dataset-schema';
 import type { AudioRef, GrammarPoint, Kanji, KanjiOrder, KanjiOrderId, KanjiOrderList } from '@gokan/dataset-schema';
 import { buildChapterIndexRows, buildChapterLocatorIndex } from '../grammarChapters';
 import { conjugationTables } from '../grammarConjugations';
 import { buildFamilyPages } from '../grammarFamilies';
 import { grammarSummaryOf, groupByLevel, inTeachingOrder } from '../grammarBrowse';
+import { groupByChapter, levelExampleOf, levelPointsInOrder, panelAfterGroup, type GrammarExampleRow } from '../grammarLevels';
 import { buildVariantSiblings } from '../grammarVariants';
+import { kanjiByLevel, kanjiLevelRow } from '../kanjiLevels';
 import { kanjiOrderStep, kanjiRanges, unlockedThrough, wordOrderStep, WORDS_PER_KANJI, type KanjiRange, type OrderStep } from '../kanjiOrders';
-import { JLPT_PAGE_SIZE, paginate } from '../pagination';
+import { FIRST_SCREEN_ROWS } from '../budgets';
+import { ankiText, grammarTable, kanjiTable, listIdOf, listPagePath, wordTable, type DownloadList, type DownloadTable, type GrammarDownloadRow, type WordDownloadRow } from '../listDownload';
+import { listDownloadFileName } from '../listDownloadFiles';
+import { FREQUENCY_TIERS, wordsByTier, type RankedWord } from '../frequencyLists';
+import { FREQUENCY_PAGE_SIZE, GRAMMAR_JLPT_PAGE_SIZE, JLPT_PAGE_SIZE, KANJI_JLPT_PAGE_SIZE, paginate } from '../pagination';
 import { searchGrammarRow, searchKanjiRow, searchWordRow, splitSearchIndex } from '../searchIndex';
 import { datasetLanguageOf, DEFAULT_LOCALE, type ServedLocale } from '../locale';
-import { messagesFor, type PageMeta } from '../messages';
+import { messagesFor, type Messages, type PageMeta } from '../messages';
 import { romajiGroups, romajiOf } from '../romaji';
+import { wordTextSummary } from '../senses';
 import { orderSentences } from '../sentenceOrder';
 import { wordSynonyms } from '../synonyms';
 import type { Alternate, DictionaryData, EntityData, GrammarSummary, LocaleText, PageKey, SearchIndexFile, SearchWordRow, VocabSummary, WordText } from '../types';
-import { kanjiOrderSlug, kanjiRangeSlug, localeUrls } from '../urls';
+import { absoluteUrl, kanjiOrderSlug, kanjiRangeSlug, localeUrls } from '../urls';
 import { vocabSummaryFrom } from '../vocabSummary';
 import type { PageScript, PageStyle } from './assets';
-import { kept } from './kept';
+import { kept, keptBy } from './kept';
 import { sentenceTranslationsOf } from './localeText';
 import type {
-    GrammarChapterPageProps, GrammarChaptersIndexPageProps, GrammarConjugationsIndexPageProps, GrammarFamiliesIndexPageProps, GrammarFamilyPageProps, GrammarIndexPageProps, GrammarPageProps, HomePageProps, KanjiIndexPageProps, KanjiOrderPageProps, KanjiOrdersPageProps, KanjiPageProps, KanjiRangePageProps, PageVoice, RomajiPageProps, VocabIndexPageProps, VocabJlptPageProps, VocabPageProps,
+    GrammarChapterPageProps, GrammarChaptersIndexPageProps, GrammarConjugationsIndexPageProps, GrammarFamiliesIndexPageProps, GrammarFamilyPageProps, GrammarIndexPageProps, GrammarJlptPageProps, GrammarPageProps, HomePageProps, KanjiIndexPageProps, KanjiJlptPageProps, KanjiOrderPageProps, KanjiOrdersPageProps, KanjiPageProps, KanjiRangePageProps, PageVoice, RomajiPageProps, VocabCommonPageProps, VocabFrequencyPageProps, VocabIndexPageProps, VocabJlptPageProps, VocabPageProps,
 } from '../pageProps';
 
 // Pools go up to 60 sentences across 477 points (see gokan-dataset's Corpus-mined sentences
@@ -75,6 +82,8 @@ export function pathOf(key: PageKey, locale: ServedLocale): string {
         case 'home': return urls.homePath();
         case 'vocabIndex': return urls.vocabIndexPath();
         case 'vocabJlpt': return urls.vocabJlptPath(key.level, key.page);
+        case 'vocabCommon': return urls.vocabCommonPath();
+        case 'vocabFrequency': return urls.vocabFrequencyPath(key.top, key.page);
         case 'vocab': return urls.vocabPath(key.id);
     }
 }
@@ -98,6 +107,7 @@ export function errorDocument(status: number, pathname: string, locale: ServedLo
 function writtenIn(locale: ServedLocale) {
     return {
         urls: localeUrls(locale),
+        messages: messagesFor(locale),
         meta: messagesFor(locale).meta,
         documentOf: (canonicalPath: string, meta: PageMeta, options: Pick<PageDocument, 'key' | 'style' | 'script' | 'player' | 'structuredData' | 'noindex'> = {}): PageDocument => (
             { locale, title: meta.title, description: meta.description, canonicalPath, ...options }
@@ -376,14 +386,14 @@ export function entityPagesOf(source: EntityData, locale: ServedLocale, indexes:
 export type Pages = ReturnType<typeof pagesOf>;
 
 export function pagesOf(source: DictionaryData, locale: ServedLocale) {
-    const { urls, meta, documentOf } = writtenIn(locale);
+    const { urls, messages, meta, documentOf } = writtenIn(locale);
     const text = localeTextOf(source, locale);
     const englishOnly = pagesInEnglishOnly(locale);
 
     // -------------------------------------------------------------------------- shared indexes
 
     const indexes = entityIndexesOf(source);
-    const { summaries, kanjiList, frequencyIndex, orderSteps, grammarIndexes, romaji } = indexes;
+    const { summaries, kanjiList, kanjiVocabIndex, kanjiOrderLists, frequencyIndex, orderSteps, grammarIndexes, romaji } = indexes;
     const entityPages = entityPagesOf(source, locale, indexes);
     const vocabIds = kept(async () => source.vocabIds());
     const knownVocabIds = kept(async (): Promise<ReadonlySet<string>> => new Set(await vocabIds()));
@@ -401,6 +411,19 @@ export function pagesOf(source: DictionaryData, locale: ServedLocale) {
     const familyPages = kept(async () => buildFamilyPages([...(await grammarPoints()).values()], await contrasts()));
     const chapterRows = kept(async () => buildChapterIndexRows((await grammarIndexes()).teachingOrder, await grammarPoints()));
 
+    /** Each JLPT level's points in teaching order, under their chapters (#293), N5 first; a level with none left out. */
+    const grammarLevels = kept(async () => {
+        const byLevel = levelPointsInOrder((await grammarIndexes()).teachingOrder, await grammarPoints());
+        return JLPT_LEVELS.map(level => ({ level, points: byLevel.get(level) ?? [] })).filter(group => group.points.length > 0);
+    });
+
+    /** Each JLPT level's kanji, the most common first (#294: the JLPT kanji order), N5 first; a level with none left out. */
+    const kanjiLevels = kept(async () => {
+        const [list, orders] = await Promise.all([kanjiList(), kanjiOrderLists()]);
+        const byLevel = kanjiByLevel(list, orders.find(({ order }) => order.id === 'jlpt')?.list ?? []);
+        return JLPT_LEVELS.map(level => ({ level, kanji: byLevel.get(level) ?? [] })).filter(group => group.kanji.length > 0);
+    });
+
     /** Every word with a page in the locale, in its order: every word in English, those with text shown in another. */
     const localeWordIds = kept(async () => (text === null ? vocabIds() : text.wordIds()));
     const inLocale = kept(async (): Promise<ReadonlySet<string> | null> => (text === null ? null : new Set(await localeWordIds())));
@@ -414,6 +437,32 @@ export function pagesOf(source: DictionaryData, locale: ServedLocale) {
             words: resolveSummaries((index[level] ?? []).map(entry => entry.id).filter(id => served === null || served.has(id)), summaryById),
         })).filter(group => group.words.length > 0);
     });
+
+    /**
+     * Each most common words list's words with a page in the locale (#297, lib/frequencyLists.ts),
+     * most frequent first; a list with none is left out. A word's rank is the one its page's How
+     * common shows (wordFrequencyRank), so the two agree. The frequency index is in that rank's
+     * order, so the words past the last list are never read. That order is the dataset's sort (its
+     * own copy of the formula), so a word out of it is refused: stopping early would silently drop
+     * every word ranked after it.
+     */
+    const frequencyTierWords = kept(async () => {
+        const [index, summaryById, served] = await Promise.all([frequencyIndex(), summaries(), inLocale()]);
+        const lastRank = FREQUENCY_TIERS[FREQUENCY_TIERS.length - 1];
+        const ranked: RankedWord[] = [];
+        let previous: RankedWord | null = null;
+        for (const { id } of index) {
+            const rank = wordFrequencyRank(await source.vocab(id));
+            if (previous !== null && rank < previous.rank) {
+                throw new Error(`frequency index out of rank order: word ${id} (rank ${rank}) comes after word ${previous.id} (rank ${previous.rank})`);
+            }
+            previous = { id, rank };
+            if (rank > lastRank) break;
+            if (served === null || served.has(id)) ranked.push({ id, rank });
+        }
+        return wordsByTier(ranked).map(({ tier, ids }) => ({ tier, words: resolveSummaries(ids, summaryById) })).filter(group => group.words.length > 0);
+    });
+    const tierCounts = async () => (await frequencyTierWords()).map(({ tier, words }) => ({ ...tier, count: words.length }));
 
     /** One order's ranges of steps, by kanjiStepIndex: the rule the app's kanji-driven order follows. */
     const orderRanges = kept(async () => new Map([...(await orderSteps()).values()].map(({ order, list, unlocked }) => [order.id, { order, list, ranges: kanjiRanges(list, unlocked) }])));
@@ -447,6 +496,41 @@ export function pagesOf(source: DictionaryData, locale: ServedLocale) {
         return {
             props: { groups: groupByLevel((await pointsInOrder()).map(grammarSummaryOf)), total: points.size },
             document: documentOf(urls.grammarIndexPath(), meta.grammarIndex(points.size), { style: 'grammarIndex', script: 'grammarFilter' }),
+        };
+    }
+
+    /**
+     * One page of a JLPT level's grammar list (#293): its points in the order they are taught, under
+     * the chapter that teaches each, every row with one example sentence, so the list is an order
+     * to study them in as well as a reference.
+     */
+    async function grammarJlptPage(level: number, page: number): Promise<Rendered<GrammarJlptPageProps>> {
+        const levels = await grammarLevels();
+        const points = levels.find(group => group.level === level)?.points;
+        const pages = points ? paginate(points, GRAMMAR_JLPT_PAGE_SIZE) : [];
+        const pagePoints = pages[page - 1] as typeof pages[number] | undefined;
+        if (points === undefined || pagePoints === undefined) throw new PageNotFound(`no grammar page ${page} of N${level}`);
+        const firstIndex = (page - 1) * GRAMMAR_JLPT_PAGE_SIZE;
+        const entries = await Promise.all(pagePoints.map(async ({ point, chapter }) => {
+            // The corpus is read only for a point with no curated example (a conjugation form).
+            const example = levelExampleOf(point, point.examples.length > 0 ? null : await source.grammarMinedExamples(point.id));
+            const item: GrammarExampleRow = { ...grammarSummaryOf(point), ...(example ? { example } : {}) };
+            return { chapter, item };
+        }));
+        const groups = groupByChapter(entries, points[firstIndex - 1]?.chapter ?? null);
+        return {
+            props: {
+                level,
+                groups,
+                panelAfter: panelAfterGroup(groups, FIRST_SCREEN_ROWS.grammarJlptPage),
+                total: points.length,
+                page,
+                pageCount: pages.length,
+                first: firstIndex + 1,
+                last: firstIndex + pagePoints.length,
+                allLevels: levels.map(group => group.level),
+            },
+            document: documentOf(urls.grammarJlptPath(level, page), meta.grammarJlpt(level, points.length, page), { style: 'grammarJlpt' }),
         };
     }
 
@@ -515,6 +599,34 @@ export function pagesOf(source: DictionaryData, locale: ServedLocale) {
         return { props: { groups }, document: documentOf(urls.kanjiIndexPath(), meta.kanjiIndex(list.length), { style: 'kanjiIndex' }) };
     }
 
+    /**
+     * One page of a JLPT level's kanji list (#294): its kanji the most common first, each with its
+     * meanings, readings, two of its most common words and its step in KKLC and RTK, linked to the
+     * range page that shows the words that step unlocks.
+     */
+    async function kanjiJlptPage(level: number, page: number): Promise<Rendered<KanjiJlptPageProps>> {
+        const [levels, kanjiVocab, summaryById, orders] = await Promise.all([kanjiLevels(), kanjiVocabIndex(), summaries(), kanjiOrderLists()]);
+        const kanji = levels.find(group => group.level === level)?.kanji;
+        const pages = kanji ? paginate(kanji, KANJI_JLPT_PAGE_SIZE) : [];
+        const pageKanji = pages[page - 1] as typeof pages[number] | undefined;
+        if (kanji === undefined || pageKanji === undefined) throw new PageNotFound(`no kanji page ${page} of N${level}`);
+        const orderLengths = new Map(orders.map(({ order, list }) => [order.id, list.length]));
+        const firstIndex = (page - 1) * KANJI_JLPT_PAGE_SIZE;
+        return {
+            props: {
+                level,
+                rows: pageKanji.map(entry => kanjiLevelRow(entry, kanjiVocab[entry.character] ?? [], summaryById, orderLengths)),
+                total: kanji.length,
+                page,
+                pageCount: pages.length,
+                first: firstIndex + 1,
+                last: firstIndex + pageKanji.length,
+                allLevels: levels.map(group => group.level),
+            },
+            document: documentOf(urls.kanjiJlptPath(level, page), meta.kanjiJlpt(level, kanji.length, page), { style: 'kanjiJlpt' }),
+        };
+    }
+
     async function kanjiOrdersPage(): Promise<Rendered<KanjiOrdersPageProps>> {
         const orders = [...(await orderRanges()).values()].map(({ order, list, ranges }) => ({ order, kanjiCount: list.length, wordCount: wordCountOf(ranges) }));
         return { props: { orders }, document: documentOf(urls.kanjiOrdersPath(), meta.kanjiOrders(KANJI_ORDERS)) };
@@ -575,10 +687,41 @@ export function pagesOf(source: DictionaryData, locale: ServedLocale) {
         };
     }
 
+    /** The most common words lists' hub (#297): each list, and where the ranking comes from. */
+    async function vocabCommonPage(): Promise<Rendered<VocabCommonPageProps>> {
+        const tiers = await tierCounts();
+        return {
+            props: { tiers },
+            document: documentOf(urls.vocabCommonPath(), meta.vocabCommon(tiers.map(tier => tier.top)), { key: { type: 'vocabCommon' } }),
+        };
+    }
+
+    /** One page of a most common words list (#297): the words ranked within its tier, most frequent first. */
+    async function vocabFrequencyPage(top: number, page: number): Promise<Rendered<VocabFrequencyPageProps>> {
+        const tiers = await frequencyTierWords();
+        const found = tiers.find(group => group.tier.top === top);
+        const pages = found ? paginate(found.words, FREQUENCY_PAGE_SIZE) : [];
+        const pageWords = pages[page - 1] as VocabSummary[] | undefined;
+        if (found === undefined || pageWords === undefined) throw new PageNotFound(`no page ${page} of the top ${top} words`);
+        const { tier, words } = found;
+        return {
+            props: {
+                tier,
+                words: await inLanguageOf(pageWords, text),
+                total: words.length,
+                page,
+                pageCount: pages.length,
+                firstRow: (page - 1) * FREQUENCY_PAGE_SIZE + 1,
+                allTiers: tiers.map(group => group.tier),
+            },
+            document: documentOf(urls.vocabFrequencyPath(top, page), meta.vocabFrequency(tier.first, tier.top, words.length, page), { key: { type: 'vocabFrequency', top, page } }),
+        };
+    }
+
     async function vocabIndexPage(): Promise<Rendered<VocabIndexPageProps>> {
         const totalCount = (await localeWordIds()).length;
         return {
-            props: { levels: (await jlptLevelWords()).map(({ level, words }) => ({ level, count: words.length })), totalCount },
+            props: { levels: (await jlptLevelWords()).map(({ level, words }) => ({ level, count: words.length })), tiers: await tierCounts(), totalCount },
             document: documentOf(urls.vocabIndexPath(), meta.vocabIndex(totalCount), { key: { type: 'vocabIndex' } }),
         };
     }
@@ -652,6 +795,120 @@ export function pagesOf(source: DictionaryData, locale: ServedLocale) {
         return splitSearchIndex(wordRows, (await kanjiList()).map(searchKanjiRow), (await pointsInOrder()).map(searchGrammarRow));
     });
 
+    // -------------------------------------------------------------------------- downloads (#295)
+
+    /**
+     * A word as every file lists it, kept per word (a word is on its level's list, its tier's, and
+     * every order's and range's): its headword, reading, summary gloss and level, its first example
+     * sentence in its page's order with its translation, all in the locale's language, and what
+     * decides the step of an order that unlocks it. A file on a page in another language lists only
+     * words with text in it, so a gloss in it is always found.
+     */
+    const wordFacts = keptBy(async id => {
+        const [vocab, sentences] = await Promise.all([source.vocab(id), source.sentencesFor(id)]);
+        const example = orderSentences(sentences ?? [], id, headwordOf(vocab)).at(0);
+        const localized = text === null ? null : await text.wordText(id);
+        const translations = text !== null && example ? sentenceTranslationsOf([example], await text.sentenceTranslations(id), text.language) : {};
+        const translation = example ? (text === null ? example.en.at(0)?.text : translations[example.id]?.text) : undefined;
+        const row: WordDownloadRow = {
+            headword: headwordOf(vocab),
+            reading: vocab.reading.primary,
+            meaning: (localized ? wordTextSummary(localized) : '') || summaryGloss(vocab.senses),
+            ...(vocab.usuallyKana ? { kanjiSpelling: secondaryForm(vocab) } : {}),
+            ...(vocab.jlptLevel ? { jlpt: vocab.jlptLevel } : {}),
+            ...(example ? { example: { text: example.original, translation: translation ?? '' } } : {}),
+        };
+        return { row, unlock: { containedKanji: vocab.writtenForm.containedKanji, usuallyKana: vocab.usuallyKana } };
+    });
+
+    const stepLabel = ({ order, step }: OrderStep) => `${order.label} ${step}`;
+
+    /** A list of words' rows, in its order: each with the step of an order that unlocks it, the first order that does (wordOrderStep). */
+    async function wordRows(ids: readonly string[]): Promise<WordDownloadRow[]> {
+        const orders = await indexes.positionedOrders();
+        return Promise.all(ids.map(async id => {
+            const { row, unlock } = await wordFacts(id);
+            const at = wordOrderStep(unlock, orders);
+            return at ? { ...row, step: stepLabel(at) } : row;
+        }));
+    }
+
+    /** An order's words step by step, as its range pages list them, every word (a page shows the first WORDS_PER_KANJI): each with its step in that order. */
+    async function stepRows(order: KanjiOrder, steps: readonly { step: number; wordIds: readonly string[] }[]): Promise<WordDownloadRow[]> {
+        return Promise.all(steps.flatMap(({ step, wordIds }) => wordIds.map(async id => ({ ...(await wordFacts(id)).row, step: stepLabel({ order, step }) }))));
+    }
+
+    /** A list's table and its name (its first page's heading), in the page's order; a list the locale does not have is a PageNotFound. */
+    async function downloadTable(list: DownloadList, columns: Messages['download']['columns']): Promise<{ name: string; table: DownloadTable }> {
+        switch (list.type) {
+            case 'vocabJlpt': {
+                const words = (await jlptLevelWords()).find(group => group.level === list.level)?.words;
+                if (words === undefined) throw new PageNotFound(`no N${list.level} vocabulary list`);
+                return { name: messages.vocabJlpt.heading(list.level, 1), table: wordTable(await wordRows(words.map(word => word.id)), columns) };
+            }
+            case 'vocabFrequency': {
+                const words = (await frequencyTierWords()).find(group => group.tier.top === list.top)?.words;
+                if (words === undefined) throw new PageNotFound(`no top ${list.top} words list`);
+                return { name: messages.frequencyLists.heading(list.top, 1), table: wordTable(await wordRows(words.map(word => word.id)), columns) };
+            }
+            case 'kanjiJlpt': {
+                const [levels, kanjiVocab, summaryById, orders] = await Promise.all([kanjiLevels(), kanjiVocabIndex(), summaries(), kanjiOrderLists()]);
+                const kanji = levels.find(group => group.level === list.level)?.kanji;
+                if (kanji === undefined) throw new PageNotFound(`no N${list.level} kanji list`);
+                const orderLengths = new Map(orders.map(({ order, list: orderList }) => [order.id, orderList.length]));
+                const rows = kanji.map(entry => kanjiLevelRow(entry, kanjiVocab[entry.character] ?? [], summaryById, orderLengths));
+                return { name: messages.kanjiJlpt.heading(list.level, 1), table: kanjiTable(rows, columns) };
+            }
+            case 'grammarJlpt': {
+                const points = (await grammarLevels()).find(group => group.level === list.level)?.points;
+                if (points === undefined) throw new PageNotFound(`no N${list.level} grammar list`);
+                const rows = await Promise.all(points.map(async ({ point }): Promise<GrammarDownloadRow> => {
+                    // The example its row on the page shows: the corpus read only for a point with no curated one.
+                    const example = levelExampleOf(point, point.examples.length > 0 ? null : await source.grammarMinedExamples(point.id));
+                    return { pattern: point.title, meaning: point.shortExplanation, ...(example ? { example: { text: example.jp, translation: example.en } } : {}) };
+                }));
+                return { name: messages.grammarJlpt.heading(list.level, 1), table: grammarTable(rows, columns) };
+            }
+            case 'kanjiOrder': {
+                const { order, ranges } = await rangesOf(list.order);
+                return { name: messages.kanjiOrderHeading(order), table: wordTable(await stepRows(order, ranges.flatMap(range => range.steps)), columns) };
+            }
+            case 'kanjiRange': {
+                const { order, ranges } = await rangesOf(list.order);
+                const range = ranges.find(candidate => candidate.first === list.range.first && candidate.last === list.range.last);
+                if (range === undefined) throw new PageNotFound(`no range ${kanjiRangeSlug(list.range)} in ${list.order}`);
+                return { name: messages.kanjiRangeHeading(order, range), table: wordTable(await stepRows(order, range.steps), columns) };
+            }
+        }
+    }
+
+    /**
+     * A list's download (#295): every entry of the list in its page's order, whatever page links it,
+     * as lib/listDownload.ts writes it, credited to the list's page. `file` is the name it is asked
+     * by, which must be the list's own. A list is downloadable in a locale exactly when its page is.
+     */
+    async function listDownload(list: DownloadList, file: string): Promise<string> {
+        if (file !== listDownloadFileName(listIdOf(list))) throw new PageNotFound(`no download ${file} for ${listIdOf(list)}`);
+        if (text !== null && list.type !== 'vocabJlpt' && list.type !== 'vocabFrequency') throw new PageNotFound(`no ${locale} ${list.type} list yet`);
+        const { download } = messages;
+        const { name, table } = await downloadTable(list, download.columns);
+        return ankiText({ list, deck: download.deck(name), credit: download.fileCredit(name, absoluteUrl(listPagePath(urls, list))), table, tagsColumn: download.columns.tags });
+    }
+
+    /** A kanji order's list, by its URL's segment. */
+    const kanjiOrderList = (slug: string): DownloadList => ({ type: 'kanjiOrder', order: orderBySlug(slug).id });
+
+    /** A range's list, by its URL's segments. */
+    async function kanjiRangeList(slug: string, rangeSlug: string): Promise<DownloadList> {
+        const { order, ranges } = await rangesOf(orderBySlug(slug).id);
+        const range = ranges.find(candidate => kanjiRangeSlug(candidate) === rangeSlug);
+        if (range === undefined) throw new PageNotFound(`no range ${rangeSlug} in ${slug}`);
+        return { type: 'kanjiRange', order: order.id, range: { first: range.first, last: range.last } };
+    }
+
+    /** A download's route parameter: its file's name. */
+    const fileOf = (list: DownloadList) => listDownloadFileName(listIdOf(list));
+
     // -------------------------------------------------------------------------- the catalog
 
     /** Every value of each route's parameters: the prerender entries. */
@@ -666,9 +923,25 @@ export function pagesOf(source: DictionaryData, locale: ServedLocale) {
         grammarChapter: async () => (await chapterRows()).map(chapter => ({ id: chapter.id })),
         kanjiOrder: async () => [...(await orderRanges()).keys()].map(id => ({ order: kanjiOrderSlug(id) })),
         kanjiRange: async () => [...(await orderRanges()).values()].flatMap(({ order, ranges }) => ranges.map(range => ({ order: kanjiOrderSlug(order.id), range: kanjiRangeSlug(range) }))),
+        kanjiJlpt: async () => (await kanjiLevels()).map(({ level }) => ({ level: String(level) })),
+        kanjiJlptPage: async () => (await kanjiLevels()).flatMap(({ level, kanji }) => paginate(kanji, KANJI_JLPT_PAGE_SIZE).slice(1).map((_, index) => ({ level: String(level), page: String(index + 2) }))),
+        grammarJlpt: async () => (await grammarLevels()).map(({ level }) => ({ level: String(level) })),
+        grammarJlptPage: async () => (await grammarLevels()).flatMap(({ level, points }) => paginate(points, GRAMMAR_JLPT_PAGE_SIZE).slice(1).map((_, index) => ({ level: String(level), page: String(index + 2) }))),
         vocabJlpt: async () => (await jlptLevelWords()).map(({ level }) => ({ level: String(level) })),
         vocabJlptPage: async () => (await jlptLevelWords()).flatMap(({ level, words }) => paginate(words, JLPT_PAGE_SIZE).slice(1).map((_, index) => ({ level: String(level), page: String(index + 2) }))),
+        vocabCommon: () => Promise.resolve([{}]),
+        vocabFrequency: async () => (await frequencyTierWords()).map(({ tier }) => ({ top: String(tier.top) })),
+        vocabFrequencyPage: async () => (await frequencyTierWords()).flatMap(({ tier, words }) => paginate(words, FREQUENCY_PAGE_SIZE).slice(1).map((_, index) => ({ top: String(tier.top), page: String(index + 2) }))),
         romaji: async () => [...(await romaji()).byRomaji.keys()].map(key => ({ romaji: key })),
+        // Each list's download (#295), beside its first page: its route's parameters and its file's name.
+        vocabJlptDownload: async () => (await jlptLevelWords()).map(({ level }) => ({ level: String(level), file: fileOf({ type: 'vocabJlpt', level }) })),
+        vocabFrequencyDownload: async () => (await frequencyTierWords()).map(({ tier }) => ({ top: String(tier.top), file: fileOf({ type: 'vocabFrequency', top: tier.top }) })),
+        kanjiJlptDownload: async () => (await kanjiLevels()).map(({ level }) => ({ level: String(level), file: fileOf({ type: 'kanjiJlpt', level }) })),
+        grammarJlptDownload: async () => (await grammarLevels()).map(({ level }) => ({ level: String(level), file: fileOf({ type: 'grammarJlpt', level }) })),
+        kanjiOrderDownload: async () => [...(await orderRanges()).keys()].map(order => ({ order: kanjiOrderSlug(order), file: fileOf({ type: 'kanjiOrder', order }) })),
+        kanjiRangeDownload: async () => [...(await orderRanges()).values()].flatMap(({ order, ranges }) => ranges.map(range => ({
+            order: kanjiOrderSlug(order.id), range: kanjiRangeSlug(range), file: fileOf({ type: 'kanjiRange', order: order.id, range }),
+        }))),
     };
     /**
      * Another locale's: its home, its words with text shown in its language (LocaleText.wordIds) and
@@ -678,7 +951,8 @@ export function pagesOf(source: DictionaryData, locale: ServedLocale) {
     const pageEntries: typeof everyPageEntries = text === null ? everyPageEntries : {
         ...everyPageEntries,
         vocab: async () => (await localeWordIds()).map(id => ({ id })),
-        kanji: none, grammar: none, grammarFamily: none, grammarChapter: none, kanjiOrder: none, kanjiRange: none, romaji: none,
+        kanji: none, grammar: none, grammarFamily: none, grammarChapter: none, grammarJlpt: none, grammarJlptPage: none, kanjiJlpt: none, kanjiJlptPage: none, kanjiOrder: none, kanjiRange: none, romaji: none,
+        kanjiJlptDownload: none, grammarJlptDownload: none, kanjiOrderDownload: none, kanjiRangeDownload: none,
     };
 
     /** The JLPT list pages the locale has, by level: its words split in pages. */
@@ -686,6 +960,23 @@ export function pagesOf(source: DictionaryData, locale: ServedLocale) {
         const words = (await jlptLevelWords()).find(group => group.level === level)?.words;
         return words ? paginate(words, JLPT_PAGE_SIZE).length : 0;
     };
+
+    /** The pages of a most common words list the locale has. */
+    const frequencyPageCount = async (top: number) => {
+        const words = (await frequencyTierWords()).find(group => group.tier.top === top)?.words;
+        return words ? paginate(words, FREQUENCY_PAGE_SIZE).length : 0;
+    };
+
+    /**
+     * The vocabulary lists' pages, in the sitemap's order, every locale's last: each JLPT list's, the
+     * most common words hub and each of its lists' (#297), then the vocabulary index.
+     */
+    const vocabListPaths = async () => [
+        ...(await jlptLevelWords()).flatMap(({ level, words }) => paginate(words, JLPT_PAGE_SIZE).map((_, index) => urls.vocabJlptPath(level, index + 1))),
+        urls.vocabCommonPath(),
+        ...(await frequencyTierWords()).flatMap(({ tier, words }) => paginate(words, FREQUENCY_PAGE_SIZE).map((_, index) => urls.vocabFrequencyPath(tier.top, index + 1))),
+        urls.vocabIndexPath(),
+    ];
 
     /** Whether the locale has a page: its counterpart of a page in another locale (dictionary.ts, alternatesOf). */
     async function servesPage(key: PageKey): Promise<boolean> {
@@ -695,6 +986,10 @@ export function pagesOf(source: DictionaryData, locale: ServedLocale) {
                 return true;
             case 'vocabJlpt':
                 return key.page >= 1 && key.page <= (await jlptPageCount(key.level));
+            case 'vocabCommon':
+                return true;
+            case 'vocabFrequency':
+                return key.page >= 1 && key.page <= (await frequencyPageCount(key.top));
             case 'vocab':
                 return entityPages.servesWord(key.id);
         }
@@ -707,16 +1002,10 @@ export function pagesOf(source: DictionaryData, locale: ServedLocale) {
      */
     async function sitemapPaths(): Promise<string[]> {
         if (text !== null) {
-            const [ids, levels] = await Promise.all([localeWordIds(), jlptLevelWords()]);
-            return [
-                urls.homePath(),
-                ...ids.map(id => urls.vocabPath(id)),
-                ...levels.flatMap(({ level, words }) => paginate(words, JLPT_PAGE_SIZE).map((_, index) => urls.vocabJlptPath(level, index + 1))),
-                urls.vocabIndexPath(),
-            ];
+            return [urls.homePath(), ...(await localeWordIds()).map(id => urls.vocabPath(id)), ...(await vocabListPaths())];
         }
-        const [ids, list, points, families, chapters, orders, levels] = await Promise.all([
-            vocabIds(), kanjiList(), grammarPoints(), familyPages(), chapterRows(), orderRanges(), jlptLevelWords(),
+        const [ids, list, points, families, chapters, orders, grammarLevelLists, kanjiLevelLists] = await Promise.all([
+            vocabIds(), kanjiList(), grammarPoints(), familyPages(), chapterRows(), orderRanges(), grammarLevels(), kanjiLevels(),
         ]);
         return [
             urls.homePath(),
@@ -724,16 +1013,17 @@ export function pagesOf(source: DictionaryData, locale: ServedLocale) {
             ...list.map(kanji => urls.kanjiPath(kanji.character)),
             ...[...points.keys()].map(id => urls.grammarPath(id)),
             urls.grammarIndexPath(),
+            ...grammarLevelLists.flatMap(({ level, points: levelPoints }) => paginate(levelPoints, GRAMMAR_JLPT_PAGE_SIZE).map((_, index) => urls.grammarJlptPath(level, index + 1))),
             urls.grammarFamiliesIndexPath(),
             ...families.map(family => urls.grammarFamilyPath(family.id)),
             urls.grammarChaptersIndexPath(),
             ...chapters.map(chapter => urls.grammarChapterPath(chapter.id)),
             urls.grammarConjugationsIndexPath(),
             urls.kanjiIndexPath(),
+            ...kanjiLevelLists.flatMap(({ level, kanji }) => paginate(kanji, KANJI_JLPT_PAGE_SIZE).map((_, index) => urls.kanjiJlptPath(level, index + 1))),
             ...[...orders.values()].flatMap(({ order, ranges }) => [urls.kanjiOrderPath(order.id), ...ranges.map(range => urls.kanjiRangePath(order.id, range))]),
             urls.kanjiOrdersPath(),
-            ...levels.flatMap(({ level, words }) => paginate(words, JLPT_PAGE_SIZE).map((_, index) => urls.vocabJlptPath(level, index + 1))),
-            urls.vocabIndexPath(),
+            ...(await vocabListPaths()),
         ];
     }
 
@@ -751,6 +1041,8 @@ export function pagesOf(source: DictionaryData, locale: ServedLocale) {
         romajiPage: englishOnly(romajiPage),
         romajiSitemapPaths,
         grammarIndexPage: englishOnly(grammarIndexPage),
+        grammarJlptPage: englishOnly(grammarJlptPage),
+        kanjiJlptPage: englishOnly(kanjiJlptPage),
         grammarFamiliesIndexPage: englishOnly(grammarFamiliesIndexPage),
         grammarFamilyPage: englishOnly(grammarFamilyPage),
         grammarChaptersIndexPage: englishOnly(grammarChaptersIndexPage),
@@ -761,10 +1053,15 @@ export function pagesOf(source: DictionaryData, locale: ServedLocale) {
         kanjiOrderPage: englishOnly(kanjiOrderPage),
         kanjiRangePage: englishOnly(kanjiRangePage),
         vocabJlptPage,
+        vocabCommonPage,
+        vocabFrequencyPage,
         vocabIndexPage,
         searchPage,
         homePage,
         searchIndex,
+        listDownload,
+        kanjiOrderList,
+        kanjiRangeList,
         pageEntries,
         sitemapPaths,
     };
