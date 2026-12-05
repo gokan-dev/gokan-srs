@@ -833,7 +833,8 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   running text (never a button: the page's one button-styled link stays the app panel's), its row a
   44px tap target, and a `.meta` note beside it saying the file is the whole list, not the page
   ("All 684 words, in this order"; on an order's pages "All 214 words, step by step as the book
-  unlocks them"). It wraps under the link on a phone.
+  unlocks them"). The note sits beside the link and wraps under it when it does not fit: on a
+  phone, and on desktop for a long note (an order's pages).
 - **Print** (#295, the `@media print` block at the end of `app.scss`): a printed page is its
   heading, its intro and its rows. The header, footer, language switcher, breadcrumb, pager,
   download line, app panel and the links to other lists are hidden; the colours are the light

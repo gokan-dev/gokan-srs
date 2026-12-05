@@ -209,7 +209,7 @@ export const zhHans: Messages = {
         link: '下载为 Anki 或电子表格文件',
         holds: (n, noun) => `全部 ${count(n, noun)}，按此顺序`,
         holdsBySteps: wordCount => `全部 ${count(wordCount, 'word')}，按书中解锁的顺序逐步排列`,
-        printCredit: site => `Gokan 词典，${site} · CC BY-SA 4.0`,
+        printCredit: site => `Gokan 词典，${site} · CC\u00a0BY-SA\u00a04.0`,
         deck: list => `Gokan::${list}`,
         fileCredit: (list, url) => [
             `${list}，来自 Gokan 词典：${url}`,

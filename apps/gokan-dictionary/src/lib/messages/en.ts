@@ -249,7 +249,7 @@ export const en: Messages = {
         link: 'Download for Anki or a spreadsheet',
         holds: (n, noun) => `All ${count(n, noun)}, in this order`,
         holdsBySteps: wordCount => `All ${count(wordCount, 'word')}, step by step as the book unlocks them`,
-        printCredit: site => `Gokan dictionary, ${site} · CC BY-SA 4.0`,
+        printCredit: site => `Gokan dictionary, ${site} · CC\u00a0BY-SA\u00a04.0`,
         deck: list => `Gokan::${list}`,
         fileCredit: (list, url) => [
             `${list}, from the Gokan dictionary: ${url}`,
