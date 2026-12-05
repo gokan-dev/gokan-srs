@@ -42,6 +42,8 @@ export function dictionaryLinkEvent(placement: DictionaryPlacement) {
 
 export interface DictionaryListLink {
     label: string;
+    /** What a screen reader says when the label alone is ambiguous out of its row ("Words" for "JLPT N5 words"). */
+    accessibleName?: string;
     href: string;
     placement: DictionaryPlacement;
 }
@@ -65,9 +67,9 @@ export function jlptListLinks(): JlptLevelLinks[] {
     return JLPT_LEVELS.map(level => ({
         level,
         links: [
-            { label: 'Words', href: dictionaryPaths.vocabJlpt(level), placement: 'welcome-jlpt-vocab' },
-            { label: 'Kanji', href: dictionaryPaths.kanjiJlpt(level), placement: 'welcome-jlpt-kanji' },
-            { label: 'Grammar', href: dictionaryPaths.grammarJlpt(level), placement: 'welcome-jlpt-grammar' },
+            { label: 'Words', accessibleName: `JLPT N${level} words`, href: dictionaryPaths.vocabJlpt(level), placement: 'welcome-jlpt-vocab' },
+            { label: 'Kanji', accessibleName: `JLPT N${level} kanji`, href: dictionaryPaths.kanjiJlpt(level), placement: 'welcome-jlpt-kanji' },
+            { label: 'Grammar', accessibleName: `JLPT N${level} grammar`, href: dictionaryPaths.grammarJlpt(level), placement: 'welcome-jlpt-grammar' },
         ],
     }));
 }

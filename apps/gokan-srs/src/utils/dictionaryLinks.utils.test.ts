@@ -22,6 +22,7 @@ describe('dictionaryLinks', () => {
         const levels = jlptListLinks();
         expect(levels.map(level => level.level)).toEqual([5, 4, 3, 2, 1]);
         expect(levels[0].links.map(link => link.label)).toEqual(['Words', 'Kanji', 'Grammar']);
+        expect(levels[0].links.map(link => link.accessibleName)).toEqual(['JLPT N5 words', 'JLPT N5 kanji', 'JLPT N5 grammar']);
     });
 
     it('links each page once', () => {

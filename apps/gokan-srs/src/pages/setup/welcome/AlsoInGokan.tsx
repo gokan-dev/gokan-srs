@@ -16,7 +16,7 @@ function Item({ title, children }: { title: string; children: ReactNode }) {
 
 /** A link to one of the dictionary's lists: a plain <a>, a full page load a crawler follows too. */
 function ListLink({ link }: { link: DictionaryListLink }) {
-    return <a href={link.href} className={LINK} {...dictionaryLinkEvent(link.placement)}>{link.label}</a>;
+    return <a href={link.href} aria-label={link.accessibleName} className={LINK} {...dictionaryLinkEvent(link.placement)}>{link.label}</a>;
 }
 
 /**
