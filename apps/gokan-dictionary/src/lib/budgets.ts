@@ -60,6 +60,12 @@ export const BUDGETS = {
      * of 100 steps with the words they unlock (the heaviest, held by WORDS_PER_KANJI in lib/kanjiOrders.ts).
      */
     kanjiOrderPage: PAGE,
+    /**
+     * The heaviest list download (#295): a whole kanji order's words, each with an example, RTK's
+     * 1.8 MB (6.1 MB raw, 34,742 words) on 2026-12-05. A file a learner asks for, never a page: a
+     * regression guard, about 25% over what it measured, not a design limit.
+     */
+    listDownloadMax: brotli(2300 * KB),
     /** The stylesheets a page links (app.scss, its page sheet, its locale's), together: the second window. */
     blockingStylesheets: brotli(14 * KB),
     /** The search script every page loads (#228: it carries every locale's words and links). */

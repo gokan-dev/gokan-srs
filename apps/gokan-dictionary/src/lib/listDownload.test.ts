@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { messagesFor } from './messages';
-import { ankiText, cellText, downloadPath, downloadTags, grammarTable, kanjiTable, listIdOf, wordTable, type DownloadList } from './listDownload';
+import { ankiText, cellText, downloadPath, downloadTags, grammarTable, isListPageFile, kanjiTable, linkedDownloadOf, listIdOf, wordTable, type DownloadList } from './listDownload';
 import { isListDownloadFile } from './listDownloadFiles';
 import { BASE_PATH } from './site';
 import { localeUrls } from './urls';
@@ -74,5 +74,16 @@ describe('listDownload', () => {
         const grammar = grammarTable([{ pattern: '～てもいい', meaning: 'may, it is OK to', example: { text: '入ってもいいですか。', translation: 'May I come in?' } }, { pattern: '～ば', meaning: 'if' }], columns);
         expect(grammar.columns).toEqual(['Pattern', 'Meaning', 'Example', 'Translation']);
         expect(grammar.rows).toEqual([['～てもいい', 'may, it is OK to', '入ってもいいですか。', 'May I come in?'], ['～ば', 'if', '', '']]);
+    });
+
+    it('tells a list page from the other built pages, in any locale, and reads the download it links', () => {
+        const lists = ['vocab/jlpt-n5/index.html', 'vocab/jlpt-n1/3/index.html', 'zh-hans/vocab/jlpt-n5/2/index.html', 'vocab/common/top-1000/index.html', 'zh-hans/vocab/common/top-5000/2/index.html',
+            'kanji/jlpt-n2/index.html', 'grammar/jlpt-n3/2/index.html', 'kanji/orders/kanji-in-context/index.html', 'kanji/orders/kklc/1-100/index.html'];
+        const others = ['index.html', 'vocab/index.html', 'vocab/1589350/index.html', 'vocab/common/index.html', 'kanji/orders/index.html', 'kanji/学/index.html',
+            'grammar/index.html', 'grammar/n5-001/index.html', 'vocab/jlpt-n5/gokan-jlpt-n5-vocabulary.txt'];
+        expect(lists.filter(isListPageFile)).toEqual(lists);
+        expect(others.filter(isListPageFile)).toEqual([]);
+        expect(linkedDownloadOf('<p>5 words.</p><p class="list-download"><a href="/dictionary/vocab/jlpt-n5/gokan-jlpt-n5-vocabulary.txt" download>Download</a></p>')).toBe('/dictionary/vocab/jlpt-n5/gokan-jlpt-n5-vocabulary.txt');
+        expect(linkedDownloadOf('<p>5 words.</p>')).toBeNull();
     });
 });

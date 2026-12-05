@@ -183,3 +183,21 @@ export function ankiText(file: DownloadFile): string {
     ];
     return `${lines.join('\n')}\n`;
 }
+
+/**
+ * Whether a built page (dist-relative, as its index.html) is a list page, which links its list's
+ * download: every page of a JLPT vocabulary, kanji or grammar list or of a most common words list,
+ * a kanji order and each of its ranges, in any locale. Checked after every build (check-build).
+ */
+export function isListPageFile(file: string): boolean {
+    if (file !== 'index.html' && !file.endsWith('/index.html')) return false;
+    const pagePath = `/${file.slice(0, -'index.html'.length)}`.replace(/^\/zh-hans(?=\/)/, '');
+    return /^\/(vocab|kanji|grammar)\/jlpt-n\d\/(\d+\/)?$/.test(pagePath)
+        || /^\/vocab\/common\/top-\d+\/(\d+\/)?$/.test(pagePath)
+        || /^\/kanji\/orders\/[a-z-]+\/(\d+-\d+\/)?$/.test(pagePath);
+}
+
+/** The download a built list page links (ListDownload.svelte's line), or null for a page with none. */
+export function linkedDownloadOf(html: string): string | null {
+    return /<p class="list-download"><a href="([^"]+)"/.exec(html)?.[1] ?? null;
+}
