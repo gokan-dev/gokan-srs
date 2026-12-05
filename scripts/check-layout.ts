@@ -12,6 +12,7 @@
  * - a kanji's course step (`.kanji-courses dd`) is 44px tall even when it is not a link;
  * - the grammar and kanji indexes' five level tiles are two to a row on a phone, their figures on
  *   one line (checkLevelTiles);
+ * - the kanji index's jump row has no link alone on its line on a phone (checkLevelNavRows);
  * - a JLPT kanji list's links (`.kanji-rows a`: a glyph, a word, a book step) are 44px tall on a
  *   phone, and its readings each whole on one line, a <wbr> after each 、 (checkKanjiReadingsUnbroken);
  * - a dictionary section heading's link (`.section-head > a`, a level list's "Chapter 19") that
@@ -572,6 +573,27 @@ async function checkLevelTiles(tab: Tab, page: string, width: number): Promise<v
     const expected = width < 640 ? Math.ceil(result.tiles / 2) : 1;
     if (result.rows !== expected) failures.push(`${width}px ${page}: its ${result.tiles} level tiles take ${result.rows} rows, not ${expected} (${width < 640 ? 'two to a row on a phone' : 'one row from 40rem'})`);
     for (const text of result.wrapped) failures.push(`${width}px ${page}: a level tile's figures wrap: ${text}`);
+}
+
+/** The pages with a row of level links (LevelLinks) long enough to wrap on a phone. */
+const LEVEL_NAV_PAGES = ['/kanji/'];
+
+/**
+ * A row of level links (LevelLinks) never leaves one link alone on its line on a phone (1.77.0
+ * review: the kanji index's "Outside JLPT" wrapped alone under N5), so its links read as one row
+ * or as rows of a grid (`grid`), never as a row and a straggler. Its lead is on its own line.
+ */
+async function checkLevelNavRows(tab: Tab, page: string, width: number): Promise<void> {
+    if (width >= 640) return;
+    const rows = await tab.evaluate<number[][]>(`[...document.querySelectorAll('.level-nav')].filter(nav => nav.getBoundingClientRect().width > 0).map(nav => {
+        const counts = new Map();
+        for (const a of nav.querySelectorAll(':scope > a')) { const top = Math.round(a.getBoundingClientRect().top); counts.set(top, (counts.get(top) ?? 0) + 1); }
+        return [...counts.values()];
+    })`);
+    if (rows.length === 0) failures.push(`${width}px ${page}: no row of level links (.level-nav) to check`);
+    for (const counts of rows) {
+        if (counts.length > 1 && counts.includes(1)) failures.push(`${width}px ${page}: a row of level links leaves a link alone on its line (links per line: ${counts.join(', ')})`);
+    }
 }
 
 /**
@@ -3427,6 +3449,7 @@ try {
             // A JLPT kanji list's readings each whole on one line, as a kanji page's (#294).
             if (page.path.startsWith('/kanji/jlpt-n')) await checkKanjiReadingsUnbroken(tab, `dictionary ${page.path}`, width);
             if (LEVEL_TILE_PAGES.includes(page.path)) await checkLevelTiles(tab, `dictionary ${page.path}`, width);
+            if (LEVEL_NAV_PAGES.includes(page.path)) await checkLevelNavRows(tab, `dictionary ${page.path}`, width);
             await checkListFirstScreen(tab, `dictionary ${page.path}`, page.path, width);
         }
         if (width === LIST_FIRST_SCREEN.width) {

@@ -19,7 +19,7 @@ describe('KanjiIndexPage', () => {
     it('leads the jump row to its own glyph sections, apart from the level tiles that link the lists', () => {
         const body = html();
         expect(body).toContain(`<a class="tile" href="${urls.kanjiJlptPath(5)}">`);
-        const jump = /<nav class="level-nav" aria-label="Levels">(.*?)<\/nav>/.exec(body)?.[1] ?? '';
+        const jump = /<nav class="level-nav level-nav--grid" aria-label="Levels">(.*?)<\/nav>/.exec(body)?.[1] ?? '';
         expect(jump).toMatch(/^<span class="meta">Jump to:<\/span>/);
         expect(Array.from(jump.matchAll(/href="([^"]*)"/g), match => match[1])).toEqual([`#${kanjiLevelAnchor(5)}`, '#outside-jlpt']);
     });

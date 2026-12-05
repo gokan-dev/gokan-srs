@@ -838,6 +838,20 @@ a.chip {
   }
 }
 
+// A row whose links do not fit on one phone line (the kanji index's jump row): three to a line, in
+// columns sized to their links, so the last one ("Outside JLPT") does not wrap alone. One row from 40rem.
+.level-nav--grid {
+  @include narrow {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    justify-content: start;
+
+    > .meta {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
 // -- Example sentences (word and grammar pages) --------------------------------
 
 .sentence-list {

@@ -843,7 +843,10 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   lists, the kanji index's jump row): plain accent links, each a 44px target. A row may open with
   a `.meta` lead from the catalog ("Also at N5:", "Jump to:"), which sits inline from 40rem and on
   its own line below it, so the links start together under it rather than one wrapping alone
-  under the lead.
+  under the lead. A row too long for one phone line (the kanji index's jump row, whose "Outside
+  JLPT" would wrap alone under N5) takes `grid`: below 40rem its links sit three to a line in
+  columns sized to them (N5 N4 N3, then N2 N1 Outside JLPT), one row from 40rem; `check:layout`
+  holds that no link of it sits alone on its line at 320 and 375px.
 - **A list's download** (#295, `pages/ListDownload.svelte`, `.list-download` in `app.scss`): on
   every list page (each page of a JLPT vocabulary, kanji or grammar list or a most common words
   list, a kanji order and each of its ranges), one line at the end of the intro, before the pager

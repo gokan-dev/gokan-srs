@@ -31,8 +31,11 @@
     <Tiles levels tiles={levels.map(group => ({ href: urls.kanjiJlptPath(group.level), title: messages.jlptLabel(group.level), meta: messages.kanjiJlpt.tileMeta(group.kanji.length) }))} />
   </section>
 
-  <!-- A jump within the page, led as such: its N5 to N1 lead to this page's glyphs, the tiles' to the lists. -->
-  <LevelLinks label="Levels" lead={messages.kanjiJlpt.jumpLead} links={groups.map(group => ({ label: group.level === null ? 'Outside JLPT' : `N${group.level}`, href: `#${idOf(group.level)}` }))} />
+  <!--
+    A jump within the page, led as such: its N5 to N1 lead to this page's glyphs, the tiles' to the lists.
+    Three to a line on a phone, so Outside JLPT does not wrap alone under N5.
+  -->
+  <LevelLinks grid label="Levels" lead={messages.kanjiJlpt.jumpLead} links={groups.map(group => ({ label: group.level === null ? 'Outside JLPT' : `N${group.level}`, href: `#${idOf(group.level)}` }))} />
 
   <!--
     This page is why kanji pages are reachable at all: before it they were linked only from the
