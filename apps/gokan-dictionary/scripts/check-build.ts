@@ -58,8 +58,9 @@ function wordPages(prefix = ''): string[] {
     const dir = path.join(prefix, 'vocab');
     return fs.existsSync(path.join(DIST_DIR, dir)) ? subdirectories(dir).filter(name => /^\d+$/.test(name)) : [];
 }
-// kanji/orders/ is the learning order pages, not a kanji: no kanji is named with a Latin word.
-const kanjiPages = () => subdirectories('kanji').filter(name => name !== 'orders');
+// kanji/orders/ is the learning order pages and kanji/jlpt-n5/ a level's list (#294), not a kanji:
+// no kanji is named with a Latin word.
+const kanjiPages = () => subdirectories('kanji').filter(name => name !== 'orders' && !/^jlpt-n\d$/.test(name));
 
 /**
  * Brotli as CloudFront sends a page or an asset. Quality 5 matched what it served on 2026-11-19
@@ -134,6 +135,11 @@ function measure(manifest: Record<string, ViteManifestEntry>): { measurements: M
     measurements.push(page('homePage', 'index.html', 'home'));
     if (fs.existsSync(path.join(DIST_DIR, 'zh-hans', 'index.html'))) measurements.push(page('homePage', pageOf('zh-hans'), 'zh-hans/'));
     measurements.push(page('grammarIndex', pageOf('grammar'), 'grammar/'));
+    // Every page of every JLPT grammar list (#293): grammar/jlpt-n3/, grammar/jlpt-n3/2/...
+    for (const list of subdirectories('grammar').filter(name => /^jlpt-n\d$/.test(name))) {
+        measurements.push(page('grammarJlptPage', pageOf('grammar', list), `grammar/${list}/`));
+        for (const n of subdirectories(path.join('grammar', list))) measurements.push(page('grammarJlptPage', pageOf('grammar', list, n), `grammar/${list}/${n}/`));
+    }
 
     // Every locale's JLPT lists: English's, and Chinese's when the build serves it.
     for (const vocab of ['vocab', path.join('zh-hans', 'vocab')].filter(dir => fs.existsSync(path.join(DIST_DIR, dir)))) {
@@ -143,6 +149,21 @@ function measure(manifest: Record<string, ViteManifestEntry>): { measurements: M
                 measurements.push(page('jlptPage', pageOf(vocab, list, n), `${vocab}/${list}/${n}/`));
             }
         }
+    }
+
+    // Every locale's most common words lists (#297): the hub, vocab/common/top-1000/, vocab/common/top-5000/2/...
+    for (const common of ['vocab', path.join('zh-hans', 'vocab')].map(dir => path.join(dir, 'common')).filter(dir => fs.existsSync(path.join(DIST_DIR, dir)))) {
+        measurements.push(page('frequencyPage', pageOf(common), `${common}/`));
+        for (const list of subdirectories(common)) {
+            measurements.push(page('frequencyPage', pageOf(common, list), `${common}/${list}/`));
+            for (const n of subdirectories(path.join(common, list))) measurements.push(page('frequencyPage', pageOf(common, list, n), `${common}/${list}/${n}/`));
+        }
+    }
+
+    // Every page of every JLPT kanji list (#294): kanji/jlpt-n5/, kanji/jlpt-n1/2/...
+    for (const list of subdirectories('kanji').filter(name => /^jlpt-n\d$/.test(name))) {
+        measurements.push(page('kanjiJlptPage', pageOf('kanji', list), `kanji/${list}/`));
+        for (const n of subdirectories(path.join('kanji', list))) measurements.push(page('kanjiJlptPage', pageOf('kanji', list, n), `kanji/${list}/${n}/`));
     }
 
     measurements.push(page('kanjiOrderPage', pageOf('kanji', 'orders'), 'kanji/orders/'));
@@ -550,7 +571,7 @@ async function unmatchedPathProblems(): Promise<string[]> {
 const problems = [...over.map(m => `over budget: ${describe(m)}`), ...modeProblems(), ...unmeasuredStylesheetProblems(manifest, measuredSheets), ...assetProblems(), ...searchProblems(), ...localeSearches.flatMap(found => found.problems), ...sitemapProblems(), ...romajiProblems(), ...routingProblems(), ...linkProblems(), ...alternatesProblems(), ...sourceNameProblems(), ...(await unmatchedPathProblems())];
 
 // A budget over many pages reports its heaviest.
-const MANY_PAGES: Partial<Record<BudgetName, string>> = { jlptPage: 'JLPT list pages', kanjiOrderPage: 'kanji order pages' };
+const MANY_PAGES: Partial<Record<BudgetName, string>> = { jlptPage: 'JLPT list pages', frequencyPage: 'most common words pages', kanjiOrderPage: 'kanji order pages' };
 for (const m of measurements.filter(m => MANY_PAGES[m.budget] === undefined)) console.log(`[check-build] ${describe(m)}`);
 for (const [budget, pages] of Object.entries(MANY_PAGES)) {
     const group = measurements.filter(m => m.budget === budget);

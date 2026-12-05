@@ -22,6 +22,8 @@ export function linkUrls(locale: Locale): LocaleUrls {
         homePath: () => own.homePath(),
         vocabIndexPath: () => own.vocabIndexPath(),
         vocabJlptPath: (level, page) => own.vocabJlptPath(level, page),
+        vocabCommonPath: () => own.vocabCommonPath(),
+        vocabFrequencyPath: (top, page) => own.vocabFrequencyPath(top, page),
         vocabPath: id => own.vocabPath(id),
         // Its search page, over its own index (#228): the search field submits here.
         searchPath: query => own.searchPath(query),

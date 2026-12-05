@@ -32,8 +32,26 @@ export function localeUrls(locale: Locale) {
         vocabJlptPath(level: number, page = 1): string {
             return `${root}/vocab/jlpt-n${level}/${page > 1 ? `${page}/` : ''}`;
         },
+        /** The most common words lists' hub (#297): every tier, and where the ranking comes from. */
+        vocabCommonPath(): string {
+            return `${root}/vocab/common/`;
+        },
+        /**
+         * One page of a most common words list (#297, lib/frequencyLists.ts), by its last rank:
+         * "/dictionary/vocab/common/top-1000/" for the first page, "/dictionary/vocab/common/top-5000/3/" for the next ones.
+         */
+        vocabFrequencyPath(top: number, page = 1): string {
+            return `${urls.vocabCommonPath()}top-${top}/${page > 1 ? `${page}/` : ''}`;
+        },
         kanjiIndexPath(): string {
             return `${root}/kanji/`;
+        },
+        /**
+         * One page of a JLPT level's kanji list (#294), the most common first: "/dictionary/kanji/jlpt-n5/"
+         * for the first page, "/dictionary/kanji/jlpt-n1/2/" for the next ones.
+         */
+        kanjiJlptPath(level: number, page = 1): string {
+            return `${root}/kanji/jlpt-n${level}/${page > 1 ? `${page}/` : ''}`;
         },
         vocabPath(id: string): string {
             return `${root}/vocab/${id}/`;
@@ -63,6 +81,13 @@ export function localeUrls(locale: Locale) {
         },
         grammarIndexPath(): string {
             return `${root}/grammar/`;
+        },
+        /**
+         * One page of a JLPT level's grammar list (#293), in teaching order: "/dictionary/grammar/jlpt-n3/"
+         * for the first page, "/dictionary/grammar/jlpt-n3/2/" for the next ones.
+         */
+        grammarJlptPath(level: number, page = 1): string {
+            return `${root}/grammar/jlpt-n${level}/${page > 1 ? `${page}/` : ''}`;
         },
         grammarPath(id: string): string {
             return `${root}/grammar/${id}/`;
@@ -104,6 +129,11 @@ export function kanjiOrderSlug(order: KanjiOrderId): string {
 /** The segment naming a range of steps: "1-100", or "2201-2300". */
 export function kanjiRangeSlug(range: { first: number; last: number }): string {
     return `${range.first}-${range.last}`;
+}
+
+/** The id of a JLPT level's section on the kanji index. */
+export function kanjiLevelAnchor(level: number): string {
+    return `n${level}`;
 }
 
 /** The id of one step's section on its range page. */

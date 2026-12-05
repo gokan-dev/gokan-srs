@@ -11,6 +11,7 @@ import { quotedGlosses, searchablePattern, sentenceCase, truncate } from '../seo
 import { SITE_NAME } from '../site';
 import type { VocabSummary } from '../types';
 import type { CountedNoun, LinkedText, Messages } from './index';
+import { linkedList } from './linkedList';
 
 const jlptLevel = (level: number) => `N${level}`;
 const jlptLabel = (level: number) => `JLPT ${jlptLevel(level)}`;
@@ -50,9 +51,18 @@ const SPOKEN_APART: Record<RomajiSpoken, string> = {
     'partly-unknown': ', but when spoken, their readings tell some of them apart.',
 };
 
-/** `n` with `noun` in the singular for exactly one, else with an s; the number grouped as in English. */
+/** A number grouped as in English: 1,000. */
+const grouped = (n: number) => n.toLocaleString('en');
+
+/** A most common words list's name, by its last rank (lib/frequencyLists.ts). */
+const tierLabel = (top: number) => `Top ${grouped(top)}`;
+
+/** Nouns whose plural is the singular: "80 kanji". */
+const UNCHANGED_PLURAL: ReadonlySet<CountedNoun> = new Set(['kanji']);
+
+/** `n` with `noun` in the singular for exactly one, else with an s (none for "kanji"); the number grouped as in English. */
 function count(n: number, noun: CountedNoun): string {
-    return `${n.toLocaleString('en')} ${noun}${n === 1 ? '' : 's'}`;
+    return `${n.toLocaleString('en')} ${noun}${n === 1 || UNCHANGED_PLURAL.has(noun) ? '' : 's'}`;
 }
 
 /**
@@ -110,6 +120,7 @@ export const en: Messages = {
         sections: { vocab: 'Vocabulary', kanji: 'Kanji', grammar: 'Grammar' },
         breadcrumb: 'Breadcrumb',
         breadcrumbHome: 'Dictionary',
+        pageCrumb: page => `Page ${page}`,
         crumbs: { kanjiOrders: 'Orders', search: 'Search' },
         // The line break is the footer's original source indentation, kept so its output stays as
         // it was. A change here re-uploads the prerendered list pages; the word, kanji and grammar
@@ -140,9 +151,9 @@ export const en: Messages = {
         browse: 'Browse',
         tiles: {
             vocab: { title: 'Vocabulary', meta: 'By JLPT level', blurb: 'Readings, meanings, forms and example sentences.' },
-            kanji: kanjiCount => ({ title: 'Kanji', meta: `${kanjiCount.toLocaleString('en')} characters`, blurb: 'The words that use each character.' }),
+            kanji: kanjiCount => ({ title: 'Kanji', meta: count(kanjiCount, 'character'), blurb: 'The words that use each character.' }),
             kanjiOrders: { title: 'Kanji learning orders', meta: 'KKLC, RTK and more', blurb: 'The words you can read at each step of your kanji book.' },
-            grammar: pointCount => ({ title: 'Grammar', meta: `${pointCount.toLocaleString('en')} points`, blurb: 'Patterns, explanations and worked examples.' }),
+            grammar: pointCount => ({ title: 'Grammar', meta: count(pointCount, 'point'), blurb: 'Patterns, explanations and worked examples.' }),
         },
         commonWords: 'Common words',
         counts: ({ words, kanji, grammar, sentences }) => `${words.toLocaleString('en')} words · ${kanji.toLocaleString('en')} kanji · ${grammar.toLocaleString('en')} grammar points · ${sentences.toLocaleString('en')} example sentences`,
@@ -177,6 +188,10 @@ export const en: Messages = {
             text: ['Practice this pattern as fill-in-the-blank on real sentences, on its own review schedule.'],
             action: 'Try Gokan SRS',
         },
+        grammarLevel: {
+            text: ['Practice these patterns as fill-in-the-blank on real sentences, in this order, each on its own review schedule.'],
+            action: 'Try Gokan SRS',
+        },
         home: {
             text: ['Tell Gokan your kanji book and how far you are, and it schedules the words you can read, with example sentences and grammar practice.'],
             action: 'Try Gokan SRS',
@@ -187,7 +202,7 @@ export const en: Messages = {
         },
     },
     vocabIndex: {
-        intro: wordCount => `${wordCount.toLocaleString('en')} words with readings, meanings and example sentences. Browse the JLPT lists, or search for any word.`,
+        intro: wordCount => `${wordCount.toLocaleString('en')} words with readings, meanings and example sentences. Browse the JLPT lists or the most common words, or search for any word.`,
         levelBlurbs: {
             5: 'Everyday words, basic verbs and core vocabulary.',
             4: 'Common daily vocabulary, building on N5.',
@@ -195,14 +210,72 @@ export const en: Messages = {
             2: 'Vocabulary for news, work and study.',
             1: 'Advanced and specialised vocabulary.',
         },
+        byLevel: 'By JLPT level',
+        byFrequency: 'By frequency',
+        allFrequencyLists: 'All lists of most common words',
+    },
+    frequencyLists: {
+        hubHeading: 'Most common Japanese words',
+        crumb: 'Most common words',
+        hubIntro: 'The words met most often in Japanese, most frequent first, in lists by rank. Each list holds only the words past the one before it, so no word is on two lists.',
+        source: source => [
+            'Ranked by how often each word appears in ', { text: source, href: 'https://jpdb.io' },
+            "'s corpus of Japanese media, the ranking each word page's How common uses. It also ranks particles and spellings that are not words of their own here, so a list holds fewer words than its ranks.",
+        ],
+        tierLabel,
+        tierMeta: (first, top, wordCount) => `${count(wordCount, 'word')}, ranked ${grouped(first)}\u00a0to\u00a0${grouped(top)}`,
+        tierBlurbs: {
+            1_000: 'The words in almost every conversation. Start here.',
+            2_000: 'Everyday words past the core.',
+            5_000: 'With the lists before it, enough to follow most of what you read and hear.',
+            10_000: 'Wider reading: news, novels and work.',
+        },
+        heading: (top, page) => `${grouped(top)} most common Japanese words${page > 1 ? `, page ${page}` : ''}`,
+        intro: (first, top, wordCount) => `The words ranked ${grouped(first)} to ${grouped(top)} in how often they are met, most frequent first: ${count(wordCount, 'word')}.`,
+        earlier: lists => [' The ones ranked before them are on ', ...linkedList(lists, { between: ', ', last: ' and ' }), '.'],
+        range: (first, last) => ` This page: words ${grouped(first)} to ${grouped(last)} of the list.`,
+        otherLists: 'Other lists',
+        otherListsLead: 'Other lists:',
     },
     vocabJlpt: {
         heading: (level, page) => `${jlptLabel(level)} vocabulary${page > 1 ? `, page ${page}` : ''}`,
-        pageCrumb: page => `Page ${page}`,
         intro: wordCount => `${wordCount.toLocaleString('en')} words, most frequent first.`,
-        range: (first, last) => `Words ${first.toLocaleString('en')} to ${last.toLocaleString('en')}.`,
+        range: (first, last) => ` Words ${first.toLocaleString('en')} to ${last.toLocaleString('en')}.`,
         otherLevels: 'Other levels',
         otherLevelsLead: 'Other levels:',
+    },
+    grammarJlpt: {
+        heading: (level, page) => `${jlptLabel(level)} grammar${page > 1 ? `, page ${page}` : ''}`,
+        intro: pointCount => `${count(pointCount, 'grammar point')}, each with its meaning and an example sentence.`,
+        order: chapters => ['Listed in the order they are taught, chapter by chapter, so the list is also an order to study them in. ', { text: 'Browse the chapters', href: chapters }, '.'],
+        range: (first, last, chapters) => [`Points ${first.toLocaleString('en')} to ${last.toLocaleString('en')}, in the order they are taught. `, { text: 'Browse the chapters', href: chapters }, '.'],
+        chapter: n => `Chapter ${n}`,
+        continued: 'continued',
+        variants: 'Variant forms',
+        variantsNote: 'Each is taught with the point it is a form of, so it has no chapter of its own.',
+        tileMeta: pointCount => count(pointCount, 'point'),
+        otherLevels: 'Other grammar levels',
+        otherLevelsLead: 'Other levels:',
+        sameLevel: level => `${jlptLabel(level)} vocabulary and kanji`,
+        sameLevelLead: level => `Also at ${jlptLevel(level)}:`,
+    },
+    kanjiJlpt: {
+        heading: (level, page) => `${jlptLabel(level)} kanji${page > 1 ? `, page ${page}` : ''}`,
+        intro: kanjiCount => `${count(kanjiCount, 'kanji')}, most common first, each with its meanings, readings and up to two of its most common words.`,
+        range: (first, last) => `Kanji ${first.toLocaleString('en')} to ${last.toLocaleString('en')}.`,
+        books: orders => ['KKLC and RTK give each kanji\'s step in Kodansha Kanji Learner\'s Course and Remembering the Kanji. ', { text: 'A step leads to the words you can read at that point in the book', href: orders }, '.'],
+        columns: { meanings: 'Meanings and readings', words: 'Common words', books: 'Kanji books' },
+        on: 'On',
+        kun: 'Kun',
+        stepLink: ': the words you can read at this step',
+        tilesHeading: 'Kanji lists by JLPT level',
+        tilesSupport: 'Each kanji with its meanings, readings, common words and step in KKLC and RTK.',
+        tileMeta: kanjiCount => count(kanjiCount, 'kanji'),
+        jumpLead: 'Jump to:',
+        otherLevels: 'Other kanji levels',
+        otherLevelsLead: 'Other levels:',
+        sameLevel: level => `${jlptLabel(level)} vocabulary and grammar`,
+        sameLevelLead: level => `Also at ${jlptLevel(level)}:`,
     },
     detailTabs: {
         label: 'Sections', dict: 'Dict', sentences: 'Sentences', synonyms: 'Synonyms', kanji: 'Kanji', related: 'Related',
@@ -392,10 +465,32 @@ export const en: Messages = {
                 description: `The complete ${jlptLabel(level)} vocabulary list${pageLabel}: ${wordCount.toLocaleString('en')} words ordered by frequency, each with its reading, English meaning, and example sentences.`,
             };
         },
+        vocabCommon(tiers: readonly number[]) {
+            return {
+                title: `Most Common Japanese Words: Top ${tiers.join(', ')} Lists - ${SITE_NAME}`,
+                description: `The most common Japanese words, most frequent first, in ${tiers.length} lists up to the top ${grouped(tiers[tiers.length - 1] ?? 0)}, each word with its reading, English meaning and JLPT level.`,
+            };
+        },
+        /** A most common words list (#297): the words learners search it by ("1000 most common japanese words"). */
+        vocabFrequency(first: number, top: number, wordCount: number, page = 1) {
+            const pageLabel = page > 1 ? `, page ${page}` : '';
+            return {
+                title: `${top} Most Common Japanese Words (with Meanings and Examples)${pageLabel} - ${SITE_NAME}`,
+                description: `The Japanese words ranked ${grouped(first)} to ${grouped(top)} by frequency${pageLabel}: ${count(wordCount, 'word')}, most frequent first, each with its reading, English meaning, JLPT level and example sentences.`,
+            };
+        },
         kanjiIndex(kanjiCount: number) {
             return {
                 title: `Kanji List by JLPT Level - ${SITE_NAME}`,
                 description: `All ${kanjiCount.toLocaleString('en')} kanji, grouped by JLPT level, each with its KKLC step and the vocabulary that uses it.`,
+            };
+        },
+        /** A JLPT kanji list page (#294): the words learners search it by ("n5 kanji list with meaning"). */
+        kanjiJlpt(level: number, kanjiCount: number, page = 1) {
+            const pageLabel = page > 1 ? `, page ${page}` : '';
+            return {
+                title: `${jlptLabel(level)} Kanji List (${count(kanjiCount, 'kanji')}) with Meanings and Readings${pageLabel} - ${SITE_NAME}`,
+                description: `All ${count(kanjiCount, 'kanji')} of ${jlptLabel(level)}${pageLabel}, most common first, each with its meanings, on and kun readings, up to two common words and its step in KKLC and RTK.`,
             };
         },
         kanjiOrders(orders: readonly KanjiOrder[]) {
@@ -424,6 +519,14 @@ export const en: Messages = {
             return {
                 title: `Japanese Grammar Points by JLPT Level - ${SITE_NAME}`,
                 description: `All ${pointCount} Japanese grammar points, organized from JLPT N5 to N1, each with its formation pattern, explanation, and example sentences.`,
+            };
+        },
+        /** A JLPT grammar list page: the words learners search it by ("n3 grammar list", "with examples"). */
+        grammarJlpt(level: number, pointCount: number, page = 1) {
+            const pageLabel = page > 1 ? `, page ${page}` : '';
+            return {
+                title: `${jlptLabel(level)} Grammar List (${pointCount.toLocaleString('en')} points) with Examples${pageLabel} - ${SITE_NAME}`,
+                description: `All ${count(pointCount, 'grammar point')} of ${jlptLabel(level)}${pageLabel}, each with its meaning and an example sentence, in the order they are taught, chapter by chapter.`,
             };
         },
         grammarFamiliesIndex(familyCount: number) {

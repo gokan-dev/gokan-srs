@@ -165,6 +165,16 @@ const DICTIONARY_PAGE_COMPONENT = /^apps\/gokan-dictionary\/src\/pages\/[^/]+\.s
 // one component writes it, so the word, kanji and grammar pages cannot drift apart.
 const DETAIL_TABS_ROW = /\bdata-detail-tabs\b/;
 const DETAIL_TABS_COMPONENT = 'apps/gokan-dictionary/src/pages/DetailTabs.svelte';
+// Every word list (headword | reading | gloss, linked to the word) is VocabEntryList: a row written
+// by hand drifts from it (a JLPT kanji row's gloss lost its lang, #294 review). A list item that
+// links a word and shows its gloss is such a row.
+const WORD_LIST_COMPONENT = 'apps/gokan-dictionary/src/pages/VocabEntryList.svelte';
+const WORD_GLOSS = /\.gloss\b|\blocalGloss\b/;
+// A page sheet's rule another page sheet repeats (same selector, same declarations) is one rule
+// two page types use: app.scss, or a _tokens.scss mixin each includes (DESIGN_SYSTEM.md section 8,
+// "Shared between page sheets"). Two copies drift, as `.kanji-reading` was about to (#294 review).
+const PAGE_SHEET = /^apps\/gokan-dictionary\/src\/styles\/pages\/[^/]+\.scss$/;
+const PAGE_SHEETS_DIR = 'apps/gokan-dictionary/src/styles/pages';
 // The catalog's word page words (messages.vocab) are the word page's: a kanji or grammar page that
 // borrowed them (its tab labels) would change with the word page's catalog. Shared chrome lives in
 // chrome or detailTabs; each page type's own words in its own key.
@@ -174,6 +184,11 @@ const BREADCRUMB_TRAIL = /trail=\{\[([\s\S]*?)\]\}/g;
 // A quoted label, or a backtick one with nothing interpolated (`Orders`). The templated steps
 // (`Chapter ${n}`, `JLPT N${level}`, `Page ${page}`, a kanji range) wait for #170's catalog phrases.
 const QUOTED_LABEL = /\blabel:\s*(?:['"]|`(?![^`]*\$\{))/g;
+// A count with its noun is the catalog's `count` ("1 point", "3 points"): a literal that is only a
+// number and a plural noun wrote "1 points". Only that whole shape, so a sentence with a count in it
+// ("All N words") is not swept in.
+const HAND_PLURAL_COUNT = /`\$\{[\w.]+\.toLocaleString\([^)]*\)\} [a-z]+s`/;
+const DICTIONARY_MESSAGES = /^apps\/gokan-dictionary\/src\/lib\/messages\/[^/]+(?<!\.test)\.ts$/;
 const ENGLISH_FILE_SOURCE = /^(apps\/(gokan-srs|gokan-dictionary)\/(src|scripts)\/.*\.(tsx?|svelte)|scripts\/.*\.ts|apps\/gokan-srs\/vite\.config\.ts)$/;
 
 /**
@@ -658,6 +673,77 @@ const ORDER_TABLE = /\bRecord<\s*KanjiOrderId\b/;
 const SCHEMA_DIR = 'packages/dataset-schema/src';
 const APP_SOURCE = /^apps\/(gokan-srs|gokan-dictionary)\/(src|scripts)\/.*\.(tsx?|svelte)$/;
 
+/**
+ * Each innermost rule of a page sheet that declares something itself (not only `@include`s), keyed by its nesting path (`.kanji-rows > li`, `@include wide .x`)
+ * and its declarations, with the line its block opens on. Comments and `#{...}` interpolation are
+ * skipped, so a brace inside either opens no block.
+ */
+function leafRules(scss: string): { key: string; line: number }[] {
+    const rules: { key: string; line: number }[] = [];
+    const stack: { selector: string; line: number; hasChild: boolean; body: string }[] = [];
+    let buffer = '';
+    let line = 1;
+    for (let i = 0; i < scss.length; i++) {
+        const c = scss[i];
+        if (c === '\n') line++;
+        if (c === '/' && scss[i + 1] === '/') {
+            const end = scss.indexOf('\n', i);
+            i = (end === -1 ? scss.length : end) - 1;
+            continue;
+        }
+        if (c === '/' && scss[i + 1] === '*') {
+            const end = scss.indexOf('*/', i + 2);
+            const stop = end === -1 ? scss.length : end + 2;
+            line += scss.slice(i, stop).split('\n').length - 1;
+            i = stop - 1;
+            continue;
+        }
+        if (c === '#' && scss[i + 1] === '{') {
+            const end = scss.indexOf('}', i);
+            buffer += scss.slice(i, end + 1);
+            i = end;
+            continue;
+        }
+        if (c === '{') {
+            const top = stack.at(-1);
+            if (top) top.hasChild = true;
+            const statements = buffer.split(';');
+            const selector = (statements.pop() ?? '').trim().replace(/\s+/g, ' ');
+            if (top) top.body += statements.join(';') + ';';
+            stack.push({ selector, line, hasChild: false, body: '' });
+            buffer = '';
+        } else if (c === '}') {
+            const block = stack.pop();
+            if (!block) continue;
+            block.body += buffer;
+            buffer = '';
+            const declarations = block.body.split(';').map(d => d.trim().replace(/\s+/g, ' ')).filter(Boolean);
+            // A block of mixin includes only is how DESIGN_SYSTEM section 8 shares a rule: one copy, in the mixin.
+            if (!block.hasChild && declarations.some(d => !d.startsWith('@include '))) {
+                const path = [...stack.map(b => b.selector), block.selector].join(' ');
+                rules.push({ key: `${path} { ${declarations.join('; ')} }`, line: block.line });
+            }
+        } else {
+            buffer += c;
+        }
+    }
+    return rules;
+}
+
+function repeatedPageRuleViolations(): Violation[] {
+    const seen = new Map<string, string>();
+    const violations: Violation[] = [];
+    for (const name of readdirSync(PAGE_SHEETS_DIR).filter(n => n.endsWith('.scss')).sort()) {
+        const file = `${PAGE_SHEETS_DIR}/${name}`;
+        for (const { key, line } of leafRules(readFileSync(file, 'utf8'))) {
+            const first = seen.get(key);
+            if (first === undefined) seen.set(key, file);
+            else if (first !== file) violations.push({ file, line, rule: 'one-page-rule', message: `Repeats ${first}'s rule \`${key}\`. A rule two page types use goes in app.scss, or a _tokens.scss mixin each sheet includes (DESIGN_SYSTEM.md section 8, "Shared between page sheets").` });
+        }
+    }
+    return violations;
+}
+
 function trackedFiles(): string[] {
     return execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { encoding: 'utf8' })
         .split('\n')
@@ -872,9 +958,21 @@ function check(files: string[]): Violation[] {
                 add({ file, line, rule: 'one-detail-tabs', message: 'Writes a detail page\'s tab row. Use DetailTabs (pages/DetailTabs.svelte), the one row client/detailTabs.ts reads, so every detail page\'s tabs stay alike.' }));
         }
 
+        if (DICTIONARY_PAGE_COMPONENT.test(file) && file !== WORD_LIST_COMPONENT) {
+            for (const m of text.matchAll(LIST_ITEM)) {
+                if (!m[0].includes('vocabPath(') || !WORD_GLOSS.test(m[0])) continue;
+                add({ file, line: text.slice(0, m.index).split('\n').length, rule: 'one-word-list', message: 'Writes a word list row by hand (a word\'s link and its gloss in one <li>). Render the words with VocabEntryList (pages/VocabEntryList.svelte; `stacked` for a narrow column), so every word list looks, links and marks its gloss alike.' });
+            }
+        }
+
         if (DICTIONARY_PAGE_COMPONENT.test(file) && !WORD_PAGE_COMPONENTS.has(file)) {
             eachLine(text, l => VOCAB_MESSAGES.test(l), line =>
                 add({ file, line, rule: 'word-page-messages', message: 'Reads the word page\'s catalog words (messages.vocab) outside the word page. Take a tab label from messages.detailTabs, and a page\'s own words from its own key (messages.kanji, messages.grammar).' }));
+        }
+
+        if (DICTIONARY_MESSAGES.test(file)) {
+            eachLine(text, l => HAND_PLURAL_COUNT.test(l), line =>
+                add({ file, line, rule: 'catalog-count', message: 'A count written by hand with a plural noun ("${n.toLocaleString(\'en\')} points" reads "1 points"). Write it through the catalog\'s count(n, noun), adding the noun to CountedNoun.' }));
         }
 
         if (DICTIONARY_PAGE_COMPONENT.test(file)) {
@@ -1124,6 +1222,9 @@ function check(files: string[]): Violation[] {
     if (!existsSync('AGENTS.md')) add({ file: 'AGENTS.md', rule: 'one-conventions-file', message: 'Missing.' });
     if (files.some(f => f === DEPLOY_SITE || f === DEPLOY_STAGING || f === CHECK_DEPLOYED)) {
         for (const v of deployedLocaleViolations()) add(v);
+    }
+    if (files.some(f => PAGE_SHEET.test(f))) {
+        for (const v of repeatedPageRuleViolations()) add(v);
     }
     if (files.some(f => GITHUB_DIR_FILE.test(f))) {
         for (const v of dispatchedWorkflowRunViolations()) add(v);
