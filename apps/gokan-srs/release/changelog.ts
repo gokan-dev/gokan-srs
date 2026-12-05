@@ -17,6 +17,18 @@ import type { ChangelogEntry } from '../src/models/release.model';
  */
 export const CHANGELOG: readonly ChangelogEntry[] = [
     {
+        version: '1.77.0',
+        date: '2026-12-05',
+        summary: 'Study lists in the dictionary',
+        changes: [
+            { summary: 'The welcome page links the dictionary\'s word list for each kanji book, its JLPT word, kanji and grammar lists, and its most common words.', issue: 292 },
+            { summary: 'The dictionary has a grammar list for each JLPT level, N5 to N1, in the order the points are taught, chapter by chapter, each point with its meaning and an example sentence.', issue: 293 },
+            { summary: 'The dictionary has a kanji list for each JLPT level, N5 to N1, the most common kanji first, each with its meanings, readings, up to two common words and its step in KKLC and RTK.', issue: 294 },
+            { summary: 'Every list in the dictionary can be downloaded as a file Anki imports as a deck or a spreadsheet opens, its words in the list\'s order, and prints without the site around it.', issue: 295 },
+            { summary: 'The dictionary lists the most common Japanese words, most frequent first, in four lists up to the 10,000th, each word with its reading, meaning and JLPT level.', issue: 297 },
+        ],
+    },
+    {
         version: '1.76.0',
         date: '2026-11-30',
         summary: 'A word read aloud now says the pitch accent drawn over its reading (where the voice used to guess another), about 270 words the voice misread now say their reading (母 was read わわ), and more example sentences can be played.',
