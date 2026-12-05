@@ -32,6 +32,17 @@ export function localeUrls(locale: Locale) {
         vocabJlptPath(level: number, page = 1): string {
             return `${root}/vocab/jlpt-n${level}/${page > 1 ? `${page}/` : ''}`;
         },
+        /** The most common words lists' hub (#297): every tier, and where the ranking comes from. */
+        vocabCommonPath(): string {
+            return `${root}/vocab/common/`;
+        },
+        /**
+         * One page of a most common words list (#297, lib/frequencyLists.ts), by its last rank:
+         * "/dictionary/vocab/common/top-1000/" for the first page, "/dictionary/vocab/common/top-5000/3/" for the next ones.
+         */
+        vocabFrequencyPath(top: number, page = 1): string {
+            return `${urls.vocabCommonPath()}top-${top}/${page > 1 ? `${page}/` : ''}`;
+        },
         kanjiIndexPath(): string {
             return `${root}/kanji/`;
         },

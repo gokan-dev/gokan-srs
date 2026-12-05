@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { FREQUENCY_TIERS } from '../apps/gokan-dictionary/src/lib/frequencyLists';
 import { localeUrls } from '../apps/gokan-dictionary/src/lib/urls';
 
 // The app's index.html carries a hand-written fallback for crawlers that run no JavaScript, with
@@ -14,6 +15,8 @@ const LIST_PAGES = new Set([
     urls.homePath(),
     urls.vocabIndexPath(),
     ...[1, 2, 3, 4, 5].map(level => urls.vocabJlptPath(level)),
+    urls.vocabCommonPath(),
+    ...FREQUENCY_TIERS.map(top => urls.vocabFrequencyPath(top)),
     urls.kanjiIndexPath(),
     ...[1, 2, 3, 4, 5].map(level => urls.kanjiJlptPath(level)),
     urls.kanjiOrdersPath(),

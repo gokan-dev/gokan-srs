@@ -18,12 +18,14 @@ export type GrammarTab = 'level' | 'families' | 'curriculum' | 'conjugations';
 
 /**
  * A page of a type more than one locale serves (#170: a word, the home page, the vocabulary
- * lists): what names it in every locale, so its counterpart in another is found (lib/server/pages.ts, `servesPage`).
+ * lists, the most common words lists of #297): what names it in every locale, so its counterpart in another is found (lib/server/pages.ts, `servesPage`).
  */
 export type PageKey =
     | { type: 'home' }
     | { type: 'vocabIndex' }
     | { type: 'vocabJlpt'; level: number; page: number }
+    | { type: 'vocabCommon' }
+    | { type: 'vocabFrequency'; top: number; page: number }
     | { type: 'vocab'; id: string };
 
 /** One locale's version of a page: an hreflang alternate. */

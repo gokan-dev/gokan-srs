@@ -634,14 +634,16 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
 - **Language switcher**: on a page that has a counterpart in the other language (a word with no
   Chinese page has none), one small line above the breadcrumb at its end: the other page,
   named in its own language (English, 简体中文), a 44px tap target. Neutral text link, no flag:
-  `secondary` at the breadcrumb's size, underlined only on hover (a Chinese breadcrumb's links
-  are underlined at rest; the switcher, on a line of its own, is not).
+  `secondary` at the breadcrumb's size, underlined only on hover (a breadcrumb's links are
+  underlined at rest; the switcher, on a line of its own, is not).
 - **Links to English from a Chinese page** (a kanji, a grammar point, the dataset, the app):
   marked for a reader as well as by `hreflang="en"`. In the header, a small tertiary 英文 beside
   the section's name (12px), and the same 英文 after the type chip of a search row that opens a
   kanji or a grammar point and beside the `/search/` page's count of each (`inEnglish`, the search catalog's); in a tile or a sentence, in the catalog's words (英文页面,
-  汉字（英文）); under the Kanji used tiles, one line (汉字页面为英文). A Chinese breadcrumb's
-  links are underlined: its steps are a word or two, so the trail reads as running text.
+  汉字（英文）); under the Kanji used tiles, one line (汉字页面为英文).
+- **Breadcrumb**: its links are underlined, in every language: its steps are a word or two, so
+  the trail reads as running text, and its secondary links are 1.3:1 against its tertiary text
+  (Lighthouse's link-in-text-block failed the English `/vocab/` on colour alone, #297).
 - **Shape**: 6px radius for cards, chips, tiles, inputs and buttons; the search field is
   the one pill. No shadow except the search panel. Spacing on the 8px scale. Page
   sections are a heading plus spacing, not boxes; a box is an object (a tile, a kanji).
@@ -804,7 +806,9 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   most two rows, the logo shortened to 語感 beside the nav, then the search field; the home
   page's hero is its search field, so the header leaves its own out. Nav links, pager
   links, toggles, tiles, disclosure summaries and a link that is its row's one action (a
-  kanji's book position, a range step's glyph) are at least 44px tall.
+  kanji's book position, a range step's glyph) are at least 44px tall. On a phone a pager's
+  links narrow to 36px wide with a 4px gap (still 44px tall), so a seven-page list's pager
+  fits one row at 320px.
 - **Lists**: a word list is three aligned columns, headword | reading | gloss (stacked
   on a phone and in the word page's aside); the reading shows only when it differs from
   the headword, and a word learned in kana is never listed by its kanji spelling. The gloss
@@ -813,7 +817,10 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   per row; a Chinese gloss is cut at about 20 characters, at a 、 or ； when one falls inside
   (`shortWordTextSummary`). `check:layout` holds the column at 1280px and the own line on a
   phone. A long list shows its head and puts the rest in a `<details>` ("All 401 words"):
-  collapsed, but every link stays in the HTML.
+  collapsed, but every link stays in the HTML. A list whose rows are not all one level (the most
+  common words lists, #297) ends each gloss with the word's JLPT level as a neutral chip
+  (`VocabEntryList`'s `levels`, `Chip`), inside the gloss's span so the gloss stays the row's last
+  cell; a word with no level has none.
 - **Level links** (`.level-nav` in `app.scss`: a level page's other levels and its same level's
   lists, the kanji index's jump row): plain accent links, each a 44px target. A row may open with
   a `.meta` lead from the catalog ("Also at N5:", "Jump to:"), which sits inline from 40rem and on
@@ -857,6 +864,7 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   | Home page HTML | 13 KB |
   | `/grammar/` HTML, to the end of its first screen | 13 KB |
   | Each JLPT list page, to the end of its first screen | 13 KB |
+  | The most common words hub and each list page, to the end of its first screen | 13 KB |
   | Each JLPT grammar list page, to the end of its first screen | 13 KB |
   | Each JLPT kanji list page, to the end of its first screen | 13 KB |
   | Each kanji order page (hub, order, range of 100 steps), to the end of its first screen | 13 KB |
@@ -879,15 +887,15 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   edge: the response headers (about 0.5 KB) count against it, the TLS handshake comes first on a
   new HTTPS connection, a CDN may tune its window higher, and a reused connection (any page after
   the first) is not limited this way. So a page's HTML is held to 13 KB of brotli. Beyond the
-  first screen, size matters much less: a long list page (the JLPT lists, the JLPT grammar and kanji lists,
+  first screen, size matters much less: a long list page (the JLPT lists, the most common words lists, the JLPT grammar and kanji lists,
   the kanji order pages, `/grammar/`) is not split (its URLs, sitemap and pagination stay), and is held to the rule up
   to the end of its first screen at 375x812, counted as its HTML through its first N rows inside
   `<main>` (`FIRST_SCREEN_ROWS`: 10 rows of `/grammar/`, its five level tiles and five points
-  since #293, 10 words, 5 points of a JLPT grammar list with their examples, 12 rows of a JLPT
+  since #293, 10 words of a JLPT or most common words list, 5 points of a JLPT grammar list with their examples, 12 rows of a JLPT
   kanji list (at least four kanji: a kanji is its row and one `<li>` per word, at most two, #294), 10 rows or tiles of an order page,
   above the 3, 7 and 7 measured on 2026-11-22). `check:layout` fails when those
   rows no longer reach that screen's end, on one page of every shape counted so (`/grammar/`, a
-  JLPT list's first and numbered pages, a JLPT grammar list's and a JLPT kanji list's first and numbered pages, every
+  JLPT list's first and numbered pages, a most common words list's first and numbered pages, a JLPT grammar list's and a JLPT kanji list's first and numbered pages, every
   order's hub and a range page of each: `dictionaryListShapes`), so the count covers what a
   reader sees first.
 

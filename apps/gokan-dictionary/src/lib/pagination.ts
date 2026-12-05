@@ -1,8 +1,11 @@
-// Splitting a long list into numbered pages: the JLPT word, kanji and grammar lists, so no list
+// Splitting a long list into numbered pages: the JLPT word, kanji and grammar lists, the most common words lists, so no list
 // page is too heavy to load on a phone.
 
 /** Words on one JLPT list page. */
 export const JLPT_PAGE_SIZE = 500;
+
+/** Words on one most common words list page (#297): as many as a JLPT list's, as the approved mockups drew them. */
+export const FREQUENCY_PAGE_SIZE = 500;
 
 /**
  * Kanji on one JLPT kanji list page (#294): as many as a word list's, as the approved mockups drew

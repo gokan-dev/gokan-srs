@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { AudioIndex, GrammarExample, GrammarPoint, GrammarTeachingOrder, Kanji, KanjiOrderId, Sentence, VocabIndexEntry, Vocabulary } from '@gokan/dataset-schema';
 import { grammarExample, grammarPoint, kanji, sentence, vocabulary, wordText } from '../../test/fixtures';
-import { GRAMMAR_JLPT_PAGE_SIZE, KANJI_JLPT_PAGE_SIZE } from '../pagination';
+import { frequencyTop, wordFrequencyRank } from '@gokan/dataset-schema';
+import { FREQUENCY_PAGE_SIZE, GRAMMAR_JLPT_PAGE_SIZE, KANJI_JLPT_PAGE_SIZE } from '../pagination';
 import type { DictionaryData, LocaleText, WordText } from '../types';
 import { LOCAL_GLOSS_LENGTH, shortWordTextSummary, wordTextSummary } from '../senses';
 import { grammarSummaryOf } from '../grammarBrowse';
@@ -358,6 +359,104 @@ describe('pagesOf: the JLPT kanji lists (#294)', () => {
     });
 });
 
+describe('pagesOf: the most common words lists (#297)', () => {
+    /** A word ranked `kanjiRank`, or, learned in kana, `kanaRank` (its kanji spelling's rank then rarer). */
+    const ranked = (id: string, kanjiRank: number, kanaRank?: number, jlptLevel?: number) => vocabulary({
+        id,
+        jlptLevel,
+        writtenForm: { kanji: `語${id}`, alternatives: [], containedKanji: ['語'] },
+        frequency: { kanjiRank, ...(kanaRank === undefined ? {} : { kanaRank }) },
+        ...(kanaRank === undefined ? {} : { usuallyKana: true }),
+    });
+    // In frequency index order (each word at the rank its page shows): する learned in kana at its
+    // kana rank 11, its kanji spelling far rarer; ties at 1,000; one past the last list; one unranked.
+    const words = [
+        ranked('1', 50_000, 11, 5), ranked('2', 30, undefined, 5), ranked('3', 1_000), ranked('4', 1_000), ranked('5', 1_001),
+        ranked('6', 2_001), ranked('7', 4_999), ranked('8', 10_000), ranked('9', 10_001), ranked('10', 999_999),
+    ];
+    const world: World = { words, jlpt: { 5: ['1', '2'] }, chinese: ['1', '3', '6'] };
+    const pages = pagesOf(memorySource(world).source, 'en');
+
+    it("puts each word ranked within the lists on exactly one, in rank order, agreeing with its page's How common", async () => {
+        const hub = await pages.vocabCommonPage();
+        expect(hub.props.tiers).toEqual([{ first: 1, top: 1_000, count: 4 }, { first: 1_001, top: 2_000, count: 1 }, { first: 2_001, top: 5_000, count: 2 }, { first: 5_001, top: 10_000, count: 1 }]);
+        const listed: string[] = [];
+        for (const { top, first } of hub.props.tiers) {
+            const ids = (await pages.vocabFrequencyPage(top, 1)).props.words.map(word => word.id);
+            const ranks = ids.map(id => wordFrequencyRank(words.find(word => word.id === id) ?? ranked(id, 0)));
+            expect(ranks).toEqual([...ranks].sort((a, b) => a - b));
+            // A word page says "Top N words" with N within its list's ranks: the two agree.
+            for (const rank of ranks) expect(frequencyTop(rank).top).toBeGreaterThanOrEqual(first);
+            for (const rank of ranks) expect(frequencyTop(rank).top).toBeLessThanOrEqual(top);
+            listed.push(...ids);
+        }
+        expect(listed).toEqual(['1', '2', '3', '4', '5', '6', '7', '8']);
+    });
+
+    it('gives each row its JLPT level for its chip, and a list page its document', async () => {
+        const page = await pages.vocabFrequencyPage(1_000, 1);
+        expect(page.props.words.map(word => word.jlpt)).toEqual([5, 5, undefined, undefined]);
+        expect(page.props).toMatchObject({ tier: { first: 1, top: 1_000 }, total: 4, page: 1, pageCount: 1, firstRow: 1 });
+        expect(page.props.allTiers.map(tier => tier.top)).toEqual([1_000, 2_000, 5_000, 10_000]);
+        expect(page.document).toMatchObject({ canonicalPath: urls.vocabFrequencyPath(1_000), key: { type: 'vocabFrequency', top: 1_000, page: 1 } });
+        expect(page.document.title).toMatch(/^1000 Most Common Japanese Words \(with Meanings and Examples\) - /);
+    });
+
+    it('is a PageNotFound for a list that is not a tier, or a page past its last', async () => {
+        await expect(pages.vocabFrequencyPage(3_000, 1)).rejects.toBeInstanceOf(PageNotFound);
+        await expect(pages.vocabFrequencyPage(1_000, 2)).rejects.toBeInstanceOf(PageNotFound);
+    });
+
+    it('lists its routes, numbering only the pages after the first, and its pages in the sitemap before the vocabulary index', async () => {
+        const many = Array.from({ length: FREQUENCY_PAGE_SIZE + 1 }, (_, index) => ranked(String(100 + index), 2_001 + index));
+        const split = pagesOf(memorySource({ words: [...words.slice(0, 6), ...many, ...words.slice(6)] }).source, 'en');
+        expect(await split.pageEntries.vocabCommon()).toEqual([{}]);
+        expect(await split.pageEntries.vocabFrequency()).toEqual(['1000', '2000', '5000', '10000'].map(top => ({ top })));
+        expect(await split.pageEntries.vocabFrequencyPage()).toEqual([{ top: '5000', page: '2' }]);
+        const second = await split.vocabFrequencyPage(5_000, 2);
+        expect(second.props).toMatchObject({ page: 2, pageCount: 2, firstRow: FREQUENCY_PAGE_SIZE + 1, total: FREQUENCY_PAGE_SIZE + 3 });
+        expect(second.document.title).toContain('5000 Most Common Japanese Words (with Meanings and Examples), page 2 - ');
+        const paths = await split.sitemapPaths();
+        const at = paths.indexOf(urls.vocabCommonPath());
+        expect(paths.slice(at)).toEqual([
+            urls.vocabCommonPath(), urls.vocabFrequencyPath(1_000), urls.vocabFrequencyPath(2_000), urls.vocabFrequencyPath(5_000), urls.vocabFrequencyPath(5_000, 2), urls.vocabFrequencyPath(10_000), urls.vocabIndexPath(),
+        ]);
+    });
+
+    it('links the lists from the vocabulary index', async () => {
+        expect((await pages.vocabIndexPage()).props.tiers.map(tier => [tier.top, tier.count])).toEqual([[1_000, 4], [2_000, 1], [5_000, 2], [10_000, 1]]);
+    });
+
+    it('lists in another locale only its words with a page there, each with its gloss in it, and says which of its pages exist', async () => {
+        const chinese = pagesOf(memorySource(world).source, 'zh-hans');
+        expect((await chinese.vocabCommonPage()).props.tiers).toEqual([{ first: 1, top: 1_000, count: 2 }, { first: 2_001, top: 5_000, count: 1 }]);
+        const list = await chinese.vocabFrequencyPage(1_000, 1);
+        expect(list.props.words.map(word => [word.id, word.localGloss])).toEqual([['1', '想'], ['3', '想']]);
+        expect(list.document).toMatchObject({ locale: 'zh-hans', canonicalPath: localeUrls('zh-hans').vocabFrequencyPath(1_000) });
+        await expect(chinese.vocabFrequencyPage(2_000, 1)).rejects.toBeInstanceOf(PageNotFound);
+        expect(await chinese.servesPage({ type: 'vocabCommon' })).toBe(true);
+        expect(await chinese.servesPage({ type: 'vocabFrequency', top: 1_000, page: 1 })).toBe(true);
+        expect(await chinese.servesPage({ type: 'vocabFrequency', top: 2_000, page: 1 })).toBe(false);
+        expect(await chinese.servesPage({ type: 'vocabFrequency', top: 1_000, page: 2 })).toBe(false);
+    });
+
+    it('refuses a frequency index out of rank order, rather than dropping the words past the break', async () => {
+        // The index in kanji-spelling order, as it once was: する (kana rank 11) then sits past 10,000
+        // and would drop off every list. A second word learned in kana, kanji rank 3,000 and kana rank
+        // 500, sits among the first 10,000 out of order, and the build stops on it.
+        const kanjiOrdered = [...words, ranked('11', 3_000, 500)];
+        const outOfOrder = pagesOf(memorySource({ words: kanjiOrdered, frequency: ['2', '3', '4', '5', '6', '11', '7', '8', '9', '10', '1'] }).source, 'en');
+        await expect(outOfOrder.vocabCommonPage()).rejects.toThrow('word 11 (rank 500) comes after word 6 (rank 2001)');
+    });
+
+    it('never reads a word past the last list', async () => {
+        const { source, calls } = memorySource(world);
+        await pagesOf(source, 'en').vocabCommonPage();
+        // The ten words in rank order: the ninth is past 10,000, so the tenth is never read.
+        expect(calls.get('vocab')).toBe(9);
+    });
+});
+
 describe('pagesOf: the catalog', () => {
     const world: World = { words: [omou, kangaeru], kanji: [kanji()], points: [grammarPoint()], jlpt: { 5: ['1589350'] } };
 
@@ -471,7 +570,7 @@ describe('pagesOf: a locale other than English', () => {
         expect(list.props.allLevels).toEqual([5]);
         await expect(pages.vocabJlptPage(4, 1)).rejects.toBeInstanceOf(PageNotFound);
         const index = await pages.vocabIndexPage();
-        expect(index.props).toEqual({ levels: [{ level: 5, count: 1 }], totalCount: 1 });
+        expect(index.props).toEqual({ levels: [{ level: 5, count: 1 }], tiers: [{ first: 1, top: 1_000, count: 1 }], totalCount: 1 });
         expect(index.document.canonicalPath).toBe(zhUrls.vocabIndexPath());
         const home = await pages.homePage();
         expect(home.props.vocabCount).toBe(1);
@@ -485,7 +584,7 @@ describe('pagesOf: a locale other than English', () => {
         expect(await pages.pageEntries.kanji()).toEqual([]);
         expect(await pages.pageEntries.vocabJlpt()).toEqual([{ level: '5' }]);
         expect(await pages.pageEntries.home()).toEqual([{}]);
-        expect(await pages.sitemapPaths()).toEqual([zhUrls.homePath(), zhUrls.vocabPath('1589350'), zhUrls.vocabJlptPath(5), zhUrls.vocabIndexPath()]);
+        expect(await pages.sitemapPaths()).toEqual([zhUrls.homePath(), zhUrls.vocabPath('1589350'), zhUrls.vocabJlptPath(5), zhUrls.vocabCommonPath(), zhUrls.vocabFrequencyPath(1_000), zhUrls.vocabIndexPath()]);
     });
 
     it('says which of its pages exist, as a page in another locale asks for its counterpart', async () => {
