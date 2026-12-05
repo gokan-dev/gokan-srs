@@ -11,7 +11,7 @@
 // the base-path prefix, because the deploy step supplies that prefix as the S3 key prefix it
 // syncs into. See site.ts's BASE_PATH comment.
 
-import type { KanjiOrderId } from '@gokan/dataset-schema';
+import { kanjiOrderSlug, type KanjiOrderId } from '@gokan/dataset-schema';
 import { localePrefix, type Locale } from './locale';
 import { BASE_PATH, SITE_ORIGIN } from './site';
 
@@ -120,11 +120,6 @@ export function localeUrls(locale: Locale) {
 }
 
 export type LocaleUrls = ReturnType<typeof localeUrls>;
-
-/** An order id as a URL segment: kebab case, as URLs are written ("kanjiInContext" -> "kanji-in-context"). */
-export function kanjiOrderSlug(order: KanjiOrderId): string {
-    return order.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`);
-}
 
 /** The segment naming a range of steps: "1-100", or "2201-2300". */
 export function kanjiRangeSlug(range: { first: number; last: number }): string {

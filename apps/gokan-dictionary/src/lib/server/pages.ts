@@ -7,7 +7,7 @@
 // rebuild them. Pure of I/O but what the source does: the source is chosen in dictionary.ts, the
 // asset hrefs added by the server hook, so this runs on fixtures in a test.
 
-import { headwordOf, JLPT_LEVELS, secondaryForm, KANJI_ORDERS, kanjiStepIndex, orderPositions, primaryPitchAccent, summaryGloss, synonymEntriesOf, wordFrequencyRank } from '@gokan/dataset-schema';
+import { headwordOf, JLPT_LEVELS, secondaryForm, KANJI_ORDERS, kanjiOrderSlug, kanjiStepIndex, orderPositions, primaryPitchAccent, summaryGloss, synonymEntriesOf, wordFrequencyRank } from '@gokan/dataset-schema';
 import type { AudioRef, GrammarPoint, Kanji, KanjiOrder, KanjiOrderId, KanjiOrderList } from '@gokan/dataset-schema';
 import { buildChapterIndexRows, buildChapterLocatorIndex } from '../grammarChapters';
 import { conjugationTables } from '../grammarConjugations';
@@ -30,7 +30,7 @@ import { wordTextSummary } from '../senses';
 import { orderSentences } from '../sentenceOrder';
 import { wordSynonyms } from '../synonyms';
 import type { Alternate, DictionaryData, EntityData, GrammarSummary, LocaleText, PageKey, SearchIndexFile, SearchWordRow, VocabSummary, WordText } from '../types';
-import { absoluteUrl, kanjiOrderSlug, kanjiRangeSlug, localeUrls } from '../urls';
+import { absoluteUrl, kanjiRangeSlug, localeUrls } from '../urls';
 import { vocabSummaryFrom } from '../vocabSummary';
 import type { PageScript, PageStyle } from './assets';
 import { kept, keptBy } from './kept';

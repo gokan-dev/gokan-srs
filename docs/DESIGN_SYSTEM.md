@@ -407,6 +407,17 @@ purpose, and only here:
 - **Buttons** are `Button` at size `lg` (52px); a link that looks like one ("Browse the
   dictionary first") takes `buttonClassName` (`components/ui/buttonStyles.ts`), never a copy.
 - **Motion** runs past 200ms in two places (section 4).
+- **Lists in the dictionary** (Also in Gokan, below its four items, after a divider): a secondary
+  way in, so plain accent links at body size in `type-subsection` groups, never a button. The JLPT
+  level names beside them are neutral `type-label`s, not links. The divider marks the block as a
+  level of its own, under the band's heading and beside the four items, so its heading is
+  `type-section` like theirs, with a `type-support` intro. A book's name never wraps (a wrapped
+  line reads as a link of its own): one per row on phones, two from `sm`, and the three groups
+  share a row only from `xl`, where the books' column has room for its longest name (checked by
+  `check:layout` at 320px, 375px and 1280px). From `sm` the books' two columns take the band's
+  64px gap, so the second lines up with the row below, and 24px again from `xl`. Each JLPT
+  row is a subgrid `<li>`, never `contents`, which drops its list item role in WebKit (enforced:
+  `list-item-role`).
 - **Boxed glyphs that do not link**: the Try it demo's tiles (toggle buttons, like the
   known-kanji grid's) and step two's two boxes (an illustration of the known tiles above,
   `aria-hidden`). They are the only ones outside `KanjiTile` and the known-kanji grid.

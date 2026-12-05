@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { Button } from "../../../components/ui/Button";
+import { dictionaryLinkEvent, dictionaryPaths } from "../../../utils/dictionaryLinks.utils";
 import { RestorePrompt } from "./GoogleLoginButton";
 import { ForwardArrow, WelcomeWrap } from "./WelcomeSection";
 
@@ -20,7 +21,7 @@ export function WelcomeHeader() {
                 </div>
                 <nav aria-label="Site" className="flex gap-4 sm:gap-6">
                     {/* A plain <a>: the dictionary is a separate static app on this origin's /dictionary prefix (it 404s under `bun run dev`). */}
-                    <a href="/dictionary/" className={NAV_LINK}>Dictionary</a>
+                    <a href={dictionaryPaths.home()} className={NAV_LINK} {...dictionaryLinkEvent("welcome-nav")}>Dictionary</a>
                     <Link to="/about" className={NAV_LINK}>About</Link>
                 </nav>
             </header>

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { absoluteUrl, assetPath, kanjiOrderSlug, localeUrls, searchIndexPaths } from './urls';
+import { absoluteUrl, assetPath, localeUrls, searchIndexPaths } from './urls';
 import { BASE_PATH, SITE_ORIGIN } from './site';
 
 const urls = localeUrls('en');
@@ -49,7 +49,7 @@ describe('path builders', () => {
     it('puts the kanji orders under the kanji, an order in kebab case, a range by its steps', () => {
         expect(urls.kanjiOrdersPath()).toBe(`${BASE_PATH}/kanji/orders/`);
         expect(urls.kanjiOrderPath('kklc')).toBe(`${BASE_PATH}/kanji/orders/kklc/`);
-        expect(kanjiOrderSlug('kanjiInContext')).toBe('kanji-in-context');
+        expect(urls.kanjiOrderPath('kanjiInContext')).toBe(`${BASE_PATH}/kanji/orders/kanji-in-context/`);
         expect(urls.kanjiOrderPath('rtkLegacy')).toBe(`${BASE_PATH}/kanji/orders/rtk-legacy/`);
         expect(urls.kanjiRangePath('kklc', { first: 1, last: 100 })).toBe(`${BASE_PATH}/kanji/orders/kklc/1-100/`);
         expect(urls.kanjiRangePath('henshall', { first: 1901, last: 1945 })).toBe(`${BASE_PATH}/kanji/orders/henshall/1901-1945/`);

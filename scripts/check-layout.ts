@@ -1735,6 +1735,26 @@ async function checkSetupReach(tab: Tab, width: number, height: number): Promise
 }
 
 /**
+ * The welcome page's kanji book links have no underline, so a name broken over two lines reads as
+ * two entries ("White Rabbit / kanji cards"): each must stay on one line. An inline link that wraps
+ * returns one client rect per line. Measured at the phone widths and at 1280px, where the three
+ * groups share a row and the books' column is narrowest for its two columns.
+ */
+const WELCOME_BOOK_LINKS = 'a[data-umami-event-placement="welcome-kanji-order"]';
+async function checkWelcomeBookNamesOneLine(tab: Tab, width: number): Promise<void> {
+    const links = await tab.evaluate<{ name: string; lines: number }[]>(`[...document.querySelectorAll(${JSON.stringify(WELCOME_BOOK_LINKS)})].map(el => ({ name: el.textContent.trim(), lines: el.getClientRects().length }))`);
+    if (links.length === 0) failures.push(`${width}px srs /welcome: no kanji book links (${WELCOME_BOOK_LINKS})`);
+    for (const { name, lines } of links) {
+        if (lines !== 1) failures.push(`${width}px srs /welcome: the kanji book link "${name}" runs over ${lines} lines, not one`);
+    }
+}
+async function checkWelcomeDesktop(chrome: Chrome, app: string): Promise<void> {
+    const tab = await chrome.openTab(DESKTOP.width, DESKTOP.height);
+    await tab.goto(`${app}/`, 'I already know some kanji');
+    await checkWelcomeBookNamesOneLine(tab, DESKTOP.width);
+    await tab.close();
+}
+/**
  * A dictionary link with a count ("Start after step 103") opens setup with that order and count
  * in view (initialOnboardingStep, issue 243): the count sits under the method cards, below every
  * phone's first screen, and some 1,500px down for an order behind "More methods", so setup scrolls
@@ -3206,6 +3226,7 @@ try {
     await checkChapterDrillGap(desktop, `http://127.0.0.1:${srs.port}`, DESKTOP.width);
     await checkPointDrillInHeader(desktop, `http://127.0.0.1:${srs.port}`, DESKTOP.width);
     await desktop.close();
+    await checkWelcomeDesktop(chrome, `http://127.0.0.1:${srs.port}`);
     for (const { width, height } of SETUP_LINK_SCREENS) await checkSetupLinkCount(chrome, `http://127.0.0.1:${srs.port}`, width, height);
     for (const { width, height } of VIEWPORTS) {
         const tab = await chrome.openTab(width, height);
@@ -3232,6 +3253,7 @@ try {
         await measure(tab, 'srs /about, update banner', width, '[data-update-banner] button');
         await tab.goto(`${app}/`, 'I already know some kanji');
         await measure(tab, 'srs /welcome', width);
+        await checkWelcomeBookNamesOneLine(tab, width);
         await tab.click('I already know some kanji');
         await tab.until(`document.body.innerText.includes('Kanji learning method')`, 'the setup screen');
         await measure(tab, 'srs /setup', width);
