@@ -2,6 +2,7 @@
   import type { KanjiOrdersPageProps as Props } from '../lib/pageProps';
   import { pageLocale } from './pageLocale';
   import PageLayout from './PageLayout.svelte';
+  import Tiles from './Tiles.svelte';
 
   const { urls, messages } = pageLocale();
 
@@ -17,15 +18,5 @@
     </p>
   </div>
 
-  <ul class="tiles">
-    {#each orders as { order, kanjiCount, wordCount } (order.id)}
-      <li>
-        <a class="tile" href={urls.kanjiOrderPath(order.id)}>
-          <span class="tile-title">{order.label}</span>
-          <span class="tile-meta">{kanjiCount.toLocaleString('en')} kanji · {messages.count(wordCount, 'word')}</span>
-          <span class="tile-blurb">{order.description}</span>
-        </a>
-      </li>
-    {/each}
-  </ul>
+  <Tiles columns={3} tiles={orders.map(({ order, kanjiCount, wordCount }) => ({ href: urls.kanjiOrderPath(order.id), title: order.label, meta: `${kanjiCount.toLocaleString('en')} kanji · ${messages.count(wordCount, 'word')}`, blurb: order.description }))} />
 </PageLayout>

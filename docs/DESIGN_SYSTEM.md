@@ -407,6 +407,17 @@ purpose, and only here:
 - **Buttons** are `Button` at size `lg` (52px); a link that looks like one ("Browse the
   dictionary first") takes `buttonClassName` (`components/ui/buttonStyles.ts`), never a copy.
 - **Motion** runs past 200ms in two places (section 4).
+- **Lists in the dictionary** (Also in Gokan, below its four items, after a divider): a secondary
+  way in, so plain accent links at body size in `type-subsection` groups, never a button. The JLPT
+  level names beside them are neutral `type-label`s, not links. The divider marks the block as a
+  level of its own, under the band's heading and beside the four items, so its heading is
+  `type-section` like theirs, with a `type-support` intro. A book's name never wraps (a wrapped
+  line reads as a link of its own): one per row on phones, two from `sm`, and the three groups
+  share a row only from `xl`, where the books' column has room for its longest name (checked by
+  `check:layout` at 320px, 375px and 1280px). From `sm` the books' two columns take the band's
+  64px gap, so the second lines up with the row below, and 24px again from `xl`. Each JLPT
+  row is a subgrid `<li>`, never `contents`, which drops its list item role in WebKit (enforced:
+  `list-item-role`).
 - **Boxed glyphs that do not link**: the Try it demo's tiles (toggle buttons, like the
   known-kanji grid's) and step two's two boxes (an illustration of the known tiles above,
   `aria-hidden`). They are the only ones outside `KanjiTile` and the known-kanji grid.
@@ -634,14 +645,16 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
 - **Language switcher**: on a page that has a counterpart in the other language (a word with no
   Chinese page has none), one small line above the breadcrumb at its end: the other page,
   named in its own language (English, 简体中文), a 44px tap target. Neutral text link, no flag:
-  `secondary` at the breadcrumb's size, underlined only on hover (a Chinese breadcrumb's links
-  are underlined at rest; the switcher, on a line of its own, is not).
+  `secondary` at the breadcrumb's size, underlined only on hover (a breadcrumb's links are
+  underlined at rest; the switcher, on a line of its own, is not).
 - **Links to English from a Chinese page** (a kanji, a grammar point, the dataset, the app):
   marked for a reader as well as by `hreflang="en"`. In the header, a small tertiary 英文 beside
   the section's name (12px), and the same 英文 after the type chip of a search row that opens a
   kanji or a grammar point and beside the `/search/` page's count of each (`inEnglish`, the search catalog's); in a tile or a sentence, in the catalog's words (英文页面,
-  汉字（英文）); under the Kanji used tiles, one line (汉字页面为英文). A Chinese breadcrumb's
-  links are underlined: its steps are a word or two, so the trail reads as running text.
+  汉字（英文）); under the Kanji used tiles, one line (汉字页面为英文).
+- **Breadcrumb**: its links are underlined, in every language: its steps are a word or two, so
+  the trail reads as running text, and its secondary links are 1.3:1 against its tertiary text
+  (Lighthouse's link-in-text-block failed the English `/vocab/` on colour alone, #297).
 - **Shape**: 6px radius for cards, chips, tiles, inputs and buttons; the search field is
   the one pill. No shadow except the search panel. Spacing on the 8px scale. Page
   sections are a heading plus spacing, not boxes; a box is an object (a tile, a kanji).
@@ -795,14 +808,18 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
 - **Shared between page sheets**: a rule two page types use goes in `app.scss`, unless most
   pages would carry it for nothing (every page downloads `app.scss`, and it counts in every page's
   blocking stylesheets' budget); then it is a mixin in `_tokens.scss` (`glyph-tiles`, `entry-gloss`,
-  `stacked-entries`, `app-panel`, `play-buttons`) included by each page sheet, so the source stays one copy.
+  `stacked-entries`, `app-panel`, `play-buttons`, `kanji-reading-list`) included by each page sheet, so the
+  source stays one copy. Enforced: `check:conventions` (`one-page-rule`) fails on a rule (same selector, same
+  declarations) written in two page sheets.
 - **Frame**: "Skip to content" is the first focusable element of every page. The header's
   inner container is the wide measure (960px) on every page, so it lines up with the entry
   pages. Wide screens: one row (logo, nav, search on the right). Phones (below 40rem): at
   most two rows, the logo shortened to 語感 beside the nav, then the search field; the home
   page's hero is its search field, so the header leaves its own out. Nav links, pager
   links, toggles, tiles, disclosure summaries and a link that is its row's one action (a
-  kanji's book position, a range step's glyph) are at least 44px tall.
+  kanji's book position, a range step's glyph) are at least 44px tall. On a phone a pager's
+  links narrow to 36px wide with a 4px gap (still 44px tall), so a seven-page list's pager
+  fits one row at 320px.
 - **Lists**: a word list is three aligned columns, headword | reading | gloss (stacked
   on a phone and in the word page's aside); the reading shows only when it differs from
   the headword, and a word learned in kana is never listed by its kanji spelling. The gloss
@@ -811,7 +828,43 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   per row; a Chinese gloss is cut at about 20 characters, at a 、 or ； when one falls inside
   (`shortWordTextSummary`). `check:layout` holds the column at 1280px and the own line on a
   phone. A long list shows its head and puts the rest in a `<details>` ("All 401 words"):
-  collapsed, but every link stays in the HTML.
+  collapsed, but every link stays in the HTML. A list whose rows are not all one level (the most
+  common words lists, #297) ends each gloss with the word's JLPT level as a neutral chip
+  (`VocabEntryList`'s `levels`, `Chip`), inside the gloss's span so the gloss stays the row's last
+  cell; a word with no level has none.
+- **Tiles** (`pages/Tiles.svelte`, `.tiles` in `app.scss`, the only tile: `one-tile`): a list's or a
+  section's name, a line of figures and, on a hub, a line on what it is for. One column on a phone,
+  `--tiles` columns from 40rem. A row of the five JLPT levels (`levels`: the grammar and kanji
+  indexes, above an N5 to N1 filter or jump row of their own) is two to a row on a phone, so the
+  two rows of levels do not fill the first screen (three do not fit "1,232 kanji" on one line at
+  320px); `check:layout` holds its rows and one-line figures.
+- **Level links** (`pages/LevelLinks.svelte`, `.level-nav` in `app.scss`, the only such row:
+  `one-level-nav`: a level page's other levels and its same level's
+  lists, the kanji index's jump row): plain accent links, each a 44px target. A row may open with
+  a `.meta` lead from the catalog ("Also at N5:", "Jump to:"), which sits inline from 40rem and on
+  its own line below it, so the links start together under it rather than one wrapping alone
+  under the lead. A row too long for one phone line (the kanji index's jump row, whose "Outside
+  JLPT" would wrap alone under N5) takes `grid`: below 40rem its links sit three to a line in
+  columns sized to them (N5 N4 N3, then N2 N1 Outside JLPT), one row from 40rem; `check:layout`
+  holds that no link of it sits alone on its line at 320 and 375px.
+- **A list's download** (#295, `pages/ListDownload.svelte`, `.list-download` in `app.scss`): on
+  every list page (each page of a JLPT vocabulary, kanji or grammar list or a most common words
+  list, a kanji order and each of its ranges), one line at the end of the intro, before the pager
+  or the app panel: "Download for Anki or a spreadsheet", an underlined text link like any link in
+  running text (never a button: the page's one button-styled link stays the app panel's), its row a
+  44px tap target, and a `.meta` note beside it saying the file is the whole list, not the page
+  ("All 684 words, in this order"; on an order's pages "All 214 words, step by step as the book
+  unlocks them"). The note sits beside the link and wraps under it when it does not fit: on a
+  phone, and on desktop for a long note (an order's pages).
+- **Print** (#295, the `@media print` block at the end of `app.scss`): a printed page is its
+  heading, its intro and its rows. The header, footer, language switcher, breadcrumb, pager,
+  download line, app panel and the links to other lists are hidden; the colours are the light
+  theme's on white in any system theme, and a link prints in the ink of the text around it
+  (`color: inherit`, so a link in a secondary intro is not darker than its sentence), not underlined. Under the intro a printed list carries one `.meta` line a screen never shows
+  (`.print-only`): "Gokan dictionary, gokan-srs.com/dictionary/vocab/jlpt-n5/ · CC BY-SA 4.0", the
+  credit the download's header carries. A list split over pages prints the page printed: the whole
+  list is the download's job (the issue's own words), since putting every row in one page's HTML
+  would break its budget.
 - **Romaji** (#278, English pages only): a reading in Hepburn (`romajiOf`, `kanaToHepburn`:
   勉強 benkyou, こんな konna), set in the UI sans face (Inter), `lang="ja-Latn"`, in the ink of the
   kana it spells (secondary), never accent: a fact about the word, not an action. In a word page's
@@ -850,6 +903,9 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   | Home page HTML | 13 KB |
   | `/grammar/` HTML, to the end of its first screen | 13 KB |
   | Each JLPT list page, to the end of its first screen | 13 KB |
+  | The most common words hub and each list page, to the end of its first screen | 13 KB |
+  | Each JLPT grammar list page, to the end of its first screen | 13 KB |
+  | Each JLPT kanji list page, to the end of its first screen | 13 KB |
   | Each kanji order page (hub, order, range of 100 steps), to the end of its first screen | 13 KB |
   | Romaji page HTML, the heaviest | 13 KB |
   | A page's blocking stylesheets together (`app.scss`, its page sheet, its locale's) | 14 KB |
@@ -858,6 +914,7 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   | Detail tabs script (word, kanji and grammar pages), with its shared chunks | 5 KB |
   | Clip player script (pages with a play button) | 1 KB |
   | `search-core.json` | 415 KB |
+  | A list's download (#295), the heaviest (a whole kanji order's words, 1.8 MB on 2026-12-05) | 2,300 KB |
   | Web fonts | one woff2, 40 KB as it is (compressed already) |
   | Svelte client runtime | none |
 
@@ -870,14 +927,17 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   edge: the response headers (about 0.5 KB) count against it, the TLS handshake comes first on a
   new HTTPS connection, a CDN may tune its window higher, and a reused connection (any page after
   the first) is not limited this way. So a page's HTML is held to 13 KB of brotli. Beyond the
-  first screen, size matters much less: a long list page (the JLPT lists, the kanji order pages,
-  `/grammar/`) is not split (its URLs, sitemap and pagination stay), and is held to the rule up
+  first screen, size matters much less: a long list page (the JLPT lists, the most common words lists, the JLPT grammar and kanji lists,
+  the kanji order pages, `/grammar/`) is not split (its URLs, sitemap and pagination stay), and is held to the rule up
   to the end of its first screen at 375x812, counted as its HTML through its first N rows inside
-  `<main>` (`FIRST_SCREEN_ROWS`: 5 grammar points, 10 words, 10 rows or tiles of an order page,
-  above the 3, 7 and 7 measured on 2026-11-22). `check:layout` fails when those rows no longer
-  reach that screen's end, on one page of every shape counted so (`/grammar/`, a JLPT list's first
-  and numbered pages, every order's hub and a range page of each: `dictionaryListShapes`), so the
-  count covers what a reader sees first.
+  `<main>` (`FIRST_SCREEN_ROWS`: 10 rows of `/grammar/`, its five level tiles and five points
+  since #293, 10 words of a JLPT or most common words list, 5 points of a JLPT grammar list with their examples, 12 rows of a JLPT
+  kanji list (at least four kanji: a kanji is its row and one `<li>` per word, at most two, #294), 10 rows or tiles of an order page,
+  above the 3, 7 and 7 measured on 2026-11-22). `check:layout` fails when those
+  rows no longer reach that screen's end, on one page of every shape counted so (`/grammar/`, a
+  JLPT list's first and numbered pages, a most common words list's first and numbered pages, a JLPT grammar list's and a JLPT kanji list's first and numbered pages, every
+  order's hub and a range page of each: `dictionaryListShapes`), so the count covers what a
+  reader sees first.
 
   The stylesheets are a second round trip whatever their size: the browser asks for them once the
   HTML starts arriving, on the same connection, by which time the window has roughly doubled, so a

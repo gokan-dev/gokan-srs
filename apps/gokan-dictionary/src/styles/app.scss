@@ -23,7 +23,8 @@
 }
 
 // The same values as gokan-srs's index.css: one visual language across the two apps.
-:root {
+// The light theme's colours: the page's own, and a printed page's in any theme (Print, below).
+@mixin light-colours {
   --background: #F5F0E8;
   --surface: #FFFFFF;
   --surface-hover: #F3EEE6;
@@ -35,6 +36,10 @@
   --accent-hover: #2A405D;
   --accent-contrast: #FFFFFF;
   --error: #8A3A2E;
+}
+
+:root {
+  @include light-colours;
 
   // meta.inspect keeps the quotes: unquoted, Source Serif 4 is an invalid family name and
   // drops the whole stack.
@@ -210,8 +215,14 @@ main {
     margin: 0 0.4em;
   }
 
+  // A trail's steps are a word or two (Dictionary / Vocabulary, 词典 / 词汇), so it reads as
+  // running text, where a link is underlined rather than told apart by its colour alone (`p a`):
+  // its secondary ink is 1.3:1 against the tertiary text around it, and Lighthouse's
+  // link-in-text-block failed /vocab/ on it (#297).
   a {
     color: var(--secondary);
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
   }
 }
 
@@ -228,12 +239,22 @@ main {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: $space-2;
+  // No row gap: a link that wraps under its heading on a phone is a 44px box already, and a gap on
+  // top of it floated its label between the heading and the rows (check:layout measures it).
+  column-gap: $space-2;
+  row-gap: 0;
   flex-wrap: wrap;
   margin-bottom: $space-2;
 
   h2 {
     margin: 0;
+  }
+
+  // The link beside a heading ("All 660 words", a level list's "Chapter 9"): a 44px target.
+  > a {
+    display: inline-flex;
+    align-items: center;
+    min-height: $target;
   }
 }
 
@@ -249,6 +270,27 @@ main {
 .meta {
   color: var(--tertiary);
   font-size: $text-sm;
+}
+
+// A list page's download (#295), on its own line at the end of the intro: a link in running text,
+// a full tap target tall, what the file holds beside it.
+.list-download {
+  display: flex;
+  margin: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 $space-1;
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: $target;
+  }
+}
+
+// What only a printed page shows (a list's credit line): see Print, at the end.
+.print-only {
+  display: none;
 }
 
 .support {
@@ -544,9 +586,14 @@ a.chip {
 
 // -- List rows: words and grammar points --------------------------------------
 
-.entry-list,
-.grammar-list {
+.entry-list {
   @include link-rows;
+}
+
+// Only the row's own link: a JLPT grammar list's row also holds an example sentence, whose
+// words link to their entries as quiet inline links (#293).
+.grammar-list {
+  @include link-rows("> li > a");
 }
 
 // -- Word lists: headword | reading | gloss ---------------------------------
@@ -629,10 +676,10 @@ a.chip {
   }
 }
 
-// -- Grammar rows (grammar index, families, chapters, family page) -----------
+// -- Grammar rows (grammar index, families, chapters, family page, JLPT lists) -
 
 .grammar-list {
-  a {
+  > li > a {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
@@ -656,7 +703,7 @@ a.chip {
   }
 }
 
-// -- Tiles (home, vocabulary index) --------------------------------------------
+// -- Tiles (Tiles.svelte: home, the indexes, the lists' hubs) -------------------------
 
 .tiles {
   @include bare-list;
@@ -666,6 +713,15 @@ a.chip {
 
   @include not-narrow {
     grid-template-columns: repeat(var(--tiles, 3), minmax(0, 1fr));
+  }
+}
+
+// A row of the five JLPT levels' lists (the grammar and kanji indexes, Tiles' `levels`), above an
+// N5 to N1 row of the page's own: two to a row on a phone, not five full-width tiles filling the
+// first screen before any content. Not three: "1,232 kanji" does not fit a third of 320px on one line.
+.tiles--levels {
+  @include narrow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -720,6 +776,18 @@ a.chip {
   }
 }
 
+// A phone fits seven pages on one row (Top 10,000 has seven): narrower links, still a full tap
+// target tall, which is all the 44px rule asks (DESIGN_SYSTEM section 8).
+.pager {
+  @media (max-width: #{$bp-narrow - 0.01rem}) {
+    gap: $space-half;
+
+    a {
+      min-width: 2.25rem;
+    }
+  }
+}
+
 .pager a[aria-current="page"] {
   background-color: var(--accent);
   color: var(--accent-contrast);
@@ -759,6 +827,28 @@ a.chip {
     align-items: center;
     min-height: $target;
     padding: 0 $space-1;
+  }
+
+  // On a phone a lead ("Also at N5:", "Jump to:") takes its own line, so a wrapped link starts
+  // with the others under it rather than alone under the lead.
+  @include narrow {
+    > .meta {
+      flex-basis: 100%;
+    }
+  }
+}
+
+// A row whose links do not fit on one phone line (the kanji index's jump row): three to a line, in
+// columns sized to their links, so the last one ("Outside JLPT") does not wrap alone. One row from 40rem.
+.level-nav--grid {
+  @include narrow {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    justify-content: start;
+
+    > .meta {
+      grid-column: 1 / -1;
+    }
   }
 }
 
@@ -848,5 +938,45 @@ a.chip {
 
   &:hover {
     border-color: var(--accent);
+  }
+}
+
+// -- Print (#295) ------------------------------------------------------------
+//
+// A list page printed is its heading, its intro, the source's credit and its rows: no header,
+// footer, breadcrumb, pager, download line, app panel or links to other lists. Always the light
+// colours on white, whatever the system theme, and links in ink, since paper cannot follow them.
+// The whole list, past the page printed, is the download's job.
+
+@media print {
+  :root {
+    @include light-colours;
+    --background: #FFFFFF;
+    --accent: var(--primary);
+    --accent-hover: var(--primary);
+  }
+
+  .skip-link,
+  .site-header,
+  .site-footer,
+  .locale-switch,
+  .breadcrumb,
+  .pager,
+  .list-download,
+  .app-panel,
+  .level-nav {
+    display: none;
+  }
+
+  .print-only {
+    display: block;
+  }
+
+  // A link prints in the ink of the text around it: in a secondary paragraph, a primary link
+  // would read as emphasis on paper.
+  a,
+  p a:where(:not(.chip)) {
+    color: inherit;
+    text-decoration: none;
   }
 }

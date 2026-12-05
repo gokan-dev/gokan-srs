@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { KANJI_ORDERS, isKanjiOrderId, kanjiBookPositions, kanjiGradeLabel, kanjiOrder, kunReadingLabel, supportedOrdersList } from './kanji';
+import { KANJI_ORDERS, isKanjiOrderId, kanjiBookPositions, kanjiGradeLabel, kanjiOrder, kanjiOrderSlug, kunReadingLabel, supportedOrdersList } from './kanji';
 
 describe('KANJI_ORDERS', () => {
     it('lists every order once, KKLC and RTK first', () => {
@@ -7,6 +7,12 @@ describe('KANJI_ORDERS', () => {
         expect(ids.slice(0, 2)).toEqual(['kklc', 'rtk']);
         expect(new Set(ids).size).toBe(ids.length);
         expect(kanjiOrder('rtk').label).toBe('RTK');
+    });
+
+    it('names an order in a URL in kebab case', () => {
+        expect(kanjiOrderSlug('kklc')).toBe('kklc');
+        expect(kanjiOrderSlug('kanjiInContext')).toBe('kanji-in-context');
+        expect(kanjiOrderSlug('rtkLegacy')).toBe('rtk-legacy');
     });
 
     it('recognises a stored order id, and nothing else', () => {

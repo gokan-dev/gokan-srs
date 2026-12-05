@@ -24,6 +24,7 @@ export * from './ruby';
 export * from './grammarSentence';
 export * from './site';
 export * from './frequency';
+export * from './frequencyTiers';
 export * from './senses';
 export * from './synonyms';
 export * from './sectionSearch';
