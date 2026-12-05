@@ -218,7 +218,7 @@ export const zhHans: Messages = {
             '请以相同许可分享，并附上上面页面的链接。',
         ],
         columns: {
-            headword: '词', reading: '读音', meaning: '释义', jlpt: 'JLPT', step: '步骤', example: '例句', translation: '翻译',
+            headword: '词', reading: '读音', meaning: '释义', kanjiSpelling: '汉字写法', jlpt: 'JLPT', step: '步骤', example: '例句', translation: '翻译',
             kanji: '汉字', meanings: '释义', on: '音读', kun: '训读', words: '词', pattern: '句型', tags: '标签',
         },
     },

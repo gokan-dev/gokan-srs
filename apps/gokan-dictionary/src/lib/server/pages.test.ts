@@ -3,7 +3,7 @@ import type { AudioIndex, GrammarExample, GrammarPoint, GrammarTeachingOrder, Ka
 import { grammarExample, grammarPoint, kanji, sentence, vocabulary, wordText } from '../../test/fixtures';
 import { frequencyTop, wordFrequencyRank } from '@gokan/dataset-schema';
 import { FREQUENCY_PAGE_SIZE, GRAMMAR_JLPT_PAGE_SIZE, JLPT_PAGE_SIZE, KANJI_JLPT_PAGE_SIZE } from '../pagination';
-import { listIdOf, type DownloadList } from '../listDownload';
+import { BYTE_ORDER_MARK, listIdOf, type DownloadList } from '../listDownload';
 import { listDownloadFileName } from '../listDownloadFiles';
 import type { DictionaryData, LocaleText, WordText } from '../types';
 import { LOCAL_GLOSS_LENGTH, shortWordTextSummary, wordTextSummary } from '../senses';
@@ -395,6 +395,15 @@ describe('pagesOf: the most common words lists (#297)', () => {
         expect(listed).toEqual(['1', '2', '3', '4', '5', '6', '7', '8']);
     });
 
+    it('keeps a word learned in kana\'s kanji spelling in its download, beside its kana headword and reading', async () => {
+        const file = await pages.listDownload({ type: 'vocabFrequency', top: 1_000 }, listDownloadFileName('top-1000-words'));
+        const rows = file.slice(BYTE_ORDER_MARK.length).split('\n').filter(line => line !== '' && !line.startsWith('#')).map(line => line.split('\t'));
+        const kana = words[0];
+        expect(rows[0]?.slice(0, 4)).toEqual([kana.reading.primary, expect.any(String), kana.reading.primary, '語1']);
+        // A word learned in kanji has no spelling of its own to add.
+        expect(rows[1]?.[3]).toBe('');
+    });
+
     it('gives each row its JLPT level for its chip, and a list page its document', async () => {
         const page = await pages.vocabFrequencyPage(1_000, 1);
         expect(page.props.words.map(word => word.jlpt)).toEqual([5, 5, undefined, undefined]);
@@ -686,8 +695,8 @@ describe('pagesOf: the lists\' downloads (#295)', () => {
     };
     const pages = () => pagesOf(memorySource(world).source, 'en');
 
-    /** A file's rows, each as its cells: its lines past the headers and the credit. */
-    const rowsOf = (file: string) => file.split('\n').filter(line => line !== '' && !line.startsWith('#')).map(line => line.split('\t'));
+    /** A file's rows, each as its cells: its lines past its byte order mark, the headers and the credit. */
+    const rowsOf = (file: string) => file.slice(BYTE_ORDER_MARK.length).split('\n').filter(line => line !== '' && !line.startsWith('#')).map(line => line.split('\t'));
     const firstCells = (file: string) => rowsOf(file).map(row => row[0]);
     const download = (list: DownloadList) => pages().listDownload(list, listDownloadFileName(listIdOf(list)));
 
@@ -735,7 +744,7 @@ describe('pagesOf: the lists\' downloads (#295)', () => {
         for (const step of rangePage.steps) {
             const own = rows.slice(at, at + step.total);
             expect(own.map(row => row[0]).slice(0, step.words.length)).toEqual(step.words.map(word => word.word));
-            expect(own.every(row => row[4] === `KKLC ${step.step}`)).toBe(true);
+            expect(own.every(row => row[5] === `KKLC ${step.step}`)).toBe(true);
             at += step.total;
         }
         expect(rows.length).toBe(rangePage.wordCount);
@@ -745,13 +754,14 @@ describe('pagesOf: the lists\' downloads (#295)', () => {
 
     it('writes its headers, its deck, its credit and a word\'s every column', async () => {
         const file = await download({ type: 'vocabJlpt', level: 5 });
-        const lines = file.split('\n');
-        expect(lines.slice(0, 5)).toEqual(['#separator:tab', '#html:true', '#deck:Gokan::JLPT N5 vocabulary', '#columns:Headword\tReading\tMeaning\tJLPT\tStep\tExample\tTranslation\tTags', '#tags column:8']);
+        const lines = file.slice(BYTE_ORDER_MARK.length).split('\n');
+        expect(file.startsWith(BYTE_ORDER_MARK)).toBe(true);
+        expect(lines.slice(0, 5)).toEqual(['#separator:tab', '#html:true', '#deck:Gokan::JLPT N5 vocabulary', '#columns:Headword\tMeaning\tReading\tKanji spelling\tJLPT\tStep\tExample\tTranslation\tTags', '#tags column:9']);
         expect(lines[5]).toBe(`# JLPT N5 vocabulary, from the Gokan dictionary: ${absoluteUrl(urls.vocabJlptPath(5))}`);
         expect(lines.some(line => line.startsWith('#') && line.includes('CC BY-SA 4.0'))).toBe(true);
-        expect(rowsOf(file)[0]).toEqual(['学0', 'がく0', 'to think; to consider', 'N5', 'KKLC 1', '学0です。', 'It is study 0.', 'gokan jlpt-n5-vocabulary']);
+        expect(rowsOf(file)[0]).toEqual(['学0', 'to think; to consider', 'がく0', '', 'N5', 'KKLC 1', '学0です。', 'It is study 0.', 'gokan jlpt-n5-vocabulary']);
         // The order that teaches every kanji of the word: 学 and 生 are KKLC's first two steps.
-        expect(rowsOf(file).find(row => row[0] === '学生')?.[4]).toBe('KKLC 2');
+        expect(rowsOf(file).find(row => row[0] === '学生')?.[5]).toBe('KKLC 2');
     });
 
     it('is a PageNotFound for a list it does not have, or a file named for another list', async () => {
@@ -777,8 +787,8 @@ describe('pagesOf: the lists\' downloads (#295)', () => {
         const chinese = pagesOf(memorySource(world).source, 'zh-hans');
         const list: DownloadList = { type: 'vocabJlpt', level: 5 };
         const file = await chinese.listDownload(list, listDownloadFileName(listIdOf(list)));
-        expect(file.split('\n')[3]).toBe('#columns:词\t读音\t释义\tJLPT\t步骤\t例句\t翻译\t标签');
-        expect(rowsOf(file).map(row => [row[0], row[2]])).toEqual([['学1', '想'], ['学生', '想']]);
+        expect(file.split('\n')[3]).toBe('#columns:词\t释义\t读音\t汉字写法\tJLPT\t步骤\t例句\t翻译\t标签');
+        expect(rowsOf(file).map(row => [row[0], row[1]])).toEqual([['学1', '想'], ['学生', '想']]);
         await expect(chinese.listDownload({ type: 'kanjiJlpt', level: 5 }, 'gokan-jlpt-n5-kanji.txt')).rejects.toBeInstanceOf(PageNotFound);
         expect(await chinese.pageEntries.vocabJlptDownload()).toEqual([{ level: '5', file: 'gokan-jlpt-n5-vocabulary.txt' }]);
         expect(await chinese.pageEntries.kanjiRangeDownload()).toEqual([]);

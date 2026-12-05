@@ -7,7 +7,7 @@
 // rebuild them. Pure of I/O but what the source does: the source is chosen in dictionary.ts, the
 // asset hrefs added by the server hook, so this runs on fixtures in a test.
 
-import { headwordOf, JLPT_LEVELS, KANJI_ORDERS, kanjiStepIndex, orderPositions, primaryPitchAccent, summaryGloss, synonymEntriesOf, wordFrequencyRank } from '@gokan/dataset-schema';
+import { headwordOf, JLPT_LEVELS, secondaryForm, KANJI_ORDERS, kanjiStepIndex, orderPositions, primaryPitchAccent, summaryGloss, synonymEntriesOf, wordFrequencyRank } from '@gokan/dataset-schema';
 import type { AudioRef, GrammarPoint, Kanji, KanjiOrder, KanjiOrderId, KanjiOrderList } from '@gokan/dataset-schema';
 import { buildChapterIndexRows, buildChapterLocatorIndex } from '../grammarChapters';
 import { conjugationTables } from '../grammarConjugations';
@@ -814,6 +814,7 @@ export function pagesOf(source: DictionaryData, locale: ServedLocale) {
             headword: headwordOf(vocab),
             reading: vocab.reading.primary,
             meaning: (localized ? wordTextSummary(localized) : '') || summaryGloss(vocab.senses),
+            ...(vocab.usuallyKana ? { kanjiSpelling: secondaryForm(vocab) } : {}),
             ...(vocab.jlptLevel ? { jlpt: vocab.jlptLevel } : {}),
             ...(example ? { example: { text: example.original, translation: translation ?? '' } } : {}),
         };

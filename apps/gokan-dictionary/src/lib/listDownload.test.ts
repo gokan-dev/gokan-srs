@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { messagesFor } from './messages';
-import { ankiText, cellText, downloadPath, downloadTags, grammarTable, isListPageFile, kanjiTable, linkedDownloadOf, listIdOf, wordTable, type DownloadList } from './listDownload';
+import { ankiText, BYTE_ORDER_MARK, cellText, downloadPath, downloadTags, grammarTable, isListPageFile, kanjiTable, linkedDownloadOf, listIdOf, wordTable, type DownloadList } from './listDownload';
 import { isListDownloadFile } from './listDownloadFiles';
 import { BASE_PATH } from './site';
 import { localeUrls } from './urls';
@@ -49,19 +49,22 @@ describe('listDownload', () => {
             tagsColumn: columns.tags,
             table: wordTable([
                 { headword: '食べる', reading: 'たべる', meaning: 'to eat', jlpt: 5, step: 'KKLC 300', example: { text: 'パンを食べる。', translation: 'I eat bread.' } },
-                { headword: 'する', reading: 'する', meaning: 'to do' },
+                { headword: 'する', reading: 'する', meaning: 'to do', kanjiSpelling: '為る' },
             ], columns),
         });
-        expect(text.split('\n')).toEqual([
+        // A byte order mark first, so a spreadsheet reads the file as UTF-8.
+        expect(text.charAt(0)).toBe('\uFEFF');
+        expect(BYTE_ORDER_MARK).toBe('\uFEFF');
+        expect(text.slice(1).split('\n')).toEqual([
             '#separator:tab',
             '#html:true',
             '#deck:Gokan::JLPT N5 vocabulary',
-            '#columns:Headword\tReading\tMeaning\tJLPT\tStep\tExample\tTranslation\tTags',
-            '#tags column:8',
+            '#columns:Headword\tMeaning\tReading\tKanji spelling\tJLPT\tStep\tExample\tTranslation\tTags',
+            '#tags column:9',
             '# JLPT N5 vocabulary',
             '# https://gokan-srs.com/dictionary/vocab/jlpt-n5/',
-            '食べる\tたべる\tto eat\tN5\tKKLC 300\tパンを食べる。\tI eat bread.\tgokan jlpt-n5-vocabulary',
-            'する\tする\tto do\t\t\t\t\tgokan jlpt-n5-vocabulary',
+            '食べる\tto eat\tたべる\t\tN5\tKKLC 300\tパンを食べる。\tI eat bread.\tgokan jlpt-n5-vocabulary',
+            'する\tto do\tする\t為る\t\t\t\t\tgokan jlpt-n5-vocabulary',
             '',
         ]);
         expect(downloadTags(list)).toBe('gokan jlpt-n5-vocabulary');
@@ -74,6 +77,13 @@ describe('listDownload', () => {
         const grammar = grammarTable([{ pattern: '～てもいい', meaning: 'may, it is OK to', example: { text: '入ってもいいですか。', translation: 'May I come in?' } }, { pattern: '～ば', meaning: 'if' }], columns);
         expect(grammar.columns).toEqual(['Pattern', 'Meaning', 'Example', 'Translation']);
         expect(grammar.rows).toEqual([['～てもいい', 'may, it is OK to', '入ってもいいですか。', 'May I come in?'], ['～ば', 'if', '', '']]);
+    });
+
+    it('puts the meaning second in every kind of list, the Back of a card Anki\'s default import makes by position', () => {
+        const second = (table: { columns: string[] }) => table.columns[1];
+        expect(second(wordTable([], columns))).toBe(columns.meaning);
+        expect(second(kanjiTable([], columns))).toBe(columns.meanings);
+        expect(second(grammarTable([], columns))).toBe(columns.meaning);
     });
 
     it('tells a list page from the other built pages, in any locale, and reads the download it links', () => {

@@ -66,6 +66,8 @@ export interface WordDownloadRow {
     reading: string;
     /** Its summary gloss, in the file's language. */
     meaning: string;
+    /** A word learned in kana's kanji spelling (`secondaryForm`), which the page shows beside its headword. */
+    kanjiSpelling?: string;
     jlpt?: number;
     /** The step of a kanji order that unlocks it ("KKLC 212"), when one does. */
     step?: string;
@@ -95,6 +97,7 @@ export interface DownloadColumns {
     headword: string;
     reading: string;
     meaning: string;
+    kanjiSpelling: string;
     jlpt: string;
     step: string;
     example: string;
@@ -116,10 +119,13 @@ export interface DownloadTable {
 
 const jlptCell = (level: number | undefined) => (level === undefined ? '' : `N${level}`);
 
+// Every table's second column is its meaning: the file names no note type, so Anki's default
+// import fills Basic's Front and Back from the first two columns, by position.
+
 export function wordTable(rows: readonly WordDownloadRow[], names: DownloadColumns): DownloadTable {
     return {
-        columns: [names.headword, names.reading, names.meaning, names.jlpt, names.step, names.example, names.translation],
-        rows: rows.map(row => [row.headword, row.reading, row.meaning, jlptCell(row.jlpt), row.step ?? '', row.example?.text ?? '', row.example?.translation ?? '']),
+        columns: [names.headword, names.meaning, names.reading, names.kanjiSpelling, names.jlpt, names.step, names.example, names.translation],
+        rows: rows.map(row => [row.headword, row.meaning, row.reading, row.kanjiSpelling ?? '', jlptCell(row.jlpt), row.step ?? '', row.example?.text ?? '', row.example?.translation ?? '']),
     };
 }
 
@@ -164,7 +170,13 @@ export function cellText(value: string): string {
 const headerText = (value: string) => value.replace(/[\t\r\n]+/g, ' ');
 
 /**
- * The file: Anki's file headers (the separator, HTML, the deck, the columns and which one holds the
+ * What every file starts with: a UTF-8 byte order mark, so a spreadsheet (Excel) opening the file
+ * reads it as UTF-8, not in the system's code page. Anki's importer skips it.
+ */
+export const BYTE_ORDER_MARK = '\uFEFF';
+
+/**
+ * The file, after its byte order mark: Anki's file headers (the separator, HTML, the deck, the columns and which one holds the
  * tags), the credit as comment lines (Anki skips a line opening with `#`, a spreadsheet shows it
  * above the table), then one line per row, in the list's order, each ending with its tags. Every line ends with
  * a line feed, the last included.
@@ -181,7 +193,7 @@ export function ankiText(file: DownloadFile): string {
         ...file.credit.map(line => `# ${headerText(line)}`),
         ...file.table.rows.map(row => [...row.map(cellText), tags].join('\t')),
     ];
-    return `${lines.join('\n')}\n`;
+    return `${BYTE_ORDER_MARK}${lines.join('\n')}\n`;
 }
 
 /**

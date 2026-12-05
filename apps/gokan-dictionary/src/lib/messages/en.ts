@@ -258,7 +258,7 @@ export const en: Messages = {
             'Share it under the same licence, with a link to the page above.',
         ],
         columns: {
-            headword: 'Headword', reading: 'Reading', meaning: 'Meaning', jlpt: 'JLPT', step: 'Step', example: 'Example', translation: 'Translation',
+            headword: 'Headword', reading: 'Reading', meaning: 'Meaning', kanjiSpelling: 'Kanji spelling', jlpt: 'JLPT', step: 'Step', example: 'Example', translation: 'Translation',
             kanji: 'Kanji', meanings: 'Meanings', on: 'On', kun: 'Kun', words: 'Words', pattern: 'Pattern', tags: 'Tags',
         },
     },
