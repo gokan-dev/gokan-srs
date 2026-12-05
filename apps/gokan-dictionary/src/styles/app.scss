@@ -949,8 +949,11 @@ a.chip {
     display: block;
   }
 
+  // A link prints in the ink of the text around it: in a secondary paragraph, a primary link
+  // would read as emphasis on paper.
   a,
   p a:where(:not(.chip)) {
+    color: inherit;
     text-decoration: none;
   }
 }

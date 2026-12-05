@@ -837,8 +837,8 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
 - **Print** (#295, the `@media print` block at the end of `app.scss`): a printed page is its
   heading, its intro and its rows. The header, footer, language switcher, breadcrumb, pager,
   download line, app panel and the links to other lists are hidden; the colours are the light
-  theme's on white in any system theme, and links print in ink (`--accent` is the primary colour),
-  not underlined. Under the intro a printed list carries one `.meta` line a screen never shows
+  theme's on white in any system theme, and a link prints in the ink of the text around it
+  (`color: inherit`, so a link in a secondary intro is not darker than its sentence), not underlined. Under the intro a printed list carries one `.meta` line a screen never shows
   (`.print-only`): "Gokan dictionary, gokan-srs.com/dictionary/vocab/jlpt-n5/ · CC BY-SA 4.0", the
   credit the download's header carries. A list split over pages prints the page printed: the whole
   list is the download's job (the issue's own words), since putting every row in one page's HTML
