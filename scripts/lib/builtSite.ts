@@ -14,10 +14,9 @@ import { fileURLToPath } from 'node:url';
 import { brotliCompressSync, constants } from 'node:zlib';
 import { publishedDatasetFile } from '@gokan/deploy/published-dataset';
 import { checkoutData } from '../../apps/gokan-dictionary/src/lib/dataset.server';
-import { KANJI_ORDERS } from '@gokan/dataset-schema';
+import { KANJI_ORDERS, kanjiOrderSlug } from '@gokan/dataset-schema';
 import { KANJI_RANGE_SIZE } from '../../apps/gokan-dictionary/src/lib/kanjiOrders';
 import { SERVED_LOCALES } from '../../apps/gokan-dictionary/src/lib/locale';
-import { kanjiOrderSlug } from '../../apps/gokan-dictionary/src/lib/urls';
 import { isDictionaryFilePath } from '../../apps/gokan-dictionary/src/lib/servedPaths';
 
 /** The repository, wherever the script that imports this runs from (check-build runs in the dictionary's folder). */
