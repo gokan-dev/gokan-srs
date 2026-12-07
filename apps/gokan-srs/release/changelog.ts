@@ -17,6 +17,12 @@ import type { ChangelogEntry } from '../src/models/release.model';
  */
 export const CHANGELOG: readonly ChangelogEntry[] = [
     {
+        version: '1.78.0',
+        date: '2026-12-07',
+        summary: 'Grammar opens once you have learned your first 20 words, and the Study page shows how close it is. A conjugation drill first shows a solved example beside the word it asks, the sentence card draws the word to change right over its blank, and every answer underlines the ending that changed.',
+        issue: 279,
+    },
+    {
         version: '1.77.0',
         date: '2026-12-05',
         summary: 'Study lists in the dictionary',
