@@ -76,7 +76,8 @@ summary ("Largest tool results"), which is where a whole read shows.
 - **The pipeline runs per issue, optionally batched into a release.** Labeling an issue
   `ready-for-dev` builds it on `agent/issue-<n>` against `main`: one PR, one version
   (`claude-implement-issue.yml`), once its mockups are settled. A *sprint* is a tracking issue (title `Release X.Y.Z: ...`, body
-  an ordered `- [ ] #nnn` task list); labeling it `release-ready` (`claude-start-release.yml`) first
+  an ordered `- [ ] #nnn` task list: a release's members are that list, never every `#nnn` its prose
+  names, enforced: `release-members`); labeling it `release-ready` (`claude-start-release.yml`) first
   runs a pre-flight that reads every member and asks the maintainer, in one round, about every
   load-bearing decision the issues leave open (the sprint starts only once nothing is pending, so a
   precision question never stalls it mid-flight) and writes which members wait for which (same

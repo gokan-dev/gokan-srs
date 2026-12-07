@@ -10,6 +10,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { basename, dirname, join, posix } from 'node:path';
 import { BRANCH_CI_EVENTS } from './lib/fixCiGate';
+import { looseIssueReadLines } from './lib/releaseMembers';
 import { missedEvents, strandedListenerKeys, workflowEvents } from './lib/workflowYaml';
 import { listItemDropsRole } from './lib/listItemRole';
 
@@ -411,9 +412,13 @@ const UNQUOTED_ALLOWED_TOOLS = /--allowedTools\s+(?!["'])(\S*\([^)]*\s[^)]*\))/g
 function pipelineCommandViolations(): Violation[] {
     const commands = new Set([...(existsSync(TRIAGE_SCRIPT) ? readFileSync(TRIAGE_SCRIPT, 'utf8') : '').matchAll(SCRIPT_CASE)].map(m => m[1]));
     const violations: Violation[] = [];
-    for (const file of yamlFiles('.github/workflows', false)) {
+    const workflows = yamlFiles('.github/workflows', false);
+    for (const file of [...workflows, ...yamlFiles('.github/actions', true)]) {
         const text = readFileSync(file, 'utf8');
         const lineOf = (index: number) => text.slice(0, index).split('\n').length;
+        for (const line of looseIssueReadLines(text))
+            violations.push({ file, line, rule: 'release-members', message: 'Reads issue numbers from anywhere in a text: a release tracker\'s prose names issues that are not members. Read its task list, `grep -oE \'^- \\[[ xX]\\] #[0-9]+\'`.' });
+        if (!workflows.includes(file)) continue;
         for (const m of text.matchAll(TRIAGE_COMMAND)) {
             if (commands.has(m[1])) continue;
             violations.push({ file, line: lineOf(m.index), rule: 'pipeline-command', message: `Runs \`triage.ts ${m[1]}\`, which is not a case of ${TRIAGE_SCRIPT}'s switch (${[...commands].join(', ')}): it throws "Unknown command" once both are on the default branch.` });
