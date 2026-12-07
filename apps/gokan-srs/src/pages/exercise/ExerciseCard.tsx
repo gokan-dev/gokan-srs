@@ -191,13 +191,15 @@ export function ExerciseCard({ api, onVocabClick }: ExerciseCardProps) {
                     api={api}
                     kind="conjugation"
                     inputLabel={`${exercise.prompt.formLabel} of ${exercise.prompt.lemma}`}
-                    inputPlaceholder={api.convertsRomaji(0) ? CONSTANTS.quiz.conjugationRomajiPlaceholder : CONSTANTS.quiz.conjugationPlaceholder}
+                    // The word the form is made from: the field starts where the change does.
+                    inputPlaceholder={exercise.prompt.lemma}
+                    japanesePlaceholder
                     correctAnswer={() => <ConjugationAnswer prompt={exercise.prompt} size={answered ? 'lg' : 'sm'} />}
                     revealable
                     onVocabClick={onVocabClick}
                 >
                     <GrammarCardHeader point={point} memoryStrength={grammarStrength} answered={answered} />
-                    <ConjugationPrompt prompt={exercise.prompt} />
+                    <ConjugationPrompt prompt={exercise.prompt} answered={answered} />
                 </SingleAnswerCard>
             );
 

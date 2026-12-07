@@ -102,19 +102,39 @@ describe('ExerciseCard placeholders', () => {
         expect(placeholderOf(reading, false)).toBe(CONSTANTS.quiz.hiraganaAnswerPlaceholder);
     });
 
-    it('keeps the conjugation card asking for the form', () => {
-        expect(placeholderOf(conjugation, true)).toBe('Type the form, in romaji or kana');
-        expect(placeholderOf(conjugation, false)).toBe('Type the form...');
+    it('starts the conjugation card from the dictionary form, the word the form is made from', () => {
+        expect(placeholderOf(conjugation, true)).toBe('食べる');
+        expect(placeholderOf(conjugation, false)).toBe('食べる');
+        expect(classesOf(conjugation, true)).not.toContain('placeholder:font-sans');
     });
 
-    it('draws the placeholder in font-sans whatever its language, while the answer stays gothic', () => {
+    it('draws an English placeholder in font-sans whatever the setting, while the answer stays gothic', () => {
         const on = classesOf(reading, true);
         expect(on).toContain('placeholder:font-sans');
         expect(on).toContain('font-gothic');
         const off = classesOf(reading, false);
         expect(off).toContain('placeholder:font-sans');
         expect(off).toContain('font-gothic');
-        expect(classesOf(conjugation, true)).toContain('placeholder:font-sans');
+    });
+});
+
+describe('the conjugation card', () => {
+    const withModel: Exercise = { ...conjugation, prompt: { ...conjugation.prompt, model: { lemma: '見る', lemmaReading: 'みる', target: '見て', targetReading: 'みて' } } };
+
+    it('shows the solved model beside the asked pair, its changed ending underlined, and asks with a "?"', () => {
+        const card = cardOf(withModel, false);
+        expect(card).toContain('aria-label="Example"');
+        expect(card).toMatch(/見<span class="underline[^"]*">て<\/span>/);
+        expect(card).toContain('>?</p>');
+        expect(card).not.toContain('食べて');
+    });
+
+    it('shows no model once it has faded', () => {
+        expect(cardOf(conjugation, false)).not.toContain('aria-label="Example"');
+    });
+
+    it('names the word class as a word page does', () => {
+        expect(cardOf(conjugation, false)).toContain('Ichidan verb');
     });
 });
 
