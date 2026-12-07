@@ -31,6 +31,7 @@ export function GrammarScreen({ onVocabClick }: GrammarScreenProps) {
         grammarActions,
         grammarSessionStats,
         pendingGrammarChapterLesson,
+        nextGrammarSessionPreview,
     } = useQuiz();
 
     const knownGrammarIds = useIntroducedGrammarIds();
@@ -52,7 +53,21 @@ export function GrammarScreen({ onVocabClick }: GrammarScreenProps) {
             );
         }
 
-        case "exhausted":
+        case "exhausted": {
+            // Reached before the first words (by its tab or a link): grammar is shut, and says how far it is.
+            const { firstStep } = nextGrammarSessionPreview;
+            if (!firstStep.grammarOpen) {
+                return (
+                    <ActivityStatusCard title={`Grammar opens at ${firstStep.threshold} words`}>
+                        {firstStep.learned} of {firstStep.threshold} learned.
+                        <span className="block mt-3">
+                            <Link to="/quiz" className="text-accent font-gothic text-sm hover:underline">
+                                Learn words
+                            </Link>
+                        </span>
+                    </ActivityStatusCard>
+                );
+            }
             return (
                 <ActivityStatusCard title="All caught up">
                     Come back tomorrow.
@@ -63,6 +78,7 @@ export function GrammarScreen({ onVocabClick }: GrammarScreenProps) {
                     </div>
                 </ActivityStatusCard>
             );
+        }
 
         case "review":
         case "learn": {

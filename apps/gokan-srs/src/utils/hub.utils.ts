@@ -14,10 +14,11 @@ const hasWork = (work: ActivityWork) => work.review + work.new + work.retries > 
 /**
  * The hub's one primary button: the first activity in order (vocabulary, then
  * grammar) with reviews, retries or new items. With no work anywhere there is
- * none, and both buttons are secondary.
+ * none, and both buttons are secondary. Before grammar opens (firstStepOf), the
+ * first step is Vocabulary, whatever it has waiting: it is the only way forward.
  */
-export function hubPrimaryActivity(vocab: ActivityWork, grammar: ActivityWork): HubActivity | null {
-    if (hasWork(vocab)) return 'vocab';
+export function hubPrimaryActivity(vocab: ActivityWork, grammar: ActivityWork, grammarOpen = true): HubActivity | null {
+    if (hasWork(vocab) || !grammarOpen) return 'vocab';
     if (hasWork(grammar)) return 'grammar';
     return null;
 }

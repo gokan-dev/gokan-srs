@@ -17,6 +17,11 @@ describe('hubPrimaryActivity', () => {
     it('picks nothing when there is no work anywhere', () => {
         expect(hubPrimaryActivity(none, none)).toBeNull();
     });
+
+    it('picks vocabulary, the only first step, while grammar is shut', () => {
+        expect(hubPrimaryActivity(none, none, false)).toBe('vocab');
+        expect(hubPrimaryActivity(none, { ...none, review: 2 }, false)).toBe('vocab');
+    });
 });
 
 describe('hubSummary', () => {
