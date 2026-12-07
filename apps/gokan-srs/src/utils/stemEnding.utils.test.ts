@@ -1,0 +1,25 @@
+import { describe, expect, it } from 'vitest';
+import { splitAtEnding, stemChange } from './stemEnding.utils';
+
+describe('stemChange', () => {
+    it('keeps the shared stem and tells the endings apart', () => {
+        expect(stemChange('書く', '書かない')).toEqual({ stem: '書', lemmaEnding: 'く', formEnding: 'かない' });
+        expect(stemChange('食べる', '食べない')).toEqual({ stem: '食べ', lemmaEnding: 'る', formEnding: 'ない' });
+        expect(stemChange('高い', '高くないです')).toEqual({ stem: '高', lemmaEnding: 'い', formEnding: 'くないです' });
+    });
+
+    it('shows an irregular change as a whole new ending', () => {
+        expect(stemChange('する', 'しない')).toEqual({ stem: '', lemmaEnding: 'する', formEnding: 'しない' });
+    });
+});
+
+describe('splitAtEnding', () => {
+    it('gives the stem the reading left once the ending is taken off', () => {
+        expect(splitAtEnding('飲まない', 'のまない', 'まない')).toEqual({ stem: '飲', stemReading: 'の', ending: 'まない' });
+        expect(splitAtEnding('来ない', 'こない', 'ない')).toEqual({ stem: '来', stemReading: 'こ', ending: 'ない' });
+    });
+
+    it('gives no reading when the reading does not end with the ending', () => {
+        expect(splitAtEnding('お見えになる', 'おみえになる', '見えになる')).toEqual({ stem: 'お', ending: '見えになる' });
+    });
+});
