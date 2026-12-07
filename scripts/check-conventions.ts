@@ -399,8 +399,20 @@ function pipelineCommandViolations(): Violation[] {
         for (const m of text.matchAll(BRANCH_CI_WAIT))
             violations.push({ file, line: lineOf(m.index), rule: 'pipeline-command', message: 'An agent waits for CI with the default branch\'s copy (`bun ${{ runner.temp }}/pipeline/scripts/ci-wait.ts`, from a worktree of it), never `bun run ci:wait`: a branch cut before scripts/ci-wait.ts has none.' });
     }
+    for (const file of [...yamlFiles('.github/workflows', false), ...yamlFiles('.github/actions', true)]) {
+        const text = readFileSync(file, 'utf8');
+        for (const m of text.matchAll(LOOSE_ISSUE_GREP))
+            violations.push({ file, line: text.slice(0, m.index).split('\n').length, rule: 'pipeline-command', message: 'Reads issue numbers from anywhere in a text (`grep -oE \'#[0-9]+\'`): a release tracker\'s prose names issues that are not members. Read its task list, `grep -oE \'^- \\[[ xX]\\] #[0-9]+\'`.' });
+    }
     return violations;
 }
+
+/**
+ * A release's members are its tracker's task list, never every `#number` in its body: 1.77.0's PR was
+ * opened with `Closes` for #247 and #296, named in the tracker's prose as out of the release, and
+ * merging it would have closed both.
+ */
+const LOOSE_ISSUE_GREP = /grep -oE\s+(['"])#\[0-9\]\+\1/g;
 
 /**
  * A listener also goes silent when what it listens to moves: #271 took `pull_request` off every CI

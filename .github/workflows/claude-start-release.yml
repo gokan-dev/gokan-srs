@@ -608,8 +608,11 @@ jobs:
           # the release -> main PR then gets full CI. No build here: it needs the dataset submodule.
           bun apps/gokan-srs/release/assemble-fragments.ts --version "$VERSION" --headline "$headline"
 
+          # The task list only, as the pre-flight reads it: the tracker's prose names issues that are
+          # not members (1.77.0's named #247 and #296, out of the release), and a `Closes` for them
+          # would close them on merge.
           members="$(gh issue view "$TRACKER" --repo "$REPO" --json body --jq .body \
-            | grep -oE '#[0-9]+' | tr -d '#' | sort -u)"
+            | grep -oE '^- \[[ xX]\] #[0-9]+' | grep -oE '[0-9]+' | sort -u)"
           closes="$(for m in $members; do echo "Closes #$m"; done)"
 
           git config user.name "github-actions[bot]"
