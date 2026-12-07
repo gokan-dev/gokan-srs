@@ -1,6 +1,8 @@
 import { defineParams } from '@sveltejs/kit/params';
 // Explicit .ts paths to modules with no import of their own: SvelteKit 3 loads this file under
 // Node itself, which resolves neither an extensionless import nor import.meta.env.
+import { isFrequencyTier } from './lib/frequencyLists.ts';
+import { isListDownloadFile } from './lib/listDownloadFiles.ts';
 import { isSearchIndexPart } from './lib/searchIndexParts.ts';
 import { isLocaleSegmentOf, servedLocaleNamedIn, servedLocalesOf } from './lib/servedLocales.ts';
 
@@ -26,8 +28,12 @@ export const params = defineParams({
     listPage: when(param => /^[1-9]\d*$/.test(param) && param !== '1'),
     /** A JLPT level, 1 to 5. */
     jlptLevel: when(param => /^[1-5]$/.test(param)),
+    /** A most common words list's last rank (lib/frequencyLists.ts): 1000, 2000... */
+    frequencyTier: when(param => /^[1-9]\d*$/.test(param) && isFrequencyTier(Number(param))),
     /** A romaji page's romaji (lib/romaji.ts, romajiKey): letters and ー's hyphen, so no other route's segment. */
     romaji: when(param => /^[a-z][a-z-]*$/.test(param)),
+    /** A list's download beside its page (#295, lib/listDownloadFiles.ts): never a page number or a range. */
+    listDownload: when(isListDownloadFile),
     /** One of the search index's two files: core or full (SEARCH_INDEX_PARTS). */
     searchIndexPart: when(isSearchIndexPart),
 });

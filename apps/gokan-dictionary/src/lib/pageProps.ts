@@ -8,7 +8,10 @@ import type { ConjugationTable } from './grammarConjugations';
 import type { ChapterIndexRow, ChapterLocator } from './grammarChapters';
 import type { FamilyPageData } from './grammarFamilies';
 import type { LevelGroup } from './grammarBrowse';
+import type { FrequencyTier } from './frequencyLists';
+import type { GrammarExampleRow, LevelPageGroup } from './grammarLevels';
 import type { VariantSibling } from './grammarVariants';
+import type { KanjiLevelRow } from './kanjiLevels';
 import type { KanjiRange, OrderStep, StepRange } from './kanjiOrders';
 import type { WordSynonyms } from './synonyms';
 import type { GrammarSummary, SentenceTranslation, VocabSummary, WordText } from './types';
@@ -81,7 +84,34 @@ export interface RomajiPageProps {
 /** VocabIndexPage.svelte */
 export interface VocabIndexPageProps {
   levels: { level: number; count: number }[];
+  /** The most common words lists (#297), in tier order. */
+  tiers: FrequencyTierCount[];
   totalCount: number;
+}
+
+/** A most common words list (lib/frequencyLists.ts) and how many words it holds, for its tile. */
+export interface FrequencyTierCount extends FrequencyTier {
+  count: number;
+}
+
+/** VocabCommonPage.svelte: the most common words lists' hub (#297). */
+export interface VocabCommonPageProps {
+  tiers: FrequencyTierCount[];
+}
+
+/** VocabFrequencyPage.svelte: one page of a most common words list (#297). */
+export interface VocabFrequencyPageProps {
+  tier: FrequencyTier;
+  /** This page's words, most frequent first, each with its JLPT level when it has one. */
+  words: VocabSummary[];
+  /** The list's word count across every page. */
+  total: number;
+  page: number;
+  pageCount: number;
+  /** 1-based place in the list of this page's first word. */
+  firstRow: number;
+  /** Every list, in tier order: the ones before this one named in its intro, the others linked at its foot. */
+  allTiers: FrequencyTier[];
 }
 
 /** VocabJlptPage.svelte */
@@ -120,6 +150,22 @@ export interface KanjiPageProps {
 export interface KanjiIndexPageProps {
   /** Groups in presentation order (N5 first); `level` is null for kanji outside the JLPT lists. */
   groups: { level: number | null; kanji: Kanji[] }[];
+}
+
+/** KanjiJlptPage.svelte: one page of a JLPT level's kanji list (#294). */
+export interface KanjiJlptPageProps {
+  level: number;
+  /** This page's kanji, the most common first (the JLPT kanji order). */
+  rows: KanjiLevelRow[];
+  /** The level's kanji count across every page. */
+  total: number;
+  page: number;
+  pageCount: number;
+  /** 1-based positions of this page's first and last kanji in the level's list. */
+  first: number;
+  last: number;
+  /** Every level with kanji, for the cross-links at the foot of the page. */
+  allLevels: number[];
 }
 
 /** KanjiOrdersPage.svelte */
@@ -170,6 +216,24 @@ export interface GrammarIndexPageProps {
   /** Every point, grouped N5 first, in teaching order within a level. */
   groups: LevelGroup<GrammarSummary>[];
   total: number;
+}
+
+/** GrammarJlptPage.svelte: one page of a JLPT level's grammar list (#293). */
+export interface GrammarJlptPageProps {
+  level: number;
+  /** This page's points in teaching order, under the chapter that teaches each, each with one example. */
+  groups: LevelPageGroup<GrammarExampleRow>[];
+  /** The group the app panel follows: below the list's first screen (panelAfterGroup). */
+  panelAfter: number;
+  /** The level's point count across every page. */
+  total: number;
+  page: number;
+  pageCount: number;
+  /** 1-based positions of this page's first and last points in the level's list. */
+  first: number;
+  last: number;
+  /** Every level with points, for the cross-links at the foot of the page. */
+  allLevels: number[];
 }
 
 /** GrammarFamiliesIndexPage.svelte */

@@ -8,9 +8,9 @@ import { zhHans } from './zh-hans';
 describe('zhHans', () => {
     it('writes every fixed string of its own, none of English\'s', () => {
         const english = new Set(catalogStrings(en));
-        // Names stay as they are in either language: the dataset, the app, a source.
+        // Names stay as they are in either language: the dataset, the app, a source, the test (a download's column).
         const shared = catalogStrings(zhHans).filter(text => english.has(text));
-        expect(shared).toEqual(['Tatoeba', 'Gokan']);
+        expect(shared).toEqual(['JLPT', 'Tatoeba', 'Gokan']);
     });
 
     it('counts in Chinese, the number grouped as English groups it', () => {

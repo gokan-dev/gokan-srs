@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { Button } from "../../../components/ui/Button";
 import { buttonClassName } from "../../../components/ui/buttonStyles";
+import { dictionaryLinkEvent, dictionaryPaths } from "../../../utils/dictionaryLinks.utils";
 import { ForwardArrow, WelcomeBand, WelcomeWrap } from "./WelcomeSection";
 
 const FOOT_LINK = "text-secondary transition-colors duration-200 hover:text-primary";
@@ -18,7 +19,7 @@ export function WelcomeClosing({ onSelectLearner }: { onSelectLearner: () => voi
                     Set up Gokan
                     <ForwardArrow />
                 </Button>
-                <a href="/dictionary/" className={buttonClassName("secondary", "lg", "w-full sm:w-auto")}>
+                <a href={dictionaryPaths.home()} className={buttonClassName("secondary", "lg", "w-full sm:w-auto")} {...dictionaryLinkEvent("welcome-closing")}>
                     Browse the dictionary first
                 </a>
             </div>
@@ -32,7 +33,7 @@ export function WelcomeFooter() {
             <footer className="flex flex-wrap items-baseline gap-x-6 gap-y-2 border-t border-divider pt-7 pb-10 text-sm text-tertiary">
                 <span>Gokan <span lang="ja" className="font-mincho">語感</span></span>
                 <Link to="/about" className={FOOT_LINK}>About</Link>
-                <a href="/dictionary/" className={FOOT_LINK}>Dictionary</a>
+                <a href={dictionaryPaths.home()} className={FOOT_LINK} {...dictionaryLinkEvent("welcome-footer")}>Dictionary</a>
                 <a href="https://github.com/gokan-dev/gokan-dataset" className={FOOT_LINK}>Open dataset</a>
             </footer>
         </WelcomeWrap>

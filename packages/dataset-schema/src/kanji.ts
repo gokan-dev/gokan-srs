@@ -140,6 +140,14 @@ export function supportedOrdersList(): string {
     return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')}, and ${names[names.length - 1]}`;
 }
 
+/**
+ * An order id as a URL segment, kebab case as URLs are written ("kanjiInContext" -> "kanji-in-context"):
+ * the dictionary's order pages are named by it, and gokan-srs links them by it.
+ */
+export function kanjiOrderSlug(order: KanjiOrderId): string {
+    return order.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`);
+}
+
 export function kanjiOrder(id: KanjiOrderId): KanjiOrder {
     return { id, ...ORDER_INFO[id] };
 }

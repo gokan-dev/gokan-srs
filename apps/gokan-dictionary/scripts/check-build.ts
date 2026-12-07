@@ -14,6 +14,8 @@ import { serveDictionaryOnRequest } from '../../../scripts/lib/builtSite';
 import { countedBytes, describe, firstScreen, firstScreenRowsOf, overBudget, percentile, type BudgetName, type Measurement, type PageBudgetName } from '../src/lib/budgets';
 import { alternateProblems, brokenLinks } from '../src/lib/builtLinks';
 import { DATASET_PATHS } from '../src/lib/datasetPaths';
+import { isListPageFile, linkedDownloadOf } from '../src/lib/listDownload';
+import { isListDownloadPath } from '../src/lib/listDownloadFiles';
 import { misroutedPaths } from '../src/lib/servedPaths';
 import { datasetLanguageOf, htmlLang, localePrefix, SERVED_LOCALES, type ServedLocale } from '../src/lib/locale';
 import { inSection, linkUrls } from '../src/lib/localeLinks';
@@ -58,8 +60,9 @@ function wordPages(prefix = ''): string[] {
     const dir = path.join(prefix, 'vocab');
     return fs.existsSync(path.join(DIST_DIR, dir)) ? subdirectories(dir).filter(name => /^\d+$/.test(name)) : [];
 }
-// kanji/orders/ is the learning order pages, not a kanji: no kanji is named with a Latin word.
-const kanjiPages = () => subdirectories('kanji').filter(name => name !== 'orders');
+// kanji/orders/ is the learning order pages and kanji/jlpt-n5/ a level's list (#294), not a kanji:
+// no kanji is named with a Latin word.
+const kanjiPages = () => subdirectories('kanji').filter(name => name !== 'orders' && !/^jlpt-n\d$/.test(name));
 
 /**
  * Brotli as CloudFront sends a page or an asset. Quality 5 matched what it served on 2026-11-19
@@ -134,6 +137,11 @@ function measure(manifest: Record<string, ViteManifestEntry>): { measurements: M
     measurements.push(page('homePage', 'index.html', 'home'));
     if (fs.existsSync(path.join(DIST_DIR, 'zh-hans', 'index.html'))) measurements.push(page('homePage', pageOf('zh-hans'), 'zh-hans/'));
     measurements.push(page('grammarIndex', pageOf('grammar'), 'grammar/'));
+    // Every page of every JLPT grammar list (#293): grammar/jlpt-n3/, grammar/jlpt-n3/2/...
+    for (const list of subdirectories('grammar').filter(name => /^jlpt-n\d$/.test(name))) {
+        measurements.push(page('grammarJlptPage', pageOf('grammar', list), `grammar/${list}/`));
+        for (const n of subdirectories(path.join('grammar', list))) measurements.push(page('grammarJlptPage', pageOf('grammar', list, n), `grammar/${list}/${n}/`));
+    }
 
     // Every locale's JLPT lists: English's, and Chinese's when the build serves it.
     for (const vocab of ['vocab', path.join('zh-hans', 'vocab')].filter(dir => fs.existsSync(path.join(DIST_DIR, dir)))) {
@@ -143,6 +151,21 @@ function measure(manifest: Record<string, ViteManifestEntry>): { measurements: M
                 measurements.push(page('jlptPage', pageOf(vocab, list, n), `${vocab}/${list}/${n}/`));
             }
         }
+    }
+
+    // Every locale's most common words lists (#297): the hub, vocab/common/top-1000/, vocab/common/top-5000/2/...
+    for (const common of ['vocab', path.join('zh-hans', 'vocab')].map(dir => path.join(dir, 'common')).filter(dir => fs.existsSync(path.join(DIST_DIR, dir)))) {
+        measurements.push(page('frequencyPage', pageOf(common), `${common}/`));
+        for (const list of subdirectories(common)) {
+            measurements.push(page('frequencyPage', pageOf(common, list), `${common}/${list}/`));
+            for (const n of subdirectories(path.join(common, list))) measurements.push(page('frequencyPage', pageOf(common, list, n), `${common}/${list}/${n}/`));
+        }
+    }
+
+    // Every page of every JLPT kanji list (#294): kanji/jlpt-n5/, kanji/jlpt-n1/2/...
+    for (const list of subdirectories('kanji').filter(name => /^jlpt-n\d$/.test(name))) {
+        measurements.push(page('kanjiJlptPage', pageOf('kanji', list), `kanji/${list}/`));
+        for (const n of subdirectories(path.join('kanji', list))) measurements.push(page('kanjiJlptPage', pageOf('kanji', list, n), `kanji/${list}/${n}/`));
     }
 
     measurements.push(page('kanjiOrderPage', pageOf('kanji', 'orders'), 'kanji/orders/'));
@@ -193,6 +216,12 @@ function measure(manifest: Record<string, ViteManifestEntry>): { measurements: M
     measurements.push(withImports('playerScript', manifest['src/client/player.ts']));
 
     measurements.push(fileMeasurement('searchCore', path.join('data', 'search-core.json')));
+
+    // The lists' downloads (#295): the heaviest by what CloudFront sends, among the few heaviest raw
+    // (a whole kanji order's), rather than compressing every one of them.
+    const downloads = listFiles(DIST_DIR).filter(isListDownloadPath).map(file => ({ file, size: fs.statSync(path.join(DIST_DIR, file)).size }));
+    const largest = downloads.sort((a, b) => b.size - a.size).slice(0, 3).map(({ file }) => fileMeasurement('listDownloadMax', file));
+    if (largest.length > 0) measurements.push(heaviest(largest));
 
     for (const font of fs.readdirSync(path.join(DIST_DIR, 'assets')).filter(name => name.endsWith('.woff2'))) {
         measurements.push(fileMeasurement('webFont', path.join('assets', font)));
@@ -477,6 +506,26 @@ function linkProblems(): string[] {
 }
 
 /**
+ * Every list page links its list's download, a file the build wrote (#295), and the server's bundle
+ * holds none: CloudFront serves them from the bucket (vite.config.ts leaves them out of build/).
+ */
+function downloadProblems(): string[] {
+    const problems: string[] = [];
+    const pages = listFiles(DIST_DIR).filter(isListPageFile);
+    if (pages.length === 0) problems.push('no list page found to check its download link');
+    for (const page of pages) {
+        const href = linkedDownloadOf(readBuilt(page) ?? '');
+        if (href === null) problems.push(`${page} links no download`);
+        else if (!href.startsWith(`${BASE_PATH}/`) || !fs.existsSync(path.join(DIST_DIR, decodeURI(href.slice(BASE_PATH.length + 1))))) problems.push(`${page} links the download ${href}, which is not built`);
+    }
+    const prerendered = path.join(APP_DIR, 'build', 'prerendered');
+    if (ENTITY_PAGES === 'on-request' && fs.existsSync(prerendered)) {
+        for (const file of listFiles(prerendered).filter(isListDownloadPath).slice(0, 5)) problems.push(`build/prerendered/${file}: a download in the server's bundle, which CloudFront never asks for one`);
+    }
+    return problems.slice(0, 10);
+}
+
+/**
  * Every page's hreflang alternates answer each other (lib/builtLinks.ts, alternateProblems): each
  * Chinese page, and each English page of a type Chinese serves (home, words, vocabulary lists).
  */
@@ -547,10 +596,10 @@ async function unmatchedPathProblems(): Promise<string[]> {
     }
 }
 
-const problems = [...over.map(m => `over budget: ${describe(m)}`), ...modeProblems(), ...unmeasuredStylesheetProblems(manifest, measuredSheets), ...assetProblems(), ...searchProblems(), ...localeSearches.flatMap(found => found.problems), ...sitemapProblems(), ...romajiProblems(), ...routingProblems(), ...linkProblems(), ...alternatesProblems(), ...sourceNameProblems(), ...(await unmatchedPathProblems())];
+const problems = [...over.map(m => `over budget: ${describe(m)}`), ...modeProblems(), ...unmeasuredStylesheetProblems(manifest, measuredSheets), ...assetProblems(), ...searchProblems(), ...localeSearches.flatMap(found => found.problems), ...sitemapProblems(), ...romajiProblems(), ...routingProblems(), ...linkProblems(), ...downloadProblems(), ...alternatesProblems(), ...sourceNameProblems(), ...(await unmatchedPathProblems())];
 
 // A budget over many pages reports its heaviest.
-const MANY_PAGES: Partial<Record<BudgetName, string>> = { jlptPage: 'JLPT list pages', kanjiOrderPage: 'kanji order pages' };
+const MANY_PAGES: Partial<Record<BudgetName, string>> = { jlptPage: 'JLPT list pages', frequencyPage: 'most common words pages', kanjiOrderPage: 'kanji order pages' };
 for (const m of measurements.filter(m => MANY_PAGES[m.budget] === undefined)) console.log(`[check-build] ${describe(m)}`);
 for (const [budget, pages] of Object.entries(MANY_PAGES)) {
     const group = measurements.filter(m => m.budget === budget);

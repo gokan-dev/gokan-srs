@@ -9,6 +9,8 @@
 import type { Closeness, FormLabel, FrequencyBandName, GrammarChapter, GrammarPoint, Kanji, KanjiOrder, Vocabulary } from '@gokan/dataset-schema';
 import type { DictionaryPlacement } from '@gokan/analytics';
 import type { AppLink } from '../appLinks';
+import type { FrequencyTierTop } from '../frequencyLists';
+import type { DownloadColumns } from '../listDownload';
 import type { OrderStep } from '../kanjiOrders';
 import type { ServedLocale } from '../locale';
 import type { RomajiSpoken } from '../romaji';
@@ -22,7 +24,7 @@ export interface PageMeta {
 }
 
 /** The things a page counts: a catalog writes each count with its noun ("1 word", "3 strokes"). */
-export type CountedNoun = 'word' | 'stroke' | 'grammar point' | 'synonym' | 'sentence';
+export type CountedNoun = 'word' | 'stroke' | 'grammar point' | 'point' | 'character' | 'kanji' | 'synonym' | 'sentence';
 
 /**
  * A catalog's sentence in its own word order: the plain runs, and each marked run's text with its
@@ -57,6 +59,8 @@ export interface Messages {
     count: (n: number, noun: CountedNoun) => string;
     /** A kanji range page's heading, also its title. */
     kanjiRangeHeading: (order: KanjiOrder, range: { first: number; last: number }) => string;
+    /** A kanji order page's heading, also its download's name (#295). */
+    kanjiOrderHeading: (order: KanjiOrder) => string;
     /** A JLPT level as every page names it (a tile, a breadcrumb step, a chip): "JLPT N5". */
     jlptLabel: (level: number) => string;
     /** The level alone, where JLPT is already said (a list of the other levels): "N5". */
@@ -72,6 +76,8 @@ export interface Messages {
         breadcrumb: string;
         /** The breadcrumb's first step, the dictionary home. */
         breadcrumbHome: string;
+        /** The breadcrumb step naming a page after the first of a split list (the level's is jlptLabel). */
+        pageCrumb: (page: number) => string;
         /** Breadcrumb steps no section or grammar tab names. */
         crumbs: { kanjiOrders: string; search: string };
         footer: (links: { dataset: string; srs: AppLink }) => LinkedText;
@@ -123,6 +129,8 @@ export interface Messages {
         range: (through: OrderStep) => PanelCopy;
         order: (order: KanjiOrder) => PanelCopy;
         grammar: PanelCopy;
+        /** A JLPT grammar list page (#293): its points, in the order it lists them. */
+        grammarLevel: PanelCopy;
         home: PanelCopy;
         general: PanelCopy;
     };
@@ -130,18 +138,123 @@ export interface Messages {
         intro: (wordCount: number) => string;
         /** What each JLPT level's words are, by level. */
         levelBlurbs: Readonly<Record<number, string>>;
+        /** The headings of its two sections of tiles: the JLPT lists, the most common words lists (#297). */
+        byLevel: string;
+        byFrequency: string;
+        /** The link beside By frequency, to the most common words lists' hub. */
+        allFrequencyLists: string;
+    };
+    /** The most common words lists (#297, lib/frequencyLists.ts): their hub and each list's pages. */
+    frequencyLists: {
+        /** The hub's heading, and its breadcrumb step on a list's page. */
+        hubHeading: string;
+        crumb: string;
+        hubIntro: string;
+        /** Where the ranking comes from, in one line, its source linked (`source`). */
+        source: (source: string) => LinkedText;
+        /** A list's name, by its last rank: "Top 1,000" (a tile, a breadcrumb step, a link to it). */
+        tierLabel: (top: number) => string;
+        /** A tile's line: how many words a list holds, and the ranks they are (the range unbroken, so a narrow tile wraps before it). */
+        tierMeta: (first: number, top: number, wordCount: number) => string;
+        /** What each list's words are, by its last rank, on the hub's tiles. */
+        tierBlurbs: Readonly<Record<FrequencyTierTop, string>>;
+        /** A list's heading; a page after the first says which it is (its breadcrumb step is chrome.pageCrumb). */
+        heading: (top: number, page: number) => string;
+        /** A list's ranks and how many words it holds. */
+        intro: (first: number, top: number, wordCount: number) => string;
+        /** After a later list's intro: the lists that hold the words ranked before it (`lists`, linked). Written right after the sentence before it, with no space between (a space after 。 is wrong in Chinese): an English one starts with its own. */
+        earlier: (lists: readonly { label: string; href: string }[]) => LinkedText;
+        /** Which words a page of a split list holds, by place in the list (the intro has given the count). Written right after the sentence before it, with no space between (a space after 。 is wrong in Chinese): an English one starts with its own. */
+        range: (first: number, last: number) => string;
+        /** The other lists' links: the nav's accessible name, the words before them. */
+        otherLists: string;
+        otherListsLead: string;
     };
     vocabJlpt: {
-        /** The page's heading; a page after the first says which it is. */
+        /** The page's heading; a page after the first says which it is (its breadcrumb step is chrome.pageCrumb). */
         heading: (level: number, page: number) => string;
-        /** The breadcrumb step naming a page after the first (the level's is jlptLabel). */
-        pageCrumb: (page: number) => string;
         intro: (wordCount: number) => string;
-        /** Which words a page of a split list holds, by rank. */
+        /** Which words a page of a split list holds, by rank. Written right after the sentence before it, with no space between (a space after 。 is wrong in Chinese): an English one starts with its own. */
         range: (first: number, last: number) => string;
         /** The other levels' links (each a jlptLevel): the nav's accessible name, the words before them. */
         otherLevels: string;
         otherLevelsLead: string;
+    };
+    /**
+     * A list page's download (#295, lib/listDownload.ts): the link after the list's heading, what
+     * the file holds beside it, the credit a printed list carries, and the file's own words.
+     */
+    download: {
+        link: string;
+        /** Beside the link: the whole list, whatever page links it ("All 684 words, in this order"). */
+        holds: (n: number, noun: CountedNoun) => string;
+        /** Beside a kanji order's or range's link: its words, as the book unlocks them. */
+        holdsBySteps: (wordCount: number) => string;
+        /** Under a printed list's intro: where it is from, and the licence (`site` is the page's URL, no scheme). */
+        printCredit: (site: string) => string;
+        /** The deck Anki files the notes in, under one deck for the dictionary: `list` is its first page's heading. */
+        deck: (list: string) => string;
+        /** The file's comment lines: the list and its page, the dataset, its sources and its licence. */
+        fileCredit: (list: string, url: string) => string[];
+        columns: DownloadColumns;
+        /** Under the link, collapsed: how to import the file into Anki or AnkiDroid, and open it as a spreadsheet. */
+        help: { summary: string; steps: string[]; spreadsheet: string };
+    };
+    /** A JLPT grammar list page (#293): one level's points in teaching order, under their chapters. */
+    grammarJlpt: {
+        /** The page's heading; a page after the first says which it is (its breadcrumb step is chrome.pageCrumb). */
+        heading: (level: number, page: number) => string;
+        /** How many points the level has, and what each row shows. */
+        intro: (pointCount: number) => string;
+        /** The first page's line on the order, linking the chapter browser (`chapters`). */
+        order: (chapters: string) => LinkedText;
+        /** A later page's line: which points it holds, in which order, linking the chapter browser. */
+        range: (first: number, last: number, chapters: string) => LinkedText;
+        /** A chapter heading's link to the chapter's page: "Chapter 9". */
+        chapter: (n: number) => string;
+        /** Beside a chapter's heading when the chapter began on the page before. */
+        continued: string;
+        /** The heading over the points no chapter teaches, and the line under it. */
+        variants: string;
+        variantsNote: string;
+        /** The tile line on the grammar index naming a level's page (its title is jlptLabel). */
+        tileMeta: (pointCount: number) => string;
+        /** The other levels' grammar lists: the nav's accessible name, the words before the links. */
+        otherLevels: string;
+        otherLevelsLead: string;
+        /** The same level's vocabulary list and kanji: the nav's accessible name, the words before the links. */
+        sameLevel: (level: number) => string;
+        sameLevelLead: (level: number) => string;
+    };
+    /** A JLPT kanji list page (#294), and the kanji index's tiles that link one per level. */
+    kanjiJlpt: {
+        /** The page's heading; a page after the first says which it is (its breadcrumb step is chrome.pageCrumb). */
+        heading: (level: number, page: number) => string;
+        /** How many kanji the level has, in which order, and what each row shows. */
+        intro: (kanjiCount: number) => string;
+        /** Which kanji a page of a split list holds, by place in the level's list. */
+        range: (first: number, last: number) => string;
+        /** What a row's book steps are, linking the kanji learning orders (`orders`). */
+        books: (orders: string) => LinkedText;
+        /** The column heads above the rows on a wide screen (hidden from screen readers: each row says it). */
+        columns: { meanings: string; words: string; books: string };
+        /** A row's reading labels. */
+        on: string;
+        kun: string;
+        /** Said after a book step's visible "KKLC 13" to a screen reader: where the link leads. */
+        stepLink: string;
+        /** The kanji index's section of level tiles: its heading, the line under it, a tile's count. */
+        tilesHeading: string;
+        tilesSupport: string;
+        tileMeta: (kanjiCount: number) => string;
+        /** The words before the kanji index's links to its own glyph sections, so they do not read as the level tiles' links. */
+        jumpLead: string;
+        /** The other levels' kanji lists: the nav's accessible name, the words before the links. */
+        otherLevels: string;
+        otherLevelsLead: string;
+        /** The same level's vocabulary and grammar lists: the nav's accessible name, the words before the links. */
+        sameLevel: (level: number) => string;
+        sameLevelLead: (level: number) => string;
     };
     /**
      * A detail page's tab row below 1024px (pages/DetailTabs.svelte): its accessible name and each
@@ -265,11 +378,19 @@ export interface Messages {
         vocabIndex: (vocabCount: number) => PageMeta;
         /** A JLPT list page; pages after the first say which page they are, so their titles stay distinct. */
         vocabJlpt: (level: number, wordCount: number, page?: number) => PageMeta;
+        /** The most common words lists' hub (#297), over its lists' last ranks. */
+        vocabCommon: (tiers: readonly number[]) => PageMeta;
+        /** A most common words list's page (#297); pages after the first say which page they are. */
+        vocabFrequency: (first: number, top: number, wordCount: number, page?: number) => PageMeta;
         kanjiIndex: (kanjiCount: number) => PageMeta;
+        /** A JLPT kanji list page (#294); pages after the first say which page they are. */
+        kanjiJlpt: (level: number, kanjiCount: number, page?: number) => PageMeta;
         kanjiOrders: (orders: readonly KanjiOrder[]) => PageMeta;
         kanjiOrder: (order: KanjiOrder, kanjiCount: number, wordCount: number) => PageMeta;
         kanjiRange: (order: KanjiOrder, range: { first: number; last: number }, wordCount: number) => PageMeta;
         grammarIndex: (pointCount: number) => PageMeta;
+        /** A JLPT grammar list page (#293); pages after the first say which page they are. */
+        grammarJlpt: (level: number, pointCount: number, page?: number) => PageMeta;
         grammarFamiliesIndex: (familyCount: number) => PageMeta;
         grammarFamily: (familyName: string, memberCount: number) => PageMeta;
         grammarChaptersIndex: (chapterCount: number, pointCount: number) => PageMeta;

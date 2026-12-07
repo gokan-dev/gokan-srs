@@ -6,6 +6,7 @@
   import LinkedText from './LinkedText.svelte';
   import PageLayout from './PageLayout.svelte';
   import SearchBox from './SearchBox.svelte';
+  import Tiles from './Tiles.svelte';
   import VocabEntryList from './VocabEntryList.svelte';
 
   const { urls, messages, linkLang } = pageLocale();
@@ -38,17 +39,7 @@
 
   <section class="section">
     <h2>{home.browse}</h2>
-    <ul class="tiles" style="--tiles: 2">
-      {#each tiles as tile (tile.href)}
-        <li>
-          <a class="tile" href={tile.href} hreflang={linkLang(tile.href)}>
-            <span class="tile-title">{tile.title}</span>
-            <span class="tile-meta">{tile.meta}</span>
-            <span class="tile-blurb">{tile.blurb}</span>
-          </a>
-        </li>
-      {/each}
-    </ul>
+    <Tiles columns={2} tiles={tiles.map(tile => ({ ...tile, hreflang: linkLang(tile.href) }))} />
   </section>
 
   {#if featured.length > 0}

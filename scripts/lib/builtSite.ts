@@ -14,10 +14,9 @@ import { fileURLToPath } from 'node:url';
 import { brotliCompressSync, constants } from 'node:zlib';
 import { publishedDatasetFile } from '@gokan/deploy/published-dataset';
 import { checkoutData } from '../../apps/gokan-dictionary/src/lib/dataset.server';
-import { KANJI_ORDERS } from '@gokan/dataset-schema';
+import { KANJI_ORDERS, kanjiOrderSlug } from '@gokan/dataset-schema';
 import { KANJI_RANGE_SIZE } from '../../apps/gokan-dictionary/src/lib/kanjiOrders';
 import { SERVED_LOCALES } from '../../apps/gokan-dictionary/src/lib/locale';
-import { kanjiOrderSlug } from '../../apps/gokan-dictionary/src/lib/urls';
 import { isDictionaryFilePath } from '../../apps/gokan-dictionary/src/lib/servedPaths';
 
 /** The repository, wherever the script that imports this runs from (check-build runs in the dictionary's folder). */
@@ -236,6 +235,7 @@ async function chinesePages(): Promise<{ path: string; ready: string }[]> {
         { path: '/zh-hans/', ready: '日语词典' },
         { path: '/zh-hans/vocab/', ready: 'JLPT N5' },
         { path: '/zh-hans/vocab/jlpt-n5/', ready: 'N5' },
+        { path: '/zh-hans/vocab/common/top-1000/', ready: '最常用的 1,000 个日语单词' },
         { path: `/zh-hans/vocab/${id}/`, ready: '词义' },
     ];
 }
@@ -253,7 +253,14 @@ export async function dictionaryPages(): Promise<{ path: string; ready: string }
         { path: '/', ready: 'Dictionary' },
         { path: `/vocab/${dictionaryVocab}/`, ready: 'Meanings' },
         { path: '/vocab/jlpt-n5/', ready: 'N5' },
+        // The vocabulary index's two sections of tiles, its By frequency heading with a link beside it (#297).
+        { path: '/vocab/', ready: 'By frequency' },
+        // The most common words lists (#297): their hub of tiles, and a list's rows with level chips.
+        { path: '/vocab/common/', ready: 'Most common Japanese words' },
+        { path: '/vocab/common/top-1000/', ready: '1,000 most common Japanese words' },
         { path: '/kanji/', ready: 'Kanji' },
+        // A JLPT kanji list (#294): a kanji, its readings, two words and its book steps a row.
+        { path: '/kanji/jlpt-n5/', ready: 'JLPT N5 kanji' },
         { path: `/kanji/${encodeURIComponent('学')}/`, ready: 'In kanji courses' },
         { path: `/kanji/${encodeURIComponent('一')}/`, ready: 'Strokes' },
         { path: '/kanji/orders/', ready: 'Vocabulary by kanji learning order' },
@@ -261,6 +268,8 @@ export async function dictionaryPages(): Promise<{ path: string; ready: string }
         // The heaviest range page (check-build): the most words to lay out.
         { path: '/kanji/orders/jlpt/301-400/', ready: 'Words by step' },
         { path: '/grammar/', ready: 'Grammar' },
+        // A JLPT grammar list (#293): a point and its example sentence a row, under chapter headings.
+        { path: '/grammar/jlpt-n3/', ready: 'JLPT N3 grammar' },
         { path: `/grammar/${grammarPoint}/`, ready: 'Grammar' },
         // A romaji page (#278): はし is three words in every dataset since it was added.
         { path: '/romaji/hashi/', ready: 'hashi in Japanese' },
@@ -278,6 +287,12 @@ export async function dictionaryPages(): Promise<{ path: string; ready: string }
 export function dictionaryListShapes(): { path: string; ready: string }[] {
     return [
         { path: '/vocab/jlpt-n1/2/', ready: 'N1' },
+        // A later most common words list runs past one page, and names the lists before it.
+        { path: '/vocab/common/top-5000/2/', ready: '5,000 most common Japanese words, page 2' },
+        // A later page of a grammar list opens on a chapter continued from the page before.
+        { path: '/grammar/jlpt-n1/2/', ready: 'JLPT N1 grammar, page 2' },
+        // N1's kanji run past one page: a later page opens on its pager.
+        { path: '/kanji/jlpt-n1/2/', ready: 'JLPT N1 kanji, page 2' },
         ...KANJI_ORDERS.flatMap(order => [
             // KKLC's hub is one of dictionaryPages.
             ...(order.id === 'kklc' ? [] : [{ path: `/kanji/orders/${kanjiOrderSlug(order.id)}/`, ready: `Steps 1 to ${KANJI_RANGE_SIZE}` }]),

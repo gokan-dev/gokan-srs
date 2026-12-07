@@ -12,6 +12,7 @@ import { searchablePattern, truncate } from '../seo';
 import { wordTextSummary } from '../senses';
 import type { VocabSummary, WordText } from '../types';
 import type { CountedNoun, LinkedText, Messages } from './index';
+import { linkedList } from './linkedList';
 
 /** The site's name in a Chinese title: the brand as it is, with what it is. */
 const SITE_NAME = 'Gokan 日语词典';
@@ -50,7 +51,10 @@ const pitchAccentWords = (downsteps: readonly number[]) => `音调：${downsteps
 /** How common a word is, by its round top (a word page's facts, a romaji page's rows). */
 const frequencyReference = (top: { top: number; beyond: boolean } | null) => (top === null ? '不在词频表中' : top.beyond ? `前 ${grouped(top.top)} 名以外` : `前 ${grouped(top.top)} 个词`);
 
-const COUNTER: Record<CountedNoun, string> = { word: '个词', stroke: '画', 'grammar point': '个语法点', synonym: '个近义词', sentence: '个例句' };
+/** A most common words list's name, by its last rank (lib/frequencyLists.ts). */
+const tierLabel = (top: number) => `前 ${grouped(top)} 词`;
+
+const COUNTER: Record<CountedNoun, string> = { word: '个词', stroke: '画', 'grammar point': '个语法点', point: '个语法点', character: '个汉字', kanji: '个汉字', synonym: '个近义词', sentence: '个例句' };
 
 function count(n: number, noun: CountedNoun): string {
     return `${grouped(n)} ${COUNTER[noun]}`;
@@ -68,6 +72,7 @@ function meaningOf(vocab: Vocabulary, text: WordText | undefined): string {
 export const zhHans: Messages = {
     count,
     kanjiRangeHeading,
+    kanjiOrderHeading: order => `${order.searchName} 按汉字进度的词汇表`,
     jlptLabel,
     jlptLevel,
     chrome: {
@@ -77,6 +82,7 @@ export const zhHans: Messages = {
         sections: { vocab: '词汇', kanji: '汉字', grammar: '语法' },
         breadcrumb: '当前位置',
         breadcrumbHome: '词典',
+        pageCrumb: page => `第 ${page} 页`,
         crumbs: { kanjiOrders: '学习顺序', search: '搜索' },
         footer: links => [
             '数据来自以 CC BY-SA 许可开放的 ',
@@ -143,6 +149,10 @@ export const zhHans: Messages = {
             text: ['在真实例句中以填空方式练习这个句型，按它自己的复习计划安排。'],
             action: `试用 Gokan SRS${AFTER_LINK}`,
         },
+        grammarLevel: {
+            text: ['在真实例句中以填空方式按这个顺序练习这些句型，每个句型按它自己的复习计划安排。'],
+            action: `试用 Gokan SRS${AFTER_LINK}`,
+        },
         home: {
             text: ['告诉 Gokan 你用的汉字教材和学到哪里，它就安排你能读的词，附例句和语法练习。'],
             action: `试用 Gokan SRS${AFTER_LINK}`,
@@ -153,7 +163,7 @@ export const zhHans: Messages = {
         },
     },
     vocabIndex: {
-        intro: wordCount => `${grouped(wordCount)} 个有中文释义的日语单词，附读音和例句。可以浏览 JLPT 词汇表，或直接搜索。`,
+        intro: wordCount => `${grouped(wordCount)} 个有中文释义的日语单词，附读音和例句。可以浏览 JLPT 词汇表或最常用词表，或直接搜索。`,
         levelBlurbs: {
             5: '日常用词、基础动词和核心词汇。',
             4: '常见的日常词汇，在 N5 的基础上扩展。',
@@ -161,16 +171,100 @@ export const zhHans: Messages = {
             2: '新闻、工作和学习中的词汇。',
             1: '高级和专业词汇。',
         },
+        byLevel: '按 JLPT 级别',
+        byFrequency: '按使用频率',
+        allFrequencyLists: '全部最常用词表',
+    },
+    frequencyLists: {
+        hubHeading: '最常用的日语单词',
+        crumb: '最常用的词',
+        hubIntro: '日语中最常遇到的词，按使用频率排列，按排名分成几个列表。每个列表只收前一个列表之后的词，所以没有一个词出现在两个列表里。',
+        source: source => [
+            '排名依据每个词在 ', { text: source, href: 'https://jpdb.io', lang: 'en' },
+            ' 的日语媒体语料中出现的频率，与每个词页面上的“常用程度”相同。它也给助词和在这里不算单独词的写法排名，所以一个列表的词比它的排名少。',
+        ],
+        tierLabel,
+        tierMeta: (first, top, wordCount) => `${count(wordCount, 'word')}，排名第\u00a0${grouped(first)}\u00a0至\u00a0${grouped(top)}`,
+        tierBlurbs: {
+            1_000: '几乎每次对话都会用到的词。从这里开始。',
+            2_000: '核心词之外的日常用词。',
+            5_000: '加上之前的列表，足以读懂和听懂大部分内容。',
+            10_000: '更广的阅读：新闻、小说和工作。',
+        },
+        heading: (top, page) => `最常用的 ${grouped(top)} 个日语单词${page > 1 ? `，第 ${page} 页` : ''}`,
+        intro: (first, top, wordCount) => `使用频率排名第 ${grouped(first)} 至 ${grouped(top)} 的词，按频率排列：${count(wordCount, 'word')}。`,
+        earlier: lists => ['排在它们之前的词在', ...linkedList(lists, { between: '、', last: '和' }), '。'],
+        range: (first, last) => `本页：表中第 ${grouped(first)} 至 ${grouped(last)} 个词。`,
+        otherLists: '其他列表',
+        otherListsLead: '其他列表：',
     },
     vocabJlpt: {
         heading: (level, page) => `${jlptLabel(level)} 词汇${page > 1 ? `，第 ${page} 页` : ''}`,
-        pageCrumb: page => `第 ${page} 页`,
         intro: wordCount => `${grouped(wordCount)} 个词，按使用频率排列。`,
         range: (first, last) => `第 ${grouped(first)} 至 ${grouped(last)} 个词。`,
         otherLevels: '其他级别',
         otherLevelsLead: '其他级别：',
     },
+    download: {
+        link: '下载为 Anki 或电子表格文件',
+        holds: (n, noun) => `全部 ${count(n, noun)}，按此顺序`,
+        holdsBySteps: wordCount => `全部 ${count(wordCount, 'word')}，按书中解锁的顺序逐步排列`,
+        printCredit: site => `Gokan 词典，${site} · CC\u00a0BY-SA\u00a04.0`,
+        deck: list => `Gokan::${list}`,
+        fileCredit: (list, url) => [
+            `${list}，来自 Gokan 词典：${url}`,
+            '数据：gokan-dataset（https://github.com/gokan-dev/gokan-dataset），CC BY-SA 4.0（https://creativecommons.org/licenses/by-sa/4.0/）。',
+            '释义来自中文维基词典、日文维基词典、维基数据和 JMdict（EDRDG），例句来自 Tatoeba。',
+            '请以相同许可分享，并附上上面页面的链接。',
+        ],
+        columns: {
+            headword: '词', reading: '读音', meaning: '释义', kanjiSpelling: '汉字写法', jlpt: 'JLPT', step: '步骤', example: '例句', translation: '翻译',
+            kanji: '汉字', meanings: '释义', on: '音读', kun: '训读', words: '词', pattern: '句型', tags: '标签',
+        },
+        help: {
+            summary: '如何导入 Anki',
+            steps: [
+                '在 Anki（2.1.55 或更高版本）中，选择“文件”，然后选择“导入”。在 AnkiDroid（2.16 或更高版本）中，打开牌组列表的菜单，然后选择“导入”。',
+                '选择下载的文件。分隔符和牌组已经设好，请确认笔记类型为“问答题”（Basic）。',
+                '选择“导入”。牌组会出现在 Gokan 下，每张卡片正面是词条，背面是释义。',
+            ],
+            spreadsheet: '电子表格软件（Excel、LibreOffice）可以直接打开该文件，每行一个词条。',
+        },
+    },
     // The kanji and grammar pages are served in English only for now (#170): their words are ready for when they are.
+    grammarJlpt: {
+        heading: (level, page) => `${jlptLabel(level)} 语法${page > 1 ? `，第 ${page} 页` : ''}`,
+        intro: pointCount => `${count(pointCount, 'grammar point')}，每个附意思和一个例句。`,
+        order: chapters => ['按教学顺序逐章排列，所以这个列表也是学习它们的顺序。', { text: '浏览各章', href: chapters }, '。'],
+        range: (first, last, chapters) => [`第 ${grouped(first)} 至 ${grouped(last)} 个语法点，按教学顺序排列。`, { text: '浏览各章', href: chapters }, '。'],
+        chapter: n => `第 ${n} 章`,
+        continued: '（续）',
+        variants: '变体形式',
+        variantsNote: '每个变体随它所属的语法点一起讲解，不单独成章。',
+        tileMeta: pointCount => count(pointCount, 'grammar point'),
+        otherLevels: '其他级别的语法',
+        otherLevelsLead: '其他级别的语法：',
+        sameLevel: level => `${jlptLabel(level)} 词汇和汉字`,
+        sameLevelLead: level => `${jlptLevel(level)} 的其他内容：`,
+    },
+    kanjiJlpt: {
+        heading: (level, page) => `${jlptLabel(level)} 汉字${page > 1 ? `，第 ${page} 页` : ''}`,
+        intro: kanjiCount => `${count(kanjiCount, 'kanji')}，最常用的在前，每个附意思、读音和至多两个最常用的词。`,
+        range: (first, last) => `第 ${grouped(first)} 至 ${grouped(last)} 个汉字。`,
+        books: orders => ['KKLC 和 RTK 是每个汉字在《Kodansha Kanji Learner\'s Course》和《Remembering the Kanji》中的步数。', { text: '点击步数，查看学到书中那一步时能读的词', href: orders }, '。'],
+        columns: { meanings: '意思和读音', words: '常用词', books: '汉字教材' },
+        on: '音读',
+        kun: '训读',
+        stepLink: '：学到这一步能读的词',
+        tilesHeading: '按 JLPT 级别排列的汉字表',
+        tilesSupport: '每个汉字附意思、读音、常用词，以及它在 KKLC 和 RTK 中的步数。',
+        tileMeta: kanjiCount => count(kanjiCount, 'kanji'),
+        jumpLead: '跳到：',
+        otherLevels: '其他级别的汉字',
+        otherLevelsLead: '其他级别的汉字：',
+        sameLevel: level => `${jlptLabel(level)} 词汇和语法`,
+        sameLevelLead: level => `${jlptLevel(level)} 的其他内容：`,
+    },
     detailTabs: {
         label: '词条内容', dict: '释义', sentences: '例句', synonyms: '近义词', kanji: '汉字', related: '相关词',
         words: '词语', point: '要点', examples: '例句',
@@ -351,8 +445,28 @@ export const zhHans: Messages = {
                 description: `${jlptLabel(level)} 词汇表${pageLabel}：${grouped(wordCount)} 个词，按使用频率排列，每个词附读音、中文释义和例句。`,
             };
         },
+        vocabCommon(tiers: readonly number[]) {
+            return {
+                title: `最常用的日语单词：前 ${tiers.join('、')} 词 - ${SITE_NAME}`,
+                description: `最常用的日语单词，按使用频率排列，分成 ${tiers.length} 个列表，直到前 ${grouped(tiers[tiers.length - 1] ?? 0)} 个词，每个词附读音、中文释义和 JLPT 级别。`,
+            };
+        },
+        vocabFrequency(first: number, top: number, wordCount: number, page = 1) {
+            const pageLabel = page > 1 ? `，第 ${page} 页` : '';
+            return {
+                title: `最常用的 ${top} 个日语单词（附释义和例句）${pageLabel} - ${SITE_NAME}`,
+                description: `使用频率排名第 ${grouped(first)} 至 ${grouped(top)} 的日语单词${pageLabel}：${count(wordCount, 'word')}，按频率排列，每个词附读音、中文释义、JLPT 级别和例句。`,
+            };
+        },
         kanjiIndex(kanjiCount: number) {
             return { title: `按 JLPT 级别排列的汉字表 - ${SITE_NAME}`, description: `全部 ${grouped(kanjiCount)} 个汉字，按 JLPT 级别分组，附使用每个汉字的词。` };
+        },
+        kanjiJlpt(level: number, kanjiCount: number, page = 1) {
+            const pageLabel = page > 1 ? `，第 ${page} 页` : '';
+            return {
+                title: `${jlptLabel(level)} 汉字表（${count(kanjiCount, 'kanji')}，附意思和读音）${pageLabel} - ${SITE_NAME}`,
+                description: `${jlptLabel(level)} 全部 ${count(kanjiCount, 'kanji')}${pageLabel}，最常用的在前，每个附意思、音读和训读、至多两个常用词，以及它在 KKLC 和 RTK 中的步数。`,
+            };
         },
         kanjiOrders(orders: readonly KanjiOrder[]) {
             const named = orders.slice(0, 2).map(order => order.label).join('、');
@@ -372,6 +486,13 @@ export const zhHans: Messages = {
         },
         grammarIndex(pointCount: number) {
             return { title: `按 JLPT 级别排列的日语语法 - ${SITE_NAME}`, description: `全部 ${pointCount} 个日语语法点，从 N5 到 N1，附接续、讲解和例句。` };
+        },
+        grammarJlpt(level: number, pointCount: number, page = 1) {
+            const pageLabel = page > 1 ? `，第 ${page} 页` : '';
+            return {
+                title: `${jlptLabel(level)} 语法表（${grouped(pointCount)} 个语法点，附例句）${pageLabel} - ${SITE_NAME}`,
+                description: `${jlptLabel(level)} 全部 ${count(pointCount, 'grammar point')}${pageLabel}，每个附意思和一个例句，按教学顺序逐章排列。`,
+            };
         },
         grammarFamiliesIndex(familyCount: number) {
             return { title: `日语近义语法比较 - ${SITE_NAME}`, description: `${familyCount} 组日语近义语法，每组在单独的页面上比较。` };
