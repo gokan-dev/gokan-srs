@@ -95,6 +95,8 @@
  *   kana word's note), and each of those pages has a "Play sentence" button; in the dictionary too
  *   (issue 255): a word's reading (and a kana word's note) and its sentences, a grammar point's
  *   examples, in its tabs on a phone and on the full page, 44px wherever they show;
+ * - an inflection point's cards (issue 279): the conjugation drill with its solved model pair beside
+ *   the asked one, and the sentence card with the given word over its blank, asked and answered;
  * - Settings' review pacing, with a studied word so its forecast shows: the first and last bar's
  *   tooltip stays inside the viewport with no sideways scroll, two arrow presses on the slider
  *   step it twice and keep its focus, and a plain `change` on it (as assistive tech sends) saves.
@@ -113,6 +115,7 @@ import { KANJI_CHARS, kanjiOrder, type KanjiOrderId } from '@gokan/dataset-schem
 import { buildMissing, dictionaryListShapes, dictionaryPages, listeningTitlesToMark, serve, serveProduction, srsFile, srsRoutes, srsVersion } from './lib/builtSite';
 import { launchChrome, type Chrome, type Tab } from './lib/chrome';
 import { FIRST_SCREEN_ROWS, firstScreenBudgetOf } from '../apps/gokan-dictionary/src/lib/budgets';
+import { CONSTANTS } from '../apps/gokan-srs/src/commons/constants';
 
 const VIEWPORTS = [{ width: 320, height: 720 }, { width: 375, height: 812 }];
 const DESKTOP = { width: 1280, height: 800 };
@@ -1465,6 +1468,71 @@ async function checkListeningCloze(chrome: Chrome, app: string, width: number, h
         await tab.click('Submit');
         await tab.until(`[...document.querySelectorAll('button')].some(el => el.textContent.trim().startsWith('Continue'))`, 'the answered card', 10000);
         await measure(tab, `${page}, answered`, width);
+    } catch (error) {
+        failures.push(`${width}px ${page}: ${error instanceof Error ? error.message : String(error)}`);
+    } finally {
+        await tab.close();
+    }
+}
+
+/** An inflection point with long forms (書かせられる) and sentences that name their host: the drill's two pairs and the sentence card's given word are measured at their widest. */
+const INFLECTION_POINT = 'n4-020';
+
+/** Sets a grammar point's review count in the stored record (compact or readable), so the session serves the card that count asks for. */
+const setGrammarReviews = (id: string, reviews: number) => `(async () => {
+    const key = 'GOKAN_SRS_PROGRESS';
+    const done = request => new Promise((resolve, reject) => { request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
+    const db = await done(indexedDB.open('gokan-srs'));
+    const progress = JSON.parse(await done(db.transaction('progress').objectStore('progress').get(key)));
+    const queue = progress.gq ?? progress.grammarQueue;
+    const item = queue.find(entry => (entry.gi ?? entry.grammarId) === ${JSON.stringify(id)});
+    item['gi' in item ? 'tr' : 'totalReviews'] = ${reviews};
+    await done(db.transaction('progress', 'readwrite').objectStore('progress').put(JSON.stringify(progress), key));
+    db.close();
+})()`;
+
+/**
+ * An inflection point's cards (issue #279), on a fresh learner who learns the point from its page
+ * and has it made due: its first review is the conjugation drill with a solved model pair beside
+ * the asked one (`[aria-label="Example"]`), measured asked and answered; its third is the sentence
+ * card, the given word drawn over its blank with the drill's arrow and form name, measured asked
+ * and answered. Nothing scrolls sideways, no text is under 12px.
+ */
+async function checkInflectionCards(chrome: Chrome, app: string, width: number, height: number): Promise<void> {
+    const tab = await chrome.openTab(width, height);
+    const page = `srs /grammar, ${INFLECTION_POINT}'s cards`;
+    const answer = async (label: string) => {
+        await tab.click('Submit');
+        await tab.until(`[...document.querySelectorAll('button')].some(el => el.textContent.trim().startsWith('Continue'))`, `the answered ${label}`, 10000);
+    };
+    const due = async (reviews: number) => {
+        await tab.goto(`${app}/vocab`, 'Vocabulary');
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        await tab.evaluate<void>(makeDue(GRAMMAR_ENTRY, INFLECTION_POINT));
+        await tab.evaluate<void>(setGrammarReviews(INFLECTION_POINT, reviews));
+    };
+    try {
+        await tab.goto(`${app}/`, 'I already know some kanji');
+        await tab.click('I already know some kanji');
+        await tab.until(`document.body.innerText.includes('Kanji learning method')`, 'the setup screen');
+        await tab.click('Start learning');
+        await tab.goto(`${app}/grammar/${INFLECTION_POINT}`, 'Formation');
+        await tab.click('Learn this grammar point');
+        await tab.until(`!document.body.innerText.includes('Not in your study yet')`, 'the grammar point in study', 5000);
+
+        await due(0);
+        await tab.goto(`${app}/grammar`, 'Conjugation');
+        await tab.until(`document.querySelector('[aria-label="Example"]') !== null`, "the drill's model pair", 10000);
+        await measure(tab, `${page}, the drill with its model`, width);
+        await answer('drill');
+        await measure(tab, `${page}, the drill answered`, width);
+
+        await due(CONSTANTS.srs.grammar.drillReviewsBeforeSentence);
+        await tab.goto(`${app}/grammar`, 'Translate into Japanese');
+        await tab.until(`document.querySelector('form input[placeholder]') !== null`, "the blank's given word", 10000);
+        await measure(tab, `${page}, the sentence card`, width);
+        await answer('sentence card');
+        await measure(tab, `${page}, the sentence card answered`, width);
     } catch (error) {
         failures.push(`${width}px ${page}: ${error instanceof Error ? error.message : String(error)}`);
     } finally {
@@ -3389,6 +3457,7 @@ try {
         await checkKanaIntro(chrome, app, width, height);
         await checkLongHeadwordIntro(chrome, app, width, height);
         await checkListeningCloze(chrome, app, width, height);
+        await checkInflectionCards(chrome, app, width, height);
         await measureFuriganaFixture(tab, `${app}/vocab/${FURIGANA_VOCAB}`, 'Examples', `srs /vocab/${FURIGANA_VOCAB}`, width, `${PLAY_BUTTONS}, ${PAGE_TABS}`);
         await checkSentencePlayButtons(tab, `srs /vocab/${FURIGANA_VOCAB}`, width);
         await checkExamplesUnruled(tab, `srs /vocab/${FURIGANA_VOCAB}`, width);
