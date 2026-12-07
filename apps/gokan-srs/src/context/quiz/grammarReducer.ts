@@ -1,6 +1,6 @@
 import { insertAtFraction } from '../../utils/insertAtFraction';
 import type { UserProgress } from '../../models/user.model';
-import type { GrammarExample, GrammarPoint } from '@gokan/dataset-schema';
+import type { ConjugationDrillItem, GrammarExample, GrammarPoint } from '@gokan/dataset-schema';
 import type { ShownResult } from '../../services/exercise/effects';
 import { GrammarSRSService } from '../../services/grammarSrs.service';
 import type { QuizState, SessionGains } from './quizReducer';
@@ -18,6 +18,9 @@ import { clearedTurn, newTurn, withTurn } from './exerciseReducer';
  * `blankWordIndices` is `[0]` and its one slot is `core`, because the
  * derivation IS the point.
  */
+/** A dictionary form and one of its forms, solved: the drill's model, the intro card's examples. */
+export type ConjugationPair = Pick<ConjugationDrillItem, 'lemma' | 'lemmaReading' | 'target' | 'targetReading'>;
+
 export interface GrammarConjugationPrompt {
     lemma: string;
     lemmaReading: string;
@@ -35,6 +38,12 @@ export interface GrammarConjugationPrompt {
     targetReading: string;
     /** Equally correct answers, so feedback can say so rather than implying one form. */
     alternatives?: string[];
+    /**
+     * A solved pair from the same point, shown beside the asked one in the same layout on
+     * the point's first review(s) (CONSTANTS.srs.grammar.modelPairReviews), so the learner
+     * copies a pattern instead of decoding a label. Absent once the model has faded.
+     */
+    model?: ConjugationPair;
 }
 
 export interface GrammarBlankPlan {

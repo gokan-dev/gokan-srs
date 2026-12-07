@@ -5,6 +5,8 @@ import {
     cueFormLabel,
     selectCurrentGrammarProgress,
     selectNextGrammarSessionPreview,
+    selectSolvedPairs,
+    computeConjugationPlan,
     collectActionableGrammarIds,
     selectGrammarSessionStats,
     selectChapterEndFocusIds,
@@ -1446,6 +1448,32 @@ describe('computeConjugationPlan / computeBlankPlan for inflection points', () =
         const plan = await computeBlankPlan(point, null, 0);
 
         expect(plan!.slots[0].accept).toEqual(expect.arrayContaining(['書かせられる', 'かかせられる', '書かされる', 'かかされる']));
+    });
+
+    it('carries a solved model pair from the same point on the first review only, never the asked item', async () => {
+        vi.spyOn(GrammarService, 'loadConjugations').mockResolvedValue(conjugations);
+
+        for (let review = 0; review < CONSTANTS.srs.grammar.modelPairReviews; review++) {
+            const plan = await computeConjugationPlan(tePoint, review);
+            const exercise = grammarExercise(tePoint, plan!);
+            if (exercise.kind !== 'conjugation') throw new Error('expected the drill');
+            const { model, lemma } = exercise.prompt;
+            expect(model).toBeDefined();
+            expect(model!.lemma).not.toBe(lemma);
+            // From the same point's items, solved.
+            expect(conjugations['n5-046'].items.some(i => i.lemma === model!.lemma && i.target === model!.target)).toBe(true);
+            // Of the asked word's class when the point has another of it (飲む beside 書く).
+            if (lemma !== 'する') expect(model!.lemma).not.toBe('する');
+        }
+
+        const later = await computeConjugationPlan(tePoint, CONSTANTS.srs.grammar.modelPairReviews);
+        expect(later!.conjugation!.model).toBeUndefined();
+    });
+
+    it('picks solved pairs for the intro card, one per word class first', () => {
+        const items = [...conjugations['n5-046'].items];
+        expect(selectSolvedPairs(items, 2).map(p => p.lemma)).toEqual(['飲む', 'する']);
+        expect(selectSolvedPairs(items, 3).map(p => p.lemma)).toEqual(['飲む', 'する', '書く']);
     });
 
     it('picks deterministically for a turn, and cycles across reviews', async () => {

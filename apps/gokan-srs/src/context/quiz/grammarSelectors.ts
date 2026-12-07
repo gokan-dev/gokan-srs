@@ -1,4 +1,4 @@
-import type { GrammarChapter, GrammarContrastIndex, GrammarExample, GrammarExampleWord, GrammarPoint } from '@gokan/dataset-schema';
+import type { ConjugationDrillItem, GrammarChapter, GrammarContrastIndex, GrammarExample, GrammarExampleWord, GrammarPoint } from '@gokan/dataset-schema';
 import type { GrammarProgress } from '../../models/grammar.model';
 import type { UserProgress } from '../../models/user.model';
 import type { SessionState } from '../../models/state.model';
@@ -19,7 +19,7 @@ import type { InflectableWord } from '../../utils/inflection.utils';
 import type { AnswerSlot } from '../../services/exercise/types';
 import { computeSessionStats, computeSessionPreview } from './sessionStats';
 import type { QuizState } from './quizReducer';
-import type { GrammarBlankPlan, PendingGrammarQuizItem } from './grammarReducer';
+import type { ConjugationPair, GrammarBlankPlan, PendingGrammarQuizItem } from './grammarReducer';
 import { coverageOf, statusIndex, type CoverageCounts } from '../../utils/coverage.utils';
 import { firstStepOf, type FirstStep } from '../../utils/firstStep.utils';
 
@@ -401,6 +401,32 @@ export function cueFormLabel(label: string): string {
     }).trim();
 }
 
+const pairOf = ({ lemma, lemmaReading, target, targetReading }: ConjugationDrillItem): ConjugationPair => ({ lemma, lemmaReading, target, targetReading });
+
+/**
+ * The drill's model (issue #279): another item of the same point, solved, so the asked
+ * pair is met after a worked one. Of the same word class when the point has one, so the
+ * change copies over (書く → 書かない beside 飲む), else any other word. Seeded like the
+ * asked item, so a recompute of the turn shows the same model.
+ */
+export function selectModelPair(pointId: string, items: ConjugationDrillItem[], asked: ConjugationDrillItem, reviewCount: number): ConjugationPair | undefined {
+    const others = items.filter(i => i.lemma !== asked.lemma);
+    const sameClass = others.filter(i => i.wordClass === asked.wordClass);
+    const pool = sameClass.length > 0 ? sameClass : others;
+    if (pool.length === 0) return undefined;
+    return pairOf(pool[hashString(`${pointId}:model:${reviewCount}`) % pool.length]);
+}
+
+/**
+ * Up to `count` solved pairs of a point, one per word class first (書く, 食べる, する),
+ * in the dataset's order: the intro card's examples of what the point does.
+ */
+export function selectSolvedPairs(items: ConjugationDrillItem[], count: number): ConjugationPair[] {
+    const firstOfClass = items.filter((item, i) => items.findIndex(other => other.wordClass === item.wordClass) === i);
+    const rest = items.filter(item => !firstOfClass.includes(item));
+    return [...firstOfClass, ...rest].slice(0, count).map(pairOf);
+}
+
 /**
  * Builds the drill plan for an `inflection` point - a point whose identity is a
  * derivation (て-form, causative, passive), so there is no invariant marker for
@@ -427,6 +453,10 @@ export async function computeConjugationPlan(point: GrammarPoint, reviewCount: n
     // equally correct alternative (書かされる for the causative-passive, the
     // colloquial 食べれる for the ichidan potential).
     const accepted = Array.from(new Set([item.target, item.targetReading, ...(item.alternatives ?? [])].filter(Boolean)));
+    // Shown, then asked: a worked pair beside the asked one until the model fades.
+    const model = reviewCount < CONSTANTS.srs.grammar.modelPairReviews
+        ? selectModelPair(point.id, entry.items, item, reviewCount)
+        : undefined;
 
     return {
         // No sentence is involved; 0 keeps the field well-formed for any consumer
@@ -456,6 +486,7 @@ export async function computeConjugationPlan(point: GrammarPoint, reviewCount: n
             wordClass: item.wordClass,
             target: item.target,
             targetReading: item.targetReading,
+            ...(model ? { model } : {}),
             // Written forms only - the kana of each alternative is already in
             // `accepted`, and listing both spellings of each would read as four
             // answers rather than two.

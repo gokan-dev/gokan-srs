@@ -93,8 +93,10 @@ export const CONSTANTS = {
             /**
              * Reviews of an inflection point whose drill shows a solved pair from the same point
              * beside the asked one (issue #279): the learner copies a pattern before the model fades.
+             * One: the first review has the model, the second asks the same form bare, and from
+             * drillReviewsBeforeSentence on the form is asked in a sentence.
              */
-            modelPairReviews: 2,
+            modelPairReviews: 1,
         },
 
         /**
