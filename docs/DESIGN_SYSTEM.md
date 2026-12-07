@@ -858,7 +858,8 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   phone, and on desktop for a long note (an order's pages). Right under the line, collapsed (a
   `.disclosure`, `.download-help`), "How to import it into Anki": three numbered steps for Anki and
   AnkiDroid and a line for a spreadsheet, in the `.meta` size and secondary ink, so a reader who has
-  never imported a deck finds out there and the others pass by. Print hides it with the line.
+  never imported a deck finds out there and the others pass by, no wider than the intro's
+  paragraphs (36rem). Print hides it with the line.
 - **Print** (#295, the `@media print` block at the end of `app.scss`): a printed page is its
   heading, its intro and its rows. The header, footer, language switcher, breadcrumb, pager,
   download line, app panel and the links to other lists are hidden; the colours are the light

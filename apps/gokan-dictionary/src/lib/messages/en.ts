@@ -265,7 +265,7 @@ export const en: Messages = {
             summary: 'How to import it into Anki',
             steps: [
                 'In Anki (2.1.55 or later), choose File, then Import. In AnkiDroid (2.16 or later), open the menu on the deck list, then Import.',
-                'Pick the downloaded file. Its settings are already filled in, so there is nothing to change.',
+                'Pick the downloaded file. The separator and the deck are already set. Check that the note type is Basic.',
                 'Select Import. The deck appears under Gokan, each card with an entry on the front and its meaning on the back.',
             ],
             spreadsheet: 'A spreadsheet (Excel, LibreOffice) opens the file as it is, one row per entry.',

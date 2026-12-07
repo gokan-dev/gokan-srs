@@ -66,6 +66,8 @@ describe('GrammarJlptPage', () => {
         const help = /<details class="disclosure download-help">\s*<summary>(.*?)<\/summary>\s*<ol>([\s\S]*?)<\/ol>/.exec(body);
         expect(help?.[1]).toBe('How to import it into Anki');
         expect(help?.[2].match(/<li>/g)).toHaveLength(3);
+        // The file names no note type (listDownload.ts), so the steps send the reader to check it.
+        expect(help?.[2]).toContain('Check that the note type is Basic.');
         expect(body.indexOf('class="list-download"')).toBeLessThan(body.indexOf('download-help'));
     });
 

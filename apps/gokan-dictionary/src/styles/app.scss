@@ -289,9 +289,12 @@ main {
 }
 
 // How to import the download, collapsed right under its line: the steps in the secondary ink of
-// the note beside the link, numbered, since their order is the point.
-.download-help {
+// the note beside the link, numbered, since their order is the point. Two classes, so its
+// `margin-top: 0` wins over `.disclosure`'s, later in this file (rc.24: a 16px gap set it apart
+// as a section of its own); the measure of the intro's paragraphs above it.
+.disclosure.download-help {
   margin-top: 0;
+  max-width: 36rem;
   color: var(--secondary);
   font-size: $text-sm;
 

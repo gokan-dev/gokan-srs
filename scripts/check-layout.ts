@@ -13,6 +13,8 @@
  * - the grammar and kanji indexes' five level tiles are two to a row on a phone, their figures on
  *   one line (checkLevelTiles);
  * - the kanji index's jump row has no link alone on its line on a phone (checkLevelNavRows);
+ * - a list's import help sits right under its download line, and from 40rem no wider than the
+ *   intro's paragraphs (checkDownloadHelp);
  * - a JLPT kanji list's links (`.kanji-rows a`: a glyph, a word, a book step) are 44px tall on a
  *   phone, and its readings each whole on one line, a <wbr> after each 、 (checkKanjiReadingsUnbroken);
  * - a dictionary section heading's link (`.section-head > a`, a level list's "Chapter 19") that
@@ -547,6 +549,32 @@ async function checkPointDrillInHeader(tab: Tab, app: string, width: number): Pr
         const height = await tab.evaluate<number>(`Math.round(document.querySelector('header a[href*="/grammar/drill/point/"]').getBoundingClientRect().height)`);
         if (height < 44) failures.push(`${width}px ${page}: "Drill against its siblings" is ${height}px tall (at least 44px on a phone)`);
     }
+}
+
+/**
+ * A list's import help (ListDownload, #295) sits right under its download line, closed: its summary's
+ * box starts where the line ends (1px for rounding), not a `.disclosure` margin away, where it read
+ * as a section of its own (rc.24). From 40rem it is no wider than the intro's paragraphs above it:
+ * full width, its steps ran about 120 characters a line.
+ */
+async function checkDownloadHelp(tab: Tab, page: string, width: number): Promise<void> {
+    const result = await tab.evaluate<{ gap: number; width: number; measure: number } | null>(`(() => {
+        const line = document.querySelector('.list-download');
+        const help = document.querySelector('.download-help');
+        const intro = document.querySelector('.page-intro > p:not(.list-download)');
+        if (!line || !help || !intro || help.open) return null;
+        return {
+            gap: help.querySelector('summary').getBoundingClientRect().top - line.getBoundingClientRect().bottom,
+            width: help.getBoundingClientRect().width,
+            measure: parseFloat(getComputedStyle(intro).maxWidth),
+        };
+    })()`);
+    if (result === null) {
+        failures.push(`${width}px ${page}: no closed import help (.download-help) under a download line in the intro`);
+        return;
+    }
+    if (Math.abs(result.gap) > 1) failures.push(`${width}px ${page}: the import help's summary sits ${Math.round(result.gap)}px from the download line, not right under it`);
+    if (width >= 640 && !(result.width <= result.measure + 1)) failures.push(`${width}px ${page}: the import help is ${Math.round(result.width)}px wide, wider than the intro's paragraphs (${result.measure}px)`);
 }
 
 /** The pages with a row of the five JLPT levels' tiles (Tiles' `levels`) above an N5 to N1 row of their own. */
@@ -3223,6 +3251,7 @@ try {
     for (const path of DICTIONARY_LIST_PAGES) {
         await desktop.goto(`http://127.0.0.1:${dictionary.port}/dictionary${path}`, 'N5');
         await checkEntryGlossColumn(desktop, `dictionary ${path}`, DESKTOP.width, false);
+        await checkDownloadHelp(desktop, `dictionary ${path}`, DESKTOP.width);
     }
     for (const path of ASIDE_LIST_PAGES) {
         await desktop.goto(`http://127.0.0.1:${dictionary.port}/dictionary${path}`, 'JLPT');
@@ -3446,6 +3475,7 @@ try {
             await measure(tab, `dictionary ${page.path}`, width, DICTIONARY_TAP_TARGETS);
             await checkSectionHeadLinks(tab, `dictionary ${page.path}`, width);
             if (DICTIONARY_LIST_PAGES.includes(page.path)) await checkEntryGlossColumn(tab, `dictionary ${page.path}`, width, true);
+            if (DICTIONARY_LIST_PAGES.includes(page.path)) await checkDownloadHelp(tab, `dictionary ${page.path}`, width);
             // A JLPT kanji list's readings each whole on one line, as a kanji page's (#294).
             if (page.path.startsWith('/kanji/jlpt-n')) await checkKanjiReadingsUnbroken(tab, `dictionary ${page.path}`, width);
             if (LEVEL_TILE_PAGES.includes(page.path)) await checkLevelTiles(tab, `dictionary ${page.path}`, width);
