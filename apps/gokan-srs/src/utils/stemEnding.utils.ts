@@ -26,7 +26,9 @@ export function stemChange(lemma: string, form: string): StemChange {
  * No reading when it does not (an ending in kanji), so no wrong syllable sits over the stem.
  */
 export function splitAtEnding(written: string, reading: string | undefined, ending: string): { stem: string; stemReading?: string; ending: string } {
-    const stem = written.slice(0, written.length - ending.length);
+    // By code points, as stemChange counts them, so a character outside the BMP is never cut in two.
+    const chars = Array.from(written);
+    const stem = chars.slice(0, chars.length - Array.from(ending).length).join('');
     const stemReading = reading && ending && reading.endsWith(ending) ? reading.slice(0, reading.length - ending.length) : undefined;
     return { stem, ending, ...(stemReading ? { stemReading } : {}) };
 }

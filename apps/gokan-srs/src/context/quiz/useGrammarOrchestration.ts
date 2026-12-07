@@ -212,8 +212,6 @@ export function useGrammarOrchestration(state: QuizState, dispatch: Dispatch<Qui
                 payload: { grammarIds, progress: progress === state.progress ? undefined : progress },
             });
             trackEvent({ name: 'session_started', data: { activity: 'grammar' } });
-            // The first-day path: grammar entered for the first time, once the first words opened it.
-            if (firstStepOf(state.progress).grammarUnstarted) trackEvent({ name: 'grammar_opened', data: {} });
         },
         onEnd: () => dispatch({ type: 'GRAMMAR_SESSION_END' }),
         onSuspend: (now) => dispatch({ type: 'GRAMMAR_SESSION_SUSPEND', payload: { now: now.getTime() } }),
@@ -282,6 +280,9 @@ export function useGrammarOrchestration(state: QuizState, dispatch: Dispatch<Qui
 
         saveGrammarIntroChoice(grammarPoint, choice) {
             if (!state.progress) return;
+            // The first-day path: the learner's first grammar point, met once the first words opened
+            // grammar. Sent once: after this choice a point is introduced, and grammar is under way.
+            if (firstStepOf(state.progress).grammarUnstarted) trackEvent({ name: 'grammar_opened', data: {} });
             dispatch({ type: 'GRAMMAR_INTRO_CHOICE', choice, grammarId: grammarPoint.id, grammarPoint, insertionFraction: Math.random() });
         },
 

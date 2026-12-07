@@ -9,9 +9,9 @@ import { QuizMasteryCorner } from "../../components/quiz/QuizMasteryCorner";
 import { InflectedForm } from "../../components/quiz/InflectedForm";
 import { stemChange } from "../../utils/stemEnding.utils";
 import type { ExerciseCue } from "../../components/quiz/cues";
+import { PointLink } from "./PointLink";
 
 const SITUATION_CUE: ExerciseCue = 'Choose what fits the situation best';
-import { PointLink } from "./PointLink";
 
 // The grammar activity's prompts: what each of its exercises shows above the answer.
 // The answering itself (inputs, hints, feedback) is the shared card's.
@@ -146,7 +146,7 @@ export function ConjugationPrompt({ prompt, answered }: { prompt: GrammarConjuga
             </p>
             {prompt.model ? (
                 <div className="grid grid-cols-2 divide-x divide-divider">
-                    <div className="px-2" aria-label="Example">
+                    <div className="px-2" role="group" aria-label="Example">
                         <PairColumn pair={prompt.model} formLabel={prompt.formLabel} solved model />
                     </div>
                     <div className="px-2">{asked}</div>

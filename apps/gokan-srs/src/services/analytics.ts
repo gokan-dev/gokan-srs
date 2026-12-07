@@ -20,7 +20,7 @@ export type AnalyticsEvent =
     | { name: 'setup_completed'; data: { source: SetupSource } }
     /**
      * The first-day path (issue #279), after `setup_completed`: the learner's first answer in
-     * an activity, and grammar opened (its first session, once the first words opened it).
+     * an activity, and grammar opened (its first point learned or skipped, once the first words opened it).
      */
     | { name: 'first_answer'; data: { activity: 'vocab' | 'grammar' } }
     | { name: 'grammar_opened'; data: Record<string, never> }
@@ -47,12 +47,14 @@ export function isSeasoned(progress: Pick<UserProgress, 'stats' | 'grammarQueue'
 
 /** What a learner who studied before these events existed has seen: everything, so nothing of theirs reads as a first card. */
 export function seasonedCounts(): AnswerCounts {
-    const kinds: (ExerciseKind | 'vocab' | 'grammar')[] = [
-        'vocab', 'grammar', 'reading', 'meaning', 'production', 'production-cloze', 'listening-cloze',
-        'grammar-cloze', 'grammar-choice', 'conjugation', 'study',
-    ];
-    return Object.fromEntries(kinds.map(kind => [kind, TRACKED_CARDS_PER_KIND]));
+    return Object.fromEntries(Object.keys(COUNTED).map(key => [key, TRACKED_CARDS_PER_KIND]));
 }
+
+/** Every key the counts have: a Record, so a new exercise kind fails to compile until it is listed. */
+const COUNTED: Record<ExerciseKind | 'vocab' | 'grammar', true> = {
+    'vocab': true, 'grammar': true, 'reading': true, 'meaning': true, 'production': true, 'production-cloze': true,
+    'listening-cloze': true, 'grammar-cloze': true, 'grammar-choice': true, 'conjugation': true, 'study': true,
+};
 
 /**
  * The events an answer sends, and the counts after it. Pure: the counts are read and written

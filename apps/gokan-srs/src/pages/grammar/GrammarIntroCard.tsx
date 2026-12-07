@@ -142,7 +142,7 @@ function SolvedPairs({ pairs }: { pairs: ConjugationPair[] }) {
             {pairs.map(pair => {
                 const change = stemChange(pair.lemma, pair.target);
                 return (
-                    <Fragment key={pair.lemma}>
+                    <Fragment key={`${pair.lemma}:${pair.target}`}>
                         <span className="text-right"><InflectedForm written={pair.lemma} ending={change.lemmaEnding} /></span>
                         <ArrowRight className="w-4 h-4 text-tertiary" aria-hidden="true" />
                         <span className="text-left"><InflectedForm written={pair.target} ending={change.formEnding} /></span>
