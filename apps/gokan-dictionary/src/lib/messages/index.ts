@@ -197,6 +197,8 @@ export interface Messages {
         /** The file's comment lines: the list and its page, the dataset, its sources and its licence. */
         fileCredit: (list: string, url: string) => string[];
         columns: DownloadColumns;
+        /** Under the link, collapsed: how to import the file into Anki or AnkiDroid, and open it as a spreadsheet. */
+        help: { summary: string; steps: string[]; spreadsheet: string };
     };
     /** A JLPT grammar list page (#293): one level's points in teaching order, under their chapters. */
     grammarJlpt: {

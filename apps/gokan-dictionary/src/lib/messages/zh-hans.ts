@@ -221,6 +221,15 @@ export const zhHans: Messages = {
             headword: '词', reading: '读音', meaning: '释义', kanjiSpelling: '汉字写法', jlpt: 'JLPT', step: '步骤', example: '例句', translation: '翻译',
             kanji: '汉字', meanings: '释义', on: '音读', kun: '训读', words: '词', pattern: '句型', tags: '标签',
         },
+        help: {
+            summary: '如何导入 Anki',
+            steps: [
+                '在 Anki（2.1.55 或更高版本）中，选择“文件”，然后选择“导入”。在 AnkiDroid（2.16 或更高版本）中，打开牌组列表的菜单，然后选择“导入”。',
+                '选择下载的文件。设置已经填好，无需更改。',
+                '选择“导入”。牌组会出现在 Gokan 下，每张卡片正面是词条，背面是释义。',
+            ],
+            spreadsheet: '电子表格软件（Excel、LibreOffice）可以直接打开该文件，每行一个词条。',
+        },
     },
     // The kanji and grammar pages are served in English only for now (#170): their words are ready for when they are.
     grammarJlpt: {

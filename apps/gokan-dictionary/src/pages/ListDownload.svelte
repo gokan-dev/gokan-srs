@@ -23,4 +23,14 @@
 </script>
 
 <p class="list-download"><a href={downloadPath(urls, list)} download data-umami-event={LIST_DOWNLOAD_EVENT} data-umami-event-list={list.type}>{messages.download.link}</a> <span class="meta">{holds}</span></p>
+<!-- How to import the file, collapsed: a reader who has never imported a deck learns it here, and the rest pass by. -->
+<details class="disclosure download-help">
+  <summary>{messages.download.help.summary}</summary>
+  <ol>
+    {#each messages.download.help.steps as step (step)}
+      <li>{step}</li>
+    {/each}
+  </ol>
+  <p>{messages.download.help.spreadsheet}</p>
+</details>
 <p class="meta print-only">{messages.download.printCredit(site)}</p>

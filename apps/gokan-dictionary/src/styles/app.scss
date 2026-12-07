@@ -288,6 +288,23 @@ main {
   }
 }
 
+// How to import the download, collapsed right under its line: the steps in the secondary ink of
+// the note beside the link, numbered, since their order is the point.
+.download-help {
+  margin-top: 0;
+  color: var(--secondary);
+  font-size: $text-sm;
+
+  ol {
+    margin: 0;
+    padding-inline-start: $space-3;
+  }
+
+  p {
+    margin: $space-1 0 0;
+  }
+}
+
 // What only a printed page shows (a list's credit line): see Print, at the end.
 .print-only {
   display: none;
@@ -963,6 +980,7 @@ a.chip {
   .breadcrumb,
   .pager,
   .list-download,
+  .download-help,
   .app-panel,
   .level-nav {
     display: none;

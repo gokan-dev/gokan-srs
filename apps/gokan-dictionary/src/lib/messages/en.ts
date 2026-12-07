@@ -261,6 +261,15 @@ export const en: Messages = {
             headword: 'Headword', reading: 'Reading', meaning: 'Meaning', kanjiSpelling: 'Kanji spelling', jlpt: 'JLPT', step: 'Step', example: 'Example', translation: 'Translation',
             kanji: 'Kanji', meanings: 'Meanings', on: 'On', kun: 'Kun', words: 'Words', pattern: 'Pattern', tags: 'Tags',
         },
+        help: {
+            summary: 'How to import it into Anki',
+            steps: [
+                'In Anki (2.1.55 or later), choose File, then Import. In AnkiDroid (2.16 or later), open the menu on the deck list, then Import.',
+                'Pick the downloaded file. Its settings are already filled in, so there is nothing to change.',
+                'Select Import. The deck appears under Gokan, each card with an entry on the front and its meaning on the back.',
+            ],
+            spreadsheet: 'A spreadsheet (Excel, LibreOffice) opens the file as it is, one row per entry.',
+        },
     },
     grammarJlpt: {
         heading: (level, page) => `${jlptLabel(level)} grammar${page > 1 ? `, page ${page}` : ''}`,

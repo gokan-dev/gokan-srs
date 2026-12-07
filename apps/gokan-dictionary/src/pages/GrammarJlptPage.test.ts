@@ -50,7 +50,8 @@ describe('GrammarJlptPage', () => {
     });
 
     it("puts a row's example under its link, outside it, its translation after it, and a row without one bare", () => {
-        const rows = html(props()).match(/<li>.*?<\/li>/g) ?? [];
+        // A point's row opens with its link (the download's import steps are list items too).
+        const rows = html(props()).match(/<li><a .*?<\/li>/g) ?? [];
         expect(rows).toHaveLength(4);
         const first = rows[0] ?? '';
         const link = /^<li><a href="([^"]*)">(.*?)<\/a>/.exec(first);
@@ -58,6 +59,14 @@ describe('GrammarJlptPage', () => {
         expect(link?.[2]).not.toContain('sentence-jp');
         expect(first).toMatch(/<\/a><p class="sentence-jp" lang="ja">.*<\/p><p class="sentence-en">Example a\.<\/p><\/li>$/);
         expect(rows[2]).not.toContain('sentence-jp');
+    });
+
+    it('says how to import the download, collapsed under its link', () => {
+        const body = html(props());
+        const help = /<details class="disclosure download-help">\s*<summary>(.*?)<\/summary>\s*<ol>([\s\S]*?)<\/ol>/.exec(body);
+        expect(help?.[1]).toBe('How to import it into Anki');
+        expect(help?.[2].match(/<li>/g)).toHaveLength(3);
+        expect(body.indexOf('class="list-download"')).toBeLessThan(body.indexOf('download-help'));
     });
 
     it('places the app panel after the group it is told to follow, counted under the level placement', () => {

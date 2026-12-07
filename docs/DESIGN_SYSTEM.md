@@ -855,7 +855,10 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   44px tap target, and a `.meta` note beside it saying the file is the whole list, not the page
   ("All 684 words, in this order"; on an order's pages "All 214 words, step by step as the book
   unlocks them"). The note sits beside the link and wraps under it when it does not fit: on a
-  phone, and on desktop for a long note (an order's pages).
+  phone, and on desktop for a long note (an order's pages). Right under the line, collapsed (a
+  `.disclosure`, `.download-help`), "How to import it into Anki": three numbered steps for Anki and
+  AnkiDroid and a line for a spreadsheet, in the `.meta` size and secondary ink, so a reader who has
+  never imported a deck finds out there and the others pass by. Print hides it with the line.
 - **Print** (#295, the `@media print` block at the end of `app.scss`): a printed page is its
   heading, its intro and its rows. The header, footer, language switcher, breadcrumb, pager,
   download line, app panel and the links to other lists are hidden; the colours are the light
