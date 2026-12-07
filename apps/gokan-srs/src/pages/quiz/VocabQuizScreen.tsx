@@ -9,13 +9,16 @@ import { useQuiz } from "../../context/useQuiz";
 import VocabIntroCard from "../../components/VocabIntroCard";
 import { LearnKanjiCard } from "../../components/LearnKanjiCard";
 import { vocabPath } from "../../utils/navigation.utils";
+import { useNavigate } from "react-router-dom";
 
 interface VocabQuizScreenProps {
     onVocabClick: (vocabId: string) => void;
 }
 
 export function VocabQuizScreen({ onVocabClick }: VocabQuizScreenProps) {
-    const { state, shouldShowIntro, sessionState, nextReviewAt, actions, exercises, sessionStats } = useQuiz();
+    const { state, shouldShowIntro, sessionState, nextReviewAt, actions, exercises, sessionStats, nextGrammarSessionPreview } = useQuiz();
+    const navigate = useNavigate();
+    const { firstStep } = nextGrammarSessionPreview;
 
     // Exhaustive switch over every SessionState - this is the single place that
     // decides what the quiz screen shows, replacing what used to be three
@@ -28,6 +31,9 @@ export function VocabQuizScreen({ onVocabClick }: VocabQuizScreenProps) {
                 <WaitingScreen
                     nextReviewAt={nextReviewAt!}
                     onLearnMore={actions.overrideDailyLimit}
+                    grammarOpened={firstStep.grammarUnstarted
+                        ? { learned: firstStep.learned, onStart: () => void navigate('/grammar') }
+                        : undefined}
                 />
             );
 
