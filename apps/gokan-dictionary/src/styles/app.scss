@@ -298,6 +298,24 @@ main {
   color: var(--secondary);
   font-size: $text-sm;
 
+  // A chevron before the summary, turned down when open: closed, the summary sits right under the
+  // download link in the same accent and would read as a second link (rc.25), so it shows it opens.
+  > summary::before {
+    content: "";
+    flex: none;
+    width: 0.4em;
+    height: 0.4em;
+    margin-inline-end: $space-1;
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    transform: rotate(-45deg);
+    transition: transform $motion;
+  }
+
+  &[open] > summary::before {
+    transform: rotate(45deg);
+  }
+
   ol {
     margin: 0;
     padding-inline-start: $space-3;
@@ -850,10 +868,15 @@ a.chip {
   }
 
   // On a phone a lead ("Also at N5:", "Jump to:") takes its own line, so a wrapped link starts
-  // with the others under it rather than alone under the lead.
+  // with the others under it rather than alone under the lead. The row is pulled out by a link's
+  // padding and the lead padded back in, so the first link of every line has its text under the
+  // lead's, not 8px right of it (rc.23), each link still a 44px target, the row's right edge unmoved.
   @include narrow {
+    margin-inline-start: calc(-1 * #{$space-1});
+
     > .meta {
       flex-basis: 100%;
+      padding-inline-start: $space-1;
     }
   }
 }

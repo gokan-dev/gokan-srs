@@ -18,7 +18,7 @@
   <div class="page-intro">
     <h1>{messages.kanjiOrderHeading(order)}</h1>
     <p>
-      {order.label} ({order.description}) has {kanjiCount.toLocaleString('en')} kanji; step 1 is its first. A word
+      {order.label} ({order.description}) has {kanjiCount.toLocaleString('en')} kanji. Step 1 is its first. A word
       comes in at the step of its last kanji, once you know every kanji in it, so each range below
       lists the words you can read on reaching it: {messages.count(wordCount, 'word')} in all. Words
       usually written in kana, and words with a kanji this order does not teach, are not listed.

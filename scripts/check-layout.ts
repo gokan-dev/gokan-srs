@@ -12,7 +12,7 @@
  * - a kanji's course step (`.kanji-courses dd`) is 44px tall even when it is not a link;
  * - the grammar and kanji indexes' five level tiles are two to a row on a phone, their figures on
  *   one line (checkLevelTiles);
- * - the kanji index's jump row has no link alone on its line on a phone (checkLevelNavRows);
+ * - a row of level links has no link alone on its line on a phone, and each line's first link starts under its lead (checkLevelNavRows);
  * - a list's import help sits right under its download line, and from 40rem no wider than the
  *   intro's paragraphs (checkDownloadHelp);
  * - a JLPT kanji list's links (`.kanji-rows a`: a glyph, a word, a book step) are 44px tall on a
@@ -603,8 +603,8 @@ async function checkLevelTiles(tab: Tab, page: string, width: number): Promise<v
     for (const text of result.wrapped) failures.push(`${width}px ${page}: a level tile's figures wrap: ${text}`);
 }
 
-/** The pages with a row of level links (LevelLinks) long enough to wrap on a phone. */
-const LEVEL_NAV_PAGES = ['/kanji/'];
+/** The pages with a row of level links (LevelLinks) led by a word: the kanji index's jump row, long enough to wrap on a phone, and a list's other levels and other lists. */
+const LEVEL_NAV_PAGES = ['/kanji/', '/vocab/jlpt-n5/', '/vocab/common/top-1000/'];
 
 /**
  * A row of level links (LevelLinks) never leaves one link alone on its line on a phone (1.77.0
@@ -613,14 +613,25 @@ const LEVEL_NAV_PAGES = ['/kanji/'];
  */
 async function checkLevelNavRows(tab: Tab, page: string, width: number): Promise<void> {
     if (width >= 640) return;
-    const rows = await tab.evaluate<number[][]>(`[...document.querySelectorAll('.level-nav')].filter(nav => nav.getBoundingClientRect().width > 0).map(nav => {
+    const rows = await tab.evaluate<{ counts: number[]; lead: number | null; starts: { text: string; left: number }[] }[]>(`[...document.querySelectorAll('.level-nav')].filter(nav => nav.getBoundingClientRect().width > 0).map(nav => {
+        const textLeft = el => { const range = document.createRange(); range.selectNodeContents(el); return range.getBoundingClientRect().left; };
         const counts = new Map();
-        for (const a of nav.querySelectorAll(':scope > a')) { const top = Math.round(a.getBoundingClientRect().top); counts.set(top, (counts.get(top) ?? 0) + 1); }
-        return [...counts.values()];
+        const starts = new Map();
+        for (const a of nav.querySelectorAll(':scope > a')) {
+            const top = Math.round(a.getBoundingClientRect().top);
+            counts.set(top, (counts.get(top) ?? 0) + 1);
+            if (!starts.has(top)) starts.set(top, { text: a.textContent.trim(), left: textLeft(a) });
+        }
+        const lead = nav.querySelector(':scope > .meta');
+        return { counts: [...counts.values()], lead: lead ? textLeft(lead) : null, starts: [...starts.values()] };
     })`);
     if (rows.length === 0) failures.push(`${width}px ${page}: no row of level links (.level-nav) to check`);
-    for (const counts of rows) {
+    for (const { counts, lead, starts } of rows) {
         if (counts.length > 1 && counts.includes(1)) failures.push(`${width}px ${page}: a row of level links leaves a link alone on its line (links per line: ${counts.join(', ')})`);
+        // The lead on its own line, the first link of every line starts its text under the lead's (rc.23: 8px right of it, the link's padding).
+        if (lead !== null) for (const start of starts) {
+            if (Math.abs(start.left - lead) > 1) failures.push(`${width}px ${page}: the level link ${start.text} starts its line at x=${Math.round(start.left)}, not under its lead's text at x=${Math.round(lead)}`);
+        }
     }
 }
 

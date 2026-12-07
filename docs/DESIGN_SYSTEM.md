@@ -843,7 +843,8 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   lists, the kanji index's jump row): plain accent links, each a 44px target. A row may open with
   a `.meta` lead from the catalog ("Also at N5:", "Jump to:"), which sits inline from 40rem and on
   its own line below it, so the links start together under it rather than one wrapping alone
-  under the lead. A row too long for one phone line (the kanji index's jump row, whose "Outside
+  under the lead, the first link's text under the lead's (the row pulled out by a link's padding,
+  the lead padded back in; `check:layout` holds them level at 320 and 375px). A row too long for one phone line (the kanji index's jump row, whose "Outside
   JLPT" would wrap alone under N5) takes `grid`: below 40rem its links sit three to a line in
   columns sized to them (N5 N4 N3, then N2 N1 Outside JLPT), one row from 40rem; `check:layout`
   holds that no link of it sits alone on its line at 320 and 375px.
@@ -859,7 +860,9 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   `.disclosure`, `.download-help`), "How to import it into Anki": three numbered steps for Anki and
   AnkiDroid and a line for a spreadsheet, in the `.meta` size and secondary ink, so a reader who has
   never imported a deck finds out there and the others pass by, no wider than the intro's
-  paragraphs (36rem). Print hides it with the line.
+  paragraphs (36rem). A small chevron before its summary, in its accent and turned down when open,
+  shows that it opens: closed, it would read as a second link under the download link (only this
+  disclosure has one: the others follow the rows they hide). Print hides it with the line.
 - **Print** (#295, the `@media print` block at the end of `app.scss`): a printed page is its
   heading, its intro and its rows. The header, footer, language switcher, breadcrumb, pager,
   download line, app panel and the links to other lists are hidden; the colours are the light
