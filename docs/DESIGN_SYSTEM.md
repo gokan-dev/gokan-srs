@@ -23,6 +23,13 @@ same thing, so the learner can trust it without thinking.
 6. **One frame**: two content widths, one header, one Back (section 5).
 7. **Everything clickable looks clickable, and nothing else does.**
 8. **One word per concept** (section 6).
+9. **Understood by example, never by tutorial** (issue #279). A screen makes its next step and
+   what it asks clear from what is on it: one obvious next action, a solved example before an
+   unsolved one, an answer field drawn on what it changes, feedback that shows the change rather
+   than stating it. No coach marks, no "how this exercise works" modal or paragraph, no first-run
+   tour. Status text (what is due, what opens when) is fine; instructions on how to use the app
+   are not. An exercise's cue is one short line from a fixed set (`components/quiz/cues.ts`,
+   held by its test).
 
 If a change is ambiguous under these rules, choose restraint.
 
@@ -575,6 +582,19 @@ Defined once, in `components/` or `components/ui/`, never copied:
   44px Close (in the heading row, or in the corner when the content names itself), Esc and a
   tap on the backdrop close it. The phone navigation's More and the touch lookup card; no
   second sheet (enforced, `one-sheet`).
+- **A solved pair and the changed ending** (issue #279): a conjugation is taught by showing one.
+  The drill's first review shows a solved pair from the same point (書く ↓ Negative 書かない)
+  beside the asked one (飲む ↓ Negative ?), the two laid out the same in a two-column grid, the
+  model in `text-secondary` and labelled "Example" for a screen reader; on a phone the pair's forms
+  are `text-2xl` and wrap rather than overflow. Wherever a conjugation's answer shows (the model,
+  the drill's answer and correct answer, the sentence card's revealed form, the intro card's
+  pairs), its changed ending is underlined (`InflectedForm`, over `stemChange`: the stem is what
+  the two forms share from the start, so する → しない underlines all of it) and the text keeps its
+  colour: the underline is the only mark, never a new colour. A sentence blank that asks for a form
+  of a given word (`AnswerSlot.given`) carries the word directly over it, with the drill's arrow and
+  the form's name (`givenForm`) on an inflection point, and starts from it as its placeholder.
+  The intro card of an inflection point shows up to three solved pairs (one per word class first)
+  as rows of the same arrow, the formation as their caption in the same box.
 - **Option grids with a long tail** (the kanji method picker): the few options most
   learners pick in an `OptionGrid`, the rest in a collapsed "More ..." `Disclosure`, opened
   when the current choice is among them.
