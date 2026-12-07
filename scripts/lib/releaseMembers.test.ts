@@ -13,8 +13,15 @@ describe('looseIssueReadLines', () => {
         ['  jq \'[.body | match("#[0-9]+"; "g").string]\''],
         ["  sed -nE 's/.*#([0-9]+).*/\\1/p'"],
         ['  --jq \'.body | [scan("#([0-9]+)")[0]]\''],
+        ["  | grep -oE '#[1-9][0-9]*'"],
+        ["  | grep -oE '[#][0-9]+'"],
+        ["  | grep -oE '\\] #[0-9]+'"],
     ])('refuses a read from anywhere: %s', line => {
         expect(looseIssueReadLines(`run: |\n${line}\n`)).toEqual([2]);
+    });
+
+    it('refuses a pattern on the line after a continuation, reported at the command\'s first line', () => {
+        expect(looseIssueReadLines("run: |\n  | grep -oE \\\n    '#[0-9]+' | sort -u\n")).toEqual([2]);
     });
 
     it.each([
