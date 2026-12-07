@@ -84,6 +84,17 @@ export const CONSTANTS = {
              * card asks for the form where a sentence needs it.
              */
             drillReviewsBeforeSentence: 2,
+            /**
+             * Words a learner learns before grammar opens (issue #279): Gokan is used words first,
+             * so until then the hub has one first step, Vocabulary, and no grammar point is
+             * introduced. About one first session. Listening's matches open at the same count.
+             */
+            wordsBeforeGrammar: 20,
+            /**
+             * Reviews of an inflection point whose drill shows a solved pair from the same point
+             * beside the asked one (issue #279): the learner copies a pattern before the model fades.
+             */
+            modelPairReviews: 2,
         },
 
         /**

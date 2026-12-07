@@ -38,6 +38,9 @@ const gradeSlots = (slots: AnswerSlot[], answers: string[], hintLevels: number[]
     gradeExercise({ kind: 'grammar-cloze', label: 'test point', slots, cue: {} }, answers, hintLevels);
 
 const now = new Date('2026-06-10T00:00:00Z');
+/** Enough learned words for grammar to open (firstStepOf), or fewer. */
+const learnedWords = (count: number = CONSTANTS.srs.grammar.wordsBeforeGrammar): VocabProgress[] =>
+    Array.from({ length: count }, (_, i) => vocabProgress({ vocabId: `learned-${i}`, introductionAt: new Date('2026-06-01T00:00:00Z') }));
 const past = new Date('2026-06-01T00:00:00Z');
 const future = new Date('2026-07-01T00:00:00Z');
 
@@ -126,7 +129,7 @@ describe('selectNextGrammarView', () => {
     it('sessionState is "learn" when nothing is due but more grammar can be learned', () => {
         const state: Pick<QuizState, 'progress' | 'settings' | 'grammarIntroCandidates' | 'currentGrammarPoint'> = {
             settings: null,
-            progress: makeProgress({ grammarQueue: [] }),
+            progress: makeProgress({ grammarQueue: [], learningQueue: learnedWords() }),
             grammarIntroCandidates: [],
             currentGrammarPoint: null,
         };
@@ -1283,11 +1286,41 @@ describe('selectNextGrammarSessionPreview', () => {
         });
 
         const preview = selectNextGrammarSessionPreview({ progress, settings: null }, now);
-        expect(preview).toEqual({ review: 1, new: 1, retries: 1 });
+        expect(preview).toMatchObject({ review: 1, new: 1, retries: 1 });
     });
 
-    it('is all-zero without progress', () => {
-        expect(selectNextGrammarSessionPreview({ progress: null, settings: null }, now)).toEqual({ review: 0, new: 0, retries: 0 });
+    it('is all-zero without progress, grammar shut', () => {
+        const preview = selectNextGrammarSessionPreview({ progress: null, settings: null }, now);
+        expect(preview).toMatchObject({ review: 0, new: 0, retries: 0 });
+        expect(preview.firstStep.grammarOpen).toBe(false);
+    });
+});
+
+describe('words before grammar (issue #279)', () => {
+    const fresh = (learned: number) => ({
+        settings: null,
+        progress: makeProgress({ grammarQueue: [], learningQueue: learnedWords(learned) }),
+        grammarIntroCandidates: [],
+        currentGrammarPoint: null,
+        grammarSession: null,
+    });
+
+    it('introduces no grammar under the threshold, and the hub preview agrees', () => {
+        const state = fresh(CONSTANTS.srs.grammar.wordsBeforeGrammar - 1);
+        // More grammar exists, but the session does not offer to learn it...
+        expect(selectNextGrammarView(state, true, now).sessionState).toBe('exhausted');
+        expect(selectGrammarSessionStats(state, true, now).moreNew).toBe(false);
+        // ...and the hub shows grammar shut, with the way to it.
+        const preview = selectNextGrammarSessionPreview(state, now);
+        expect(preview.firstStep).toMatchObject({ grammarOpen: false, learned: CONSTANTS.srs.grammar.wordsBeforeGrammar - 1 });
+        expect(preview.new).toBe(0);
+    });
+
+    it('opens at the threshold, in the session and on the hub alike', () => {
+        const state = fresh(CONSTANTS.srs.grammar.wordsBeforeGrammar);
+        expect(selectNextGrammarView(state, true, now).sessionState).toBe('learn');
+        expect(selectGrammarSessionStats(state, true, now).moreNew).toBe(true);
+        expect(selectNextGrammarSessionPreview(state, now).firstStep).toMatchObject({ grammarOpen: true, grammarUnstarted: true });
     });
 });
 
@@ -1334,7 +1367,7 @@ describe('selectGrammarSessionStats', () => {
     });
 
     it('waiting counts actionable points that were NOT committed (came due mid-session)', () => {
-        const midSessionArrival = grammarProgress({ grammarId: 'c', entry: { ...DEFAULT_GRAMMAR_PROGRESS.entry, dueDate: past } });
+        const midSessionArrival = grammarProgress({ grammarId: 'c', introductionAt: past, entry: { ...DEFAULT_GRAMMAR_PROGRESS.entry, dueDate: past } });
         const state = stateWith([midSessionArrival], []);
 
         const stats = selectGrammarSessionStats(state, true, now);

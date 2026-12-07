@@ -6,6 +6,7 @@ import type { GrammarPoint } from '@gokan/dataset-schema';
 import { GrammarService } from '../../services/grammar.service';
 import { GrammarSRSService } from '../../services/grammarSrs.service';
 import { clearStaleGrammarNeedsRetry, isGrammarDue } from '../../services/grammarScheduling';
+import { firstStepOf } from '../../utils/firstStep.utils';
 import { trackEvent } from '../../services/analytics';
 import { CONSTANTS } from '../../commons/constants';
 import type { QuizState, QuizAction } from './quizReducer';
@@ -231,7 +232,8 @@ export function useGrammarOrchestration(state: QuizState, dispatch: Dispatch<Qui
 
             const nowDueCount = updatedQueue.filter(g => isGrammarDue(g, now, state.settings)).length;
             const canAddNew = nowDueCount === 0 && grammarNextView.sessionState !== 'waiting';
-            const needsCandidates = canAddNew && state.grammarIntroCandidates.length === 0;
+            // Before the first words, nothing is introduced: the hub shows grammar shut (firstStepOf).
+            const needsCandidates = canAddNew && state.grammarIntroCandidates.length === 0 && firstStepOf(state.progress).grammarOpen;
 
             let newCandidates: GrammarPoint[] = [];
 

@@ -21,6 +21,7 @@ import { computeSessionStats, computeSessionPreview } from './sessionStats';
 import type { QuizState } from './quizReducer';
 import type { GrammarBlankPlan, PendingGrammarQuizItem } from './grammarReducer';
 import { coverageOf, statusIndex, type CoverageCounts } from '../../utils/coverage.utils';
+import { firstStepOf, type FirstStep } from '../../utils/firstStep.utils';
 
 /** Grammar has no kanji-gated learning step, so 'learn-kanji' never applies here. */
 // 'session-complete' is excluded alongside 'learn-kanji': the per-session quiz cap
@@ -69,7 +70,8 @@ export function selectNextGrammarView(
             isLearning: g => g.stage === 'learning',
             isDue: g => isGrammarDue(g, now, settings) || !!g.needsRetry,
             nextReviewAtOf: g => grammarNextReviewAt(g, settings),
-            canLearn: hasMoreLearnableGrammar || grammarIntroCandidates.length > 0,
+            // Nothing is introduced before the first words (firstStepOf), as the hub shows.
+            canLearn: firstStepOf(progress).grammarOpen && (hasMoreLearnableGrammar || grammarIntroCandidates.length > 0),
             states: { review: 'review', learn: 'learn', waiting: 'waiting', exhausted: 'exhausted' },
         }
     );
@@ -945,7 +947,7 @@ export function selectGrammarSessionStats(
     now: Date
 ): GrammarSessionStats {
     if (!state.progress) {
-        return { done: 0, total: 0, retriesPending: 0, waiting: 0, moreNew: hasMoreLearnableGrammar };
+        return { done: 0, total: 0, retriesPending: 0, waiting: 0, moreNew: false };
     }
 
     const byId = new Map(state.progress.grammarQueue.map(g => [g.grammarId, g]));
@@ -958,13 +960,18 @@ export function selectGrammarSessionStats(
         waitingCountOf: keys => new Set(keys).size,
     });
 
-    return { ...core, moreNew: hasMoreLearnableGrammar };
+    return { ...core, moreNew: hasMoreLearnableGrammar && firstStepOf(state.progress).grammarOpen };
 }
 
 export interface NextGrammarSessionPreview {
     review: number;
     new: number;
     retries: number;
+    /**
+     * Where the learner stands on words before grammar (firstStepOf): while grammar is shut
+     * the hub shows the way to it instead of a button, and the session introduces nothing.
+     */
+    firstStep: FirstStep;
 }
 
 /** Preview of the next grammar session's contents, mirroring selectNextSessionPreview - shown on the Main hub's grammar activity card. */
@@ -972,14 +979,18 @@ export function selectNextGrammarSessionPreview(
     state: Pick<QuizState, 'progress' | 'settings'>,
     now: Date
 ): NextGrammarSessionPreview {
-    if (!state.progress) return { review: 0, new: 0, retries: 0 };
+    const firstStep = firstStepOf(state.progress);
+    if (!state.progress) return { review: 0, new: 0, retries: 0, firstStep };
 
-    return computeSessionPreview(state.progress.grammarQueue, {
-        isGraduated: g => g.stage === 'graduated',
-        isRetry: g => !!g.needsRetry,
-        isNew: g => g.totalReviews === 0,
-        isDue: g => isGrammarDue(g, now, state.settings),
-    });
+    return {
+        ...computeSessionPreview(state.progress.grammarQueue, {
+            isGraduated: g => g.stage === 'graduated',
+            isRetry: g => !!g.needsRetry,
+            isNew: g => g.totalReviews === 0,
+            isDue: g => isGrammarDue(g, now, state.settings),
+        }),
+        firstStep,
+    };
 }
 
 /**
