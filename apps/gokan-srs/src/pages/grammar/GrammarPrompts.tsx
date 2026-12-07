@@ -8,6 +8,9 @@ import { MixedText } from "../../components/MixedText";
 import { QuizMasteryCorner } from "../../components/quiz/QuizMasteryCorner";
 import { InflectedForm } from "../../components/quiz/InflectedForm";
 import { stemChange } from "../../utils/stemEnding.utils";
+import type { ExerciseCue } from "../../components/quiz/cues";
+
+const SITUATION_CUE: ExerciseCue = 'Choose what fits the situation best';
 import { PointLink } from "./PointLink";
 
 // The grammar activity's prompts: what each of its exercises shows above the answer.
@@ -94,7 +97,7 @@ export function UsageNote({ note, centered = false }: { note: string; centered?:
 }
 
 /** The cue above a sentence: what to do, then the English it starts from (none while a choice card is unanswered: the sentence is read). */
-export function SentenceCue({ instruction, english }: { instruction: string; english?: string }) {
+export function SentenceCue({ instruction, english }: { instruction: ExerciseCue; english?: string }) {
     return (
         <>
             <p className={`text-center text-sm text-secondary font-gothic ${english ? 'mb-1' : 'mb-8'}`}>{instruction}</p>
@@ -111,7 +114,7 @@ export function SentenceCue({ instruction, english }: { instruction: string; eng
 export function SituationCue({ situation }: { situation: string }) {
     return (
         <>
-            <p className="text-center text-sm text-secondary font-sans mb-1">Choose what fits the situation best</p>
+            <p className="text-center text-sm text-secondary font-sans mb-1">{SITUATION_CUE}</p>
             <p className="text-center text-lg text-primary font-sans mb-2"><MixedText text={situation} /></p>
         </>
     );
