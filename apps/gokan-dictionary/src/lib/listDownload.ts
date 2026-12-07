@@ -119,8 +119,8 @@ export interface DownloadTable {
 
 const jlptCell = (level: number | undefined) => (level === undefined ? '' : `N${level}`);
 
-// Every table's second column is its meaning: the file names no note type, so Anki's default
-// import fills Basic's Front and Back from the first two columns, by position.
+// Every table's second column is its meaning: the file names no note type and no columns, so Anki's
+// default import fills Basic's Front and Back from the first two columns, by position (see ankiText).
 
 export function wordTable(rows: readonly WordDownloadRow[], names: DownloadColumns): DownloadTable {
     return {
@@ -176,10 +176,15 @@ const headerText = (value: string) => value.replace(/[\t\r\n]+/g, ' ');
 export const BYTE_ORDER_MARK = '\uFEFF';
 
 /**
- * The file, after its byte order mark: Anki's file headers (the separator, HTML, the deck, the columns and which one holds the
- * tags), the credit as comment lines (Anki skips a line opening with `#`, a spreadsheet shows it
- * above the table), then one line per row, in the list's order, each ending with its tags. Every line ends with
- * a line feed, the last included.
+ * The file, after its byte order mark: Anki's file headers (the separator, HTML, the deck and which
+ * column holds the tags), the credit and the column names as comment lines (Anki skips a line opening
+ * with `#`, a spreadsheet shows it above the table), then one line per row, in the list's order, each
+ * ending with its tags. Every line ends with a line feed, the last included.
+ *
+ * The column names are a comment, never Anki's `#columns:` header: given names, Anki maps columns to
+ * the note type's fields by name, and none matches Basic's "Front" and "Back" (nor a translated
+ * collection's, "Recto" and "Verso"), so it put the first column on the front and left the back blank
+ * (seen in AnkiDroid on 1.77.0's staging). With no names it maps by position, in every language.
  */
 export function ankiText(file: DownloadFile): string {
     const columns = [...file.table.columns, file.tagsColumn];
@@ -188,9 +193,9 @@ export function ankiText(file: DownloadFile): string {
         '#separator:tab',
         '#html:true',
         `#deck:${headerText(file.deck)}`,
-        `#columns:${columns.map(headerText).join('\t')}`,
         `#tags column:${columns.length}`,
         ...file.credit.map(line => `# ${headerText(line)}`),
+        `# ${columns.map(headerText).join('\t')}`,
         ...file.table.rows.map(row => [...row.map(cellText), tags].join('\t')),
     ];
     return `${BYTE_ORDER_MARK}${lines.join('\n')}\n`;

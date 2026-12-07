@@ -756,8 +756,12 @@ describe('pagesOf: the lists\' downloads (#295)', () => {
         const file = await download({ type: 'vocabJlpt', level: 5 });
         const lines = file.slice(BYTE_ORDER_MARK.length).split('\n');
         expect(file.startsWith(BYTE_ORDER_MARK)).toBe(true);
-        expect(lines.slice(0, 5)).toEqual(['#separator:tab', '#html:true', '#deck:Gokan::JLPT N5 vocabulary', '#columns:Headword\tMeaning\tReading\tKanji spelling\tJLPT\tStep\tExample\tTranslation\tTags', '#tags column:9']);
-        expect(lines[5]).toBe(`# JLPT N5 vocabulary, from the Gokan dictionary: ${absoluteUrl(urls.vocabJlptPath(5))}`);
+        expect(lines.slice(0, 4)).toEqual(['#separator:tab', '#html:true', '#deck:Gokan::JLPT N5 vocabulary', '#tags column:9']);
+        expect(lines[4]).toBe(`# JLPT N5 vocabulary, from the Gokan dictionary: ${absoluteUrl(urls.vocabJlptPath(5))}`);
+        // Named columns make Anki map by name, and no name matches Basic's Front and Back: the names
+        // are a comment, so it maps by position.
+        expect(lines.some(line => line.startsWith('#columns:'))).toBe(false);
+        expect(lines).toContain('# Headword\tMeaning\tReading\tKanji spelling\tJLPT\tStep\tExample\tTranslation\tTags');
         expect(lines.some(line => line.startsWith('#') && line.includes('CC BY-SA 4.0'))).toBe(true);
         expect(rowsOf(file)[0]).toEqual(['学0', 'to think; to consider', 'がく0', '', 'N5', 'KKLC 1', '学0です。', 'It is study 0.', 'gokan jlpt-n5-vocabulary']);
         // The order that teaches every kanji of the word: 学 and 生 are KKLC's first two steps.
@@ -787,7 +791,7 @@ describe('pagesOf: the lists\' downloads (#295)', () => {
         const chinese = pagesOf(memorySource(world).source, 'zh-hans');
         const list: DownloadList = { type: 'vocabJlpt', level: 5 };
         const file = await chinese.listDownload(list, listDownloadFileName(listIdOf(list)));
-        expect(file.split('\n')[3]).toBe('#columns:词\t释义\t读音\t汉字写法\tJLPT\t步骤\t例句\t翻译\t标签');
+        expect(file.split('\n')).toContain('# 词\t释义\t读音\t汉字写法\tJLPT\t步骤\t例句\t翻译\t标签');
         expect(rowsOf(file).map(row => [row[0], row[1]])).toEqual([['学1', '想'], ['学生', '想']]);
         await expect(chinese.listDownload({ type: 'kanjiJlpt', level: 5 }, 'gokan-jlpt-n5-kanji.txt')).rejects.toBeInstanceOf(PageNotFound);
         expect(await chinese.pageEntries.vocabJlptDownload()).toEqual([{ level: '5', file: 'gokan-jlpt-n5-vocabulary.txt' }]);
