@@ -80,6 +80,9 @@ jobs:
           # member's rc waits for the shared staging site, and triage can merge the member into its
           # release branch meanwhile; reviewing that rc anyway opened a draft PR against main for a
           # finished member (#301, #303, #305, all in 1.77.0), which nobody would merge.
+          # This runs after the open-PR lookup on purpose: a release's head can be a member's merge
+          # commit, and `commits/{sha}/pulls` then lists that member's merged PR too, so checking for
+          # a merge first would skip the release's own rc review on its open PR.
           merged="$(jq -r --arg repo "$GITHUB_REPOSITORY" \
             '[.[] | select(.merged_at != null and .head.repo.full_name == $repo)][0] // empty | "#\(.number) into \(.base.ref)"' <<<"$pulls")"
           if [ -n "$merged" ]; then

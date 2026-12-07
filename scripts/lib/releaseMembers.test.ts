@@ -16,6 +16,7 @@ describe('looseIssueReadLines', () => {
         ["  | grep -oE '#[1-9][0-9]*'"],
         ["  | grep -oE '[#][0-9]+'"],
         ["  | grep -oE '\\] #[0-9]+'"],
+        ["  | grep -oE '\\[[ xX]\\] #[0-9]+'"],
     ])('refuses a read from anywhere: %s', line => {
         expect(looseIssueReadLines(`run: |\n${line}\n`)).toEqual([2]);
     });

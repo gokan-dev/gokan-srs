@@ -612,7 +612,7 @@ jobs:
           # not members (1.77.0's named #247 and #296, out of the release), and a `Closes` for them
           # would close them on merge.
           members="$(gh issue view "$TRACKER" --repo "$REPO" --json body --jq .body \
-            | grep -oE '^- \[[ xX]\] #[0-9]+' | grep -oE '[0-9]+' | sort -u)"
+            | grep -oE '^- \[[ xX]\] #[0-9]+' | grep -oE '[0-9]+' | sort -u || true)"
           closes="$(for m in $members; do echo "Closes #$m"; done)"
 
           git config user.name "github-actions[bot]"
