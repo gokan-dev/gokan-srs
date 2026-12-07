@@ -1,4 +1,5 @@
 import type { ReactNode, Ref } from "react";
+import { ArrowDown } from "lucide-react";
 import { blankWidthEm } from "../../utils/blankWidth";
 import { AnswerInput } from "./AnswerInput";
 
@@ -15,8 +16,10 @@ interface ClozeBlankProps {
     hintLevel: number;
     onHint: () => void;
     gloss: string;
-    /** The dictionary form the blank asks a form of (AnswerSlot.given), shown before it. */
+    /** The dictionary form the blank asks a form of (AnswerSlot.given), shown over it. */
     given?: string;
+    /** The form asked of it (AnswerSlot.givenForm), named after the drill's arrow. */
+    givenForm?: string;
     /** Shown under the blank once answered, e.g. the correct form. */
     reveal?: ReactNode;
 }
@@ -26,22 +29,36 @@ interface ClozeBlankProps {
  * (never from the answer, which would leak its length), a "?" hint that shows the gloss
  * then the answer, and a slot under it for the correct form after answering. Shared by
  * the grammar cloze and the vocab production cloze. A blank that asks for a form of
- * a named word shows that word in front of it.
+ * a named word carries that word directly over it, with the drill's arrow and the
+ * form's name when it has one (飲む ↓ Negative), and starts from it as its placeholder:
+ * the field visibly belongs to the word it changes (issue #279).
  */
-export function ClozeBlank({ value, onChange, convertsRomaji, inputRef, borderClass, feedbackShown, hintLevel, onHint, gloss, given, reveal }: ClozeBlankProps) {
+export function ClozeBlank({ value, onChange, convertsRomaji, inputRef, borderClass, feedbackShown, hintLevel, onHint, gloss, given, givenForm, reveal }: ClozeBlankProps) {
     const revealed = hintLevel >= 2;
     return (
-        <span className="inline-flex flex-col items-center mx-0.5 align-middle">
+        <span className={`inline-flex flex-col items-center mx-0.5 ${given ? 'align-bottom' : 'align-middle'}`}>
+            {given && (
+                <span className="inline-flex items-center gap-1 text-base text-secondary font-gothic whitespace-nowrap leading-none mb-1">
+                    <span lang="ja">{given}</span>
+                    {givenForm && (
+                        <>
+                            <ArrowDown className="w-3.5 h-3.5 text-tertiary" aria-hidden="true" />
+                            <span className="text-xs font-sans text-tertiary">{givenForm}</span>
+                        </>
+                    )}
+                </span>
+            )}
             <span className="inline-flex items-center gap-1">
-                {given && <span lang="ja" className="text-base text-secondary font-gothic whitespace-nowrap">（{given}）</span>}
                 <AnswerInput
                     inputRef={inputRef}
                     value={value}
                     onValueChange={onChange}
                     convertsRomaji={convertsRomaji}
                     disabled={feedbackShown || revealed}
-                    style={{ width: `${blankWidthEm(value)}em` }}
-                    className={`border-b-2 bg-transparent text-center focus:outline-none transition-colors font-gothic caret-accent ${borderClass}`}
+                    placeholder={given}
+                    // Wide enough for the placeholder: the given word is on screen already, so it leaks nothing.
+                    style={{ width: `${blankWidthEm(value || given || '')}em` }}
+                    className={`border-b-2 bg-transparent text-center focus:outline-none transition-colors font-gothic caret-accent placeholder:text-input-placeholder placeholder:font-sans ${borderClass}`}
                 />
                 {!feedbackShown && !revealed && (
                     <button

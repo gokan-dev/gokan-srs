@@ -105,16 +105,16 @@ describe('ExerciseCard placeholders', () => {
     it('starts the conjugation card from the dictionary form, the word the form is made from', () => {
         expect(placeholderOf(conjugation, true)).toBe('食べる');
         expect(placeholderOf(conjugation, false)).toBe('食べる');
-        expect(classesOf(conjugation, true)).not.toContain('placeholder:font-sans');
     });
 
-    it('draws an English placeholder in font-sans whatever the setting, while the answer stays gothic', () => {
+    it('draws the placeholder in font-sans whatever its language, while the answer stays gothic', () => {
         const on = classesOf(reading, true);
         expect(on).toContain('placeholder:font-sans');
         expect(on).toContain('font-gothic');
         const off = classesOf(reading, false);
         expect(off).toContain('placeholder:font-sans');
         expect(off).toContain('font-gothic');
+        expect(classesOf(conjugation, true)).toContain('placeholder:font-sans');
     });
 });
 

@@ -193,7 +193,6 @@ export function ExerciseCard({ api, onVocabClick }: ExerciseCardProps) {
                     inputLabel={`${exercise.prompt.formLabel} of ${exercise.prompt.lemma}`}
                     // The word the form is made from: the field starts where the change does.
                     inputPlaceholder={exercise.prompt.lemma}
-                    japanesePlaceholder
                     correctAnswer={() => <ConjugationAnswer prompt={exercise.prompt} size={answered ? 'lg' : 'sm'} />}
                     revealable
                     onVocabClick={onVocabClick}

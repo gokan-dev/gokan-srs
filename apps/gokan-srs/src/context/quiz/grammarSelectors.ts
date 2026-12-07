@@ -848,8 +848,10 @@ async function inflectionSentencePlan(point: GrammarPoint, progress: UserProgres
     const namesHost = (example: GrammarExample) => !!example.host && example.patternWordIndices.length > 0;
     const plan = await hostedPlan(point, progress, reviewCount, namesHost);
     if (!plan) return null;
-    const endings = endingSpellings((await GrammarService.loadConjugations())[point.id]?.items ?? []);
-    return { ...plan, slots: plan.slots.map(slot => formOnly(slot, endings)) };
+    const drill = (await GrammarService.loadConjugations())[point.id];
+    const endings = endingSpellings(drill?.items ?? []);
+    const formLabel = drill ? cueFormLabel(drill.formLabel) : undefined;
+    return { ...plan, slots: plan.slots.map(slot => formOnly(slot, endings, formLabel)) };
 }
 
 /**
@@ -857,9 +859,10 @@ async function inflectionSentencePlan(point: GrammarPoint, progress: UserProgres
  * form of the given word, the given word itself included, is wrong, where a
  * construction's blank would call it a near miss (the marker being right). The form
  * is still accepted in every spelling its drill accepts (`endings`): the sentence
- * may write 好きではなかった where the drill teaches 好きじゃなかった.
+ * may write 好きではなかった where the drill teaches 好きじゃなかった. The form asked is
+ * named over the blank as the drill names it (`formLabel`, AnswerSlot.givenForm).
  */
-function formOnly(slot: AnswerSlot, endings: string[][]): AnswerSlot {
+function formOnly(slot: AnswerSlot, endings: string[][], formLabel?: string): AnswerSlot {
     if (!slot.given) return slot;
     const { inflections, ...rest } = slot;
     const word = inflections?.[0]?.word;
@@ -867,6 +870,7 @@ function formOnly(slot: AnswerSlot, endings: string[][]): AnswerSlot {
         ...rest,
         accept: word ? formSpellings(slot.accept, word, endings) : slot.accept,
         near: [],
+        ...(formLabel ? { givenForm: formLabel } : {}),
         ...(slot.word ? { word: { ...slot.word, otherForm: 'off' } } : {}),
     };
 }

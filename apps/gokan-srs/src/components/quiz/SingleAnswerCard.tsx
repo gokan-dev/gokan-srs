@@ -52,8 +52,6 @@ interface SingleAnswerCardProps {
     children: React.ReactNode;
     inputLabel: string;
     inputPlaceholder: string;
-    /** The placeholder is Japanese (the drill's dictionary form): set in the answer's face and size, not the UI sans. */
-    japanesePlaceholder?: boolean;
     /** The correct answer shown after a miss, and once a revealed hint shows it; the graded form by default. */
     correctAnswer?: (grade: SlotGrade | null) => React.ReactNode;
     /** Offers a Reveal button that shows the answer before submitting (graded a near miss). */
@@ -74,7 +72,6 @@ export function SingleAnswerCard({
     children,
     inputLabel,
     inputPlaceholder,
-    japanesePlaceholder = false,
     correctAnswer,
     revealable = false,
     onVocabClick,
@@ -183,9 +180,9 @@ export function SingleAnswerCard({
                             onFocus={() => setIsInputFocused(true)}
                             onBlur={() => setIsInputFocused(false)}
                             className={`w-full border rounded-md text-center transition-all duration-200
-                                font-gothic bg-surface text-primary placeholder:text-input-placeholder ${japanesePlaceholder ? '' : 'placeholder:font-sans'} caret-accent
+                                font-gothic bg-surface text-primary placeholder:text-input-placeholder placeholder:font-sans caret-accent
                                 focus:outline-none focus:border-accent focus:ring-4 focus:ring-accent/10
-                                ${isMobile ? `px-3 py-2 text-lg ${japanesePlaceholder ? '' : 'placeholder:text-sm'}` : 'px-4 py-3 text-xl'}
+                                ${isMobile ? 'px-3 py-2 text-lg placeholder:text-sm' : 'px-4 py-3 text-xl'}
                                 ${miss?.inputBorderClass ?? 'border-divider'}
                             `}
                             placeholder={inputPlaceholder}

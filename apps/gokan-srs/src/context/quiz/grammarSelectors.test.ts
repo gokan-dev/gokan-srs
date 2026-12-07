@@ -2290,6 +2290,8 @@ describe('an inflection point asked inside a sentence (issue #236)', () => {
         expect(plan.example).toEqual(sentence);
         expect(plan.blankWordSpans).toEqual([[4]]);
         expect(plan.slots[0].given).toBe('読む');
+        // Named as the drill names it, for the arrow drawn over the blank.
+        expect(plan.slots[0].givenForm).toBe('polite past');
         expect(gradePlan(plan, ['読みました']).overall).toBe('correct');
         expect(gradePlan(plan, ['よみました']).overall).toBe('correct');
         // The form is the whole question: another form, or the given word copied, is wrong.
