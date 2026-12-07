@@ -871,7 +871,10 @@ a.chip {
   // with the others under it rather than alone under the lead. The row is pulled out by a link's
   // padding and the lead padded back in, so the first link of every line has its text under the
   // lead's, not 8px right of it (rc.23), each link still a 44px target, the row's right edge unmoved.
+  // No gap between links there: their padding already sets their text 16px apart, and the 8px saved
+  // keeps a list's three other lists (Top 2,000 Top 5,000 Top 10,000) on one line at 320px.
   @include narrow {
+    gap: 0;
     margin-inline-start: calc(-1 * #{$space-1});
 
     > .meta {
