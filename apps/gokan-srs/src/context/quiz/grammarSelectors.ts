@@ -519,8 +519,11 @@ async function applyVariantRotation(
     const members = groups[canonical.id];
     if (!members || members.length < 2) return null;
 
-    const index = hashString(`${canonical.id}:variant:${reviewCount}`) % members.length;
+    const indexAt = (review: number) => hashString(`${canonical.id}:variant:${review}`) % members.length;
+    const index = indexAt(reviewCount);
     const chosen = members[index];
+    // Another form shown on an earlier review: only then does "form 2 of 3" say something.
+    const metAnother = Array.from({ length: reviewCount }, (_, review) => indexAt(review)).some(i => i !== index);
 
     const point = chosen.id === canonical.id
         ? canonical
@@ -565,6 +568,7 @@ async function applyVariantRotation(
             canonicalId: canonical.id,
             index: index + 1,
             total: members.length,
+            metAnother,
             formalityLevel: point.formalityLevel,
         },
         sameRegister: Array.from(new Set(sameRegister)),

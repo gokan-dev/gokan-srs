@@ -55,7 +55,7 @@ export function GrammarCardHeader({ point, memoryStrength, answered, formalityLe
                             {FORMALITY_HINT[formalityLevel]}
                         </span>
                     )}
-                    {realization && realization.total > 1 && (
+                    {realization && realization.total > 1 && realization.metAnother && (
                         <span
                             className="text-xs font-gothic text-tertiary"
                             title="This rule has several equivalent forms. One is drilled per review, and they share one mastery score."

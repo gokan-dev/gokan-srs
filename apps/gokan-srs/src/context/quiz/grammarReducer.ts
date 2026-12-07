@@ -110,6 +110,11 @@ export interface GrammarBlankPlan {
         index: number;
         total: number;
         /**
+         * The learner met another of the group's forms on an earlier review. The "form 2 of 6"
+         * tag waits for it (issue #279): on a first card it is noise that explains nothing.
+         */
+        metAnother: boolean;
+        /**
          * The SHOWN realization's register. The card's formality hint is the only
          * thing telling the learner which of several near-identical forms is
          * wanted, so it has to come from the realization, not the canonical.

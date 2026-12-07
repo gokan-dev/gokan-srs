@@ -1759,6 +1759,18 @@ describe('realization variant rotation and two-tier grading', () => {
         expect(seen.size).toBeGreaterThan(1);
     });
 
+    it('marks a realization as one of several only once another form was met (issue #279)', async () => {
+        // The first card has met no other form: no "form N of M" noise on it.
+        expect((await computeBlankPlan(canonical, null, 0))!.realization!.metAnother).toBe(false);
+        const shown = new Set<string>();
+        for (let i = 0; i < 16; i++) {
+            const plan = (await computeBlankPlan(canonical, null, i))!;
+            const metBefore = [...shown].some(id => id !== plan.realization!.pointId);
+            expect(plan.realization!.metAnother).toBe(metBefore);
+            shown.add(plan.realization!.pointId);
+        }
+    });
+
     it('is stable within a single turn', async () => {
         const a = await computeBlankPlan(canonical, null, 5);
         const b = await computeBlankPlan(canonical, null, 5);
