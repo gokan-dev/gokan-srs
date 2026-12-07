@@ -1,0 +1,70 @@
+<!-- app: srs -->
+<!-- title: In-sentence inflection card: the given word, the drill's arrow and form name drawn on the blank, then its answered state -->
+<div class="w-full px-4 md:px-6 pt-6 pb-12 space-y-6">
+<form class="w-full max-w-2xl mx-auto">
+<div class="relative w-full mx-auto rounded-md bg-surface border border-divider p-4 md:p-12 max-w-2xl">
+    <div class="mb-10">
+        <div class="mb-4">
+            <div class="flex items-center justify-center gap-2">
+                <span class="px-2 py-0.5 text-xs inline-block max-w-full rounded-md border border-divider text-secondary font-sans font-medium">N5</span>
+            </div>
+        </div>
+        <p class="text-center text-sm text-secondary font-gothic mb-1">Translate into Japanese</p>
+        <p class="text-center text-lg text-primary font-serif mb-8">I don't drink alcohol on weekdays.</p>
+
+        <p lang="ja" class="text-center text-2xl font-gothic leading-loose text-primary">
+            <span>平日はお酒を</span><span class="inline-flex flex-col items-center mx-0.5 align-bottom">
+                <!-- The given form over the blank, with the drill's arrow and form name: one visual language from the drill to the sentence. -->
+                <span class="inline-flex items-center gap-1 text-base text-secondary font-gothic whitespace-nowrap leading-none mb-1">
+                    <span lang="ja">飲む</span>
+                    <svg class="w-3.5 h-3.5 text-tertiary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>
+                    <span class="text-xs font-sans text-tertiary">Negative</span>
+                </span>
+                <span class="inline-flex items-center gap-1">
+                    <input type="text" placeholder="飲む" style="width: 4em" class="border-b-2 bg-transparent text-center focus:outline-none transition-colors font-gothic caret-accent placeholder:text-input-placeholder border-divider focus:border-accent">
+                    <button type="button" class="text-xs text-secondary hover:text-primary transition-colors font-gothic w-4 h-4 rounded-full border border-divider flex items-center justify-center shrink-0" aria-label="Show hint">?</button>
+                </span>
+            </span><span>。</span>
+        </p>
+    </div>
+    <div class="mb-10 last:mb-0">
+        <button type="submit" disabled class="w-full font-medium rounded-md font-serif flex items-center justify-center gap-2 transition-all duration-200 h-12 bg-accent/50 text-surface/80 cursor-not-allowed"><span>Submit</span></button>
+    </div>
+</div>
+</form>
+
+<form class="w-full max-w-2xl mx-auto">
+<div class="relative w-full mx-auto rounded-md bg-surface border border-divider p-4 md:p-12 max-w-2xl">
+    <div class="mb-10">
+        <div class="mb-4">
+            <div class="flex items-center justify-center gap-2">
+                <span class="px-2 py-0.5 text-xs inline-block max-w-full rounded-md border border-divider text-secondary font-sans font-medium">N5</span>
+                <a href="#" class="text-xs font-gothic text-accent hover:underline whitespace-nowrap">View grammar point</a>
+            </div>
+        </div>
+        <p class="text-center text-sm text-secondary font-gothic mb-1">Translate into Japanese</p>
+        <p class="text-center text-lg text-primary font-serif mb-8">I don't drink alcohol on weekdays.</p>
+
+        <p lang="ja" class="text-center text-2xl font-gothic leading-loose text-primary">
+            <span><ruby class="whitespace-nowrap">平日<rt class="font-gothic text-[0.5em] px-[0.1em] select-none">へいじつ</rt></ruby>はお<ruby class="whitespace-nowrap">酒<rt class="font-gothic text-[0.5em] px-[0.1em] select-none">さけ</rt></ruby>を</span><span class="inline-flex flex-col items-center mx-0.5 align-bottom">
+                <span class="inline-flex items-center gap-1 text-base text-secondary font-gothic whitespace-nowrap leading-none mb-1">
+                    <span lang="ja">飲む</span>
+                    <svg class="w-3.5 h-3.5 text-tertiary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>
+                    <span class="text-xs font-sans text-tertiary">Negative</span>
+                </span>
+                <span class="inline-flex items-center gap-1">
+                    <input type="text" value="飲かない" disabled style="width: 4.5em" class="border-b-2 bg-transparent text-center focus:outline-none font-gothic text-primary border-feedback-incorrect">
+                </span>
+                <span class="mt-1 text-feedback-correct whitespace-nowrap"><ruby class="whitespace-nowrap">飲<rt class="font-gothic text-[0.5em] px-[0.1em] select-none text-secondary">の</rt></ruby><span class="underline decoration-1 underline-offset-[6px]">まない</span></span>
+            </span><span>。</span>
+        </p>
+    </div>
+    <div class="mb-10 last:mb-0">
+        <div class="border rounded bg-feedback-background border-divider border-l-4 p-4 border-l-feedback-incorrect/45 mb-4">
+            <p class="text-sm font-gothic text-primary">Incorrect.</p>
+        </div>
+        <button type="submit" class="w-full font-medium rounded-md font-serif flex items-center justify-center gap-2 transition-colors bg-accent text-surface hover:bg-accent-hover shadow-md h-12"><span>Continue</span></button>
+    </div>
+</div>
+</form>
+</div>

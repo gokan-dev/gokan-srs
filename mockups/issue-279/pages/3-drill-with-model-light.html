@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conjugation drill, first reviews: a solved pair from the same point beside the asked one</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@400;600&amp;family=Noto+Serif+JP:wght@400;600&amp;family=Inter:wght@400;500;600&amp;family=Noto+Sans+JP:wght@400;500&amp;display=swap" onload="this.onload=null;this.rel='stylesheet'" />
+<link rel="stylesheet" href="../srs.css">
+</head>
+<body class="bg-background text-primary font-sans">
+<!-- title: Conjugation drill, first reviews: a solved pair from the same point beside the asked one -->
+<div class="w-full px-4 md:px-6 pt-6 pb-12">
+<form class="w-full max-w-2xl mx-auto">
+<div class="relative w-full mx-auto rounded-md bg-surface border border-divider p-4 md:p-12 max-w-2xl">
+    <div class="mb-10">
+        <div class="flex items-center justify-center gap-1.5 mb-3 text-secondary">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>
+            <span class="text-xs font-gothic font-medium">Conjugation</span>
+        </div>
+        <div class="mb-4">
+            <div class="flex items-center justify-center gap-2">
+                <span class="px-2 py-0.5 text-xs inline-block max-w-full rounded-md border border-divider text-secondary font-sans font-medium">N5</span>
+            </div>
+        </div>
+
+        <p class="text-center text-xs text-tertiary font-sans mb-3">Godan verb</p>
+
+        <!-- The model and the asked pair, laid out the same: dictionary form, reading, arrow, form name, result. -->
+        <div class="grid grid-cols-2 divide-x divide-divider">
+            <div class="text-center px-2" aria-label="Example">
+                <p lang="ja" class="text-2xl sm:text-3xl whitespace-nowrap font-mincho text-secondary leading-snug">書<span class="underline decoration-1 underline-offset-[6px]">く</span></p>
+                <p lang="ja" class="text-sm text-tertiary font-gothic mt-1">かく</p>
+                <div class="mt-4">
+                    <svg class="inline-block w-5 h-5 text-tertiary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>
+                    <p class="type-label mt-1">Negative</p>
+                </div>
+                <p lang="ja" class="text-2xl sm:text-3xl whitespace-nowrap font-mincho text-secondary leading-snug mt-2">書<span class="underline decoration-1 underline-offset-[6px]">かない</span></p>
+            </div>
+            <div class="text-center px-2">
+                <p lang="ja" class="text-2xl sm:text-3xl whitespace-nowrap font-mincho text-primary leading-snug">飲む</p>
+                <p lang="ja" class="text-sm text-tertiary font-gothic mt-1">のむ</p>
+                <div class="mt-4">
+                    <svg class="inline-block w-5 h-5 text-tertiary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>
+                    <p class="type-label mt-1">Negative</p>
+                </div>
+                <p class="text-2xl sm:text-3xl whitespace-nowrap font-mincho text-tertiary leading-snug mt-2" aria-hidden="true">?</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="mb-10 last:mb-0">
+        <div class="space-y-4">
+            <div class="relative">
+                <label for="answer" class="block mb-2 text-secondary font-gothic font-medium text-xs md:text-sm">Negative of 飲む</label>
+                <input id="answer" type="text" lang="ja" placeholder="飲む" class="w-full border rounded-md text-center transition-all duration-200 font-gothic bg-surface text-primary placeholder:text-input-placeholder caret-accent focus:outline-none focus:border-accent focus:ring-4 focus:ring-accent/10 px-3 py-2 text-lg md:px-4 md:py-3 md:text-xl border-divider">
+            </div>
+            <div class="flex gap-2 items-start">
+                <button type="button" class="h-11 px-4 text-base font-medium rounded-md font-sans transition-colors duration-200 flex items-center justify-center cursor-pointer bg-surface text-primary border border-divider hover:bg-surface-hover h-10 mt-4 md:h-12 md:mt-6">Reveal</button>
+                <div class="flex-1">
+                    <button type="submit" disabled class="w-full font-medium rounded-md font-serif flex items-center justify-center gap-2 transition-all duration-200 h-10 mt-4 md:h-12 md:mt-6 bg-accent/50 text-surface/80 cursor-not-allowed"><span>Submit</span></button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</form>
+</div>
+</body>
+</html>
