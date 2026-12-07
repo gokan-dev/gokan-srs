@@ -344,6 +344,8 @@ export const CONSTANTS = {
         googleDriveTokenKey: "GOKAN_SRS_GOOGLE_TOKEN",
         themeStorageKey: "gokan-theme",
         lastAccessDateKey: "GOKAN_LAST_ACCESS_DATE",
+        /** Cards answered per exercise kind, up to what the first-day analytics report (services/analytics.ts). */
+        answerCountsKey: "GOKAN_ANSWER_COUNTS",
         /** Drive file holding the write-once snapshot taken before the v8 migration wave. */
         driveBackupFileName: "kanji-progress.pre-v8-backup.json",
         /** Keys older builds wrote that nothing reads any more; removed on load (each pre-v8 backup was a full progress copy). */

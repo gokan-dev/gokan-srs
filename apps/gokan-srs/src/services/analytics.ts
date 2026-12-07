@@ -5,6 +5,8 @@
  */
 
 import type { SetupSource } from '@gokan/analytics';
+import type { Exercise, ExerciseKind } from './exercise/types';
+import type { UserProgress } from '../models/user.model';
 
 /** What the dashboard can report, beyond page views. */
 export type AnalyticsEvent =
@@ -15,7 +17,67 @@ export type AnalyticsEvent =
      * (`utm_content`, utils/setupLink.utils.ts), or `direct`: followed by `session_started`, a
      * funnel per placement.
      */
-    | { name: 'setup_completed'; data: { source: SetupSource } };
+    | { name: 'setup_completed'; data: { source: SetupSource } }
+    /**
+     * The first-day path (issue #279), after `setup_completed`: the learner's first answer in
+     * an activity, and grammar opened (its first session, once the first words opened it).
+     */
+    | { name: 'first_answer'; data: { activity: 'vocab' | 'grammar' } }
+    | { name: 'grammar_opened'; data: Record<string, never> }
+    /**
+     * Whether a card was answered with help, on a learner's first card of its kind against
+     * their next few (`card`): the before/after measure of whether a card explains itself.
+     * Sent for the first TRACKED_CARDS_PER_KIND cards of each kind only.
+     */
+    | { name: 'exercise_answered'; data: { kind: ExerciseKind; card: 'first' | 'next'; help: AnswerHelp } };
+
+/** The most help a card's answer took: none, the gloss, or the answer revealed. */
+export type AnswerHelp = 'none' | 'hint' | 'reveal';
+
+/** Cards of each kind whose help is reported: the first, then this many minus one to compare it with. */
+export const TRACKED_CARDS_PER_KIND = 5;
+
+/** Cards answered so far, per exercise kind and per activity, up to what is still reported. */
+export type AnswerCounts = Partial<Record<ExerciseKind | 'vocab' | 'grammar', number>>;
+
+/** The learner has answered cards before (a word's or a grammar point's review): not a first day. */
+export function isSeasoned(progress: Pick<UserProgress, 'stats' | 'grammarQueue'> | null): boolean {
+    return !!progress && (progress.stats.totalReviews > 0 || progress.grammarQueue.some(g => g.totalReviews > 0));
+}
+
+/** What a learner who studied before these events existed has seen: everything, so nothing of theirs reads as a first card. */
+export function seasonedCounts(): AnswerCounts {
+    const kinds: (ExerciseKind | 'vocab' | 'grammar')[] = [
+        'vocab', 'grammar', 'reading', 'meaning', 'production', 'production-cloze', 'listening-cloze',
+        'grammar-cloze', 'grammar-choice', 'conjugation', 'study',
+    ];
+    return Object.fromEntries(kinds.map(kind => [kind, TRACKED_CARDS_PER_KIND]));
+}
+
+/**
+ * The events an answer sends, and the counts after it. Pure: the counts are read and written
+ * by the caller (StorageService). A contrast drill's card is practice outside the sessions,
+ * and reports nothing.
+ */
+export function answerEvents(
+    exercise: Pick<Exercise, 'kind' | 'host' | 'mode'>,
+    hintLevels: readonly number[],
+    counts: AnswerCounts,
+): { events: AnalyticsEvent[]; counts: AnswerCounts } {
+    if (exercise.mode === 'drill') return { events: [], counts };
+    const activity = exercise.host.kind;
+    const events: AnalyticsEvent[] = [];
+    const answered = counts[activity] ?? 0;
+    if (answered === 0) events.push({ name: 'first_answer', data: { activity } });
+    const ofKind = counts[exercise.kind] ?? 0;
+    if (ofKind < TRACKED_CARDS_PER_KIND) {
+        const most = Math.max(0, ...hintLevels);
+        const help: AnswerHelp = most >= 2 ? 'reveal' : most === 1 ? 'hint' : 'none';
+        events.push({ name: 'exercise_answered', data: { kind: exercise.kind, card: ofKind === 0 ? 'first' : 'next', help } });
+    }
+    const cap = (n: number) => Math.min(TRACKED_CARDS_PER_KIND, n + 1);
+    return { events, counts: { ...counts, [activity]: cap(answered), [exercise.kind]: cap(ofKind) } };
+}
 
 interface UmamiTracker {
     track(name: string, data: Record<string, string>): void;

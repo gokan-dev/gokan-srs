@@ -7,6 +7,7 @@ import { parseStoredSettings, toStoredProgress } from "./progressHydration";
 import { compactProgress, expandProgress } from "./progressCompaction";
 import { mergeProgress } from "./sync/mergeProgress";
 import type { ProgressWithMetadata } from "./sync/types";
+import type { AnswerCounts } from "./analytics";
 
 const KEYS = CONSTANTS.storage;
 
@@ -219,6 +220,23 @@ export class StorageService {
 
     static saveLastAccessDay(day: string): void {
         this.trySet(KEYS.lastAccessDateKey, day);
+    }
+
+    /** Cards answered per kind for the first-day analytics; null before the first is recorded. Anything unreadable is null too. */
+    static loadAnswerCounts(): AnswerCounts | null {
+        const stored = localStorage.getItem(KEYS.answerCountsKey);
+        if (!stored) return null;
+        try {
+            const value: unknown = JSON.parse(stored);
+            if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;
+            return Object.fromEntries(Object.entries(value).filter((entry): entry is [string, number] => typeof entry[1] === 'number'));
+        } catch {
+            return null;
+        }
+    }
+
+    static saveAnswerCounts(counts: AnswerCounts): void {
+        this.trySet(KEYS.answerCountsKey, JSON.stringify(counts));
     }
 
     private static serialize(progress: UserProgress): string {

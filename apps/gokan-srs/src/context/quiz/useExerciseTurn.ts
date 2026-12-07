@@ -7,6 +7,8 @@ import { effectsOf } from '../../services/exercise/effects';
 import type { Exercise, ExerciseGrade, ExerciseKind } from '../../services/exercise/types';
 import type { QuizAction } from './quizReducer';
 import type { ExerciseHost, ExerciseTurn } from './exerciseReducer';
+import { answerEvents, seasonedCounts, trackEvent } from '../../services/analytics';
+import { StorageService } from '../../services/storage.service';
 
 /** What a card needs to run its exercise: the same for every card of every activity. */
 export interface ExerciseTurnApi {
@@ -77,6 +79,23 @@ interface UseExerciseTurnOptions {
     romajiInput: boolean;
     /** An optional asynchronous second opinion on a grade (the AI meaning check). `onStart` shows the card is evaluating. */
     refine?: (exercise: Exercise, grade: ExerciseGrade, answers: string[], onStart: () => void) => Promise<ExerciseGrade>;
+    /**
+     * The learner studied before their answers were counted for the first-day analytics: their
+     * next card is not their first of its kind, so their counts start full (reportAnswer).
+     */
+    seasoned?: boolean;
+}
+
+/**
+ * Reports an answer's first-day events (services/analytics.ts answerEvents) against the
+ * counts kept on this device. A learner with no counts yet who has studied before starts
+ * from full counts, so their cards never read as a newcomer's.
+ */
+function reportAnswer(exercise: Exercise, hintLevels: number[], seasoned: boolean): void {
+    const stored = StorageService.loadAnswerCounts() ?? (seasoned ? seasonedCounts() : {});
+    const { events, counts } = answerEvents(exercise, hintLevels, stored);
+    events.forEach(trackEvent);
+    StorageService.saveAnswerCounts(counts);
 }
 
 /**
@@ -84,7 +103,7 @@ interface UseExerciseTurnOptions {
  * decide the effects at submit with the latency frozen there, write them on
  * Continue, and move on by itself after an answer with nothing to read.
  */
-export function useExerciseTurn({ host, turn, dispatch, active, loading, romajiInput, refine }: UseExerciseTurnOptions) {
+export function useExerciseTurn({ host, turn, dispatch, active, loading, romajiInput, refine, seasoned = false }: UseExerciseTurnOptions) {
     const startTimeRef = useRef<number | null>(null);
 
     // The clock starts when an exercise is shown; a retry served straight back is
@@ -115,6 +134,7 @@ export function useExerciseTurn({ host, turn, dispatch, active, loading, romajiI
             if (answer !== turn.answers[index]) dispatch({ type: 'EXERCISE_SET_ANSWER', host, index, value: answer });
         });
         let grade = gradeExercise(turn.exercise, answers, turn.hintLevels);
+        reportAnswer(turn.exercise, turn.hintLevels, seasoned);
         if (refine) grade = await refine(turn.exercise, grade, answers, () => dispatch({ type: 'EXERCISE_EVALUATING', host }));
         const effects = effectsOf(turn.exercise, grade, { latencyMs, hintLevels: turn.hintLevels, answers, unheard: turn.unheard === true });
         dispatch({ type: 'EXERCISE_SUBMITTED', host, feedback: { grade, effects } });

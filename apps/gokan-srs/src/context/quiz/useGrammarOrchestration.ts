@@ -7,7 +7,7 @@ import { GrammarService } from '../../services/grammar.service';
 import { GrammarSRSService } from '../../services/grammarSrs.service';
 import { clearStaleGrammarNeedsRetry, isGrammarDue } from '../../services/grammarScheduling';
 import { firstStepOf } from '../../utils/firstStep.utils';
-import { trackEvent } from '../../services/analytics';
+import { isSeasoned, trackEvent } from '../../services/analytics';
 import { CONSTANTS } from '../../commons/constants';
 import type { QuizState, QuizAction } from './quizReducer';
 import {
@@ -184,6 +184,7 @@ export function useGrammarOrchestration(state: QuizState, dispatch: Dispatch<Qui
         active: grammarSessionRole === 'activity',
         loading: state.isLoadingGrammar,
         romajiInput: state.settings?.romajiInput ?? DEFAULT_SETTINGS.romajiInput,
+        seasoned: isSeasoned(state.progress),
     });
 
     const grammarSessionHasWork =
@@ -211,6 +212,8 @@ export function useGrammarOrchestration(state: QuizState, dispatch: Dispatch<Qui
                 payload: { grammarIds, progress: progress === state.progress ? undefined : progress },
             });
             trackEvent({ name: 'session_started', data: { activity: 'grammar' } });
+            // The first-day path: grammar entered for the first time, once the first words opened it.
+            if (firstStepOf(state.progress).grammarUnstarted) trackEvent({ name: 'grammar_opened', data: {} });
         },
         onEnd: () => dispatch({ type: 'GRAMMAR_SESSION_END' }),
         onSuspend: (now) => dispatch({ type: 'GRAMMAR_SESSION_SUSPEND', payload: { now: now.getTime() } }),
