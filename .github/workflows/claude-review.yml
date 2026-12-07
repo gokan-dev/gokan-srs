@@ -27,10 +27,12 @@ jobs:
   review:
     # Same-repo branches only: a fork PR must not drive the agent with secrets in scope. Drafts
     # are skipped (the author is still iterating, and the staging reviewer's own drafts are
-    # reviewed once they are marked ready, via the `ready_for_review` type above).
+    # reviewed once they are marked ready, via the `ready_for_review` type above). The README
+    # screenshots PR (readme-screenshots.yml) is images only: the maintainer looks at them.
     if: >
       github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.draft == false
+      github.event.pull_request.draft == false &&
+      github.event.pull_request.head.ref != 'chore/readme-screenshots'
     runs-on: ubuntu-latest
     # The branch lock (AGENTS.md), though this job never pushes: it makes the review wait until
     # the agent pushing to the branch has finished, so it reviews the finished branch.

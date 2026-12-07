@@ -1,0 +1,448 @@
+/**
+ * Captures the README's images from a deployed site (production by default), issue #248.
+ *
+ *   bun scripts/readme-screenshots.ts [--site https://gokan-srs.com] [--only <file>] [--force]
+ *
+ * Every shot is taken in a desktop tab at twice the pixel density, its clock pinned to UNTIL, in
+ * UTC, with analytics blocked (a run is not a visit). The app's shots show one learner, built by
+ * simulating six weeks of study (scripts/lib/readmeLearner.ts) and seeded before the app loads.
+ *
+ * An image is rewritten only when it shows something else than the committed one: each image's
+ * fingerprint is kept in ressources/readme-shots.json and compared with a tolerance
+ * (scripts/lib/readmeImages.ts), so a run against an unchanged site changes no file. The workflow
+ * (.github/workflows/readme-screenshots.yml) opens a PR when one did.
+ */
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { headwordOf, kanaToRomaji, type FrequencyIndex, type GrammarChapter, type GrammarExample, type GrammarPoint, type Vocabulary } from '@gokan/dataset-schema';
+import { publishedDatasetReader } from '@gokan/dataset-schema/published-dataset';
+import type { UserSettings } from '../apps/gokan-srs/src/models/user.model';
+import { isRecord } from './lib/actions';
+import { launchChrome, type Chrome, type Tab } from './lib/chrome';
+import { buildLearner, type LearnerInputs } from './lib/readmeLearner';
+import { alignCloze } from './lib/readmeCloze';
+import { decodePng, describeDifference, encodeGif, fingerprint, sameImage, type TimedFrame } from './lib/readmeImages';
+
+const OUT = 'ressources';
+const MANIFEST = join(OUT, 'readme-shots.json');
+/** The moment every shot is taken at: the learner's last study day was the evening before. */
+const UNTIL = new Date('2026-12-01T09:00:00Z');
+const VIEWPORT = { width: 1280, height: 720 };
+/** A review card with its feedback under it: taller than a still, so the feedback is in the frame. */
+const GIF_VIEWPORT = { width: 1280, height: 900 };
+/** Retina stills, and GIF frames at the CSS size: a GIF at twice the pixels is four times the bytes. */
+const STILL_SCALE = 2;
+const GIF_SCALE = 1;
+const ANALYTICS = ['*cloud.umami.is*'];
+
+type Scheme = 'light' | 'dark';
+type Site = 'srs' | 'dictionary';
+
+/** What a shot's steps work with. */
+interface Scene {
+    tab: Tab;
+    origin: string;
+    /** Keeps what the viewport shows now as a GIF frame, shown for `delay` ms. */
+    frame: (delay: number) => Promise<void>;
+    answers: Answers;
+}
+
+/** What the learner would answer, from the published dataset. */
+interface Answers {
+    /** A studied word, by the headword its card shows: its reading, and a meaning in English. */
+    word(headword: string): { reading: string; meaning: string } | undefined;
+    /** A grammar card's blanks, from its English cue and its fixed runs and blanks (null): each blank as the words typed into it. */
+    cloze(cue: string, parts: readonly (string | null)[]): string[][] | undefined;
+}
+
+interface Shot {
+    /** Its file in ressources/: a still is `<name>.png` (dark) and `<name>-light.png`, a GIF `<name>.gif`. */
+    name: string;
+    site: Site;
+    kind: 'still' | 'gif';
+    /** Settings this shot's learner studies under, over the learner's own. */
+    settings?: Partial<UserSettings>;
+    /** Reaches what the shot shows; a GIF's steps keep their frames. */
+    run: (scene: Scene) => Promise<void>;
+}
+
+/** The word the search GIF looks up and adds: common, and outside the learner's first 300 KKLC kanji. */
+const SEARCHED_WORD = { romaji: 'neko', headword: '猫' };
+/** Cards each review GIF answers. */
+const GIF_CARDS = 3;
+
+const SHOTS: Shot[] = [
+    {
+        name: 'gokan-srs-hub', site: 'srs', kind: 'still',
+        run: async ({ tab, origin }) => { await tab.goto(`${origin}/`, 'Start review'); },
+    },
+    {
+        name: 'gokan-srs-vocab-quiz', site: 'srs', kind: 'gif',
+        // Reading and meaning cards: production asks from English, which the GIF would have to reverse-look-up.
+        settings: { enableProductionQuiz: false },
+        run: async scene => {
+            const { tab, origin, frame } = scene;
+            await tab.goto(`${origin}/`, 'Start review');
+            await frame(1200);
+            await tab.click('Start review');
+            for (let card = 0; card < GIF_CARDS; card++) await answerVocabCard(scene);
+        },
+    },
+    {
+        name: 'gokan-quiz-grammar-clauze', site: 'srs', kind: 'gif',
+        run: async scene => {
+            const { tab, origin, frame } = scene;
+            await tab.goto(`${origin}/`, 'Start review');
+            await frame(1200);
+            await tab.evaluate<void>(`[...document.querySelectorAll('button')].filter(b => b.textContent.trim().startsWith('Start review'))[1].click()`);
+            for (let card = 0; card < GIF_CARDS; card++) await answerGrammarCard(scene);
+        },
+    },
+    {
+        name: 'gokan-srs-search-and-learn', site: 'srs', kind: 'gif',
+        run: async ({ tab, origin, frame }) => {
+            await tab.goto(`${origin}/`, 'Start review');
+            await frame(1000);
+            await tab.evaluate<void>(`document.querySelector('header input').focus()`);
+            await typeOut(tab, frame, SEARCHED_WORD.romaji, 140);
+            await tab.until(`document.querySelector('#header-search-results [role="option"]') !== null`, 'search results');
+            await sleep(400);
+            await frame(1600);
+            await tab.evaluate<void>(`document.querySelector('#header-search-results [role="option"]').click()`);
+            await tab.until(`location.pathname.startsWith('/vocab/') && document.body.innerText.includes('Learn')`, `${SEARCHED_WORD.headword}'s page`);
+            await sleep(600);
+            await frame(2000);
+            await tab.click('Learn');
+            await sleep(800);
+            await frame(2500);
+        },
+    },
+    {
+        name: 'gokan-srs-grammar-library', site: 'srs', kind: 'still',
+        run: async ({ tab, origin }) => { await tab.goto(`${origin}/grammar/browse`, 'N5'); },
+    },
+    {
+        name: 'gokan-srs-statistics', site: 'srs', kind: 'still',
+        run: async ({ tab, origin }) => { await tab.goto(`${origin}/stats`, 'Vocabulary'); },
+    },
+    {
+        name: 'gokan-dictionary-home', site: 'dictionary', kind: 'still',
+        run: async ({ tab, origin }) => { await tab.goto(`${origin}/dictionary/`, 'Vocabulary'); },
+    },
+    {
+        name: 'gokan-dictionary-vocab-page', site: 'dictionary', kind: 'still',
+        run: async ({ tab, origin }) => { await tab.goto(`${origin}/dictionary/vocab/1358280/`, 'Meanings'); },
+    },
+];
+
+// ------------------------------------------------------------------ answering cards
+
+/** Types `text` a character at a time, as a learner does, keeping a frame every character. */
+async function typeOut(tab: Tab, frame: Scene['frame'], text: string, delay = 110): Promise<void> {
+    for (const character of text) {
+        await tab.insertText(character);
+        await sleep(30);
+        await frame(delay);
+    }
+}
+
+/**
+ * Submits the card's answer and shows the feedback; a correct answer moves on by itself, any other
+ * on Continue. Returns once the card has gone (its fields are marked, and the next card's are new),
+ * so no keystroke lands in a field about to be replaced.
+ */
+async function submitAndContinue(tab: Tab, frame: Scene['frame']): Promise<void> {
+    await frame(500);
+    await tab.evaluate<void>(`document.querySelectorAll('main [data-answer-input]').forEach(input => { input.dataset.readmeAnswered = ''; })`);
+    await tab.press('Enter', 0);
+    // The feedback is up once the fields lock (a correct answer may move on soon after).
+    await tab.until(`[...document.querySelectorAll('main [data-answer-input][data-readme-answered]')].every(input => input.disabled)`, 'the feedback');
+    await sleep(150);
+    await frame(2200);
+    const waiting = await tab.evaluate<boolean>(`[...document.querySelectorAll('button')].some(b => b.textContent.trim().startsWith('Continue'))`);
+    if (waiting) await tab.click('Continue');
+    await tab.until(`!document.querySelector('main [data-answer-input][data-readme-answered]')`, 'the next card');
+    await sleep(600);
+}
+
+async function answerVocabCard({ tab, frame, answers }: Scene): Promise<void> {
+    await tab.until(`document.querySelector('main [data-answer-input]') !== null && document.querySelector('[data-display-headword]') !== null`, 'a vocabulary card');
+    await sleep(400);
+    const card = await tab.evaluate<{ headword: string; placeholder: string }>(`({
+        headword: document.querySelector('[data-display-headword]').textContent.trim(),
+        placeholder: document.querySelector('main [data-answer-input]').placeholder,
+    })`);
+    const word = answers.word(card.headword);
+    if (!word) throw new Error(`no answer known for the card's word ${card.headword}`);
+    await frame(1100);
+    await tab.evaluate<void>(`document.querySelector('main [data-answer-input]').focus()`);
+    // A reading card's field reads romaji ("Type in romaji or kana"); a meaning card's takes English.
+    await typeOut(tab, frame, card.placeholder.includes('romaji') ? kanaToRomaji(word.reading) : word.meaning);
+    await submitAndContinue(tab, frame);
+}
+
+/** The card's sentence as its fixed runs and its blanks (null), furigana and hint buttons left out. */
+const CLOZE_PARTS = `(() => {
+    const inputs = [...document.querySelectorAll('main [data-answer-input]')];
+    let box = inputs[0].parentElement;
+    while (!inputs.every(input => box.contains(input))) box = box.parentElement;
+    const parts = [];
+    const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (node.nodeType === Node.ELEMENT_NODE) { if (node.matches('[data-answer-input]')) parts.push(null); continue; }
+        if (node.parentElement.closest('rt, rp, button')) continue;
+        const text = node.textContent.trim();
+        if (!text) continue;
+        if (typeof parts[parts.length - 1] === 'string') parts[parts.length - 1] += text; else parts.push(text);
+    }
+    return parts;
+})()`;
+
+async function answerGrammarCard({ tab, frame, answers }: Scene): Promise<void> {
+    // A chapter the learner just finished opens with its review step: read on past it.
+    await tab.until(`document.querySelector('main [data-answer-input]') !== null || document.body.innerText.includes('Chapter review')`, 'a grammar card');
+    while (await tab.evaluate<boolean>(`document.querySelector('main [data-answer-input]') === null`)) {
+        await tab.click('Continue');
+        await tab.until(`document.querySelector('main [data-answer-input]') !== null || document.body.innerText.includes('Chapter review')`, 'a grammar card');
+    }
+    await sleep(400);
+    const parts = await tab.evaluate<(string | null)[]>(CLOZE_PARTS);
+    // The cue is the line under the card's instruction ("Translate into Japanese").
+    const cue = await tab.evaluate<string>(`(() => {
+        const lines = document.querySelector('main').innerText.split('\\n').map(line => line.trim()).filter(Boolean);
+        return lines[lines.findIndex(line => line.startsWith('Translate into')) + 1] ?? '';
+    })()`);
+    const blanks = answers.cloze(cue, parts);
+    if (!blanks) throw new Error(`no example matches the card "${cue}": ${parts.map(part => part ?? '＿').join('')}`);
+    console.log(`    "${cue}": ${parts.map(part => part ?? '＿').join('')} -> ${blanks.map(blank => blank.join('+')).join(' | ')}`);
+    await frame(1500);
+    for (const [index, blank] of blanks.entries()) {
+        await tab.evaluate<void>(`document.querySelectorAll('main [data-answer-input]')[${index}].focus()`);
+        // Each word as an IME commits it.
+        for (const run of blank) {
+            await tab.insertText(run);
+            await sleep(30);
+            await frame(260);
+        }
+    }
+    await submitAndContinue(tab, frame);
+}
+
+// ------------------------------------------------------------------ untrusted data, narrowed once
+
+function isStringArray(value: unknown): value is string[] {
+    return Array.isArray(value) && value.every(item => typeof item === 'string');
+}
+
+async function fetchJson(url: string): Promise<unknown> {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
+    return response.json();
+}
+
+/** The published dataset's inputs to the learner. */
+async function learnerInputs(origin: string): Promise<LearnerInputs> {
+    const [frequency, kklc, order] = await Promise.all([
+        fetchJson(`${origin}/dataset/index/frequency.json`),
+        fetchJson(`${origin}/dataset/index/kklc-kanji.json`),
+        fetchJson(`${origin}/dataset/grammar/index/teaching-order.json`),
+    ]);
+    if (!Array.isArray(frequency)) throw new Error('frequency.json is not a list');
+    const words: FrequencyIndex = frequency.map(entry => {
+        if (!isRecord(entry) || typeof entry.id !== 'string' || !isStringArray(entry.containedKanji)) throw new Error('frequency.json: a malformed entry');
+        return { id: entry.id, containedKanji: entry.containedKanji, ...(entry.usuallyKana === true ? { usuallyKana: true as const } : {}) };
+    });
+    if (!isRecord(kklc)) throw new Error('kklc-kanji.json is not an object');
+    const kklcKanji = Object.keys(kklc).sort((a, b) => Number(a) - Number(b)).flatMap(step => {
+        const kanji = kklc[step];
+        if (!isStringArray(kanji)) throw new Error(`kklc-kanji.json: step ${step} is malformed`);
+        return kanji;
+    });
+    if (!isRecord(order) || !isStringArray(order.order) || !Array.isArray(order.chapters)) throw new Error('teaching-order.json has no order or chapters');
+    const grammarChapters: GrammarChapter[] = order.chapters.map(chapter => {
+        if (!isRecord(chapter) || typeof chapter.id !== 'string' || typeof chapter.jlptLevel !== 'number' || !isStringArray(chapter.points)) {
+            throw new Error('teaching-order.json: a malformed chapter');
+        }
+        // A chapter's title and summary are in the text layer: the learner reads only its id and points.
+        return { id: chapter.id, title: '', summary: '', jlptLevel: chapter.jlptLevel, points: chapter.points };
+    });
+    return { frequency: words, kklcKanji, grammarOrder: order.order, grammarChapters };
+}
+
+/** Runs `task` over `items`, `width` at a time (the dataset is a CDN: a few hundred small files). */
+async function inBatches<T>(items: readonly T[], width: number, task: (item: T) => Promise<void>): Promise<void> {
+    for (let start = 0; start < items.length; start += width) await Promise.all(items.slice(start, start + width).map(task));
+}
+
+/** A gloss to type: the shortest of the first sense's, without its parenthesised notes. */
+function typedGloss(glosses: readonly string[]): string {
+    const plain = glosses.map(gloss => gloss.replace(/\s*\([^)]*\)\s*/g, ' ').trim()).filter(Boolean);
+    return plain.reduce((shortest, gloss) => (gloss.length < shortest.length ? gloss : shortest));
+}
+
+/**
+ * What the learner would answer, read through the reader both apps share, so every file is in the
+ * English shape the app itself sees (a word's glosses, an example's translation).
+ */
+async function buildAnswers(origin: string, learner: ReturnType<typeof buildLearner>): Promise<Answers> {
+    const reader = publishedDatasetReader({ url: path => `${origin}/dataset/${path}` });
+    const words = new Map<string, { reading: string; meaning: string }>();
+    await inBatches(learner.progress.learningQueue.map(word => word.vocabId), 16, async id => {
+        const vocab = await reader.file<Vocabulary>(`vocab/${id}.json`);
+        const glosses = vocab.senses[0]?.glosses ?? [];
+        if (glosses.length === 0) throw new Error(`vocab ${id} has no English gloss`);
+        words.set(headwordOf(vocab), { reading: vocab.reading.primary, meaning: typedGloss(glosses) });
+    });
+
+    // A card's sentence is one of a point's curated examples, or one mined from the corpus for it.
+    // Not only the learner's points: a contrast turn asks a sibling's sentence, which may be outside
+    // the teaching order. Every point at the learner's levels, from the browse index.
+    const levels = new Set(learner.progress.grammarQueue.map(point => point.grammarId.split('-')[0]));
+    const browse = await fetchJson(`${origin}/dataset/grammar/index/browse.json`);
+    if (!isRecord(browse) || !Array.isArray(browse.points)) throw new Error('grammar/index/browse.json has no points');
+    const reach = browse.points.flatMap(point => (isRecord(point) && typeof point.id === 'string' && levels.has(point.id.split('-')[0]) ? [point.id] : []));
+    const examples: GrammarExample[] = [];
+    await inBatches(reach, 16, async id => {
+        const [point, mined] = await Promise.all([
+            reader.file<GrammarPoint>(`grammar/points/${id}.json`),
+            reader.optionalFile<GrammarExample[]>(`grammar/mined/${id}.json`),
+        ]);
+        examples.push(...point.examples, ...(mined ?? []));
+    });
+
+    // The fixed runs alone fit several sentences (は … 。): the English cue says which one it is.
+    const cloze = (cue: string, parts: readonly (string | null)[]): string[][] | undefined => {
+        for (const example of examples) {
+            if (example.en.trim() !== cue.trim()) continue;
+            const blanks = alignCloze(example, parts);
+            if (blanks) return blanks;
+        }
+        return undefined;
+    };
+
+    return { word: headword => words.get(headword), cloze };
+}
+
+// ------------------------------------------------------------------ the tab
+
+/** Pins the page's clock to UNTIL as it opens; time then runs on from there, so animations still play. */
+const PIN_CLOCK = `(() => {
+    const RealDate = Date;
+    const offset = ${UNTIL.getTime()} - RealDate.now();
+    class PinnedDate extends RealDate {
+        constructor(...args) { if (args.length === 0) super(RealDate.now() + offset); else super(...args); }
+        static now() { return RealDate.now() + offset; }
+    }
+    globalThis.Date = PinnedDate;
+})()`;
+
+async function openShotTab(chrome: Chrome, kind: Shot['kind'], scheme: Scheme): Promise<Tab> {
+    const { width, height } = kind === 'still' ? VIEWPORT : GIF_VIEWPORT;
+    const tab = await chrome.openTab(width, height, true, { scale: kind === 'still' ? STILL_SCALE : GIF_SCALE, mobile: false });
+    await tab.timezone('UTC');
+    await tab.blockUrls(ANALYTICS);
+    await tab.beforeEachDocument(PIN_CLOCK);
+    await tab.colorScheme(scheme);
+    return tab;
+}
+
+/** Puts the learner in the app's storage, as a returning learner's browser holds it, with the theme following the system. */
+async function seedLearner(tab: Tab, origin: string, learner: ReturnType<typeof buildLearner>, settings: Partial<UserSettings> = {}): Promise<void> {
+    await tab.goto(`${origin}/about`, 'Why I Built This');
+    await tab.evaluate<void>(`(() => {
+        localStorage.clear();
+        localStorage.setItem('GOKAN_SRS_PROGRESS', ${JSON.stringify(JSON.stringify(learner.progress))});
+        localStorage.setItem('GOKAN_SRS_SETTINGS', ${JSON.stringify(JSON.stringify({ ...learner.settings, ...settings }))});
+        localStorage.setItem('gokan-theme', 'system');
+        localStorage.setItem('GOKAN_LAST_ACCESS_DATE', new Date().toDateString());
+    })()`);
+}
+
+// ------------------------------------------------------------------ fingerprints
+
+type Manifest = Record<string, number[][]>;
+
+function readManifest(): Manifest {
+    if (!existsSync(MANIFEST)) return {};
+    const parsed: unknown = JSON.parse(readFileSync(MANIFEST, 'utf8'));
+    if (!isRecord(parsed)) throw new Error(`${MANIFEST} is not an object`);
+    const manifest: Manifest = {};
+    for (const [file, frames] of Object.entries(parsed)) {
+        if (!Array.isArray(frames) || !frames.every(frame => Array.isArray(frame) && frame.every(cell => typeof cell === 'number'))) {
+            throw new Error(`${MANIFEST}: ${file} is malformed`);
+        }
+        manifest[file] = frames;
+    }
+    return manifest;
+}
+
+// ------------------------------------------------------------------ the run
+
+function argument(name: string): string | undefined {
+    const at = process.argv.indexOf(`--${name}`);
+    return at === -1 ? undefined : process.argv[at + 1];
+}
+
+async function main(): Promise<void> {
+    const origin = (argument('site') ?? 'https://gokan-srs.com').replace(/\/$/, '');
+    const only = argument('only');
+    const force = process.argv.includes('--force');
+    const shots = SHOTS.filter(shot => !only || only.startsWith(shot.name));
+    if (shots.length === 0) throw new Error(`no shot named ${only}`);
+
+    const inputs = await learnerInputs(origin);
+    const learner = buildLearner(inputs, UNTIL);
+    const answers = await buildAnswers(origin, learner);
+    const manifest = readManifest();
+    const changed: string[] = [];
+    const record = (file: string, bytes: Uint8Array, prints: number[][]): void => {
+        const path = join(OUT, file);
+        if (!force && existsSync(path) && manifest[file] && sameImage(manifest[file], prints)) {
+            console.log(`  ${file}: unchanged`);
+            return;
+        }
+        writeFileSync(path, bytes);
+        const why = manifest[file] && !force ? `, ${describeDifference(manifest[file], prints)}` : '';
+        manifest[file] = prints;
+        changed.push(file);
+        console.log(`  ${file}: written (${Math.round(bytes.length / 1024)} KB${why})`);
+    };
+
+    const chrome = await launchChrome();
+    try {
+        for (const shot of shots) {
+            const schemes: Scheme[] = shot.kind === 'still' ? ['dark', 'light'] : ['dark'];
+            for (const scheme of schemes) {
+                const tab = await openShotTab(chrome, shot.kind, scheme);
+                try {
+                    if (shot.site === 'srs') await seedLearner(tab, origin, learner, shot.settings);
+                    const frames: TimedFrame[] = [];
+                    const frame = async (delay: number): Promise<void> => {
+                        frames.push({ ...decodePng(await tab.screenshot(true)), delay });
+                    };
+                    await shot.run({ tab, origin, frame, answers });
+                    if (shot.kind === 'still') {
+                        // Web fonts and lazy images settle after the ready text appears.
+                        await tab.evaluate<void>('document.fonts.ready.then(() => undefined)');
+                        await sleep(500);
+                        const png = await tab.screenshot(true);
+                        record(`${shot.name}${scheme === 'light' ? '-light' : ''}.png`, png, [fingerprint(decodePng(png))]);
+                    } else {
+                        if (frames.length === 0) throw new Error(`${shot.name} kept no frame`);
+                        record(`${shot.name}.gif`, encodeGif(frames), frames.map(fingerprint));
+                    }
+                } finally {
+                    await tab.close();
+                }
+            }
+        }
+    } finally {
+        await chrome.kill();
+    }
+
+    if (changed.length > 0) writeFileSync(MANIFEST, `${JSON.stringify(manifest)}\n`);
+    console.log(changed.length > 0 ? `Changed: ${changed.join(', ')}` : 'No image changed.');
+}
+
+await main();

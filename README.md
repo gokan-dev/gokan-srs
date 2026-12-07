@@ -18,7 +18,10 @@ Gokan is a spaced repetition system for Japanese vocabulary. It knows which kanj
 
 語感 (*gokan*) means "sense of language": the feel for a word that comes from meeting it enough times, in enough places, that it stops needing translation.
 
-<img src="ressources/gokan-srs-hub.png" alt="The activity hub" width="760">
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="ressources/gokan-srs-hub-light.png">
+  <img src="ressources/gokan-srs-hub.png" alt="The activity hub" width="760">
+</picture>
 
 ## Why start from the kanji you know
 
@@ -64,7 +67,10 @@ Search any word and add it straight to your learning list. That list is the queu
 
 ## Grammar library
 
-<img src="ressources/gokan-srs-grammar-library.png" alt="The grammar library, grouped by family" width="760">
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="ressources/gokan-srs-grammar-library-light.png">
+  <img src="ressources/gokan-srs-grammar-library.png" alt="The grammar library, grouped by family" width="760">
+</picture>
 
 Every grammar point in the dataset, grouped into families of near-synonyms rather than by level, because the question that actually comes up is "which of these do I want", not "what is on the N3 list".
 
@@ -72,19 +78,28 @@ Every grammar point in the dataset, grouped into families of near-synonyms rathe
 
 ## Progress
 
-<img src="ressources/gokan-srs-statistics.png" alt="The statistics screen" width="760">
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="ressources/gokan-srs-statistics-light.png">
+  <img src="ressources/gokan-srs-statistics.png" alt="The statistics screen" width="760">
+</picture>
 
 Knowledge held over time, JLPT coverage per level, upcoming review load, and daily activity. The knowledge curve is the one worth watching: it shows whether you are accumulating or treading water, which raw review counts hide completely.
 
 ## The dictionary
 
-<img src="ressources/gokan-dictionary-home.png" alt="The dictionary home page" width="760">
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="ressources/gokan-dictionary-home-light.png">
+  <img src="ressources/gokan-dictionary-home.png" alt="The dictionary home page" width="760">
+</picture>
 
 [gokan-srs.com/dictionary](https://gokan-srs.com/dictionary/) is a free Japanese dictionary built from the same data. No account, no cookies, no signup wall, and it works with JavaScript turned off.
 
 35,814 words, 2,300 kanji, and 755 grammar points, each with its own page.
 
-<img src="ressources/gokan-dictionary-vocab-page.png" alt="A dictionary entry" width="760">
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="ressources/gokan-dictionary-vocab-page-light.png">
+  <img src="ressources/gokan-dictionary-vocab-page.png" alt="A dictionary entry" width="760">
+</picture>
 
 Every word inside every example sentence links to its own entry, so following a sentence you half understand until it comes apart is the natural thing to do rather than a dead end.
 
