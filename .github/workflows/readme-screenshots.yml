@@ -3,7 +3,8 @@
 # learner, a pinned clock, analytics blocked, and rewrites an image only when it shows something
 # else (a fingerprint with a tolerance, kept in ressources/readme-shots.json). When one changed,
 # the images go to the `chore/readme-screenshots` branch, rebuilt from main on every run (a push
-# of yours there is replaced), and one PR from it is opened or left open for the maintainer.
+# of yours there is replaced), and one PR from it is opened or left open for the maintainer. When
+# none changed, an open PR from it is closed: production shows main's images again.
 #
 # No changelog entry: the README is not part of the deployed apps.
 
@@ -96,8 +97,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          open="$(gh pr list --repo "$REPO" --head "$BRANCH" --state open --json number --jq '.[].number')"
           if [ -z "$(git status --porcelain -- ressources)" ]; then
             echo "No image changed." >> "$GITHUB_STEP_SUMMARY"
+            # Production shows what main's images show again: an open PR's images are out of date.
+            if [ -n "$open" ]; then
+              gh pr close "$open" --repo "$REPO" --delete-branch \
+                --comment "Production shows the README's images again (the deploy after this PR's), so these are out of date."
+            fi
             exit 0
           fi
           git status --porcelain -- ressources | tee -a "$GITHUB_STEP_SUMMARY"
@@ -107,7 +114,7 @@ jobs:
           git add -- ressources
           git commit -m "README: screenshots from production at $(git rev-parse --short HEAD)"
           git push --force origin "HEAD:refs/heads/$BRANCH"
-          if [ -n "$(gh pr list --repo "$REPO" --head "$BRANCH" --state open --json number --jq '.[].number')" ]; then
+          if [ -n "$open" ]; then
             echo "The open PR now has these images." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi

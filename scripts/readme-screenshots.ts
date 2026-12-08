@@ -21,6 +21,7 @@ import type { UserSettings } from '../apps/gokan-srs/src/models/user.model';
 import { isRecord } from './lib/actions';
 import { launchChrome, type Chrome, type Tab } from './lib/chrome';
 import { buildLearner, type LearnerInputs } from './lib/readmeLearner';
+import { pickAnswer, typedGloss, type WordAnswer } from './lib/readmeAnswers';
 import { alignCloze } from './lib/readmeCloze';
 import { decodePng, describeDifference, encodeGif, fingerprint, sameImage, type TimedFrame } from './lib/readmeImages';
 
@@ -50,8 +51,12 @@ interface Scene {
 
 /** What the learner would answer, from the published dataset. */
 interface Answers {
-    /** A studied word, by the headword its card shows: its reading, and a meaning in English. */
-    word(headword: string): { reading: string; meaning: string } | undefined;
+    /**
+     * A studied word, by the headword its card shows and what the card asks: the reading or the
+     * meaning to type. Two words may share a headword (方, かた and ほう): the card's text then says
+     * which one it is, or the answer is not known.
+     */
+    word(headword: string, asks: 'reading' | 'meaning', cardText: string): string | undefined;
     /** A grammar card's blanks, from its English cue and its fixed runs and blanks (null): each blank as the words typed into it. */
     cloze(cue: string, parts: readonly (string | null)[]): string[][] | undefined;
 }
@@ -69,6 +74,8 @@ interface Shot {
 
 /** The word the search GIF looks up and adds: common, and outside the learner's first 300 KKLC kanji. */
 const SEARCHED_WORD = { romaji: 'neko', headword: '猫' };
+/** Past the header search's debounce (SearchBar's 300ms), with room for the search itself to start. */
+const SEARCH_SETTLE_MS = 500;
 /** Cards each review GIF answers. */
 const GIF_CARDS = 3;
 
@@ -105,10 +112,17 @@ const SHOTS: Shot[] = [
             await tab.goto(`${origin}/`, 'Start review');
             await frame(1000);
             await tab.evaluate<void>(`document.querySelector('header input').focus()`);
-            await typeOut(tab, frame, SEARCHED_WORD.romaji, 140);
+            // Each character's results once they settle: the panel searches only when typing pauses
+            // (SearchBar's 300ms), so a frame taken sooner shows whichever state a slow screenshot let
+            // it reach, and the GIF differs on every run.
+            for (const [index, character] of [...SEARCHED_WORD.romaji].entries()) {
+                await tab.insertText(character);
+                await sleep(SEARCH_SETTLE_MS);
+                await tab.until(`document.querySelector('#header-search-results [role="status"]') === null`, 'the search to settle');
+                await sleep(200);
+                await frame(index === SEARCHED_WORD.romaji.length - 1 ? 1600 : 450);
+            }
             await tab.until(`document.querySelector('#header-search-results [role="option"]') !== null`, 'search results');
-            await sleep(400);
-            await frame(1600);
             await tab.evaluate<void>(`document.querySelector('#header-search-results [role="option"]').click()`);
             await tab.until(`location.pathname.startsWith('/vocab/') && document.body.innerText.includes('Learn')`, `${SEARCHED_WORD.headword}'s page`);
             await sleep(600);
@@ -169,16 +183,18 @@ async function submitAndContinue(tab: Tab, frame: Scene['frame']): Promise<void>
 async function answerVocabCard({ tab, frame, answers }: Scene): Promise<void> {
     await tab.until(`document.querySelector('main [data-answer-input]') !== null && document.querySelector('[data-display-headword]') !== null`, 'a vocabulary card');
     await sleep(400);
-    const card = await tab.evaluate<{ headword: string; placeholder: string }>(`({
+    const card = await tab.evaluate<{ headword: string; placeholder: string; text: string }>(`({
         headword: document.querySelector('[data-display-headword]').textContent.trim(),
         placeholder: document.querySelector('main [data-answer-input]').placeholder,
+        text: document.querySelector('main').innerText,
     })`);
-    const word = answers.word(card.headword);
-    if (!word) throw new Error(`no answer known for the card's word ${card.headword}`);
+    // A reading card's field reads romaji ("Type in romaji or kana"); a meaning card's takes English.
+    const asks = card.placeholder.includes('romaji') ? 'reading' : 'meaning';
+    const typed = answers.word(card.headword, asks, card.text);
+    if (typed === undefined) throw new Error(`no single ${asks} known for the card's word ${card.headword}`);
     await frame(1100);
     await tab.evaluate<void>(`document.querySelector('main [data-answer-input]').focus()`);
-    // A reading card's field reads romaji ("Type in romaji or kana"); a meaning card's takes English.
-    await typeOut(tab, frame, card.placeholder.includes('romaji') ? kanaToRomaji(word.reading) : word.meaning);
+    await typeOut(tab, frame, asks === 'reading' ? kanaToRomaji(typed) : typed);
     await submitAndContinue(tab, frame);
 }
 
@@ -270,15 +286,14 @@ async function learnerInputs(origin: string): Promise<LearnerInputs> {
     return { frequency: words, kklcKanji, grammarOrder: order.order, grammarChapters };
 }
 
-/** Runs `task` over `items`, `width` at a time (the dataset is a CDN: a few hundred small files). */
-async function inBatches<T>(items: readonly T[], width: number, task: (item: T) => Promise<void>): Promise<void> {
-    for (let start = 0; start < items.length; start += width) await Promise.all(items.slice(start, start + width).map(task));
-}
-
-/** A gloss to type: the shortest of the first sense's, without its parenthesised notes. */
-function typedGloss(glosses: readonly string[]): string {
-    const plain = glosses.map(gloss => gloss.replace(/\s*\([^)]*\)\s*/g, ' ').trim()).filter(Boolean);
-    return plain.reduce((shortest, gloss) => (gloss.length < shortest.length ? gloss : shortest));
+/**
+ * Runs `task` over `items`, `width` at a time (the dataset is a CDN: a few hundred small files).
+ * The results keep the items' order, whichever download ends first, so a run reads them the same way.
+ */
+async function inBatches<T, R>(items: readonly T[], width: number, task: (item: T) => Promise<R>): Promise<R[]> {
+    const results: R[] = [];
+    for (let start = 0; start < items.length; start += width) results.push(...await Promise.all(items.slice(start, start + width).map(task)));
+    return results;
 }
 
 /**
@@ -287,13 +302,14 @@ function typedGloss(glosses: readonly string[]): string {
  */
 async function buildAnswers(origin: string, learner: ReturnType<typeof buildLearner>): Promise<Answers> {
     const reader = publishedDatasetReader({ url: path => `${origin}/dataset/${path}` });
-    const words = new Map<string, { reading: string; meaning: string }>();
-    await inBatches(learner.progress.learningQueue.map(word => word.vocabId), 16, async id => {
+    const words = new Map<string, WordAnswer[]>();
+    const studied = await inBatches(learner.progress.learningQueue.map(word => word.vocabId), 16, async id => {
         const vocab = await reader.file<Vocabulary>(`vocab/${id}.json`);
         const glosses = vocab.senses[0]?.glosses ?? [];
         if (glosses.length === 0) throw new Error(`vocab ${id} has no English gloss`);
-        words.set(headwordOf(vocab), { reading: vocab.reading.primary, meaning: typedGloss(glosses) });
+        return { headword: headwordOf(vocab), answer: { reading: vocab.reading.primary, meaning: typedGloss(glosses) } };
     });
+    for (const { headword, answer } of studied) words.set(headword, [...(words.get(headword) ?? []), answer]);
 
     // A card's sentence is one of a point's curated examples, or one mined from the corpus for it.
     // Not only the learner's points: a contrast turn asks a sibling's sentence, which may be outside
@@ -302,14 +318,13 @@ async function buildAnswers(origin: string, learner: ReturnType<typeof buildLear
     const browse = await fetchJson(`${origin}/dataset/grammar/index/browse.json`);
     if (!isRecord(browse) || !Array.isArray(browse.points)) throw new Error('grammar/index/browse.json has no points');
     const reach = browse.points.flatMap(point => (isRecord(point) && typeof point.id === 'string' && levels.has(point.id.split('-')[0]) ? [point.id] : []));
-    const examples: GrammarExample[] = [];
-    await inBatches(reach, 16, async id => {
+    const examples: GrammarExample[] = (await inBatches(reach, 16, async id => {
         const [point, mined] = await Promise.all([
             reader.file<GrammarPoint>(`grammar/points/${id}.json`),
             reader.optionalFile<GrammarExample[]>(`grammar/mined/${id}.json`),
         ]);
-        examples.push(...point.examples, ...(mined ?? []));
-    });
+        return [...point.examples, ...(mined ?? [])];
+    })).flat();
 
     // The fixed runs alone fit several sentences (は … 。): the English cue says which one it is.
     const cloze = (cue: string, parts: readonly (string | null)[]): string[][] | undefined => {
@@ -321,7 +336,7 @@ async function buildAnswers(origin: string, learner: ReturnType<typeof buildLear
         return undefined;
     };
 
-    return { word: headword => words.get(headword), cloze };
+    return { word: (headword, asks, cardText) => pickAnswer(words.get(headword) ?? [], asks, cardText), cloze };
 }
 
 // ------------------------------------------------------------------ the tab
@@ -337,12 +352,23 @@ const PIN_CLOCK = `(() => {
     globalThis.Date = PinnedDate;
 })()`;
 
+/**
+ * Hides the text caret: it blinks on its own clock, so whether a frame caught it lit was a change
+ * the tolerance had to absorb (and, in a larger field, did not).
+ */
+const HIDE_CARET = `document.addEventListener('DOMContentLoaded', () => {
+    const style = document.createElement('style');
+    style.textContent = '* { caret-color: transparent !important; }';
+    document.head.append(style);
+});`;
+
 async function openShotTab(chrome: Chrome, kind: Shot['kind'], scheme: Scheme): Promise<Tab> {
     const { width, height } = kind === 'still' ? VIEWPORT : GIF_VIEWPORT;
     const tab = await chrome.openTab(width, height, true, { scale: kind === 'still' ? STILL_SCALE : GIF_SCALE, mobile: false });
     await tab.timezone('UTC');
     await tab.blockUrls(ANALYTICS);
     await tab.beforeEachDocument(PIN_CLOCK);
+    await tab.beforeEachDocument(HIDE_CARET);
     await tab.colorScheme(scheme);
     return tab;
 }
@@ -419,6 +445,8 @@ async function main(): Promise<void> {
                     if (shot.site === 'srs') await seedLearner(tab, origin, learner, shot.settings);
                     const frames: TimedFrame[] = [];
                     const frame = async (delay: number): Promise<void> => {
+                        // As a still does: a frame in a face still loading is a change on every run.
+                        await tab.evaluate<void>('document.fonts.ready.then(() => undefined)');
                         frames.push({ ...decodePng(await tab.screenshot(true)), delay });
                     };
                     await shot.run({ tab, origin, frame, answers });
