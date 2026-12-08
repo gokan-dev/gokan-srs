@@ -12,7 +12,8 @@
  * (scripts/lib/readmeImages.ts), so a run against an unchanged site changes no file. The workflow
  * (.github/workflows/readme-screenshots.yml) opens a PR when one did.
  */
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { headwordOf, kanaToRomaji, type FrequencyIndex, type GrammarChapter, type GrammarExample, type GrammarPoint, type Vocabulary } from '@gokan/dataset-schema';
@@ -20,7 +21,8 @@ import { publishedDatasetReader } from '@gokan/dataset-schema/published-dataset'
 import type { UserSettings } from '../apps/gokan-srs/src/models/user.model';
 import { isRecord } from './lib/actions';
 import { launchChrome, type Chrome, type Tab } from './lib/chrome';
-import { buildLearner, type LearnerInputs } from './lib/readmeLearner';
+import { afterMorningReadings, buildLearner, type LearnerInputs, type StoredLearner } from './lib/readmeLearner';
+import { README_SHOTS, type ShotName, type ShotPlan } from './lib/readmeShots';
 import { pickAnswer, typedGloss, type WordAnswer } from './lib/readmeAnswers';
 import { alignCloze } from './lib/readmeCloze';
 import { decodePng, describeDifference, encodeGif, fingerprint, sameImage, type TimedFrame } from './lib/readmeImages';
@@ -38,7 +40,6 @@ const GIF_SCALE = 1;
 const ANALYTICS = ['*cloud.umami.is*'];
 
 type Scheme = 'light' | 'dark';
-type Site = 'srs' | 'dictionary';
 
 /** What a shot's steps work with. */
 interface Scene {
@@ -61,43 +62,74 @@ interface Answers {
     cloze(cue: string, parts: readonly (string | null)[]): string[][] | undefined;
 }
 
-interface Shot {
-    /** Its file in ressources/: a still is `<name>.png` (dark) and `<name>-light.png`, a GIF `<name>.gif`. */
-    name: string;
-    site: Site;
-    kind: 'still' | 'gif';
+/** How a shot of scripts/lib/readmeShots.ts is taken. */
+interface ShotSteps {
     /** Settings this shot's learner studies under, over the learner's own. */
     settings?: Partial<UserSettings>;
+    /**
+     * The learner answered every due reading this morning but this many (afterMorningReadings):
+     * a session asks every reading before any meaning, so only then does it reach a meaning card.
+     */
+    readingsLeft?: number;
+    /** The viewport's height, when the page's subject does not fit the default. */
+    height?: number;
     /** Reaches what the shot shows; a GIF's steps keep their frames. */
     run: (scene: Scene) => Promise<void>;
 }
+
+type Shot = ShotPlan & ShotSteps;
 
 /** The word the search GIF looks up and adds: common, and outside the learner's first 300 KKLC kanji. */
 const SEARCHED_WORD = { romaji: 'neko', headword: '猫' };
 /** Past the header search's debounce (SearchBar's 300ms), with room for the search itself to start. */
 const SEARCH_SETTLE_MS = 500;
-/** Cards each review GIF answers. */
+/** Cards the grammar GIF answers. */
 const GIF_CARDS = 3;
+/** Cards the vocabulary GIF answers: its one reading, then a meaning in a sentence. */
+const VOCAB_GIF_CARDS = 2;
 
-const SHOTS: Shot[] = [
-    {
-        name: 'gokan-srs-hub', site: 'srs', kind: 'still',
-        run: async ({ tab, origin }) => { await tab.goto(`${origin}/`, 'Start review'); },
+/** Scrolls a heading of the page to the top of the frame, under the header when the header stays on screen. */
+async function scrollToHeading(tab: Tab, heading: string): Promise<void> {
+    await tab.until(`[...document.querySelectorAll('h2')].some(h => h.textContent.trim() === ${JSON.stringify(heading)})`, `the ${heading} heading`);
+    await tab.evaluate<void>(`(() => {
+        const heading = [...document.querySelectorAll('h2')].find(h => h.textContent.trim() === ${JSON.stringify(heading)});
+        const bar = document.querySelector('header');
+        const header = bar && ['sticky', 'fixed'].includes(getComputedStyle(bar).position) ? bar.getBoundingClientRect().height : 0;
+        window.scrollTo(0, heading.getBoundingClientRect().top + window.scrollY - header - 32);
+    })()`);
+    await sleep(400);
+}
+
+const STEPS: Record<ShotName, ShotSteps> = {
+    'gokan-srs-hub': {
+        // Down to the week's activity chart under the cards.
+        height: 960,
+        run: async ({ tab, origin }) => {
+            await tab.goto(`${origin}/`, 'Start review');
+            // HIDDEN keeps the covers out only while its selector fits the hub's markup: once the
+            // row has its best match (its covers are in), no image of it may show, or the shot stops.
+            await tab.until(`document.body.innerText.includes('Best match')`, 'the Listening row');
+            const shown = await tab.evaluate<number>(`[...document.querySelectorAll('main section')]
+                .filter(section => section.querySelector('a[href="/listening"]'))
+                .flatMap(section => [...section.querySelectorAll('img')])
+                .filter(img => img.getClientRects().length > 0).length`);
+            if (shown > 0) throw new Error(`the hub shows ${shown} Listening cover(s): HIDDEN no longer fits its markup`);
+        },
     },
-    {
-        name: 'gokan-srs-vocab-quiz', site: 'srs', kind: 'gif',
-        // Reading and meaning cards: production asks from English, which the GIF would have to reverse-look-up.
-        settings: { enableProductionQuiz: false },
+    'gokan-srs-vocab-quiz': {
+        // One reading card, then meaning cards asked in a sentence (the README's two schedules).
+        // Production asks from English, which the GIF would have to reverse-look-up.
+        settings: { enableProductionQuiz: false, meaningContextThresholdPoints: 0 },
+        readingsLeft: 1,
         run: async scene => {
             const { tab, origin, frame } = scene;
             await tab.goto(`${origin}/`, 'Start review');
             await frame(1200);
             await tab.click('Start review');
-            for (let card = 0; card < GIF_CARDS; card++) await answerVocabCard(scene);
+            for (let card = 0; card < VOCAB_GIF_CARDS; card++) await answerVocabCard(scene);
         },
     },
-    {
-        name: 'gokan-quiz-grammar-clauze', site: 'srs', kind: 'gif',
+    'gokan-quiz-grammar-clauze': {
         run: async scene => {
             const { tab, origin, frame } = scene;
             await tab.goto(`${origin}/`, 'Start review');
@@ -106,8 +138,7 @@ const SHOTS: Shot[] = [
             for (let card = 0; card < GIF_CARDS; card++) await answerGrammarCard(scene);
         },
     },
-    {
-        name: 'gokan-srs-search-and-learn', site: 'srs', kind: 'gif',
+    'gokan-srs-search-and-learn': {
         run: async ({ tab, origin, frame }) => {
             await tab.goto(`${origin}/`, 'Start review');
             await frame(1000);
@@ -132,23 +163,31 @@ const SHOTS: Shot[] = [
             await frame(2500);
         },
     },
-    {
-        name: 'gokan-srs-grammar-library', site: 'srs', kind: 'still',
-        run: async ({ tab, origin }) => { await tab.goto(`${origin}/grammar/browse`, 'N5'); },
+    'gokan-srs-grammar-library': {
+        // Grouped by family, as the README describes it: near-synonyms side by side.
+        run: async ({ tab, origin }) => {
+            await tab.goto(`${origin}/grammar/browse`, 'N5');
+            await tab.click('Family');
+            await tab.until(`document.body.innerText.includes('Compare when to use each')`, 'the families');
+        },
     },
-    {
-        name: 'gokan-srs-statistics', site: 'srs', kind: 'still',
-        run: async ({ tab, origin }) => { await tab.goto(`${origin}/stats`, 'Vocabulary'); },
+    'gokan-srs-statistics': {
+        // The knowledge curve and JLPT coverage, the charts the README names first.
+        height: 1000,
+        run: async ({ tab, origin }) => {
+            await tab.goto(`${origin}/stats`, 'Vocabulary');
+            await scrollToHeading(tab, 'Knowledge');
+        },
     },
-    {
-        name: 'gokan-dictionary-home', site: 'dictionary', kind: 'still',
+    'gokan-dictionary-home': {
         run: async ({ tab, origin }) => { await tab.goto(`${origin}/dictionary/`, 'Vocabulary'); },
     },
-    {
-        name: 'gokan-dictionary-vocab-page', site: 'dictionary', kind: 'still',
+    'gokan-dictionary-vocab-page': {
         run: async ({ tab, origin }) => { await tab.goto(`${origin}/dictionary/vocab/1358280/`, 'Meanings'); },
     },
-];
+};
+
+const SHOTS: Shot[] = README_SHOTS.map(plan => ({ ...plan, ...STEPS[plan.name] }));
 
 // ------------------------------------------------------------------ answering cards
 
@@ -173,18 +212,30 @@ async function submitAndContinue(tab: Tab, frame: Scene['frame']): Promise<void>
     // The feedback is up once the fields lock (a correct answer may move on soon after).
     await tab.until(`[...document.querySelectorAll('main [data-answer-input][data-readme-answered]')].every(input => input.disabled)`, 'the feedback');
     await sleep(150);
+    // The feedback grows the card past the frame's foot (a word's meanings, the verdict under them):
+    // as a learner scrolls to read it.
+    await tab.evaluate<void>(`(() => {
+        const card = document.querySelector('main [data-answer-input]').closest('form') ?? document.querySelector('main');
+        const overflow = card.getBoundingClientRect().bottom + 24 - window.innerHeight;
+        if (overflow > 0) window.scrollBy(0, overflow);
+    })()`);
+    await sleep(150);
     await frame(2200);
     const waiting = await tab.evaluate<boolean>(`[...document.querySelectorAll('button')].some(b => b.textContent.trim().startsWith('Continue'))`);
     if (waiting) await tab.click('Continue');
     await tab.until(`!document.querySelector('main [data-answer-input][data-readme-answered]')`, 'the next card');
+    await tab.evaluate<void>('window.scrollTo(0, 0)');
     await sleep(600);
 }
 
+/** The card's word: shown large, or, on a meaning card asked in a sentence, named in its question. */
+const CARD_HEADWORD = `document.querySelector('[data-display-headword]') ?? document.querySelector('main h2 span[lang="ja"]')`;
+
 async function answerVocabCard({ tab, frame, answers }: Scene): Promise<void> {
-    await tab.until(`document.querySelector('main [data-answer-input]') !== null && document.querySelector('[data-display-headword]') !== null`, 'a vocabulary card');
+    await tab.until(`document.querySelector('main [data-answer-input]') !== null && (${CARD_HEADWORD}) !== null`, 'a vocabulary card');
     await sleep(400);
     const card = await tab.evaluate<{ headword: string; placeholder: string; text: string }>(`({
-        headword: document.querySelector('[data-display-headword]').textContent.trim(),
+        headword: (${CARD_HEADWORD}).textContent.trim(),
         placeholder: document.querySelector('main [data-answer-input]').placeholder,
         text: document.querySelector('main').innerText,
     })`);
@@ -353,28 +404,29 @@ const PIN_CLOCK = `(() => {
 })()`;
 
 /**
- * Hides the text caret: it blinks on its own clock, so whether a frame caught it lit was a change
- * the tolerance had to absorb (and, in a larger field, did not).
+ * What no shot shows. The text caret blinks on its own clock, so whether a frame caught it lit was a
+ * change the tolerance had to absorb (and, in a larger field, did not). The hub's Listening row
+ * shows anime covers, art that is not ours to put in the README: the row keeps its text.
  */
-const HIDE_CARET = `document.addEventListener('DOMContentLoaded', () => {
+const HIDDEN = `document.addEventListener('DOMContentLoaded', () => {
     const style = document.createElement('style');
-    style.textContent = '* { caret-color: transparent !important; }';
+    style.textContent = '* { caret-color: transparent !important; } main section:has(a[href="/listening"]) > [aria-hidden="true"] { display: none !important; }';
     document.head.append(style);
 });`;
 
-async function openShotTab(chrome: Chrome, kind: Shot['kind'], scheme: Scheme): Promise<Tab> {
-    const { width, height } = kind === 'still' ? VIEWPORT : GIF_VIEWPORT;
-    const tab = await chrome.openTab(width, height, true, { scale: kind === 'still' ? STILL_SCALE : GIF_SCALE, mobile: false });
+async function openShotTab(chrome: Chrome, shot: Shot, scheme: Scheme): Promise<Tab> {
+    const { width, height } = shot.kind === 'still' ? VIEWPORT : GIF_VIEWPORT;
+    const tab = await chrome.openTab(width, shot.height ?? height, true, { scale: shot.kind === 'still' ? STILL_SCALE : GIF_SCALE, mobile: false });
     await tab.timezone('UTC');
     await tab.blockUrls(ANALYTICS);
     await tab.beforeEachDocument(PIN_CLOCK);
-    await tab.beforeEachDocument(HIDE_CARET);
+    await tab.beforeEachDocument(HIDDEN);
     await tab.colorScheme(scheme);
     return tab;
 }
 
 /** Puts the learner in the app's storage, as a returning learner's browser holds it, with the theme following the system. */
-async function seedLearner(tab: Tab, origin: string, learner: ReturnType<typeof buildLearner>, settings: Partial<UserSettings> = {}): Promise<void> {
+async function seedLearner(tab: Tab, origin: string, learner: { progress: StoredLearner; settings: UserSettings }, settings: Partial<UserSettings> = {}): Promise<void> {
     await tab.goto(`${origin}/about`, 'Why I Built This');
     await tab.evaluate<void>(`(() => {
         localStorage.clear();
@@ -440,16 +492,30 @@ async function main(): Promise<void> {
         for (const shot of shots) {
             const schemes: Scheme[] = shot.kind === 'still' ? ['dark', 'light'] : ['dark'];
             for (const scheme of schemes) {
-                const tab = await openShotTab(chrome, shot.kind, scheme);
+                const tab = await openShotTab(chrome, shot, scheme);
                 try {
-                    if (shot.site === 'srs') await seedLearner(tab, origin, learner, shot.settings);
+                    if (shot.site === 'srs') {
+                        const seeded = shot.readingsLeft === undefined ? learner : afterMorningReadings(learner, UNTIL, shot.readingsLeft);
+                        await seedLearner(tab, origin, seeded, shot.settings);
+                    }
                     const frames: TimedFrame[] = [];
                     const frame = async (delay: number): Promise<void> => {
                         // As a still does: a frame in a face still loading is a change on every run.
                         await tab.evaluate<void>('document.fonts.ready.then(() => undefined)');
                         frames.push({ ...decodePng(await tab.screenshot(true)), delay });
                     };
-                    await shot.run({ tab, origin, frame, answers });
+                    try {
+                        await shot.run({ tab, origin, frame, answers });
+                    } catch (error) {
+                        // What the page showed when the shot stopped: the first thing to look at
+                        // (the workflow keeps README_SHOT_FAILURES as the run's artifact).
+                        const folder = process.env.README_SHOT_FAILURES ?? tmpdir();
+                        mkdirSync(folder, { recursive: true });
+                        const failed = join(folder, `${shot.name}-${scheme}.png`);
+                        writeFileSync(failed, await tab.screenshot(true));
+                        console.error(`  ${shot.name} stopped: the page as it was is ${failed}`);
+                        throw error;
+                    }
                     if (shot.kind === 'still') {
                         // Web fonts and lazy images settle after the ready text appears.
                         await tab.evaluate<void>('document.fonts.ready.then(() => undefined)');

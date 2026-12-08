@@ -143,3 +143,32 @@ export function buildLearner(inputs: LearnerInputs, until: Date): { progress: St
     };
     return { progress, settings };
 }
+
+/** When the morning session of afterMorningReadings starts, before the shots' moment. */
+const MORNING_BEFORE_MS = 30 * 60 * 1000;
+
+/**
+ * The learner after a morning session that answered, correctly, every reading due at `until` but
+ * the first `left` of them. A session asks every due reading before any meaning
+ * (getNextVocabToStudy), so a GIF reaches a meaning card only once few readings are left.
+ * The learner itself is not changed.
+ */
+export function afterMorningReadings(learner: { progress: StoredLearner; settings: UserSettings }, until: Date, left: number): { progress: StoredLearner; settings: UserSettings } {
+    const queue = [...learner.progress.learningQueue];
+    const due = queue.flatMap((word, index) => (isEntryDue(word.reading, learner.settings, until) ? [index] : []));
+    const answered = due.slice(left);
+    try {
+        answered.forEach((index, n) => {
+            const now = new Date(until.getTime() - MORNING_BEFORE_MS + n * 6000);
+            setSystemTime(now);
+            queue[index] = SRSService.applyAnswer(queue[index], 'reading', undefined, 'correct', 4000, now).updated;
+        });
+    } finally {
+        setSystemTime();
+    }
+    const { stats } = learner.progress;
+    return {
+        settings: learner.settings,
+        progress: { ...learner.progress, learningQueue: queue, stats: { ...stats, totalReviews: stats.totalReviews + answered.length } },
+    };
+}

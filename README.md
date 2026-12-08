@@ -53,7 +53,7 @@ Get one wrong and it comes back in the same session, but the retry is practice o
 
 <img src="ressources/gokan-quiz-grammar-clauze.gif" alt="A grammar cloze exercise" width="760">
 
-755 grammar points from N5 to N1, on their own SRS schedule, drilled as fill-in-the-blank against real sentences rather than as flashcards to recognise.
+Over 750 grammar points from N5 to N1, on their own SRS schedule, drilled as fill-in-the-blank against real sentences rather than as flashcards to recognise.
 
 What is blanked is the grammar pattern itself, located in the sentence when the dataset was built. Vocabulary in the same sentence gets blanked too, as reinforcement, but the pattern is what decides your score: missing a word you happen not to know cannot mark a grammar point wrong when you clearly knew the grammar. It scales the reward instead. Words you do get right feed credit back into their own vocabulary schedules, so grammar practice doubles as vocabulary review.
 
@@ -80,10 +80,10 @@ Every grammar point in the dataset, grouped into families of near-synonyms rathe
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="ressources/gokan-srs-statistics-light.png">
-  <img src="ressources/gokan-srs-statistics.png" alt="The statistics screen" width="760">
+  <img src="ressources/gokan-srs-statistics.png" alt="The statistics screen: knowledge growth and JLPT coverage" width="760">
 </picture>
 
-Knowledge held over time, JLPT coverage per level, upcoming review load, and daily activity. The knowledge curve is the one worth watching: it shows whether you are accumulating or treading water, which raw review counts hide completely.
+Knowledge held over time, JLPT coverage per level, and, above them, upcoming review load and daily activity. The knowledge curve is the one worth watching: it shows whether you are accumulating or treading water, which raw review counts hide completely.
 
 ## The dictionary
 
@@ -94,7 +94,7 @@ Knowledge held over time, JLPT coverage per level, upcoming review load, and dai
 
 [gokan-srs.com/dictionary](https://gokan-srs.com/dictionary/) is a free Japanese dictionary built from the same data. No account, no cookies, no signup wall, and it works with JavaScript turned off.
 
-35,814 words, 2,300 kanji, and 755 grammar points, each with its own page.
+Around 36,000 words, over 3,000 kanji, and over 750 grammar points, each with its own page.
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="ressources/gokan-dictionary-vocab-page-light.png">
