@@ -96,7 +96,8 @@
  *   (issue 255): a word's reading (and a kana word's note) and its sentences, a grammar point's
  *   examples, in its tabs on a phone and on the full page, 44px wherever they show;
  * - an inflection point's cards (issue 279): the conjugation drill with its solved model pair beside
- *   the asked one, and the sentence card with the given word over its blank, asked and answered;
+ *   the asked one, its form named once, and the sentence card with the given word over its blank,
+ *   no wider than its field, asked and answered;
  * - Settings' review pacing, with a studied word so its forecast shows: the first and last bar's
  *   tooltip stays inside the viewport with no sideways scroll, two arrow presses on the slider
  *   step it twice and keep its focus, and a plain `change` on it (as assistive tech sends) saves.
@@ -1491,12 +1492,36 @@ const setGrammarReviews = (id: string, reviews: number) => `(async () => {
     db.close();
 })()`;
 
+/** Problems with the drill's form name: it shows once, above the pairs. */
+const DRILL_FORM_NAME_ONCE = `(() => {
+    const label = document.querySelector('[data-form-label]')?.textContent?.trim();
+    if (!label) return ['no form name above the pairs ([data-form-label])'];
+    const card = document.querySelector('form')?.textContent ?? '';
+    const count = card.split(label).length - 1;
+    return count === 1 ? [] : ['the form name "' + label + '" shows ' + count + ' times on the drill, not once'];
+})()`;
+/** Problems with a sentence blank that carries a given word: its box is wider than its field row. */
+const GIVEN_BLANK_NO_WIDER = `(() => {
+    const problems = [];
+    for (const input of document.querySelectorAll('form input[type="text"], form input:not([type])')) {
+        const row = input.parentElement;
+        const box = row?.parentElement;
+        if (!row || !box || box.firstElementChild === row) continue;
+        const extra = box.getBoundingClientRect().width - row.getBoundingClientRect().width;
+        if (extra > 1) problems.push('the given word over a blank widens it by ' + Math.round(extra) + 'px past its field');
+    }
+    return problems;
+})()`;
+
 /**
  * An inflection point's cards (issue #279), on a fresh learner who learns the point from its page
  * and has it made due: its first review is the conjugation drill with a solved model pair beside
  * the asked one (`[aria-label="Example"]`), measured asked and answered; its third is the sentence
- * card, the given word drawn over its blank with the drill's arrow and form name, measured asked
- * and answered. Nothing scrolls sideways, no text is under 12px.
+ * card, the given word drawn over its blank with the drill's arrow, measured asked and answered.
+ * Nothing scrolls sideways, no text is under 12px. The drill names its form once (above the
+ * pairs, not per column nor in the field's label: three copies squeezed a long form to break
+ * inside its ending), and the sentence blank's box is no wider than its field (a label wider
+ * than the field widened the blank, and the sentence broke mid-word around it, 1.78.0-rc.1).
  */
 async function checkInflectionCards(chrome: Chrome, app: string, width: number, height: number): Promise<void> {
     const tab = await chrome.openTab(width, height);
@@ -1524,6 +1549,7 @@ async function checkInflectionCards(chrome: Chrome, app: string, width: number, 
         await tab.goto(`${app}/grammar`, 'Conjugation');
         await tab.until(`document.querySelector('[aria-label="Example"]') !== null`, "the drill's model pair", 10000);
         await measure(tab, `${page}, the drill with its model`, width);
+        for (const problem of await tab.evaluate<string[]>(DRILL_FORM_NAME_ONCE)) failures.push(`${width}px ${page}: ${problem}`);
         await answer('drill');
         await measure(tab, `${page}, the drill answered`, width);
 
@@ -1531,6 +1557,7 @@ async function checkInflectionCards(chrome: Chrome, app: string, width: number, 
         await tab.goto(`${app}/grammar`, 'Translate into Japanese');
         await tab.until(`document.querySelector('form input[placeholder]') !== null`, "the blank's given word", 10000);
         await measure(tab, `${page}, the sentence card`, width);
+        for (const problem of await tab.evaluate<string[]>(GIVEN_BLANK_NO_WIDER)) failures.push(`${width}px ${page}: ${problem}`);
         await answer('sentence card');
         await measure(tab, `${page}, the sentence card answered`, width);
     } catch (error) {
