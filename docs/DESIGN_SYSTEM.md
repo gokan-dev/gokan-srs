@@ -123,9 +123,11 @@ browser).
 - `--font-sans`: `"Inter", "Noto Sans JP", system-ui, sans-serif` - the `body` font and
   every UI sans usage (`font-sans`).
 - `--font-gothic`: `"Noto Sans JP", "Hiragino Sans", "Meiryo", "Yu Gothic", sans-serif` -
-  Japanese UI text (`font-gothic`). A field typed in Japanese sets `placeholder:font-sans`,
-  because the placeholder inherits the field's face; the `--font-sans` fallback draws a
-  Japanese placeholder (ひらがな, 語) in Noto Sans JP. Enforced (`placeholder-font`).
+  Japanese UI text (`font-gothic`). A field typed in Japanese names its placeholder's face,
+  because the placeholder inherits the field's: `placeholder:font-sans` for an English
+  placeholder ("Type the reading..."), `placeholder:font-gothic` for a Japanese one (the
+  dictionary form a conjugation starts from, 飲む: `SingleAnswerCard`'s `placeholderLang`, a
+  `ClozeBlank` with `given`). Enforced (`placeholder-font`).
 - `--font-serif`: `"Source Serif 4", Georgia, serif` - page and section titles, the logo.
 - `--font-mincho`: `"Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", "MS PMincho",
   serif` - Japanese display (headwords, sentences). `font-serif` has no CJK glyphs; never
@@ -583,18 +585,25 @@ Defined once, in `components/` or `components/ui/`, never copied:
   tap on the backdrop close it. The phone navigation's More and the touch lookup card; no
   second sheet (enforced, `one-sheet`).
 - **A solved pair and the changed ending** (issue #279): a conjugation is taught by showing one.
-  The drill's first review shows a solved pair from the same point (書く ↓ Negative 書かない)
-  beside the asked one (飲む ↓ Negative ?), the two laid out the same in a two-column grid, the
-  model in `text-secondary` and labelled "Example" for a screen reader; on a phone the pair's forms
+  The drill names the form once, centred above its pairs (Negative), and its first review shows a
+  solved pair from the same point (書く ↓ 書かない) beside the asked one (飲む ↓ ?), the two laid
+  out the same in a two-column grid, each column only the dictionary form, its reading, the arrow
+  and the form: the form's name is never repeated per column nor in the field's label. The model
+  is in `text-secondary` and labelled "Example" for a screen reader; on a phone the pair's forms
   are `text-2xl` and wrap rather than overflow. Wherever a conjugation's answer shows (the model,
   the drill's answer and correct answer, the sentence card's revealed form, the intro card's
   pairs), its changed ending is underlined (`InflectedForm`, over `stemChange`: the stem is what
-  the two forms share from the start, so する → しない underlines all of it) and the text keeps its
-  colour: the underline is the only mark, never a new colour. A sentence blank that asks for a form
-  of a given word (`AnswerSlot.given`) carries the word directly over it, with the drill's arrow and
-  the form's name (`givenForm`) on an inflection point, and starts from it as its placeholder.
-  The intro card of an inflection point shows up to three solved pairs (one per word class first)
-  as rows of the same arrow, the formation as their caption in the same box.
+  the two forms share from the start, so する → しない underlines all of it), its reading is
+  furigana over the stem, and the text keeps its colour: the underline is the only mark, never a
+  new colour. It is the one underline in the app that is not a link's: it marks a changed ending
+  and nothing else, and stays solid where it sits inside a link (a revealed form linking to its
+  word), the approved mockups' choice. A sentence blank that asks for a form of a given word
+  (`AnswerSlot.given`) carries only the word and the drill's arrow over it (する ↓), no wider than
+  the field, so the sentence stays one line of Japanese; on an inflection point the form's name
+  (`givenForm`) goes in the cue line ("Translate into Japanese · causative-passive"). The blank
+  starts from the word as its placeholder (in `font-gothic`), dropped once answered. The intro card
+  of an inflection point shows up to three solved pairs (one per word class first) as rows of the
+  same arrow, with furigana, the formation as their caption in the same box.
 - **Option grids with a long tail** (the kanji method picker): the few options most
   learners pick in an `OptionGrid`, the rest in a collapsed "More ..." `Disclosure`, opened
   when the current choice is among them.

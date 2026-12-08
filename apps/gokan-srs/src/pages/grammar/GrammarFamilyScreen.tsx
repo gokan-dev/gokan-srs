@@ -96,7 +96,7 @@ export default function GrammarFamilyScreen() {
 
                 {entry.interchangeable && entry.interchangeable.length > 0 && (
                     <Card size="md">
-                        <h2 className="text-lg font-gothic font-semibold text-primary mb-3">
+                        <h2 className="text-lg font-sans font-semibold text-primary mb-3">
                             Interchangeable
                         </h2>
                         <PointChips ids={entry.interchangeable} members={members} knownIds={knownIds} />
@@ -128,7 +128,7 @@ function PointChips({ ids, members, knownIds }: { ids: string[]; members: Map<st
                         <span className="font-mincho text-primary">{p.title}</span>
                         <JlptChip level={p.jlptLevel} />
                         {knownIds.has(id) && (
-                            <span className="text-tertiary font-gothic text-xs">learned</span>
+                            <span className="text-tertiary font-sans text-xs">learned</span>
                         )}
                     </Link>
                 );

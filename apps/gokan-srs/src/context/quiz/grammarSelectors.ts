@@ -22,6 +22,7 @@ import type { QuizState } from './quizReducer';
 import type { ConjugationPair, GrammarBlankPlan, PendingGrammarQuizItem } from './grammarReducer';
 import { coverageOf, statusIndex, type CoverageCounts } from '../../utils/coverage.utils';
 import { firstStepOf, type FirstStep } from '../../utils/firstStep.utils';
+import { hasKanji } from '../../utils/kanji.utils';
 
 /** Grammar has no kanji-gated learning step, so 'learn-kanji' never applies here. */
 // 'session-complete' is excluded alongside 'learn-kanji': the per-session quiz cap
@@ -217,7 +218,7 @@ async function spanTokens(example: GrammarExample, span: number[]): Promise<Mark
 
 async function markerTokens(words: GrammarExampleWord[]): Promise<MarkerToken[]> {
     return Promise.all(words.map(async (w, i) => {
-        const kana = surfaceReading(w) ?? (/[一-鿿]/.test(w.surface) ? null : w.surface);
+        const kana = surfaceReading(w) ?? (hasKanji(w.surface) ? null : w.surface);
         const conjugated = !!w.baseForm && w.baseForm !== w.surface;
         // Unconjugated, only the marker's last token can be a verb in its dictionary form.
         const finalVerb = i === words.length - 1 && /[うくぐすつぬぶむる]$/.test(w.surface);
@@ -288,7 +289,7 @@ async function buildBlankSlots(
         if (span.length > 1) {
             const readings = words.map((w, k) => {
                 if (host?.wordIndices.includes(span[k])) return span[k] === host.wordIndices[0] ? host.reading : '';
-                return w.reading ?? (/[一-鿿]/.test(w.surface) ? null : w.surface);
+                return w.reading ?? (hasKanji(w.surface) ? null : w.surface);
             });
             slots.push(withHost(textSlot({
                 surface: words.map(w => w.surface).join(''),
@@ -491,7 +492,7 @@ export async function computeConjugationPlan(point: GrammarPoint, reviewCount: n
             // `accepted`, and listing both spellings of each would read as four
             // answers rather than two.
             ...(item.alternatives?.length
-                ? { alternatives: item.alternatives.filter(a => a !== item.targetReading && /[一-鿿]/.test(a)) }
+                ? { alternatives: item.alternatives.filter(a => a !== item.targetReading && hasKanji(a)) }
                 : {}),
         },
     };
@@ -864,7 +865,7 @@ async function inflectionSentencePlan(point: GrammarPoint, progress: UserProgres
  * construction's blank would call it a near miss (the marker being right). The form
  * is still accepted in every spelling its drill accepts (`endings`): the sentence
  * may write 好きではなかった where the drill teaches 好きじゃなかった. The form asked is
- * named over the blank as the drill names it (`formLabel`, AnswerSlot.givenForm).
+ * named in the card's cue line as the drill names it (`formLabel`, AnswerSlot.givenForm).
  */
 function formOnly(slot: AnswerSlot, endings: string[][], formLabel?: string): AnswerSlot {
     if (!slot.given) return slot;

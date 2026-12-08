@@ -263,8 +263,15 @@ const SECONDARY_FORM_COMPONENT = 'apps/gokan-srs/src/components/SecondaryForm.ts
  */
 const RENDERED_HEADWORD = />\{\s*(?:headwordOf|secondaryForm|headwordWithReading)\(/;
 // English copy is in Inter (font-sans): a font-gothic element whose own text is English is flagged.
-const ENGLISH_FACE_SCOPE = 'apps/gokan-srs/src/pages/quiz/';
 const JAPANESE_FACE = /\b(?:font-mincho|font-gothic|jp-[\w-]+)\b/;
+/**
+ * "Is this kanji?" is answered by one test, `hasKanji` (utils/kanji.utils.ts), whose range takes in
+ * Extension A and the iteration mark. Hand-written copies of the range drifted narrower (three of
+ * them missed Extension A, one 々 too, #279 review). A regex class naming the CJK range is such a copy.
+ */
+const KANJI_RANGE_CLASS = /\[[^\]\n]*一-鿿/;
+const KANJI_RANGE_SCOPE = /^apps\/(gokan-srs|gokan-dictionary)\/src\/.*\.(tsx?|svelte)$/;
+const KANJI_TEST_FILE = 'apps/gokan-srs/src/utils/kanji.utils.ts';
 
 // An agent workflow that can push queues on its branch's lock, so two agents never run on one
 // branch at once; one without the lock is a workflow running the agent with write access.
@@ -911,17 +918,21 @@ function check(files: string[]): Violation[] {
             eachLine(text, l => UNTYPED_DT.test(l), line =>
                 add({ file, line, rule: 'type-role', message: 'A <dt> takes a type role in its className (type-label, type-meta...), not a hand-built size, weight and colour (docs/DESIGN_SYSTEM.md section 3).' }));
             for (const { line, tag, end } of jsxOpeningTags(text)) {
-                // Scoped to the quiz prompts for now: older screens still carry the pattern.
-                if (file.startsWith(ENGLISH_FACE_SCOPE) && /\bfont-gothic\b/.test(tag) && !tag.endsWith('/>')) {
+                if (/\bfont-gothic\b/.test(tag) && !tag.endsWith('/>')) {
                     const words = leadingTextOf(text, end).trim();
                     if (/[A-Za-z]{2,}/.test(words) && /^[\x20-\x7e\s]*$/.test(words)) {
                         add({ file, line, rule: 'english-face', message: 'English text in font-gothic. English UI copy uses font-sans (Inter), or a type role; font-gothic is for Japanese text (AGENTS.md, Design rules).' });
                     }
                 }
-                if (/\splaceholder=/.test(tag) && /\bfont-(?:gothic|mincho)\b/.test(tag) && !/\bplaceholder:font-sans\b/.test(tag)) {
-                    add({ file, line, rule: 'placeholder-font', message: 'A field in a Japanese face sets `placeholder:font-sans`: the placeholder inherits font-gothic/font-mincho otherwise, and the `--font-sans` fallback draws Japanese placeholders in Noto Sans JP (docs/DESIGN_SYSTEM.md section 3).' });
+                if (/\splaceholder=/.test(tag) && /\bfont-(?:gothic|mincho)\b/.test(tag) && !/\bplaceholder:font-(?:sans|gothic)\b/.test(tag)) {
+                    add({ file, line, rule: 'placeholder-font', message: 'A field in a Japanese face names its placeholder\'s face: `placeholder:font-sans` for an English placeholder, `placeholder:font-gothic` for a Japanese one. The placeholder inherits font-gothic/font-mincho otherwise (docs/DESIGN_SYSTEM.md section 3).' });
                 }
             }
+        }
+
+        if (KANJI_RANGE_SCOPE.test(file) && file !== KANJI_TEST_FILE) {
+            eachLine(text, l => KANJI_RANGE_CLASS.test(l), line =>
+                add({ file, line, rule: 'one-kanji-test', message: 'A hand-written kanji range. Use hasKanji or kanjiRunCount (utils/kanji.utils.ts): its range includes Extension A and 々, which copies drop.' }));
         }
 
         if (GOKAN_SRS_SOURCE.test(file) && file !== TIME_UTILS_FILE) {

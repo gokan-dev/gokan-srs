@@ -82,7 +82,7 @@ export function GrammarContrastCard({ pointId, knownIds, showFamilyLink = true }
                 <div className="mt-3">
                     <Link
                         to={grammarFamilyPath(familyId)}
-                        className="text-accent font-gothic text-xs hover:underline"
+                        className="text-accent font-sans text-xs hover:underline"
                     >
                         Review the whole family
                     </Link>

@@ -51,7 +51,7 @@ function JlptThresholdLegend({ marks }: { marks: JlptCoverageMark[] }) {
     if (marks.length === 0) return null;
     return (
         <div className="mt-2">
-            <p className="font-gothic text-xs text-tertiary">Coverage if you learned every word up to each JLPT level</p>
+            <p className="font-sans text-xs text-tertiary">Coverage if you learned every word up to each JLPT level</p>
             <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 font-gothic text-xs text-secondary tabular-nums">
                 {marks.map(mark => (
                     <span key={mark.level}><span className="text-tertiary">N{mark.level}</span> {formatPercent(mark.ratio)}</span>
@@ -103,7 +103,7 @@ export function ListeningTitleScreen() {
         return (
             <Page width="narrow">
                 <PageHeader title="Listening" parentPath="/listening" className="mb-4" />
-                <p className="font-gothic text-sm text-secondary">Could not load this title.</p>
+                <p className="font-sans text-sm text-secondary">Could not load this title.</p>
             </Page>
         );
     }
@@ -111,7 +111,7 @@ export function ListeningTitleScreen() {
     if (!title) {
         return (
             <Page width="narrow">
-                <p className="font-gothic text-sm text-secondary">Loading...</p>
+                <p className="font-sans text-sm text-secondary">Loading...</p>
             </Page>
         );
     }
@@ -164,7 +164,7 @@ export function ListeningTitleScreen() {
 
                     <div className="mt-4 flex items-end justify-between gap-4">
                         <div className="min-w-0 flex-1">
-                            <p className="font-gothic text-xs text-secondary mb-1.5">Whole series</p>
+                            <p className="font-sans text-xs text-secondary mb-1.5">Whole series</p>
                             <ChapterProgressBar counts={seriesCoverage.occurrences} compact marks={toBarMarks(seriesMarks)} />
                             <p className="font-gothic text-xs text-tertiary mt-1.5 tabular-nums">
                                 {seriesCoverage.unique.mastered + seriesCoverage.unique.learning} of {seriesCoverage.unique.total} distinct words known
@@ -205,7 +205,7 @@ export function ListeningTitleScreen() {
                         ? <ChevronDown size={16} className="shrink-0 text-tertiary" />
                         : <ChevronRight size={16} className="shrink-0 text-tertiary" />}
                     <span className="font-sans text-sm text-primary flex-1">Words to learn for the whole series</span>
-                    <span className="font-gothic text-xs text-tertiary tabular-nums">
+                    <span className="font-sans text-xs text-tertiary tabular-nums">
                         {seriesCoverage.unique.total - seriesCoverage.unique.mastered - seriesCoverage.unique.learning} unknown
                     </span>
                 </button>
@@ -276,7 +276,7 @@ function EpisodeRow({ episode, mark, isOpen, onToggleOpen, onToggleWatched, list
                         <div className="mt-1.5">
                             <ChapterProgressBar counts={coverage.occurrences} compact />
                         </div>
-                        <p className="font-gothic text-xs text-tertiary mt-1 tabular-nums">
+                        <p className="font-sans text-xs text-tertiary mt-1 tabular-nums">
                             {coverage.unique.mastered + coverage.unique.learning} of {coverage.unique.total} words known
                             {speed && ` · ${speed} speech`}
                             {isWatched && mark?.coverageAtWatch !== undefined && ` · ${formatPercent(mark.coverageAtWatch)} when watched`}
@@ -321,7 +321,7 @@ function WordsToLearn({ words, countHint, knowledge, sort, onSortChange, orderCo
     if (sorted.length === 0) {
         return (
             <div className="border-t border-divider p-3">
-                <p className="font-gothic text-xs text-secondary">You know every word of this vocabulary.</p>
+                <p className="font-sans text-xs text-secondary">You know every word of this vocabulary.</p>
             </div>
         );
     }
@@ -329,8 +329,8 @@ function WordsToLearn({ words, countHint, knowledge, sort, onSortChange, orderCo
     return (
         <div className="border-t border-divider p-3">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                <p className="font-gothic text-xs text-secondary">{sorted.length} words you don't know yet</p>
-                <label className="font-gothic text-xs text-secondary inline-flex items-center gap-2">
+                <p className="font-sans text-xs text-secondary">{sorted.length} words you don't know yet</p>
+                <label className="font-sans text-xs text-secondary inline-flex items-center gap-2">
                     Order
                     <select
                         value={sort}
@@ -358,7 +358,7 @@ function WordsToLearn({ words, countHint, knowledge, sort, onSortChange, orderCo
                                 )}
                             </Link>
                             {newKanji && (
-                                <span className="shrink-0 font-gothic text-xs text-tertiary border border-divider rounded px-1" title="Uses a kanji you have not learned yet">
+                                <span className="shrink-0 font-sans text-xs text-tertiary border border-divider rounded px-1" title="Uses a kanji you have not learned yet">
                                     new kanji
                                 </span>
                             )}
@@ -369,7 +369,7 @@ function WordsToLearn({ words, countHint, knowledge, sort, onSortChange, orderCo
                                 type="button"
                                 disabled={!vocab}
                                 onClick={() => vocab && onLearn(vocab)}
-                                className="shrink-0 rounded border border-divider px-2 py-0.5 font-gothic text-xs text-secondary hover:border-accent hover:text-accent transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-default"
+                                className="shrink-0 rounded border border-divider px-2 py-0.5 font-sans text-xs text-secondary hover:border-accent hover:text-accent transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-default"
                             >
                                 Learn
                             </button>
@@ -381,7 +381,7 @@ function WordsToLearn({ words, countHint, knowledge, sort, onSortChange, orderCo
                 <button
                     type="button"
                     onClick={() => setShown(n => n + MORE_SIZE)}
-                    className="mt-2 font-gothic text-xs text-accent hover:underline cursor-pointer"
+                    className="mt-2 font-sans text-xs text-accent hover:underline cursor-pointer"
                 >
                     Show {Math.min(MORE_SIZE, sorted.length - shown)} more
                 </button>

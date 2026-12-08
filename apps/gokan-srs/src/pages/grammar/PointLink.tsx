@@ -18,7 +18,7 @@ export function PointLink({ pointId, revealed }: { pointId: string; revealed: bo
     return (
         <Link
             to={grammarPath(pointId)}
-            className="text-xs font-gothic text-accent hover:underline whitespace-nowrap"
+            className="text-xs font-sans text-accent hover:underline whitespace-nowrap"
         >
             View grammar point
         </Link>

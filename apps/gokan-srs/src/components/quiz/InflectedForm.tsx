@@ -1,7 +1,6 @@
 import { Ruby } from "../Ruby";
 import { splitAtEnding } from "../../utils/stemEnding.utils";
-
-const KANJI = /[一-鿿々]/;
+import { hasKanji } from "../../utils/kanji.utils";
 
 interface InflectedFormProps {
     /** The form shown (書かない, or the dictionary form 書く). */
@@ -22,7 +21,7 @@ export function InflectedForm({ written, reading, ending, tone }: InflectedFormP
     const parts = splitAtEnding(written, reading, ending);
     // A reading that cannot be split at the ending still belongs over the word: the
     // reading is worth more than the underline (a reading error must stay visible).
-    if (reading && reading !== written && !parts.stemReading && KANJI.test(parts.stem)) {
+    if (reading && reading !== written && !parts.stemReading && hasKanji(parts.stem)) {
         return <Ruby text={written} reading={reading} tone={tone} />;
     }
     return (

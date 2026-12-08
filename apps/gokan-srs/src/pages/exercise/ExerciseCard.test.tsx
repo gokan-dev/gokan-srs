@@ -107,14 +107,19 @@ describe('ExerciseCard placeholders', () => {
         expect(placeholderOf(conjugation, false)).toBe('食べる');
     });
 
-    it('draws the placeholder in font-sans whatever its language, while the answer stays gothic', () => {
+    it('draws an English placeholder in font-sans, while the answer stays gothic', () => {
         const on = classesOf(reading, true);
         expect(on).toContain('placeholder:font-sans');
         expect(on).toContain('font-gothic');
         const off = classesOf(reading, false);
         expect(off).toContain('placeholder:font-sans');
         expect(off).toContain('font-gothic');
-        expect(classesOf(conjugation, true)).toContain('placeholder:font-sans');
+    });
+
+    it('draws the conjugation card\'s Japanese placeholder (the dictionary form) in font-gothic', () => {
+        const classes = classesOf(conjugation, true);
+        expect(classes).toContain('placeholder:font-gothic');
+        expect(classes).not.toContain('placeholder:font-sans');
     });
 });
 
@@ -124,9 +129,19 @@ describe('the conjugation card', () => {
     it('shows the solved model beside the asked pair, its changed ending underlined, and asks with a "?"', () => {
         const card = cardOf(withModel, false);
         expect(card).toContain('aria-label="Example"');
-        expect(card).toMatch(/見<span class="underline[^"]*">て<\/span>/);
+        expect(card).toMatch(/見<rt[^>]*>み<\/rt><\/ruby><span class="underline[^"]*">て<\/span>/);
         expect(card).toContain('>?</p>');
         expect(card).not.toContain('食べて');
+    });
+
+    it('names the form once, above the pairs, and not again per column nor in the field\'s label', () => {
+        const card = cardOf(withModel, false);
+        expect(card.split('て-form').length - 1).toBe(1);
+        expect(card).toContain('data-form-label');
+    });
+
+    it('sets the solved form\'s reading over it as furigana', () => {
+        expect(cardOf(withModel, false)).toMatch(/<ruby[^>]*>見<rt[^>]*>み<\/rt><\/ruby>/);
     });
 
     it('shows no model once it has faded', () => {

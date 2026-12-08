@@ -4,6 +4,7 @@ import { CONSTANTS } from '../commons/constants';
 import { isProductionActivated } from '../services/scheduling';
 import { calculateMasteryLoops } from './srs.utils';
 import { hashString } from './deterministicPick';
+import { hasKanji, kanjiRunCount } from './kanji.utils';
 
 /**
  * Shared sentence ranking: decides which example sentence a card shows, with one
@@ -96,7 +97,6 @@ export function wordRole(vocabId: string, learner: LearnerVocab): WordRole {
     return productionRing(vp) >= CONSTANTS.srs.sentenceSelection.targetRingCeiling ? 'context' : 'target';
 }
 
-const KANJI_RE = /[一-鿿々]/;
 const KATAKANA_ONLY_RE = /^[ァ-ヺー]+$/;
 
 /** One occurrence of a resolved word in a sentence, and how it is written there (null when the sentence does not say). */
@@ -122,7 +122,7 @@ function scoreResolvedIds(
 ): { targets: number; unknownWeight: number; progress: number } {
     const writtenWithKanji = new Map<string, boolean>();
     for (const { vocabId, written } of occurrences) {
-        const withKanji = written === null || KANJI_RE.test(written);
+        const withKanji = written === null || hasKanji(written);
         writtenWithKanji.set(vocabId, (writtenWithKanji.get(vocabId) ?? false) || withKanji);
     }
 
@@ -144,7 +144,7 @@ function scoreResolvedIds(
 
 /** Unknown weight of a single UNRESOLVED word (grammar shape), by what it still tells a reader on its own. */
 function unresolvedWordWeight(surface: string): number {
-    if (KANJI_RE.test(surface)) return 1;
+    if (hasKanji(surface)) return 1;
     if (surface.length >= 2 && KATAKANA_ONLY_RE.test(surface)) return CONSTANTS.srs.sentenceSelection.unresolvedKatakanaWeight;
     return 0;
 }
@@ -180,12 +180,11 @@ export function scoreGrammarExample(
     };
 }
 
-const KANJI_RUN_RE = /[一-鿿々]+/g;
 const KATAKANA_RUN_RE = /[ァ-ヺー]{2,}/g;
 
 /** Unknown weight contributed by one fragment of text with no vocab-id coverage at all. */
 function unresolvedTextWeight(text: string): number {
-    const kanjiRuns = text.match(KANJI_RUN_RE)?.length ?? 0;
+    const kanjiRuns = kanjiRunCount(text);
     const katakanaRuns = text.match(KATAKANA_RUN_RE)?.length ?? 0;
     return kanjiRuns + katakanaRuns * CONSTANTS.srs.sentenceSelection.unresolvedKatakanaWeight;
 }

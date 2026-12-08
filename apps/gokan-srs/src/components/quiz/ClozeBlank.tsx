@@ -18,8 +18,6 @@ interface ClozeBlankProps {
     gloss: string;
     /** The dictionary form the blank asks a form of (AnswerSlot.given), shown over it. */
     given?: string;
-    /** The form asked of it (AnswerSlot.givenForm), named after the drill's arrow. */
-    givenForm?: string;
     /** Shown under the blank once answered, e.g. the correct form. */
     reveal?: ReactNode;
 }
@@ -29,23 +27,20 @@ interface ClozeBlankProps {
  * (never from the answer, which would leak its length), a "?" hint that shows the gloss
  * then the answer, and a slot under it for the correct form after answering. Shared by
  * the grammar cloze and the vocab production cloze. A blank that asks for a form of
- * a named word carries that word directly over it, with the drill's arrow and the
- * form's name when it has one (飲む ↓ Negative), and starts from it as its placeholder:
- * the field visibly belongs to the word it changes (issue #279).
+ * a named word carries that word directly over it, with the drill's arrow (飲む ↓), and
+ * starts from it as its placeholder until answered: the field visibly belongs to the word
+ * it changes (issue #279). The form's name goes in the card's cue line, never over the
+ * blank, so the label stays no wider than the field and the sentence reads as one line.
  */
-export function ClozeBlank({ value, onChange, convertsRomaji, inputRef, borderClass, feedbackShown, hintLevel, onHint, gloss, given, givenForm, reveal }: ClozeBlankProps) {
+export function ClozeBlank({ value, onChange, convertsRomaji, inputRef, borderClass, feedbackShown, hintLevel, onHint, gloss, given, reveal }: ClozeBlankProps) {
     const revealed = hintLevel >= 2;
+    const answered = feedbackShown || revealed;
     return (
         <span className={`inline-flex flex-col items-center mx-0.5 ${given ? 'align-bottom' : 'align-middle'}`}>
             {given && (
-                <span className="inline-flex items-center gap-1 text-base text-secondary font-gothic whitespace-nowrap leading-none mb-1">
+                <span data-given className="inline-flex items-center gap-1 text-base text-secondary font-gothic whitespace-nowrap leading-none mb-1">
                     <span lang="ja">{given}</span>
-                    {givenForm && (
-                        <>
-                            <ArrowDown className="w-3.5 h-3.5 text-tertiary" aria-hidden="true" />
-                            <span className="text-xs font-sans text-tertiary">{givenForm}</span>
-                        </>
-                    )}
+                    <ArrowDown className="w-3.5 h-3.5 text-tertiary" aria-hidden="true" />
                 </span>
             )}
             <span className="inline-flex items-center gap-1">
@@ -54,13 +49,14 @@ export function ClozeBlank({ value, onChange, convertsRomaji, inputRef, borderCl
                     value={value}
                     onValueChange={onChange}
                     convertsRomaji={convertsRomaji}
-                    disabled={feedbackShown || revealed}
-                    placeholder={given}
+                    disabled={answered}
+                    // Once answered the blank holds nothing: the given word as its placeholder would read as its answer.
+                    placeholder={answered ? undefined : given}
                     // Wide enough for the placeholder: the given word is on screen already, so it leaks nothing.
                     style={{ width: `${blankWidthEm(value || given || '')}em` }}
-                    className={`border-b-2 bg-transparent text-center focus:outline-none transition-colors font-gothic caret-accent placeholder:text-input-placeholder placeholder:font-sans ${borderClass}`}
+                    className={`border-b-2 bg-transparent text-center focus:outline-none transition-colors font-gothic caret-accent placeholder:text-input-placeholder ${given ? 'placeholder:font-gothic' : 'placeholder:font-sans'} ${borderClass}`}
                 />
-                {!feedbackShown && !revealed && (
+                {!answered && (
                     <button
                         type="button"
                         onClick={onHint}
@@ -72,7 +68,7 @@ export function ClozeBlank({ value, onChange, convertsRomaji, inputRef, borderCl
                 )}
             </span>
             {!feedbackShown && hintLevel === 1 && (
-                <span className="text-xs text-secondary font-gothic mt-1 whitespace-nowrap">
+                <span className="text-xs text-secondary font-sans mt-1 whitespace-nowrap">
                     {gloss || 'No hint available'}
                 </span>
             )}

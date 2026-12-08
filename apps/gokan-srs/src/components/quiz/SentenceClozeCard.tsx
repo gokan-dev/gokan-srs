@@ -107,7 +107,6 @@ export function SentenceClozeCard({ api, sentence, header, feedbackExtra, onVoca
                                 onHint={() => api.revealHint(part.index)}
                                 gloss={slot?.gloss ?? ''}
                                 given={slot?.given}
-                                givenForm={slot?.givenForm}
                                 // On anything short of the word itself, strictly right (with revealWhenRight, any answer not already written as it).
                                 reveal={slot && grade && ((revealWhenRight && turn.answers[part.index] !== slot.reveal) || grade.result !== 'correct' || grade.synonym) && (
                                     <RevealedForm

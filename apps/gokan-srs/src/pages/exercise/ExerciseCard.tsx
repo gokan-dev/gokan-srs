@@ -141,7 +141,11 @@ export function ExerciseCard({ api, onVocabClick }: ExerciseCardProps) {
                                 formalityLevel={exercise.realization?.formalityLevel ?? point.formalityLevel}
                                 realization={exercise.realization}
                             />
-                            <SentenceCue instruction="Translate into Japanese" english={exercise.sentence.sentence.en[0]?.text ?? ''} />
+                            <SentenceCue
+                                instruction="Translate into Japanese"
+                                form={exercise.slots.find(s => s.givenForm)?.givenForm}
+                                english={exercise.sentence.sentence.en[0]?.text ?? ''}
+                            />
                         </>
                     )}
                     feedbackExtra={point.usageNote && (
@@ -190,9 +194,11 @@ export function ExerciseCard({ api, onVocabClick }: ExerciseCardProps) {
                 <SingleAnswerCard
                     api={api}
                     kind="conjugation"
-                    inputLabel={`${exercise.prompt.formLabel} of ${exercise.prompt.lemma}`}
+                    // The form's name is above the pairs, once: the label does not repeat it.
+                    inputLabel="Your answer"
                     // The word the form is made from: the field starts where the change does.
                     inputPlaceholder={exercise.prompt.lemma}
+                    placeholderLang="ja"
                     correctAnswer={() => <ConjugationAnswer prompt={exercise.prompt} size={answered ? 'lg' : 'sm'} />}
                     revealable
                     onVocabClick={onVocabClick}
@@ -214,7 +220,7 @@ export function ExerciseCard({ api, onVocabClick }: ExerciseCardProps) {
                             <GrammarCardHeader point={point} memoryStrength={grammarStrength} answered>
                                 {point.usageNote && <UsageNote note={point.usageNote} centered />}
                             </GrammarCardHeader>
-                            <SentenceCue instruction="No quizzable words in this example - study it instead" english={exercise.sentence.en[0]?.text ?? ''} />
+                            <SentenceCue instruction="No quizzable words in this example. Study it instead." english={exercise.sentence.en[0]?.text ?? ''} />
                         </>
                     )}
                     onVocabClick={onVocabClick}

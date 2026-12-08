@@ -135,17 +135,21 @@ export function GrammarIntroCard({ grammarPoint, onLearn, onSkip }: GrammarIntro
     );
 }
 
-/** Dictionary form → form, one row each, the changed endings underlined in both. A long form wraps in its cell on a phone. */
-function SolvedPairs({ pairs }: { pairs: ConjugationPair[] }) {
+/**
+ * Dictionary form → form, one row each, the changed endings underlined in both, each with
+ * its reading as furigana (a learner who knows 20 words reads 飲む here, as the drill shows it
+ * a screen later). A long form wraps in its cell on a phone.
+ */
+export function SolvedPairs({ pairs }: { pairs: ConjugationPair[] }) {
     return (
-        <div lang="ja" className="inline-grid grid-cols-[auto_auto_auto] items-center gap-x-3 gap-y-1 max-w-full font-mincho text-xl text-primary leading-snug">
+        <div lang="ja" className="inline-grid grid-cols-[auto_auto_auto] items-center gap-x-3 gap-y-2 max-w-full font-mincho text-xl text-primary leading-loose">
             {pairs.map(pair => {
                 const change = stemChange(pair.lemma, pair.target);
                 return (
                     <Fragment key={`${pair.lemma}:${pair.target}`}>
-                        <span className="text-right"><InflectedForm written={pair.lemma} ending={change.lemmaEnding} /></span>
+                        <span className="text-right"><InflectedForm written={pair.lemma} reading={pair.lemmaReading} ending={change.lemmaEnding} tone="text-tertiary" /></span>
                         <ArrowRight className="w-4 h-4 text-tertiary" aria-hidden="true" />
-                        <span className="text-left"><InflectedForm written={pair.target} ending={change.formEnding} /></span>
+                        <span className="text-left"><InflectedForm written={pair.target} reading={pair.targetReading} ending={change.formEnding} tone="text-tertiary" /></span>
                     </Fragment>
                 );
             })}
