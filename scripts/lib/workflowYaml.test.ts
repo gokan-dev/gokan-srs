@@ -1,5 +1,49 @@
 import { describe, expect, it } from 'vitest';
-import { missedEvents, strandedListenerKeys, workflowEvents } from './workflowYaml';
+import { agentCiWaitProblems, missedEvents, strandedListenerKeys, workflowEvents } from './workflowYaml';
+
+describe('agentCiWaitProblems', () => {
+    const env = '      - name: Run Claude\n        with:\n          settings: \'{"env": {"BASH_DEFAULT_TIMEOUT_MS": "600000"}}\'\n          prompt: |\n';
+    const call = (args: string, path = '${{ runner.temp }}') => `after pushing, the CI wait (\`bun ${path}/pipeline/scripts/ci-wait.ts${args}\`) waits.`;
+    const again = ' When it exits 3 ("still running"), run the same command\n   again.';
+    const whys = (text: string) => agentCiWaitProblems(text).map(p => p.why);
+
+    it('passes a wait under the cap that is run again, in a step whose commands get 10 minutes', () => {
+        expect(agentCiWaitProblems(env + call(' --timeout 8') + again)).toEqual([]);
+        expect(agentCiWaitProblems(env + call(' --sha "$SHA" --timeout 8') + again)).toEqual([]);
+    });
+
+    it('refuses the wait #279 ran: the default hour, cut off at 10 minutes', () => {
+        expect(whys(env + call('') + again)).toEqual([expect.stringContaining('no `--timeout`')]);
+    });
+
+    it('refuses a timeout with no room under the cap', () => {
+        expect(whys(env + call(' --timeout 9') + again)).toEqual([expect.stringContaining('no room')]);
+    });
+
+    it('refuses a call nothing after says to wait again, each call on its own', () => {
+        expect(whys(env + call(' --timeout 8'))).toEqual([expect.stringContaining('exits 3')]);
+        expect(whys(env + call(' --timeout 8') + again + call(' --timeout 8'))).toEqual([expect.stringContaining('exits 3')]);
+    });
+
+    it('refuses a step that leaves a command its 2-minute default', () => {
+        expect(whys(call(' --timeout 8') + again)).toEqual([expect.stringContaining('BASH_DEFAULT_TIMEOUT_MS')]);
+        expect(whys(env.replace('600000', '120000') + call(' --timeout 8') + again)).toEqual([expect.stringContaining('BASH_DEFAULT_TIMEOUT_MS')]);
+    });
+
+    it('reads the setting of the step that holds the call, not another step', () => {
+        const elsewhere = `${env}            setup\n      - name: Run Claude\n        with:\n          prompt: |\n`;
+        expect(whys(elsewhere + call(' --timeout 8') + again)).toEqual([expect.stringContaining('BASH_DEFAULT_TIMEOUT_MS')]);
+    });
+
+    it('reads a prompt that names the runner temp as its shell does, quoted or not', () => {
+        expect(whys(env + call('', '$RUNNER_TEMP') + again)).toEqual([expect.stringContaining('no `--timeout`')]);
+        expect(whys(`${env}the wait (\`bun "$RUNNER_TEMP/pipeline/scripts/ci-wait.ts"\`) waits.${again}`)).toEqual([expect.stringContaining('no `--timeout`')]);
+    });
+
+    it('leaves a workflow step alone: it has no cap', () => {
+        expect(agentCiWaitProblems('bun "$RUNNER_TEMP/pipeline/scripts/ci-wait.ts" --sha "$SHA" --timeout 50')).toEqual([]);
+    });
+});
 
 const events = (text: string) => [...workflowEvents(text)];
 

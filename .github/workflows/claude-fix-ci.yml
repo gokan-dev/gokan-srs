@@ -154,8 +154,14 @@ jobs:
       - name: Run Claude
         id: claude
         if: steps.claim.outputs.decision == 'fix'
+        # A command the agent runs with no timeout of its own gets the whole 10 minutes, not Claude
+        # Code's 2: the CI wait comes in pieces under that cap (--timeout 8, again on exit 3), and
+        # one cut off at 2 minutes never says "still running" (agent-ci-wait, #279).
+        # Through the action's `settings` (Claude Code's own env setting), not the step's env, which
+        # the action is not documented to pass on.
         uses: anthropics/claude-code-action@v1
         with:
+          settings: '{"env": {"BASH_DEFAULT_TIMEOUT_MS": "600000", "BASH_MAX_TIMEOUT_MS": "600000"}}'
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           # anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           # GitHub-side auth via the installed Claude GitHub App (see claude-implement-issue.yml).
@@ -167,9 +173,11 @@ jobs:
             (workflow "${{ github.event.workflow_run.name }}", run ${{ github.event.workflow_run.html_url }},
             commit `${{ github.event.workflow_run.head_sha }}`).
 
-            Start with the CI wait, `bun ${{ runner.temp }}/pipeline/scripts/ci-wait.ts` (the default
+            Start with the CI wait, `bun ${{ runner.temp }}/pipeline/scripts/ci-wait.ts --timeout 8` (the default
             branch's copy, so it works on any branch): it waits for every CI workflow on this commit and
-            prints each failed job's log. Fix every failure it shows in one push: no other fix run starts on this commit.
+            prints each failed job's log. A command you run is cut off at 10 minutes and CI takes about
+            20, so the wait comes in pieces: when it exits 3 ("still running"), run the same command
+            again, as many times as it takes, and never end the run while CI is pending on your push. Fix every failure it shows in one push: no other fix run starts on this commit.
             Fix the root cause, not the symptom, and follow AGENTS.md: fix the code, never relax a rule or
             add an exemption.
 
