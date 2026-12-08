@@ -1527,15 +1527,28 @@ const DRILL_FORM_NAME_ONCE = `(() => {
     const count = card.split(label).length - 1;
     return count === 1 ? [] : ['the form name "' + label + '" shows ' + count + ' times on the drill, not once'];
 })()`;
-/** Problems with a sentence blank that carries a given word: its box is wider than its field row. */
+/**
+ * Problems with a sentence blank that carries a given word: its box wider than its field row
+ * (1.78.0-rc.1: the label widened the blank and the sentence broke mid-word around it), or the
+ * word off its field's centre (1.78.0-rc.3: centred over the field and its "?", 10px to the right).
+ */
 const GIVEN_BLANK_NO_WIDER = `(() => {
+    const labels = [...document.querySelectorAll('form [data-given]')];
+    if (labels.length === 0) return ['no given word over a blank'];
     const problems = [];
-    for (const input of document.querySelectorAll('form input[type="text"], form input:not([type])')) {
-        const row = input.parentElement;
-        const box = row?.parentElement;
-        if (!row || !box || box.firstElementChild === row) continue;
+    for (const label of labels) {
+        const input = label.parentElement?.querySelector('input');
+        const row = input?.parentElement?.parentElement;
+        const box = label.closest('[class~="mx-0.5"]');
+        if (!input || !row || !box) {
+            problems.push('the given word is not over its field');
+            continue;
+        }
         const extra = box.getBoundingClientRect().width - row.getBoundingClientRect().width;
         if (extra > 1) problems.push('the given word over a blank widens it by ' + Math.round(extra) + 'px past its field');
+        const centre = r => r.left + r.width / 2;
+        const off = centre(label.getBoundingClientRect()) - centre(input.getBoundingClientRect());
+        if (Math.abs(off) > 1) problems.push('the given word sits ' + Math.round(off) + 'px off its field\\'s centre');
     }
     return problems;
 })()`;
@@ -1563,6 +1576,27 @@ const ANSWERED_GIVEN_BLANK = `(() => {
         // Two rows at most (a wrong answer's field, the right form under it, with its gap and
         // furigana): a third (the given word over them) goes past two and a half lines.
         if (height > 2.5 * line) problems.push('the answered blank is ' + Math.round(height) + 'px tall, past two of the sentence\\'s ' + Math.round(line) + 'px lines');
+        // The right form sits on the sentence's line, and the text after the blank (。) with it,
+        // never between a typed answer's row and the right form's (1.78.0-rc.3).
+        const reveal = box.querySelector('.text-feedback-correct');
+        const bottomOf = (node, i) => {
+            const range = document.createRange();
+            range.setStart(node, i);
+            range.setEnd(node, i + 1);
+            return range.getBoundingClientRect().bottom;
+        };
+        const textIn = (root, accept) => {
+            const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+            for (let node = walker.nextNode(); node; node = walker.nextNode()) if (node.data.trim() && accept(node)) return node;
+            return null;
+        };
+        const revealText = reveal && textIn(reveal, node => !node.parentElement.closest('rt'));
+        const after = textIn(sentence, node => !box.contains(node) && (box.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING) && !node.parentElement.closest('rt'));
+        if (revealText && after) {
+            const start = after.data.length - after.data.trimStart().length;
+            const gap = bottomOf(after, start) - bottomOf(revealText, 0);
+            if (Math.abs(gap) > 6) problems.push('the text after the blank (' + after.data.trim()[0] + ') sits ' + Math.round(gap) + 'px off the right form\\'s line');
+        }
     }
     return problems;
 })()`;
@@ -1734,8 +1768,9 @@ async function checkLongestEnding(chrome: Chrome, app: string, width: number, he
  * inside its ending), its underlined endings never break across lines nor run past their pair's
  * column, and the sentence blank's
  * box is no wider than its field (a label wider than the field widened the blank, and the
- * sentence broke mid-word around it, 1.78.0-rc.1). Answered (revealed, then wrong), the blank
- * keeps no given word nor empty field and stays within two of the sentence's lines.
+ * sentence broke mid-word around it, 1.78.0-rc.1), its given word centred over the field.
+ * Answered (revealed, then wrong), the blank keeps no given word nor empty field, stays within
+ * two of the sentence's lines, and the text after it sits on the right form's line.
  */
 async function checkInflectionCards(chrome: Chrome, app: string, width: number, height: number): Promise<void> {
     const tab = await chrome.openTab(width, height);

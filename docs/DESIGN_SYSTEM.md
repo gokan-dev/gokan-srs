@@ -603,12 +603,14 @@ Defined once, in `components/` or `components/ui/`, never copied:
   new colour. It is the one underline in the app that is not a link's: it marks a changed ending
   and nothing else, and stays solid where it sits inside a link (a revealed form linking to its
   word), the approved mockups' choice. A sentence blank that asks for a form of a given word
-  (`AnswerSlot.given`) carries only the word and the drill's arrow over it (する ↓), no wider than
-  the field, so the sentence stays one line of Japanese; on an inflection point the form's name
-  (`givenForm`) goes in the cue line ("Translate into Japanese · causative-passive"). The blank
+  (`AnswerSlot.given`) carries only the word and the drill's arrow over it (する ↓), centred over
+  the field alone (not its "?") and set out of flow, no wider than the field, so the sentence stays
+  one line of Japanese; on an inflection point the form's name (`givenForm`) goes in the cue line
+  ("Translate into Japanese · causative-passive", the name kept whole after the dot). The blank
   starts from the word as its placeholder (in `font-gothic`). Once answered the word has done its
   work: the label goes, and a field left empty goes too, so a revealed form sits inline on the
-  sentence's line (a wrong answer keeps its field, the right form under it). The intro card
+  sentence's line (a wrong answer keeps its field, the right form under it on the sentence's
+  baseline, so the text after the blank sits on the right form's line). The intro card
   of an inflection point shows up to three solved pairs (one per word class first) as rows of the
   same arrow, with furigana, the formation as their caption in the same box.
 - **Option grids with a long tail** (the kanji method picker): the few options most

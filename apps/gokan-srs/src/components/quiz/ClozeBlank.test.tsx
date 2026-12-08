@@ -54,4 +54,20 @@ describe('ClozeBlank with a given word (issue 279)', () => {
         expect(label).toContain('lucide-arrow-down');
         expect(label.replace(/<[^>]*>/g, '')).toBe('する');
     });
+
+    it('centres the given word over the field alone, out of flow, so the "?" never shifts it', () => {
+        const html = blankOf();
+        const wrapper = /<span class="relative inline-flex"><span data-given[^>]*class="([^"]*)"[\s\S]*?<\/svg><\/span><input/.exec(html);
+        expect(wrapper).not.toBeNull();
+        expect(wrapper?.[1]).toContain('absolute');
+        expect(wrapper?.[1]).toContain('left-1/2');
+    });
+
+    it('once answered wrong, keeps the right form on the sentence\'s baseline, as the last row of an inline-block', () => {
+        const html = blankOf({ feedbackShown: true, value: 'させる' });
+        const box = /<span data-answered-given="[^"]*" class="([^"]*)">/.exec(html)?.[1] ?? '';
+        expect(box).toContain('inline-block');
+        expect(box).toContain('align-baseline');
+        expect(html).toMatch(/<span class="block mt-1"><span data-reveal/);
+    });
 });

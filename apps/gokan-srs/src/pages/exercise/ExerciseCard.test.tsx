@@ -129,7 +129,7 @@ describe('the conjugation card', () => {
     it('shows the solved model beside the asked pair, its changed ending underlined, and asks with a "?"', () => {
         const card = cardOf(withModel, false);
         expect(card).toContain('aria-label="Example"');
-        expect(card).toMatch(/見<rt[^>]*>み<\/rt><\/ruby><span[^>]*class="underline[^"]*">て<\/span>/);
+        expect(card).toMatch(/見<rt[^>]*>み<\/rt><\/ruby><span[^>]*class="underline[^"]*"><span[^>]*>て<\/span><\/span>/);
         expect(card).toContain('>?</p>');
         expect(card).not.toContain('食べて');
     });
