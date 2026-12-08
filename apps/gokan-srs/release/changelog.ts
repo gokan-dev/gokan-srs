@@ -18,7 +18,7 @@ import type { ChangelogEntry } from '../src/models/release.model';
 export const CHANGELOG: readonly ChangelogEntry[] = [
     {
         version: '1.78.0',
-        date: '2026-12-07',
+        date: '2026-12-08',
         summary: 'Grammar opens once you have learned your first 20 words (the Study page shows how close it is), a conjugation drill first shows a solved example beside the word it asks, the word to change sits right over its blank in a sentence, and every answer underlines the ending that changed.',
         issue: 279,
     },
