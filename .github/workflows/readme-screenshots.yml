@@ -1,0 +1,126 @@
+# The README's images, taken again from production after every production deploy (issue #248):
+# scripts/readme-screenshots.ts drives Chrome through the deployed app and dictionary, one fixed
+# learner, a pinned clock, analytics blocked, and rewrites an image only when it shows something
+# else (a fingerprint with a tolerance, kept in ressources/readme-shots.json). When one changed,
+# the images go to the `chore/readme-screenshots` branch, rebuilt from main on every run (a push
+# of yours there is replaced), and one PR from it is opened or left open for the maintainer. When
+# none changed, an open PR from it is closed: production shows main's images again.
+#
+# No changelog entry: the README is not part of the deployed apps.
+
+name: "README: screenshots"
+
+on:
+  workflow_run:
+    workflows: ["Deploy: production"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    name: Capture the README images
+    # A failed deploy left production as it was.
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # The branch lock (AGENTS.md): this job pushes chore/readme-screenshots, and two runs one after
+    # the other must not race on it.
+    concurrency:
+      group: agent-branch-chore/readme-screenshots
+      cancel-in-progress: false
+      queue: max
+    permissions:
+      contents: write
+    env:
+      BRANCH: chore/readme-screenshots
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      # Bun from GitHub Releases + an Actions cache, NOT bun.sh (whose `latest` download 403s
+      # intermittently and takes every workflow down). Inline (not a local action), as in every
+      # workflow here.
+      - name: Cache Bun
+        uses: actions/cache@v4
+        with:
+          path: ~/.bun/bin
+          key: bun-${{ runner.os }}-${{ runner.arch }}-v1
+      - name: Setup Bun
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          BIN="$HOME/.bun/bin"
+          echo "$BIN" >> "$GITHUB_PATH"
+          if [ -x "$BIN/bun" ]; then "$BIN/bun" --version; exit 0; fi
+          v="$(gh api repos/oven-sh/bun/releases/latest --jq .tag_name | sed -E 's/^bun-v//')"
+          mkdir -p "$BIN"
+          curl -fsSL --retry 5 --retry-all-errors \
+            "https://github.com/oven-sh/bun/releases/download/bun-v$v/bun-linux-x64.zip" -o "$RUNNER_TEMP/bun.zip"
+          unzip -q "$RUNNER_TEMP/bun.zip" -d "$RUNNER_TEMP/bun-dl"
+          mv "$RUNNER_TEMP/bun-dl/bun-linux-x64/bun" "$BIN/bun"
+          chmod +x "$BIN/bun"
+          "$BIN/bun" --version
+
+      - name: Cache dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
+
+      - name: Install dependencies
+        run: bun install
+
+      # The sites load their faces from Google Fonts. These are the fallback while a face loads,
+      # so a frame caught before it has Japanese glyphs rather than boxes (the runner has none).
+      - name: Install Japanese fonts
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk >/dev/null
+
+      - name: Take the screenshots
+        run: bun scripts/readme-screenshots.ts
+
+      - name: Open or update the PR
+        env:
+          # Actions' own token may not open a PR in this repository (its workflow permissions), so
+          # the PR is the agent's. claude-review.yml skips this branch: images have no diff to read.
+          GH_TOKEN: ${{ secrets.AGENT_GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          open="$(gh pr list --repo "$REPO" --head "$BRANCH" --state open --json number --jq '.[].number')"
+          if [ -z "$(git status --porcelain -- ressources)" ]; then
+            echo "No image changed." >> "$GITHUB_STEP_SUMMARY"
+            # Production shows what main's images show again: an open PR's images are out of date.
+            if [ -n "$open" ]; then
+              gh pr close "$open" --repo "$REPO" --delete-branch \
+                --comment "Production shows the README's images again (the deploy after this PR's), so these are out of date."
+            fi
+            exit 0
+          fi
+          git status --porcelain -- ressources | tee -a "$GITHUB_STEP_SUMMARY"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -C "$BRANCH"
+          git add -- ressources
+          git commit -m "README: screenshots from production at $(git rev-parse --short HEAD)"
+          git push --force origin "HEAD:refs/heads/$BRANCH"
+          if [ -n "$open" ]; then
+            echo "The open PR now has these images." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          gh pr create --repo "$REPO" --base main --head "$BRANCH" \
+            --title "README: screenshots from production" \
+            --body "$(printf '%s\n\n%s\n\n%s' \
+              'The README images, taken again from production by readme-screenshots.yml after a deploy: these are the ones that show something else than the committed ones.' \
+              'Look at each image in the Files tab, then merge, or close if a shot caught the site mid-change (the next deploy takes them again).' \
+              'No changelog entry: the README is not part of the deployed apps.')"

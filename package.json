@@ -36,6 +36,8 @@
     "eslint-plugin-react-hooks": "^7.0.1",
     "eslint-plugin-react-refresh": "0.5.7",
     "eslint-plugin-svelte": "3.23.1",
+    "fast-png": "8.0.0",
+    "gifenc": "1.0.3",
     "globals": "17.13.0",
     "jiti": "^2.7.0",
     "jscpd": "^4.3.0",
