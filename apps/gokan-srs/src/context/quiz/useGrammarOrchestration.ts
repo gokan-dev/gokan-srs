@@ -6,7 +6,8 @@ import type { GrammarPoint } from '@gokan/dataset-schema';
 import { GrammarService } from '../../services/grammar.service';
 import { GrammarSRSService } from '../../services/grammarSrs.service';
 import { clearStaleGrammarNeedsRetry, isGrammarDue } from '../../services/grammarScheduling';
-import { trackEvent } from '../../services/analytics';
+import { firstStepOf } from '../../utils/firstStep.utils';
+import { isSeasoned, trackEvent } from '../../services/analytics';
 import { CONSTANTS } from '../../commons/constants';
 import type { QuizState, QuizAction } from './quizReducer';
 import {
@@ -183,6 +184,7 @@ export function useGrammarOrchestration(state: QuizState, dispatch: Dispatch<Qui
         active: grammarSessionRole === 'activity',
         loading: state.isLoadingGrammar,
         romajiInput: state.settings?.romajiInput ?? DEFAULT_SETTINGS.romajiInput,
+        seasoned: isSeasoned(state.progress),
     });
 
     const grammarSessionHasWork =
@@ -231,7 +233,8 @@ export function useGrammarOrchestration(state: QuizState, dispatch: Dispatch<Qui
 
             const nowDueCount = updatedQueue.filter(g => isGrammarDue(g, now, state.settings)).length;
             const canAddNew = nowDueCount === 0 && grammarNextView.sessionState !== 'waiting';
-            const needsCandidates = canAddNew && state.grammarIntroCandidates.length === 0;
+            // Before the first words, nothing is introduced: the hub shows grammar shut (firstStepOf).
+            const needsCandidates = canAddNew && state.grammarIntroCandidates.length === 0 && firstStepOf(state.progress).grammarOpen;
 
             let newCandidates: GrammarPoint[] = [];
 
@@ -277,6 +280,9 @@ export function useGrammarOrchestration(state: QuizState, dispatch: Dispatch<Qui
 
         saveGrammarIntroChoice(grammarPoint, choice) {
             if (!state.progress) return;
+            // The first-day path: the learner's first grammar point, met once the first words opened
+            // grammar. Sent once: after this choice a point is introduced, and grammar is under way.
+            if (firstStepOf(state.progress).grammarUnstarted) trackEvent({ name: 'grammar_opened', data: {} });
             dispatch({ type: 'GRAMMAR_INTRO_CHOICE', choice, grammarId: grammarPoint.id, grammarPoint, insertionFraction: Math.random() });
         },
 

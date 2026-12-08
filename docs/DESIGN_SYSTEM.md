@@ -23,6 +23,13 @@ same thing, so the learner can trust it without thinking.
 6. **One frame**: two content widths, one header, one Back (section 5).
 7. **Everything clickable looks clickable, and nothing else does.**
 8. **One word per concept** (section 6).
+9. **Understood by example, never by tutorial** (issue #279). A screen makes its next step and
+   what it asks clear from what is on it: one obvious next action, a solved example before an
+   unsolved one, an answer field drawn on what it changes, feedback that shows the change rather
+   than stating it. No coach marks, no "how this exercise works" modal or paragraph, no first-run
+   tour. Status text (what is due, what opens when) is fine; instructions on how to use the app
+   are not. An exercise's cue is one short line from a fixed set (`components/quiz/cues.ts`,
+   held by its test).
 
 If a change is ambiguous under these rules, choose restraint.
 
@@ -116,9 +123,11 @@ browser).
 - `--font-sans`: `"Inter", "Noto Sans JP", system-ui, sans-serif` - the `body` font and
   every UI sans usage (`font-sans`).
 - `--font-gothic`: `"Noto Sans JP", "Hiragino Sans", "Meiryo", "Yu Gothic", sans-serif` -
-  Japanese UI text (`font-gothic`). A field typed in Japanese sets `placeholder:font-sans`,
-  because the placeholder inherits the field's face; the `--font-sans` fallback draws a
-  Japanese placeholder (ひらがな, 語) in Noto Sans JP. Enforced (`placeholder-font`).
+  Japanese UI text (`font-gothic`). A field typed in Japanese names its placeholder's face,
+  because the placeholder inherits the field's: `placeholder:font-sans` for an English
+  placeholder ("Type the reading..."), `placeholder:font-gothic` for a Japanese one (the
+  dictionary form a conjugation starts from, 飲む: `SingleAnswerCard`'s `placeholderLang`, a
+  `ClozeBlank` with `given`). Enforced (`placeholder-font`).
 - `--font-serif`: `"Source Serif 4", Georgia, serif` - page and section titles, the logo.
 - `--font-mincho`: `"Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", "MS PMincho",
   serif` - Japanese display (headwords, sentences). `font-serif` has no CJK glyphs; never
@@ -575,6 +584,35 @@ Defined once, in `components/` or `components/ui/`, never copied:
   44px Close (in the heading row, or in the corner when the content names itself), Esc and a
   tap on the backdrop close it. The phone navigation's More and the touch lookup card; no
   second sheet (enforced, `one-sheet`).
+- **A solved pair and the changed ending** (issue #279): a conjugation is taught by showing one.
+  The drill names the form once, centred above its pairs (Negative), and its first review shows a
+  solved pair from the same point (書く ↓ 書かない) beside the asked one (飲む ↓ ?), the two laid
+  out the same in a two-column grid, each column only the dictionary form, its reading, the arrow
+  and the form: the form's name is never repeated per column nor in the field's label. The model
+  is in `text-secondary` and labelled "Example" for a screen reader; on a phone the pair's forms
+  are `text-2xl` (`text-xl` below 360px, where a five-kana ending kept whole would otherwise run
+  past its column) and wrap rather than overflow, only where the stem meets the ending
+  (来 / させられる), never inside an ending of up to five kana (`ENDING_KEPT_WHOLE`). A longer
+  ending (思 / いませんでした, seven) cannot fit a phone's column whole, so it breaks only at its
+  middle, the longer half first (いません / でした, `endingRuns`: two halves, each kept whole), never leaving one kana alone
+  under its underline, in the drill and the intro card's pairs alike. The field is described by the form's name for a screen reader. Wherever a conjugation's answer shows (the model,
+  the drill's answer and correct answer, the sentence card's revealed form, the intro card's
+  pairs), its changed ending is underlined (`InflectedForm`, over `stemChange`: the stem is what
+  the two forms share from the start, so する → しない underlines all of it), its reading is
+  furigana over the stem, and the text keeps its colour: the underline is the only mark, never a
+  new colour. It is the one underline in the app that is not a link's: it marks a changed ending
+  and nothing else, and stays solid where it sits inside a link (a revealed form linking to its
+  word), the approved mockups' choice. A sentence blank that asks for a form of a given word
+  (`AnswerSlot.given`) carries only the word and the drill's arrow over it (する ↓), centred over
+  the field alone (not its "?") and set out of flow, no wider than the field, so the sentence stays
+  one line of Japanese; on an inflection point the form's name (`givenForm`) goes in the cue line
+  ("Translate into Japanese · causative-passive", the name kept whole after the dot). The blank
+  starts from the word as its placeholder (in `font-gothic`). Once answered the word has done its
+  work: the label goes, and a field left empty goes too, so a revealed form sits inline on the
+  sentence's line (a wrong answer keeps its field, the right form under it on the sentence's
+  baseline, so the text after the blank sits on the right form's line). The intro card
+  of an inflection point shows up to three solved pairs (one per word class first) as rows of the
+  same arrow, with furigana, the formation as their caption in the same box.
 - **Option grids with a long tail** (the kanji method picker): the few options most
   learners pick in an `OptionGrid`, the rest in a collapsed "More ..." `Disclosure`, opened
   when the current choice is among them.

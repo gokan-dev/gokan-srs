@@ -74,3 +74,38 @@ describe('trackEvent', () => {
         expect(track).toHaveBeenCalledExactlyOnceWith('session_started', { activity: 'vocab' });
     });
 });
+
+describe('answerEvents (the first-day path, issue #279)', () => {
+    const vocabCard = { kind: 'reading', host: { kind: 'vocab', vocabId: 'v1', quizType: 'reading', quizMode: 'base' } } as const;
+    const drillCard = { kind: 'conjugation', host: { kind: 'grammar', grammarId: 'n5-046' } } as const;
+
+    it("reports a learner's first answer, and their first card of a kind with the help it took", async () => {
+        const { answerEvents } = await loadAnalytics();
+        const { events, counts } = answerEvents(vocabCard, [1], {});
+        expect(events).toEqual([
+            { name: 'first_answer', data: { activity: 'vocab' } },
+            { name: 'exercise_answered', data: { kind: 'reading', card: 'first', help: 'hint' } },
+        ]);
+        expect(counts).toEqual({ vocab: 1, reading: 1 });
+    });
+
+    it('reports the next few cards of a kind to compare with, then stops', async () => {
+        const { answerEvents, TRACKED_CARDS_PER_KIND } = await loadAnalytics();
+        let counts = {};
+        const sent: unknown[] = [];
+        for (let i = 0; i < TRACKED_CARDS_PER_KIND + 3; i++) {
+            const result = answerEvents(drillCard, [2], counts);
+            sent.push(...result.events);
+            counts = result.counts;
+        }
+        const answered = sent.filter(e => (e as { name: string }).name === 'exercise_answered');
+        expect(answered).toHaveLength(TRACKED_CARDS_PER_KIND);
+        expect(answered[1]).toEqual({ name: 'exercise_answered', data: { kind: 'conjugation', card: 'next', help: 'reveal' } });
+    });
+
+    it("never reads a seasoned learner's card, or a contrast drill's, as a first", async () => {
+        const { answerEvents, seasonedCounts } = await loadAnalytics();
+        expect(answerEvents(vocabCard, [], seasonedCounts()).events).toEqual([]);
+        expect(answerEvents({ ...drillCard, mode: 'drill' }, [], {}).events).toEqual([]);
+    });
+});

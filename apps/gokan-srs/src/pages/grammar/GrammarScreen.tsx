@@ -21,6 +21,18 @@ interface GrammarScreenProps {
     onVocabClick: (vocabId: string) => void;
 }
 
+/**
+ * The way on from a status card: one text link on its own line, in the UI sans as all English
+ * copy. A block span, not a div: the card sets its message in a paragraph.
+ */
+function StatusLink({ to, children }: { to: string; children: string }) {
+    return (
+        <span className="block mt-3">
+            <Link to={to} className="text-accent font-sans text-sm hover:underline">{children}</Link>
+        </span>
+    );
+}
+
 export function GrammarScreen({ onVocabClick }: GrammarScreenProps) {
     const {
         state,
@@ -31,6 +43,7 @@ export function GrammarScreen({ onVocabClick }: GrammarScreenProps) {
         grammarActions,
         grammarSessionStats,
         pendingGrammarChapterLesson,
+        nextGrammarSessionPreview,
     } = useQuiz();
 
     const knownGrammarIds = useIntroducedGrammarIds();
@@ -43,26 +56,29 @@ export function GrammarScreen({ onVocabClick }: GrammarScreenProps) {
                 <ActivityStatusCard title="You're done for now">
                     Your next grammar review will be available in{' '}
                     <strong>{formatMinutes(minutes)}</strong>.
-                    <div className="mt-3">
-                        <Link to="/grammar/browse" className="text-accent font-gothic text-sm hover:underline">
-                            Browse all grammar points
-                        </Link>
-                    </div>
+                    <StatusLink to="/grammar/browse">Browse all grammar points</StatusLink>
                 </ActivityStatusCard>
             );
         }
 
-        case "exhausted":
+        case "exhausted": {
+            // Reached before the first words (by its tab or a link): grammar is shut, and says how far it is.
+            const { firstStep } = nextGrammarSessionPreview;
+            if (!firstStep.grammarOpen) {
+                return (
+                    <ActivityStatusCard title={`Grammar opens at ${firstStep.threshold} words`}>
+                        {firstStep.learned} of {firstStep.threshold} learned.
+                        <StatusLink to="/quiz">Learn words</StatusLink>
+                    </ActivityStatusCard>
+                );
+            }
             return (
                 <ActivityStatusCard title="All caught up">
                     Come back tomorrow.
-                    <div className="mt-3">
-                        <Link to="/grammar/browse" className="text-accent font-gothic text-sm hover:underline">
-                            Browse all grammar points
-                        </Link>
-                    </div>
+                    <StatusLink to="/grammar/browse">Browse all grammar points</StatusLink>
                 </ActivityStatusCard>
             );
+        }
 
         case "review":
         case "learn": {

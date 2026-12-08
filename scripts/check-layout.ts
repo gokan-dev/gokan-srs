@@ -95,6 +95,9 @@
  *   kana word's note), and each of those pages has a "Play sentence" button; in the dictionary too
  *   (issue 255): a word's reading (and a kana word's note) and its sentences, a grammar point's
  *   examples, in its tabs on a phone and on the full page, 44px wherever they show;
+ * - an inflection point's cards (issue 279): the conjugation drill with its solved model pair beside
+ *   the asked one, its form named once, and the sentence card with the given word over its blank,
+ *   no wider than its field, asked and answered;
  * - Settings' review pacing, with a studied word so its forecast shows: the first and last bar's
  *   tooltip stays inside the viewport with no sideways scroll, two arrow presses on the slider
  *   step it twice and keep its focus, and a plain `change` on it (as assistive tech sends) saves.
@@ -106,13 +109,15 @@
  * Chrome is driven over the DevTools protocol with Bun's own WebSocket: Playwright's transports
  * do not work under Bun on Windows, and this needs nothing installed.
  */
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { KANJI_CHARS, kanjiOrder, type KanjiOrderId } from '@gokan/dataset-schema';
 import { buildMissing, dictionaryListShapes, dictionaryPages, listeningTitlesToMark, serve, serveProduction, srsFile, srsRoutes, srsVersion } from './lib/builtSite';
 import { launchChrome, type Chrome, type Tab } from './lib/chrome';
 import { FIRST_SCREEN_ROWS, firstScreenBudgetOf } from '../apps/gokan-dictionary/src/lib/budgets';
+import { CONSTANTS } from '../apps/gokan-srs/src/commons/constants';
+import { ENDING_KEPT_WHOLE, stemChange } from '../apps/gokan-srs/src/utils/stemEnding.utils';
 
 const VIEWPORTS = [{ width: 320, height: 720 }, { width: 375, height: 812 }];
 const DESKTOP = { width: 1280, height: 800 };
@@ -1465,6 +1470,355 @@ async function checkListeningCloze(chrome: Chrome, app: string, width: number, h
         await tab.click('Submit');
         await tab.until(`[...document.querySelectorAll('button')].some(el => el.textContent.trim().startsWith('Continue'))`, 'the answered card', 10000);
         await measure(tab, `${page}, answered`, width);
+    } catch (error) {
+        failures.push(`${width}px ${page}: ${error instanceof Error ? error.message : String(error)}`);
+    } finally {
+        await tab.close();
+    }
+}
+
+/** An inflection point with long forms (書かせられる) and sentences that name their host: the drill's two pairs and the sentence card's given word are measured at their widest. */
+const INFLECTION_POINT = 'n4-020';
+
+/**
+ * The inflection point whose drill has the longest changed ending (ませんでした, n5-904 today),
+ * read from the compiled conjugations as stemChange splits them, so a longer one added to the
+ * data is the one measured: its pairs must wrap inside their columns, never run past them.
+ */
+function longestEndingPoint(): { id: string; ending: string } {
+    const parsed: unknown = JSON.parse(readFileSync(join(import.meta.dirname, '../apps/gokan-srs/dataset/compiled/grammar/conjugations.json'), 'utf8'));
+    if (typeof parsed !== 'object' || parsed === null) fail('grammar/conjugations.json is not an object');
+    let longest = { id: '', ending: '' };
+    const entries: [string, unknown][] = Object.entries(parsed);
+    for (const [id, entry] of entries) {
+        const items: unknown = typeof entry === 'object' && entry !== null && 'items' in entry ? entry.items : null;
+        if (!Array.isArray(items)) fail(`grammar/conjugations.json: ${id} has no items`);
+        const list: unknown[] = items;
+        for (const item of list) {
+            if (typeof item !== 'object' || item === null || !('lemma' in item) || !('target' in item)) continue;
+            const { lemma, target } = item;
+            if (typeof lemma !== 'string' || typeof target !== 'string') continue;
+            const ending = stemChange(lemma, target).formEnding;
+            if (Array.from(ending).length > Array.from(longest.ending).length) longest = { id, ending };
+        }
+    }
+    if (!longest.id) fail('grammar/conjugations.json has no drill item');
+    return longest;
+}
+
+/** Sets a grammar point's review count in the stored record (compact or readable), so the session serves the card that count asks for. */
+const setGrammarReviews = (id: string, reviews: number) => `(async () => {
+    const key = 'GOKAN_SRS_PROGRESS';
+    const done = request => new Promise((resolve, reject) => { request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
+    const db = await done(indexedDB.open('gokan-srs'));
+    const progress = JSON.parse(await done(db.transaction('progress').objectStore('progress').get(key)));
+    const queue = progress.gq ?? progress.grammarQueue;
+    const item = queue.find(entry => (entry.gi ?? entry.grammarId) === ${JSON.stringify(id)});
+    item['gi' in item ? 'tr' : 'totalReviews'] = ${reviews};
+    await done(db.transaction('progress', 'readwrite').objectStore('progress').put(JSON.stringify(progress), key));
+    db.close();
+})()`;
+
+/** Problems with the drill's form name: it shows once, above the pairs. */
+const DRILL_FORM_NAME_ONCE = `(() => {
+    const label = document.querySelector('[data-form-label]')?.textContent?.trim();
+    if (!label) return ['no form name above the pairs ([data-form-label])'];
+    const card = document.querySelector('form')?.textContent ?? '';
+    const count = card.split(label).length - 1;
+    return count === 1 ? [] : ['the form name "' + label + '" shows ' + count + ' times on the drill, not once'];
+})()`;
+/**
+ * Problems with a sentence blank that carries a given word: the word wider than its field (1.78.0-rc.1:
+ * the label widened the blank and the sentence broke mid-word around it; placed out of flow since, a
+ * wider label would overlap the characters beside the blank), or the
+ * word off its field's centre (1.78.0-rc.3: centred over the field and its "?", 10px to the right).
+ */
+const GIVEN_BLANK_NO_WIDER = `(() => {
+    const labels = [...document.querySelectorAll('form [data-given]')];
+    if (labels.length === 0) return ['no given word over a blank'];
+    const problems = [];
+    for (const label of labels) {
+        const input = label.parentElement?.querySelector('input');
+        const row = input?.parentElement?.parentElement;
+        const box = label.closest('[class~="mx-0.5"]');
+        if (!input || !row || !box) {
+            problems.push('the given word is not over its field');
+            continue;
+        }
+        const extra = label.getBoundingClientRect().width - input.getBoundingClientRect().width;
+        if (extra > 1) problems.push('the given word is wider than its field by ' + Math.round(extra) + 'px');
+        const centre = r => r.left + r.width / 2;
+        const off = centre(label.getBoundingClientRect()) - centre(input.getBoundingClientRect());
+        if (Math.abs(off) > 1) problems.push('the given word sits ' + Math.round(off) + 'px off its field\\'s centre');
+    }
+    return problems;
+})()`;
+
+/**
+ * Problems with an answered sentence blank that carried a given word: the given word or an empty
+ * field left hanging over the revealed form, or a box over two rows (past 2.5 of the sentence's lines).
+ * Once answered the given word has done its work, and the sentence stays one line of Japanese
+ * (1.78.0-rc.2: the label and an empty underline floated a line above the sentence).
+ */
+const ANSWERED_GIVEN_BLANK = `(() => {
+    const problems = [];
+    const boxes = [...document.querySelectorAll('form p span[class~="mx-0.5"]')]
+        .filter(box => box.querySelector('[data-given], input, .text-feedback-correct'));
+    if (boxes.length === 0) return ['no answered blank in the sentence'];
+    for (const box of boxes) {
+        if (box.querySelector('[data-given]')) problems.push('the given word still shows over the answered blank');
+        for (const input of box.querySelectorAll('input')) {
+            if (input.disabled && !input.value) problems.push('an empty field is left in the answered blank');
+        }
+        const sentence = box.closest('p');
+        const style = getComputedStyle(sentence);
+        const line = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.5;
+        const height = box.getBoundingClientRect().height;
+        // Two rows at most (a wrong answer's field, the right form under it, with its gap and
+        // furigana): a third (the given word over them) goes past two and a half lines.
+        if (height > 2.5 * line) problems.push('the answered blank is ' + Math.round(height) + 'px tall, past two of the sentence\\'s ' + Math.round(line) + 'px lines');
+        // The right form sits on the sentence's line, and the text after the blank (。) with it,
+        // never between a typed answer's row and the right form's (1.78.0-rc.3).
+        const reveal = box.querySelector('.text-feedback-correct');
+        const bottomOf = (node, i) => {
+            const range = document.createRange();
+            range.setStart(node, i);
+            range.setEnd(node, i + 1);
+            return range.getBoundingClientRect().bottom;
+        };
+        const textIn = (root, accept) => {
+            const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+            for (let node = walker.nextNode(); node; node = walker.nextNode()) if (node.data.trim() && accept(node)) return node;
+            return null;
+        };
+        const revealText = reveal && textIn(reveal, node => !node.parentElement.closest('rt'));
+        const after = textIn(sentence, node => !box.contains(node) && (box.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING) && !node.parentElement.closest('rt'));
+        if (revealText && after) {
+            const start = after.data.length - after.data.trimStart().length;
+            const gap = bottomOf(after, start) - bottomOf(revealText, 0);
+            if (Math.abs(gap) > 6) problems.push('the text after the blank (' + after.data.trim()[0] + ') sits ' + Math.round(gap) + 'px off the right form\\'s line');
+        }
+    }
+    return problems;
+})()`;
+
+/**
+ * Problems with a conjugation's underlined endings under a scope (the drill's form, the intro
+ * card's pairs). One within ENDING_KEPT_WHOLE kana breaks across lines, splitting the change it
+ * shows. A longer one (endingRuns) breaks only at its middle: at most two lines, each holding two
+ * kana or more (1.78.0-rc.5: 見ませんでし / た left a lone kana under its own underline). Lines are
+ * told apart by each character's box, measured with a Range over the ending's text.
+ */
+const endingLines = (scope: string) => `(() => {
+    const endings = [...document.querySelectorAll(${JSON.stringify(`${scope} span.underline`)})];
+    if (endings.length === 0) return ['no underlined ending in ${scope}'];
+    const problems = [];
+    for (const el of endings) {
+        const text = el.textContent;
+        if (Array.from(text).length <= ${ENDING_KEPT_WHOLE}) {
+            if (el.getClientRects().length > 1) problems.push('the ending ' + text + ' breaks across ' + el.getClientRects().length + ' lines');
+            continue;
+        }
+        const lines = [];
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            for (let i = 0; i < node.data.length; i++) {
+                const range = document.createRange();
+                range.setStart(node, i);
+                range.setEnd(node, i + 1);
+                const top = range.getBoundingClientRect().top;
+                const line = lines.find(l => Math.abs(l.top - top) < 4);
+                if (line) line.count++; else lines.push({ top, count: 1 });
+            }
+        }
+        if (lines.length > 2) problems.push('the ending ' + text + ' breaks across ' + lines.length + ' lines');
+        if (lines.length > 1 && lines.some(l => l.count < 2)) problems.push('the ending ' + text + ' leaves ' + lines.map(l => l.count).join(' / ') + ' kana a line');
+    }
+    return problems;
+})()`;
+
+const ENDING_ON_ONE_LINE = endingLines('form');
+
+/**
+ * Problems with the drill's pair columns: a form wider than its column (1.78.0-rc.3: at 320px the
+ * model's させられる, its ending kept whole, ran 10px past its column into the divider). A column
+ * overflowing inside the card scrolls nothing sideways, so the page-wide measure misses it.
+ */
+const PAIRS_WITHIN_COLUMNS = `(() => {
+    const columns = [...(document.querySelector('[aria-label="Example"]')?.parentElement?.children ?? [])];
+    if (columns.length < 2) return ['no pair columns on the drill'];
+    const problems = [];
+    columns.forEach((column, i) => {
+        const name = i === 0 ? 'the model column' : 'the asked column';
+        if (column.scrollWidth > column.clientWidth) problems.push(name + ' overflows by ' + (column.scrollWidth - column.clientWidth) + 'px');
+        const box = column.getBoundingClientRect();
+        const style = getComputedStyle(column);
+        const left = box.left + parseFloat(style.paddingLeft);
+        const right = box.right - parseFloat(style.paddingRight);
+        for (const ending of column.querySelectorAll('span.underline')) {
+            for (const rect of ending.getClientRects()) {
+                if (rect.right > right + 0.5 || rect.left < left - 0.5) problems.push('the ending ' + ending.textContent + ' runs ' + Math.round(Math.max(rect.right - right, left - rect.left)) + 'px past ' + name);
+            }
+        }
+    });
+    return problems;
+})()`;
+
+/**
+ * Problems with the intro card's solved pairs: the grid, or an ending in it, past its box's
+ * content edge (an ending kept whole in an auto column cannot shrink, so a long one would push
+ * the grid past the card on a phone).
+ */
+const SOLVED_PAIRS_WITHIN_BOX = `(() => {
+    const grid = document.querySelector('[data-solved-pairs]');
+    if (!grid) return ['no solved pairs on the intro card ([data-solved-pairs])'];
+    const box = grid.parentElement;
+    const problems = [];
+    if (box.scrollWidth > box.clientWidth) problems.push('the pairs box overflows by ' + (box.scrollWidth - box.clientWidth) + 'px');
+    const rect = box.getBoundingClientRect();
+    const style = getComputedStyle(box);
+    const left = rect.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft);
+    const right = rect.right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight);
+    for (const el of [grid, ...grid.querySelectorAll('span.underline')]) {
+        for (const r of el.getClientRects()) {
+            if (r.right > right + 0.5 || r.left < left - 0.5) problems.push((el === grid ? 'the pairs grid' : 'the ending ' + el.textContent) + ' runs ' + Math.round(Math.max(r.right - right, left - r.left)) + 'px past its box');
+        }
+    }
+    return problems;
+})()`;
+
+/** A fresh learner who learns a grammar point from its page, so the next grammar session serves it. */
+async function learnGrammarPoint(tab: Tab, app: string, point: string): Promise<void> {
+    await tab.goto(`${app}/`, 'I already know some kanji');
+    await tab.click('I already know some kanji');
+    await tab.until(`document.body.innerText.includes('Kanji learning method')`, 'the setup screen');
+    await tab.click('Start learning');
+    await tab.goto(`${app}/grammar/${point}`, 'Formation');
+    await tab.click('Learn this grammar point');
+    await tab.until(`!document.body.innerText.includes('Not in your study yet')`, 'the grammar point in study', 5000);
+}
+
+/** Makes a learned grammar point due, with a review count that decides its card (0: the drill with its model). */
+async function makeGrammarDue(tab: Tab, app: string, point: string, reviews: number): Promise<void> {
+    await tab.goto(`${app}/vocab`, 'Vocabulary');
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    await tab.evaluate<void>(makeDue(GRAMMAR_ENTRY, point));
+    await tab.evaluate<void>(setGrammarReviews(point, reviews));
+}
+
+/** Clears a grammar point's introduction in the stored record, so the session opens it on its intro card. */
+const unintroduceGrammar = (id: string) => `(async () => {
+    const key = 'GOKAN_SRS_PROGRESS';
+    const done = request => new Promise((resolve, reject) => { request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
+    const db = await done(indexedDB.open('gokan-srs'));
+    const progress = JSON.parse(await done(db.transaction('progress').objectStore('progress').get(key)));
+    const queue = progress.gq ?? progress.grammarQueue;
+    const item = queue.find(entry => (entry.gi ?? entry.grammarId) === ${JSON.stringify(id)});
+    item['gi' in item ? 'ia' : 'introductionAt'] = null;
+    await done(db.transaction('progress', 'readwrite').objectStore('progress').put(JSON.stringify(progress), key));
+    db.close();
+})()`;
+
+/**
+ * The point with the longest changed ending (longestEndingPoint: ませんでした, seven kana), on a
+ * phone: its drill's two pairs, asked and answered, and its intro card's solved pairs stay inside
+ * their box and columns (1.78.0-rc.4: an ending kept whole at any length ran about 30px past a
+ * 320px column). An ending this long breaks only at its middle; one within ENDING_KEPT_WHOLE never breaks.
+ */
+async function checkLongestEnding(chrome: Chrome, app: string, width: number, height: number): Promise<void> {
+    const { id, ending } = longestEndingPoint();
+    const tab = await chrome.openTab(width, height);
+    const page = `srs /grammar, ${id}'s cards (ending ${ending})`;
+    try {
+        await learnGrammarPoint(tab, app, id);
+
+        await makeGrammarDue(tab, app, id, 0);
+        await tab.goto(`${app}/grammar`, 'Conjugation');
+        await tab.until(`document.querySelector('[aria-label="Example"]') !== null`, "the drill's model pair", 10000);
+        await measure(tab, `${page}, the drill with its model`, width);
+        for (const problem of await tab.evaluate<string[]>(ENDING_ON_ONE_LINE)) failures.push(`${width}px ${page}, the drill: ${problem}`);
+        for (const problem of await tab.evaluate<string[]>(PAIRS_WITHIN_COLUMNS)) failures.push(`${width}px ${page}, the drill: ${problem}`);
+        await tab.click('Submit');
+        await tab.until(`[...document.querySelectorAll('button')].some(el => el.textContent.trim().startsWith('Continue'))`, 'the answered drill', 10000);
+        await measure(tab, `${page}, the drill answered`, width);
+        for (const problem of await tab.evaluate<string[]>(ENDING_ON_ONE_LINE)) failures.push(`${width}px ${page}, the drill answered: ${problem}`);
+        for (const problem of await tab.evaluate<string[]>(PAIRS_WITHIN_COLUMNS)) failures.push(`${width}px ${page}, the drill answered: ${problem}`);
+
+        // Last: an unintroduced point's record is left as the intro card reads it.
+        await makeGrammarDue(tab, app, id, 0);
+        await tab.evaluate<void>(unintroduceGrammar(id));
+        await tab.goto(`${app}/grammar`, 'Formation');
+        await tab.until(`document.querySelector('[data-solved-pairs]') !== null`, "the intro card's solved pairs", 10000);
+        await measure(tab, `${page}, the intro card`, width);
+        for (const problem of await tab.evaluate<string[]>(SOLVED_PAIRS_WITHIN_BOX)) failures.push(`${width}px ${page}, the intro card: ${problem}`);
+        for (const problem of await tab.evaluate<string[]>(endingLines('[data-solved-pairs]'))) failures.push(`${width}px ${page}, the intro card: ${problem}`);
+    } catch (error) {
+        failures.push(`${width}px ${page}: ${error instanceof Error ? error.message : String(error)}`);
+    } finally {
+        await tab.close();
+    }
+}
+
+/**
+ * An inflection point's cards (issue #279), on a fresh learner who learns the point from its page
+ * and has it made due: its first review is the conjugation drill with a solved model pair beside
+ * the asked one (`[aria-label="Example"]`), measured asked and answered; its third is the sentence
+ * card, the given word drawn over its blank with the drill's arrow, measured asked and answered.
+ * Nothing scrolls sideways, no text is under 12px. The drill names its form once (above the
+ * pairs, not per column nor in the field's label: three copies squeezed a long form to break
+ * inside its ending), its underlined endings never break across lines nor run past their pair's
+ * column, and the sentence blank's
+ * box is no wider than its field (a label wider than the field widened the blank, and the
+ * sentence broke mid-word around it, 1.78.0-rc.1), its given word centred over the field.
+ * Answered (revealed, then wrong), the blank keeps no given word nor empty field, stays within
+ * two of the sentence's lines, and the text after it sits on the right form's line.
+ */
+async function checkInflectionCards(chrome: Chrome, app: string, width: number, height: number): Promise<void> {
+    const tab = await chrome.openTab(width, height);
+    const page = `srs /grammar, ${INFLECTION_POINT}'s cards`;
+    const answer = async (label: string) => {
+        await tab.click('Submit');
+        await tab.until(`[...document.querySelectorAll('button')].some(el => el.textContent.trim().startsWith('Continue'))`, `the answered ${label}`, 10000);
+    };
+    const due = (reviews: number) => makeGrammarDue(tab, app, INFLECTION_POINT, reviews);
+    try {
+        await learnGrammarPoint(tab, app, INFLECTION_POINT);
+
+        await due(0);
+        await tab.goto(`${app}/grammar`, 'Conjugation');
+        await tab.until(`document.querySelector('[aria-label="Example"]') !== null`, "the drill's model pair", 10000);
+        await measure(tab, `${page}, the drill with its model`, width);
+        for (const problem of await tab.evaluate<string[]>(DRILL_FORM_NAME_ONCE)) failures.push(`${width}px ${page}: ${problem}`);
+        for (const problem of await tab.evaluate<string[]>(ENDING_ON_ONE_LINE)) failures.push(`${width}px ${page}, the drill: ${problem}`);
+        for (const problem of await tab.evaluate<string[]>(PAIRS_WITHIN_COLUMNS)) failures.push(`${width}px ${page}, the drill: ${problem}`);
+        await answer('drill');
+        await measure(tab, `${page}, the drill answered`, width);
+        for (const problem of await tab.evaluate<string[]>(ENDING_ON_ONE_LINE)) failures.push(`${width}px ${page}, the drill answered: ${problem}`);
+        for (const problem of await tab.evaluate<string[]>(PAIRS_WITHIN_COLUMNS)) failures.push(`${width}px ${page}, the drill answered: ${problem}`);
+
+        await due(CONSTANTS.srs.grammar.drillReviewsBeforeSentence);
+        await tab.goto(`${app}/grammar`, 'Translate into Japanese');
+        await tab.until(`document.querySelector('form input[placeholder]') !== null`, "the blank's given word", 10000);
+        await measure(tab, `${page}, the sentence card`, width);
+        for (const problem of await tab.evaluate<string[]>(GIVEN_BLANK_NO_WIDER)) failures.push(`${width}px ${page}: ${problem}`);
+        // Submitted empty: the answer is revealed in the blank.
+        await answer('sentence card');
+        await measure(tab, `${page}, the sentence card revealed`, width);
+        for (const problem of await tab.evaluate<string[]>(ANSWERED_GIVEN_BLANK)) failures.push(`${width}px ${page}, the sentence card revealed: ${problem}`);
+
+        // Answered wrong: the learner's form stays in its field, the right one under it.
+        await due(CONSTANTS.srs.grammar.drillReviewsBeforeSentence);
+        await tab.goto(`${app}/grammar`, 'Translate into Japanese');
+        await tab.until(`document.querySelector('form input[placeholder]') !== null`, "the blank's given word", 10000);
+        // React reads its own value tracker: the native setter, then input, as typing sends it.
+        await tab.evaluate<void>(`(() => {
+            const el = document.querySelector('form p input');
+            Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, 'あ');
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+        })()`);
+        await answer('sentence card');
+        await measure(tab, `${page}, the sentence card answered wrong`, width);
+        for (const problem of await tab.evaluate<string[]>(ANSWERED_GIVEN_BLANK)) failures.push(`${width}px ${page}, the sentence card answered wrong: ${problem}`);
     } catch (error) {
         failures.push(`${width}px ${page}: ${error instanceof Error ? error.message : String(error)}`);
     } finally {
@@ -3389,6 +3743,8 @@ try {
         await checkKanaIntro(chrome, app, width, height);
         await checkLongHeadwordIntro(chrome, app, width, height);
         await checkListeningCloze(chrome, app, width, height);
+        await checkInflectionCards(chrome, app, width, height);
+        await checkLongestEnding(chrome, app, width, height);
         await measureFuriganaFixture(tab, `${app}/vocab/${FURIGANA_VOCAB}`, 'Examples', `srs /vocab/${FURIGANA_VOCAB}`, width, `${PLAY_BUTTONS}, ${PAGE_TABS}`);
         await checkSentencePlayButtons(tab, `srs /vocab/${FURIGANA_VOCAB}`, width);
         await checkExamplesUnruled(tab, `srs /vocab/${FURIGANA_VOCAB}`, width);

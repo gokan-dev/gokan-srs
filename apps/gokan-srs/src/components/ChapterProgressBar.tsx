@@ -15,6 +15,8 @@ interface ChapterProgressBarProps {
     compact?: boolean;
     /** Reference ticks over the bar (the listening pages' JLPT thresholds); none by default. */
     marks?: ProgressBarMark[];
+    /** The figure beside the bar when it counts something else than points ("8 of 20 learned"). */
+    label?: string;
 }
 
 const clampPercent = (ratio: number) => Math.min(100, Math.max(0, ratio * 100));
@@ -31,7 +33,7 @@ const clampPercent = (ratio: number) => Math.min(100, Math.max(0, ratio * 100));
  * are sized for a dedicated stats section, not a hub card blurb or a row
  * inside a list of 151 chapters.
  */
-export function ChapterProgressBar({ counts, compact, marks }: ChapterProgressBarProps) {
+export function ChapterProgressBar({ counts, compact, marks, label }: ChapterProgressBarProps) {
     const { mastered, learning, total } = counts;
     const masteredPct = total > 0 ? (mastered / total) * 100 : 0;
     const learningPct = total > 0 ? (learning / total) * 100 : 0;
@@ -61,7 +63,7 @@ export function ChapterProgressBar({ counts, compact, marks }: ChapterProgressBa
                 ))}
             </div>
             {!compact && (
-                <span className="shrink-0 type-meta tabular-nums">{chapterProgressLabel(counts)}</span>
+                <span className="shrink-0 type-meta tabular-nums">{label ?? chapterProgressLabel(counts)}</span>
             )}
         </div>
     );

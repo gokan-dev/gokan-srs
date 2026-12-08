@@ -127,6 +127,12 @@ export interface AnswerSlot {
      */
     given?: string;
     /**
+     * The form asked of `given`, named as the conjugation drill names it ("Negative"), on an
+     * inflection point's sentence card: named once in the card's cue line, as the drill names
+     * it once above its pairs, with only the given word and the arrow over the blank (issue #279).
+     */
+    givenForm?: string;
+    /**
      * The options, when the slot is answered by picking one instead of typing: the
      * right one (in `accept`) among forms the learner could confuse it with. Only
      * the exact text of a choice answers it. Picking is recognition, so a card

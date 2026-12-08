@@ -1,6 +1,7 @@
 import { grammarExampleToSentence, surfaceReading } from '@gokan/dataset-schema';
 import type { GrammarExample, Sentence } from '@gokan/dataset-schema';
 import type { ProductionCloze } from './productionCloze.utils';
+import { hasKanji } from './kanji.utils';
 
 /** One blank in a cloze sentence: a character range of `sentence.original`. */
 export interface ClozeBlankRange {
@@ -32,8 +33,6 @@ export function productionClozeSentence(cloze: ProductionCloze): ClozeSentence {
     };
 }
 
-const HAS_KANJI = /[一-鿿]/;
-
 /** A grammar example with one blank per span (a span is one input: a marker run, or one known word). */
 export function grammarClozeSentence(example: GrammarExample, spans: number[][], id: string): ClozeSentence {
     const starts: number[] = [];
@@ -45,7 +44,7 @@ export function grammarClozeSentence(example: GrammarExample, spans: number[][],
     const blanks = spans.map(span => {
         const words = span.map(i => example.words[i]);
         // A reading only when every token's is known: its own (surfaceReading), or no kanji to read.
-        const readable = words.every(w => surfaceReading(w) || !HAS_KANJI.test(w.surface));
+        const readable = words.every(w => surfaceReading(w) || !hasKanji(w.surface));
         const reading = readable ? words.map(w => surfaceReading(w) ?? w.surface).join('') : undefined;
         return {
             start: starts[span[0]],

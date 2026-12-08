@@ -1,4 +1,4 @@
-import type { GrammarChapter, GrammarContrastIndex, GrammarExample, GrammarExampleWord, GrammarPoint } from '@gokan/dataset-schema';
+import type { ConjugationDrillItem, GrammarChapter, GrammarContrastIndex, GrammarExample, GrammarExampleWord, GrammarPoint } from '@gokan/dataset-schema';
 import type { GrammarProgress } from '../../models/grammar.model';
 import type { UserProgress } from '../../models/user.model';
 import type { SessionState } from '../../models/state.model';
@@ -19,8 +19,10 @@ import type { InflectableWord } from '../../utils/inflection.utils';
 import type { AnswerSlot } from '../../services/exercise/types';
 import { computeSessionStats, computeSessionPreview } from './sessionStats';
 import type { QuizState } from './quizReducer';
-import type { GrammarBlankPlan, PendingGrammarQuizItem } from './grammarReducer';
+import type { ConjugationPair, GrammarBlankPlan, PendingGrammarQuizItem } from './grammarReducer';
 import { coverageOf, statusIndex, type CoverageCounts } from '../../utils/coverage.utils';
+import { firstStepOf, type FirstStep } from '../../utils/firstStep.utils';
+import { hasKanji } from '../../utils/kanji.utils';
 
 /** Grammar has no kanji-gated learning step, so 'learn-kanji' never applies here. */
 // 'session-complete' is excluded alongside 'learn-kanji': the per-session quiz cap
@@ -69,7 +71,8 @@ export function selectNextGrammarView(
             isLearning: g => g.stage === 'learning',
             isDue: g => isGrammarDue(g, now, settings) || !!g.needsRetry,
             nextReviewAtOf: g => grammarNextReviewAt(g, settings),
-            canLearn: hasMoreLearnableGrammar || grammarIntroCandidates.length > 0,
+            // Nothing is introduced before the first words (firstStepOf), as the hub shows.
+            canLearn: firstStepOf(progress).grammarOpen && (hasMoreLearnableGrammar || grammarIntroCandidates.length > 0),
             states: { review: 'review', learn: 'learn', waiting: 'waiting', exhausted: 'exhausted' },
         }
     );
@@ -215,7 +218,7 @@ async function spanTokens(example: GrammarExample, span: number[]): Promise<Mark
 
 async function markerTokens(words: GrammarExampleWord[]): Promise<MarkerToken[]> {
     return Promise.all(words.map(async (w, i) => {
-        const kana = surfaceReading(w) ?? (/[一-鿿]/.test(w.surface) ? null : w.surface);
+        const kana = surfaceReading(w) ?? (hasKanji(w.surface) ? null : w.surface);
         const conjugated = !!w.baseForm && w.baseForm !== w.surface;
         // Unconjugated, only the marker's last token can be a verb in its dictionary form.
         const finalVerb = i === words.length - 1 && /[うくぐすつぬぶむる]$/.test(w.surface);
@@ -286,7 +289,7 @@ async function buildBlankSlots(
         if (span.length > 1) {
             const readings = words.map((w, k) => {
                 if (host?.wordIndices.includes(span[k])) return span[k] === host.wordIndices[0] ? host.reading : '';
-                return w.reading ?? (/[一-鿿]/.test(w.surface) ? null : w.surface);
+                return w.reading ?? (hasKanji(w.surface) ? null : w.surface);
             });
             slots.push(withHost(textSlot({
                 surface: words.map(w => w.surface).join(''),
@@ -399,6 +402,32 @@ export function cueFormLabel(label: string): string {
     }).trim();
 }
 
+const pairOf = ({ lemma, lemmaReading, target, targetReading }: ConjugationDrillItem): ConjugationPair => ({ lemma, lemmaReading, target, targetReading });
+
+/**
+ * The drill's model (issue #279): another item of the same point, solved, so the asked
+ * pair is met after a worked one. Of the same word class when the point has one, so the
+ * change copies over (書く → 書かない beside 飲む), else any other word. Seeded like the
+ * asked item, so a recompute of the turn shows the same model.
+ */
+export function selectModelPair(pointId: string, items: ConjugationDrillItem[], asked: ConjugationDrillItem, reviewCount: number): ConjugationPair | undefined {
+    const others = items.filter(i => i.lemma !== asked.lemma);
+    const sameClass = others.filter(i => i.wordClass === asked.wordClass);
+    const pool = sameClass.length > 0 ? sameClass : others;
+    if (pool.length === 0) return undefined;
+    return pairOf(pool[hashString(`${pointId}:model:${reviewCount}`) % pool.length]);
+}
+
+/**
+ * Up to `count` solved pairs of a point, one per word class first (書く, 食べる, する),
+ * in the dataset's order: the intro card's examples of what the point does.
+ */
+export function selectSolvedPairs(items: ConjugationDrillItem[], count: number): ConjugationPair[] {
+    const firstOfClass = items.filter((item, i) => items.findIndex(other => other.wordClass === item.wordClass) === i);
+    const rest = items.filter(item => !firstOfClass.includes(item));
+    return [...firstOfClass, ...rest].slice(0, count).map(pairOf);
+}
+
 /**
  * Builds the drill plan for an `inflection` point - a point whose identity is a
  * derivation (て-form, causative, passive), so there is no invariant marker for
@@ -425,6 +454,10 @@ export async function computeConjugationPlan(point: GrammarPoint, reviewCount: n
     // equally correct alternative (書かされる for the causative-passive, the
     // colloquial 食べれる for the ichidan potential).
     const accepted = Array.from(new Set([item.target, item.targetReading, ...(item.alternatives ?? [])].filter(Boolean)));
+    // Shown, then asked: a worked pair beside the asked one until the model fades.
+    const model = reviewCount < CONSTANTS.srs.grammar.modelPairReviews
+        ? selectModelPair(point.id, entry.items, item, reviewCount)
+        : undefined;
 
     return {
         // No sentence is involved; 0 keeps the field well-formed for any consumer
@@ -454,11 +487,12 @@ export async function computeConjugationPlan(point: GrammarPoint, reviewCount: n
             wordClass: item.wordClass,
             target: item.target,
             targetReading: item.targetReading,
+            ...(model ? { model } : {}),
             // Written forms only - the kana of each alternative is already in
             // `accepted`, and listing both spellings of each would read as four
             // answers rather than two.
             ...(item.alternatives?.length
-                ? { alternatives: item.alternatives.filter(a => a !== item.targetReading && /[一-鿿]/.test(a)) }
+                ? { alternatives: item.alternatives.filter(a => a !== item.targetReading && hasKanji(a)) }
                 : {}),
         },
     };
@@ -486,8 +520,11 @@ async function applyVariantRotation(
     const members = groups[canonical.id];
     if (!members || members.length < 2) return null;
 
-    const index = hashString(`${canonical.id}:variant:${reviewCount}`) % members.length;
+    const indexAt = (review: number) => hashString(`${canonical.id}:variant:${review}`) % members.length;
+    const index = indexAt(reviewCount);
     const chosen = members[index];
+    // Another form shown on an earlier review: only then does "form 2 of 3" say something.
+    const metAnother = Array.from({ length: reviewCount }, (_, review) => indexAt(review)).some(i => i !== index);
 
     const point = chosen.id === canonical.id
         ? canonical
@@ -532,6 +569,7 @@ async function applyVariantRotation(
             canonicalId: canonical.id,
             index: index + 1,
             total: members.length,
+            metAnother,
             formalityLevel: point.formalityLevel,
         },
         sameRegister: Array.from(new Set(sameRegister)),
@@ -815,8 +853,10 @@ async function inflectionSentencePlan(point: GrammarPoint, progress: UserProgres
     const namesHost = (example: GrammarExample) => !!example.host && example.patternWordIndices.length > 0;
     const plan = await hostedPlan(point, progress, reviewCount, namesHost);
     if (!plan) return null;
-    const endings = endingSpellings((await GrammarService.loadConjugations())[point.id]?.items ?? []);
-    return { ...plan, slots: plan.slots.map(slot => formOnly(slot, endings)) };
+    const drill = (await GrammarService.loadConjugations())[point.id];
+    const endings = endingSpellings(drill?.items ?? []);
+    const formLabel = drill ? cueFormLabel(drill.formLabel) : undefined;
+    return { ...plan, slots: plan.slots.map(slot => formOnly(slot, endings, formLabel)) };
 }
 
 /**
@@ -824,9 +864,10 @@ async function inflectionSentencePlan(point: GrammarPoint, progress: UserProgres
  * form of the given word, the given word itself included, is wrong, where a
  * construction's blank would call it a near miss (the marker being right). The form
  * is still accepted in every spelling its drill accepts (`endings`): the sentence
- * may write 好きではなかった where the drill teaches 好きじゃなかった.
+ * may write 好きではなかった where the drill teaches 好きじゃなかった. The form asked is
+ * named in the card's cue line as the drill names it (`formLabel`, AnswerSlot.givenForm).
  */
-function formOnly(slot: AnswerSlot, endings: string[][]): AnswerSlot {
+function formOnly(slot: AnswerSlot, endings: string[][], formLabel?: string): AnswerSlot {
     if (!slot.given) return slot;
     const { inflections, ...rest } = slot;
     const word = inflections?.[0]?.word;
@@ -834,6 +875,7 @@ function formOnly(slot: AnswerSlot, endings: string[][]): AnswerSlot {
         ...rest,
         accept: word ? formSpellings(slot.accept, word, endings) : slot.accept,
         near: [],
+        ...(formLabel ? { givenForm: formLabel } : {}),
         ...(slot.word ? { word: { ...slot.word, otherForm: 'off' } } : {}),
     };
 }
@@ -945,7 +987,7 @@ export function selectGrammarSessionStats(
     now: Date
 ): GrammarSessionStats {
     if (!state.progress) {
-        return { done: 0, total: 0, retriesPending: 0, waiting: 0, moreNew: hasMoreLearnableGrammar };
+        return { done: 0, total: 0, retriesPending: 0, waiting: 0, moreNew: false };
     }
 
     const byId = new Map(state.progress.grammarQueue.map(g => [g.grammarId, g]));
@@ -958,13 +1000,18 @@ export function selectGrammarSessionStats(
         waitingCountOf: keys => new Set(keys).size,
     });
 
-    return { ...core, moreNew: hasMoreLearnableGrammar };
+    return { ...core, moreNew: hasMoreLearnableGrammar && firstStepOf(state.progress).grammarOpen };
 }
 
 export interface NextGrammarSessionPreview {
     review: number;
     new: number;
     retries: number;
+    /**
+     * Where the learner stands on words before grammar (firstStepOf): while grammar is shut
+     * the hub shows the way to it instead of a button, and the session introduces nothing.
+     */
+    firstStep: FirstStep;
 }
 
 /** Preview of the next grammar session's contents, mirroring selectNextSessionPreview - shown on the Main hub's grammar activity card. */
@@ -972,14 +1019,18 @@ export function selectNextGrammarSessionPreview(
     state: Pick<QuizState, 'progress' | 'settings'>,
     now: Date
 ): NextGrammarSessionPreview {
-    if (!state.progress) return { review: 0, new: 0, retries: 0 };
+    const firstStep = firstStepOf(state.progress);
+    if (!state.progress) return { review: 0, new: 0, retries: 0, firstStep };
 
-    return computeSessionPreview(state.progress.grammarQueue, {
-        isGraduated: g => g.stage === 'graduated',
-        isRetry: g => !!g.needsRetry,
-        isNew: g => g.totalReviews === 0,
-        isDue: g => isGrammarDue(g, now, state.settings),
-    });
+    return {
+        ...computeSessionPreview(state.progress.grammarQueue, {
+            isGraduated: g => g.stage === 'graduated',
+            isRetry: g => !!g.needsRetry,
+            isNew: g => g.totalReviews === 0,
+            isDue: g => isGrammarDue(g, now, state.settings),
+        }),
+        firstStep,
+    };
 }
 
 /**

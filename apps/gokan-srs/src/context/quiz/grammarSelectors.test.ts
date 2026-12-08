@@ -5,6 +5,8 @@ import {
     cueFormLabel,
     selectCurrentGrammarProgress,
     selectNextGrammarSessionPreview,
+    selectSolvedPairs,
+    computeConjugationPlan,
     collectActionableGrammarIds,
     selectGrammarSessionStats,
     selectChapterEndFocusIds,
@@ -38,6 +40,9 @@ const gradeSlots = (slots: AnswerSlot[], answers: string[], hintLevels: number[]
     gradeExercise({ kind: 'grammar-cloze', label: 'test point', slots, cue: {} }, answers, hintLevels);
 
 const now = new Date('2026-06-10T00:00:00Z');
+/** Enough learned words for grammar to open (firstStepOf), or fewer. */
+const learnedWords = (count: number = CONSTANTS.srs.grammar.wordsBeforeGrammar): VocabProgress[] =>
+    Array.from({ length: count }, (_, i) => vocabProgress({ vocabId: `learned-${i}`, introductionAt: new Date('2026-06-01T00:00:00Z') }));
 const past = new Date('2026-06-01T00:00:00Z');
 const future = new Date('2026-07-01T00:00:00Z');
 
@@ -126,7 +131,7 @@ describe('selectNextGrammarView', () => {
     it('sessionState is "learn" when nothing is due but more grammar can be learned', () => {
         const state: Pick<QuizState, 'progress' | 'settings' | 'grammarIntroCandidates' | 'currentGrammarPoint'> = {
             settings: null,
-            progress: makeProgress({ grammarQueue: [] }),
+            progress: makeProgress({ grammarQueue: [], learningQueue: learnedWords() }),
             grammarIntroCandidates: [],
             currentGrammarPoint: null,
         };
@@ -1283,11 +1288,41 @@ describe('selectNextGrammarSessionPreview', () => {
         });
 
         const preview = selectNextGrammarSessionPreview({ progress, settings: null }, now);
-        expect(preview).toEqual({ review: 1, new: 1, retries: 1 });
+        expect(preview).toMatchObject({ review: 1, new: 1, retries: 1 });
     });
 
-    it('is all-zero without progress', () => {
-        expect(selectNextGrammarSessionPreview({ progress: null, settings: null }, now)).toEqual({ review: 0, new: 0, retries: 0 });
+    it('is all-zero without progress, grammar shut', () => {
+        const preview = selectNextGrammarSessionPreview({ progress: null, settings: null }, now);
+        expect(preview).toMatchObject({ review: 0, new: 0, retries: 0 });
+        expect(preview.firstStep.grammarOpen).toBe(false);
+    });
+});
+
+describe('words before grammar (issue #279)', () => {
+    const fresh = (learned: number) => ({
+        settings: null,
+        progress: makeProgress({ grammarQueue: [], learningQueue: learnedWords(learned) }),
+        grammarIntroCandidates: [],
+        currentGrammarPoint: null,
+        grammarSession: null,
+    });
+
+    it('introduces no grammar under the threshold, and the hub preview agrees', () => {
+        const state = fresh(CONSTANTS.srs.grammar.wordsBeforeGrammar - 1);
+        // More grammar exists, but the session does not offer to learn it...
+        expect(selectNextGrammarView(state, true, now).sessionState).toBe('exhausted');
+        expect(selectGrammarSessionStats(state, true, now).moreNew).toBe(false);
+        // ...and the hub shows grammar shut, with the way to it.
+        const preview = selectNextGrammarSessionPreview(state, now);
+        expect(preview.firstStep).toMatchObject({ grammarOpen: false, learned: CONSTANTS.srs.grammar.wordsBeforeGrammar - 1 });
+        expect(preview.new).toBe(0);
+    });
+
+    it('opens at the threshold, in the session and on the hub alike', () => {
+        const state = fresh(CONSTANTS.srs.grammar.wordsBeforeGrammar);
+        expect(selectNextGrammarView(state, true, now).sessionState).toBe('learn');
+        expect(selectGrammarSessionStats(state, true, now).moreNew).toBe(true);
+        expect(selectNextGrammarSessionPreview(state, now).firstStep).toMatchObject({ grammarOpen: true, grammarUnstarted: true });
     });
 });
 
@@ -1334,7 +1369,7 @@ describe('selectGrammarSessionStats', () => {
     });
 
     it('waiting counts actionable points that were NOT committed (came due mid-session)', () => {
-        const midSessionArrival = grammarProgress({ grammarId: 'c', entry: { ...DEFAULT_GRAMMAR_PROGRESS.entry, dueDate: past } });
+        const midSessionArrival = grammarProgress({ grammarId: 'c', introductionAt: past, entry: { ...DEFAULT_GRAMMAR_PROGRESS.entry, dueDate: past } });
         const state = stateWith([midSessionArrival], []);
 
         const stats = selectGrammarSessionStats(state, true, now);
@@ -1413,6 +1448,32 @@ describe('computeConjugationPlan / computeBlankPlan for inflection points', () =
         const plan = await computeBlankPlan(point, null, 0);
 
         expect(plan!.slots[0].accept).toEqual(expect.arrayContaining(['書かせられる', 'かかせられる', '書かされる', 'かかされる']));
+    });
+
+    it('carries a solved model pair from the same point on the first review only, never the asked item', async () => {
+        vi.spyOn(GrammarService, 'loadConjugations').mockResolvedValue(conjugations);
+
+        for (let review = 0; review < CONSTANTS.srs.grammar.modelPairReviews; review++) {
+            const plan = await computeConjugationPlan(tePoint, review);
+            const exercise = grammarExercise(tePoint, plan!);
+            if (exercise.kind !== 'conjugation') throw new Error('expected the drill');
+            const { model, lemma } = exercise.prompt;
+            expect(model).toBeDefined();
+            expect(model!.lemma).not.toBe(lemma);
+            // From the same point's items, solved.
+            expect(conjugations['n5-046'].items.some(i => i.lemma === model!.lemma && i.target === model!.target)).toBe(true);
+            // Of the asked word's class when the point has another of it (飲む beside 書く).
+            if (lemma !== 'する') expect(model!.lemma).not.toBe('する');
+        }
+
+        const later = await computeConjugationPlan(tePoint, CONSTANTS.srs.grammar.modelPairReviews);
+        expect(later!.conjugation!.model).toBeUndefined();
+    });
+
+    it('picks solved pairs for the intro card, one per word class first', () => {
+        const items = [...conjugations['n5-046'].items];
+        expect(selectSolvedPairs(items, 2).map(p => p.lemma)).toEqual(['飲む', 'する']);
+        expect(selectSolvedPairs(items, 3).map(p => p.lemma)).toEqual(['飲む', 'する', '書く']);
     });
 
     it('picks deterministically for a turn, and cycles across reviews', async () => {
@@ -1696,6 +1757,18 @@ describe('realization variant rotation and two-tier grading', () => {
         }
         // The whole point: the learner meets every form of the rule, not just one.
         expect(seen.size).toBeGreaterThan(1);
+    });
+
+    it('marks a realization as one of several only once another form was met (issue #279)', async () => {
+        // The first card has met no other form: no "form N of M" noise on it.
+        expect((await computeBlankPlan(canonical, null, 0))!.realization!.metAnother).toBe(false);
+        const shown = new Set<string>();
+        for (let i = 0; i < 16; i++) {
+            const plan = (await computeBlankPlan(canonical, null, i))!;
+            const metBefore = [...shown].some(id => id !== plan.realization!.pointId);
+            expect(plan.realization!.metAnother).toBe(metBefore);
+            shown.add(plan.realization!.pointId);
+        }
     });
 
     it('is stable within a single turn', async () => {
@@ -2229,6 +2302,8 @@ describe('an inflection point asked inside a sentence (issue #236)', () => {
         expect(plan.example).toEqual(sentence);
         expect(plan.blankWordSpans).toEqual([[4]]);
         expect(plan.slots[0].given).toBe('読む');
+        // Named as the drill names it, for the arrow drawn over the blank.
+        expect(plan.slots[0].givenForm).toBe('polite past');
         expect(gradePlan(plan, ['読みました']).overall).toBe('correct');
         expect(gradePlan(plan, ['よみました']).overall).toBe('correct');
         // The form is the whole question: another form, or the given word copied, is wrong.

@@ -1,13 +1,17 @@
 import type { ReactNode } from "react";
 import { ArrowDown } from "lucide-react";
 import type { GrammarContrastCase, GrammarPoint } from "@gokan/dataset-schema";
-import type { GrammarBlankPlan, GrammarConjugationPrompt } from "../../context/quiz/grammarReducer";
+import type { ConjugationPair, GrammarBlankPlan, GrammarConjugationPrompt } from "../../context/quiz/grammarReducer";
 import { JlptChip } from "../../components/JlptChip";
 import { ContrastCaseText } from "../../components/ContrastCaseText";
 import { MixedText } from "../../components/MixedText";
 import { QuizMasteryCorner } from "../../components/quiz/QuizMasteryCorner";
-import { Ruby } from "../../components/Ruby";
+import { InflectedForm } from "../../components/quiz/InflectedForm";
+import { stemChange } from "../../utils/stemEnding.utils";
+import type { ExerciseCue } from "../../components/quiz/cues";
 import { PointLink } from "./PointLink";
+
+const SITUATION_CUE: ExerciseCue = 'Choose what fits the situation best';
 
 // The grammar activity's prompts: what each of its exercises shows above the answer.
 // The answering itself (inputs, hints, feedback) is the shared card's.
@@ -54,9 +58,9 @@ export function GrammarCardHeader({ point, memoryStrength, answered, formalityLe
                             {FORMALITY_HINT[formalityLevel]}
                         </span>
                     )}
-                    {realization && realization.total > 1 && (
+                    {realization && realization.total > 1 && realization.metAnother && (
                         <span
-                            className="text-xs font-gothic text-tertiary"
+                            className="text-xs font-sans text-tertiary"
                             title="This rule has several equivalent forms. One is drilled per review, and they share one mastery score."
                         >
                             form {realization.index} of {realization.total}
@@ -93,10 +97,19 @@ export function UsageNote({ note, centered = false }: { note: string; centered?:
 }
 
 /** The cue above a sentence: what to do, then the English it starts from (none while a choice card is unanswered: the sentence is read). */
-export function SentenceCue({ instruction, english }: { instruction: string; english?: string }) {
+export function SentenceCue({ instruction, form, english }: {
+    instruction: ExerciseCue;
+    /** The form a blank asks of its given word (AnswerSlot.givenForm), named once here, not over the blank. */
+    form?: string;
+    english?: string;
+}) {
     return (
         <>
-            <p className={`text-center text-sm text-secondary font-gothic ${english ? 'mb-1' : 'mb-8'}`}>{instruction}</p>
+            <p className={`text-center text-sm text-secondary font-sans ${english ? 'mb-1' : 'mb-8'}`}>
+                {instruction}
+                {/* The name wraps as one unit after the dot, never inside (causative- / passive). */}
+                {form && <span className="text-tertiary"> · <span className="whitespace-nowrap">{form}</span></span>}
+            </p>
             {english && <p className="text-center text-lg text-primary font-serif mb-8">{english}</p>}
         </>
     );
@@ -110,43 +123,88 @@ export function SentenceCue({ instruction, english }: { instruction: string; eng
 export function SituationCue({ situation }: { situation: string }) {
     return (
         <>
-            <p className="text-center text-sm text-secondary font-sans mb-1">Choose what fits the situation best</p>
+            <p className="text-center text-sm text-secondary font-sans mb-1">{SITUATION_CUE}</p>
             <p className="text-center text-lg text-primary font-sans mb-2"><MixedText text={situation} /></p>
         </>
     );
 }
 
-const CLASS_LABELS: Record<string, string> = {
-    'godan': 'godan (u-verb)',
-    'ichidan': 'ichidan (ru-verb)',
-    'irregular': 'irregular',
+/** A word class as the learner meets it elsewhere (a word's page says "Godan verb"). */
+const CLASS_LABELS: Record<GrammarConjugationPrompt['wordClass'], string> = {
+    'godan': 'Godan verb',
+    'ichidan': 'Ichidan verb',
+    'irregular': 'Irregular verb',
     'i-adjective': 'い-adjective',
     'na-adjective': 'な-adjective',
 };
+
+/** The drill's form name, which its answer field is described by (one drill on screen at a time). */
+export const CONJUGATION_FORM_LABEL_ID = "conjugation-form";
 
 /**
  * The transformation drill's prompt, for `kind: 'inflection'` points: the ones
  * whose identity is a derivation rather than a fixed marker, so a sentence cloze
  * has nothing invariant to blank. A dictionary form, then the form asked for.
+ * On the point's first review a solved pair from the same point sits beside it,
+ * laid out the same (issue #279): the learner copies a pattern rather than decoding
+ * a label. Once answered, the asked pair is solved too, its changed ending underlined.
  */
-export function ConjugationPrompt({ prompt }: { prompt: GrammarConjugationPrompt }) {
+export function ConjugationPrompt({ prompt, answered }: { prompt: GrammarConjugationPrompt; answered: boolean }) {
+    const asked = <PairColumn pair={prompt} solved={answered} beside={!!prompt.model} />;
     return (
         <>
-            <p className="text-center text-xs text-tertiary font-gothic mb-3">
-                {CLASS_LABELS[prompt.wordClass] ?? prompt.wordClass}
+            <p className="text-center text-xs text-tertiary font-sans mb-1">
+                {CLASS_LABELS[prompt.wordClass]}
             </p>
-            <div className="text-center">
-                <p className="text-3xl font-mincho text-primary leading-snug">{prompt.lemma}</p>
-                <p className="text-sm text-tertiary font-gothic mt-1">{prompt.lemmaReading}</p>
-            </div>
-
-            <div className="text-center mt-4">
-                <ArrowDown className="inline-block w-5 h-5 text-tertiary" aria-hidden="true" />
-                <p className="type-label mt-1">
-                    {prompt.formLabel}
-                </p>
-            </div>
+            {/* Named once: both pairs always ask the same form, so each column keeps only its arrow. */}
+            <p id={CONJUGATION_FORM_LABEL_ID} data-form-label className="type-label text-center mb-3">{prompt.formLabel}</p>
+            {prompt.model ? (
+                <div className="grid grid-cols-2 divide-x divide-divider">
+                    <div className="px-2" role="group" aria-label="Example">
+                        <PairColumn pair={prompt.model} solved model />
+                    </div>
+                    <div className="px-2">{asked}</div>
+                </div>
+            ) : asked}
         </>
+    );
+}
+
+/**
+ * One dictionary form, the arrow, and the form: solved (its ending underlined, as the
+ * dictionary form's, its reading as furigana), or a "?" while it is the question. The model
+ * is drawn in the secondary tone, so the asked pair stays the one in front.
+ */
+function PairColumn({ pair, solved, model = false, beside = false }: {
+    pair: ConjugationPair;
+    solved: boolean;
+    model?: boolean;
+    /** Drawn beside a model: its open question is a "?" level with the model's answer. */
+    beside?: boolean;
+}) {
+    const change = stemChange(pair.lemma, pair.target);
+    const tone = model ? 'text-secondary' : 'text-primary';
+    // Two pairs share the card's width: a long form (書かせられる) wraps at its stem rather than
+    // overflow a phone, and below 360px its ending, kept whole, only fits at text-xl.
+    const size = model || beside ? 'text-xl min-[360px]:text-2xl sm:text-3xl' : 'text-3xl';
+    return (
+        <div className="text-center">
+            <p lang="ja" className={`${size} font-mincho ${tone} leading-snug`}>
+                {solved ? <InflectedForm written={pair.lemma} ending={change.lemmaEnding} /> : pair.lemma}
+            </p>
+            <p lang="ja" className="text-sm text-tertiary font-gothic mt-1">{pair.lemmaReading}</p>
+            <div className="mt-3">
+                <ArrowDown className="inline-block w-5 h-5 text-tertiary" aria-hidden="true" />
+            </div>
+            {solved ? (
+                <p lang="ja" className={`${size} font-mincho ${tone} leading-loose mt-1`}>
+                    <InflectedForm written={pair.target} reading={pair.targetReading} ending={change.formEnding} tone="text-tertiary" />
+                </p>
+            ) : beside && (
+                // Level with the model's form, so the two pairs read across.
+                <p className={`${size} font-mincho text-tertiary leading-loose mt-1`} aria-hidden="true">?</p>
+            )}
+        </div>
     );
 }
 
@@ -154,9 +212,9 @@ export function ConjugationPrompt({ prompt }: { prompt: GrammarConjugationPrompt
 export function ConjugationAnswer({ prompt, size }: { prompt: GrammarConjugationPrompt; size: 'sm' | 'lg' }) {
     return (
         <>
-            <AnswerWithReading written={prompt.target} reading={prompt.targetReading} size={size} />
+            <AnswerWithReading written={prompt.target} reading={prompt.targetReading} ending={stemChange(prompt.lemma, prompt.target).formEnding} size={size} />
             {size === 'lg' && prompt.alternatives && prompt.alternatives.length > 0 && (
-                <p className="text-xs text-tertiary font-gothic mt-2">
+                <p className="text-xs text-tertiary font-sans mt-2">
                     also accepted: {prompt.alternatives.join(', ')}
                 </p>
             )}
@@ -177,18 +235,18 @@ export function ConjugationAnswer({ prompt, size }: { prompt: GrammarConjugation
  * case for any kana-only answer (するとく, 見たい's kana twin) - furigana that
  * repeats the line below it is just noise.
  */
-function AnswerWithReading({ written, reading, size }: { written: string; reading: string; size: 'sm' | 'lg' }) {
+function AnswerWithReading({ written, reading, ending, size }: { written: string; reading: string; ending: string; size: 'sm' | 'lg' }) {
     const main = size === 'lg' ? 'text-2xl' : 'text-base';
 
     // Ruby already renders plain text without a reading: this return is for the line height,
     // leading-loose only where a reading needs the room.
     if (!reading || reading === written) {
-        return <p className={`${main} font-mincho text-primary`}>{written}</p>;
+        return <p className={`${main} font-mincho text-primary`}><InflectedForm written={written} ending={ending} /></p>;
     }
 
     return (
         <p className={`${main} font-mincho text-primary leading-loose`}>
-            <Ruby text={written} reading={reading} tone="text-tertiary" />
+            <InflectedForm written={written} reading={reading} ending={ending} tone="text-tertiary" />
         </p>
     );
 }

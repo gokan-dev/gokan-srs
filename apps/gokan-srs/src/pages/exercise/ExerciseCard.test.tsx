@@ -102,19 +102,74 @@ describe('ExerciseCard placeholders', () => {
         expect(placeholderOf(reading, false)).toBe(CONSTANTS.quiz.hiraganaAnswerPlaceholder);
     });
 
-    it('keeps the conjugation card asking for the form', () => {
-        expect(placeholderOf(conjugation, true)).toBe('Type the form, in romaji or kana');
-        expect(placeholderOf(conjugation, false)).toBe('Type the form...');
+    it('starts the conjugation card from the dictionary form, the word the form is made from', () => {
+        expect(placeholderOf(conjugation, true)).toBe('食べる');
+        expect(placeholderOf(conjugation, false)).toBe('食べる');
     });
 
-    it('draws the placeholder in font-sans whatever its language, while the answer stays gothic', () => {
+    it('draws an English placeholder in font-sans, while the answer stays gothic', () => {
         const on = classesOf(reading, true);
         expect(on).toContain('placeholder:font-sans');
         expect(on).toContain('font-gothic');
         const off = classesOf(reading, false);
         expect(off).toContain('placeholder:font-sans');
         expect(off).toContain('font-gothic');
-        expect(classesOf(conjugation, true)).toContain('placeholder:font-sans');
+    });
+
+    it('draws the conjugation card\'s Japanese placeholder (the dictionary form) in font-gothic', () => {
+        const classes = classesOf(conjugation, true);
+        expect(classes).toContain('placeholder:font-gothic');
+        expect(classes).not.toContain('placeholder:font-sans');
+    });
+});
+
+describe('the conjugation card', () => {
+    const withModel: Exercise = { ...conjugation, prompt: { ...conjugation.prompt, model: { lemma: '見る', lemmaReading: 'みる', target: '見て', targetReading: 'みて' } } };
+
+    it('shows the solved model beside the asked pair, its changed ending underlined, and asks with a "?"', () => {
+        const card = cardOf(withModel, false);
+        expect(card).toContain('aria-label="Example"');
+        expect(card).toMatch(/見<rt[^>]*>み<\/rt><\/ruby><span[^>]*class="underline[^"]*"><span[^>]*>て<\/span><\/span>/);
+        expect(card).toContain('>?</p>');
+        expect(card).not.toContain('食べて');
+    });
+
+    it('names the form once, above the pairs, and not again per column nor in the field\'s label', () => {
+        const card = cardOf(withModel, false);
+        expect(card.split('て-form').length - 1).toBe(1);
+        expect(card).toContain('data-form-label');
+    });
+
+    it('describes its field by the form asked, for a screen reader', () => {
+        const card = cardOf(withModel, false);
+        const describedBy = /<input[^>]*aria-describedby="([^"]+)"/.exec(card)?.[1];
+        expect(describedBy).toBeTruthy();
+        const label = new RegExp(`<p id="${describedBy}"[^>]*>([^<]*)</p>`).exec(card)?.[1];
+        expect(label).toContain('て-form');
+    });
+
+    it('sets the field\'s English label in font-sans', () => {
+        const label = /<label[^>]*class="([^"]*)"[^>]*>Your answer<\/label>/.exec(cardOf(withModel, false))?.[1] ?? '';
+        expect(label).toContain('font-sans');
+    });
+
+    it('sets the solved form\'s reading over it as furigana', () => {
+        expect(cardOf(withModel, false)).toMatch(/<ruby[^>]*>見<rt[^>]*>み<\/rt><\/ruby>/);
+    });
+
+    it('drops the dictionary form from its field once answered, so it does not read as the answer', () => {
+        const answered: ExerciseTurn = { ...newTurn(withModel), feedback: { grade: gradeExercise(withModel, [''], [0]), effects: [] } };
+        const input = /<input[^>]*>/.exec(cardOf(withModel, false, answered))?.[0] ?? '';
+        expect(input).not.toBe('');
+        expect(input).not.toContain('placeholder=');
+    });
+
+    it('shows no model once it has faded', () => {
+        expect(cardOf(conjugation, false)).not.toContain('aria-label="Example"');
+    });
+
+    it('names the word class as a word page does', () => {
+        expect(cardOf(conjugation, false)).toContain('Ichidan verb');
     });
 });
 

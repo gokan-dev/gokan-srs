@@ -13,7 +13,7 @@ interface KanjiSpellingNoteProps {
 export function KanjiSpellingNote({ vocab, className = '' }: KanjiSpellingNoteProps) {
     if (!vocab.usuallyKana) return null;
     return (
-        <div className={`text-sm font-gothic text-tertiary ${className}`}>
+        <div className={`text-sm font-sans text-tertiary ${className}`}>
             Usually written in kana. Kanji spelling: <span lang="ja" className="inline-block max-w-full font-mincho text-secondary">{vocab.writtenForm.kanji}</span>
         </div>
     );

@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { Link } from "react-router-dom";
 import type { GrammarChapter, GrammarPoint } from "@gokan/dataset-schema";
 import { CardSection } from "../../components/ui/CardSection";
@@ -11,6 +12,14 @@ import { useQuiz } from "../../context/useQuiz";
 import { useAsyncData } from "../../hooks/useAsyncData";
 import { useIntroducedGrammarIds } from "../../hooks/useIntroducedGrammarIds";
 import { grammarPath } from "../../utils/navigation.utils";
+import { ArrowRight } from "lucide-react";
+import { InflectedForm } from "../../components/quiz/InflectedForm";
+import { selectSolvedPairs } from "../../context/quiz/grammarSelectors";
+import type { ConjugationPair } from "../../context/quiz/grammarReducer";
+import { stemChange } from "../../utils/stemEnding.utils";
+
+/** Solved pairs on an inflection point's intro card: one per word class first, enough to see the change. */
+const INTRO_PAIRS = 3;
 
 interface GrammarIntroCardProps {
     grammarPoint: GrammarPoint;
@@ -23,6 +32,12 @@ export function GrammarIntroCard({ grammarPoint, onLearn, onSkip }: GrammarIntro
     const chapter: GrammarChapter | null = useAsyncData(grammarPoint.id, () => GrammarService.loadChapterFor(grammarPoint.id)).data ?? null;
 
     const knownIds = useIntroducedGrammarIds();
+    // An inflection point is shown by example first (issue #279): solved pairs from its own
+    // drill, laid out as the drill lays them, the formation under them as their caption.
+    const pairs = useAsyncData(
+        grammarPoint.kind === 'inflection' ? `intro-pairs:${grammarPoint.id}` : null,
+        async () => selectSolvedPairs((await GrammarService.loadConjugations())[grammarPoint.id]?.items ?? [], INTRO_PAIRS),
+    ).data ?? [];
 
     // Where this point sits in its chapter. Worth showing because a chapter is
     // the unit that carries the lesson - "2 of 9 in the register ladder" tells
@@ -93,7 +108,8 @@ export function GrammarIntroCard({ grammarPoint, onLearn, onSkip }: GrammarIntro
 
             <CardSection>
                 <div className="rounded-md border border-divider bg-feedback-background px-4 py-3 text-center">
-                    <p className="type-label mb-1">
+                    {pairs.length > 0 && <SolvedPairs pairs={pairs} />}
+                    <p className={`type-label mb-1 ${pairs.length > 0 ? 'mt-3' : ''}`}>
                         Formation
                     </p>
                     <p className="text-primary font-gothic text-sm">
@@ -116,5 +132,27 @@ export function GrammarIntroCard({ grammarPoint, onLearn, onSkip }: GrammarIntro
                 nothing ready) so it never leaves an empty CardSection behind. */}
             <GrammarContrastCard pointId={grammarPoint.id} knownIds={knownIds} />
         </IntroCardShell>
+    );
+}
+
+/**
+ * Dictionary form → form, one row each, the changed endings underlined in both, each with
+ * its reading as furigana (a learner who knows 20 words reads 飲む here, as the drill shows it
+ * a screen later). A long form wraps in its cell on a phone.
+ */
+export function SolvedPairs({ pairs }: { pairs: ConjugationPair[] }) {
+    return (
+        <div lang="ja" data-solved-pairs className="inline-grid grid-cols-[auto_auto_auto] items-center gap-x-3 gap-y-2 max-w-full font-mincho text-xl text-primary leading-loose">
+            {pairs.map(pair => {
+                const change = stemChange(pair.lemma, pair.target);
+                return (
+                    <Fragment key={`${pair.lemma}:${pair.target}`}>
+                        <span className="text-right"><InflectedForm written={pair.lemma} reading={pair.lemmaReading} ending={change.lemmaEnding} tone="text-tertiary" /></span>
+                        <ArrowRight className="w-4 h-4 text-tertiary" aria-hidden="true" />
+                        <span className="text-left"><InflectedForm written={pair.target} reading={pair.targetReading} ending={change.formEnding} tone="text-tertiary" /></span>
+                    </Fragment>
+                );
+            })}
+        </div>
     );
 }

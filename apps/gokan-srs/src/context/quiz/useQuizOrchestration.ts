@@ -11,7 +11,7 @@ import { isVocabDue } from '../../services/scheduling';
 import { vocabExercise } from '../../services/exercise/builders';
 import { refineMeaningWithAi } from '../../services/exercise/aiRefine';
 import { MigrationService } from '../../services/migration.service';
-import { trackEvent } from '../../services/analytics';
+import { isSeasoned, trackEvent } from '../../services/analytics';
 import { CONSTANTS } from '../../commons/constants';
 import type { SetupValues } from '../../models/state.model';
 import { clearStaleNeedsRetry, syncUsuallyKana } from '../../utils/srs.utils';
@@ -217,6 +217,7 @@ export function useQuizOrchestration(state: QuizState, dispatch: Dispatch<QuizAc
         active: sessionRole === 'activity',
         loading: state.isLoadingVocab,
         romajiInput: state.settings?.romajiInput ?? DEFAULT_SETTINGS.romajiInput,
+        seasoned: isSeasoned(state.progress),
         refine: (current, grade, answers, onStart) => {
             const settings = state.settings;
             const check = settings?.enableGeminiContext && settings.geminiApiKey

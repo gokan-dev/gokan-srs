@@ -10,7 +10,7 @@ import { SentenceClozeCard } from "../../components/quiz/SentenceClozeCard";
 import { StudyCard } from "../../components/quiz/StudyCard";
 import { formatReadingList } from "../quiz/quizFormatting";
 import { ListeningClozeHeader, MeaningPrompt, ProductionClozeHeader, ProductionPrompt, ReadingPrompt } from "../quiz/VocabPrompts";
-import { ConjugationAnswer, ConjugationPrompt, DrillContrastNote, GrammarCardHeader, SentenceCue, SituationCue, UsageNote } from "../grammar/GrammarPrompts";
+import { CONJUGATION_FORM_LABEL_ID, ConjugationAnswer, ConjugationPrompt, DrillContrastNote, GrammarCardHeader, SentenceCue, SituationCue, UsageNote } from "../grammar/GrammarPrompts";
 
 /**
  * Reading and production from a gloss both take the word's reading, in kana: a near miss shows what it was close to, a miss every reading.
@@ -141,7 +141,11 @@ export function ExerciseCard({ api, onVocabClick }: ExerciseCardProps) {
                                 formalityLevel={exercise.realization?.formalityLevel ?? point.formalityLevel}
                                 realization={exercise.realization}
                             />
-                            <SentenceCue instruction="Translate into Japanese" english={exercise.sentence.sentence.en[0]?.text ?? ''} />
+                            <SentenceCue
+                                instruction="Translate into Japanese"
+                                form={exercise.slots.find(s => s.givenForm)?.givenForm}
+                                english={exercise.sentence.sentence.en[0]?.text ?? ''}
+                            />
                         </>
                     )}
                     feedbackExtra={point.usageNote && (
@@ -190,14 +194,19 @@ export function ExerciseCard({ api, onVocabClick }: ExerciseCardProps) {
                 <SingleAnswerCard
                     api={api}
                     kind="conjugation"
-                    inputLabel={`${exercise.prompt.formLabel} of ${exercise.prompt.lemma}`}
-                    inputPlaceholder={api.convertsRomaji(0) ? CONSTANTS.quiz.conjugationRomajiPlaceholder : CONSTANTS.quiz.conjugationPlaceholder}
+                    // The form's name is above the pairs, once: the label does not repeat it.
+                    inputLabel="Your answer"
+                    // The word the form is made from: the field starts where the change does.
+                    inputPlaceholder={exercise.prompt.lemma}
+                    placeholderLang="ja"
+                    // A screen reader hears the form asked with the field, as a sighted learner sees it above.
+                    inputDescribedBy={CONJUGATION_FORM_LABEL_ID}
                     correctAnswer={() => <ConjugationAnswer prompt={exercise.prompt} size={answered ? 'lg' : 'sm'} />}
                     revealable
                     onVocabClick={onVocabClick}
                 >
                     <GrammarCardHeader point={point} memoryStrength={grammarStrength} answered={answered} />
-                    <ConjugationPrompt prompt={exercise.prompt} />
+                    <ConjugationPrompt prompt={exercise.prompt} answered={answered} />
                 </SingleAnswerCard>
             );
 
@@ -213,7 +222,7 @@ export function ExerciseCard({ api, onVocabClick }: ExerciseCardProps) {
                             <GrammarCardHeader point={point} memoryStrength={grammarStrength} answered>
                                 {point.usageNote && <UsageNote note={point.usageNote} centered />}
                             </GrammarCardHeader>
-                            <SentenceCue instruction="No quizzable words in this example - study it instead" english={exercise.sentence.en[0]?.text ?? ''} />
+                            <SentenceCue instruction="No quizzable words in this example. Study it instead." english={exercise.sentence.en[0]?.text ?? ''} />
                         </>
                     )}
                     onVocabClick={onVocabClick}

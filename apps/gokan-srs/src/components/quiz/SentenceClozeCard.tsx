@@ -9,6 +9,8 @@ import { CardSection } from "../ui/CardSection";
 import { InteractiveSentence } from "../InteractiveSentence";
 import { LookUpWords } from "../LookUpWords";
 import { Ruby } from "../Ruby";
+import { stemChange } from "../../utils/stemEnding.utils";
+import { InflectedForm } from "./InflectedForm";
 import { QuizCardFrame } from "./QuizCardFrame";
 import { ClozeBlank } from "./ClozeBlank";
 import { ChoiceBlank, ChoiceNotes, SlotChoices } from "./SlotChoices";
@@ -174,7 +176,10 @@ function synonymWords(turn: ExerciseTurn): { vocabId: string; written: string }[
  * and a link to its word's page when it is a word.
  */
 function RevealedForm({ slot, reading, onVocabClick }: { slot: AnswerSlot; reading?: string; onVocabClick?: (vocabId: string) => void }) {
-    const form = <Ruby text={slot.reveal} reading={reading} tone="text-secondary" />;
+    // A form of a given word shows the change, its ending underlined (飲|まない), as the drill does.
+    const form = slot.givenForm && slot.given
+        ? <InflectedForm written={slot.reveal} reading={reading} ending={stemChange(slot.given, slot.reveal).formEnding} tone="text-secondary" />
+        : <Ruby text={slot.reveal} reading={reading} tone="text-secondary" />;
 
     const vocabId = slot.word?.vocabId;
     if (!vocabId || !onVocabClick) {

@@ -14,9 +14,6 @@ export const CONSTANTS = {
         hiraganaAnswerPlaceholder: "ひらがな",
         /** A Japanese answer field's placeholder while it converts romaji (the "Type romaji as kana" setting). */
         romajiAnswerPlaceholder: "Type in romaji or kana",
-        /** The conjugation drill's placeholder, with and without "Type romaji as kana". */
-        conjugationPlaceholder: "Type the form...",
-        conjugationRomajiPlaceholder: "Type the form, in romaji or kana",
         correctAnswerAutoAdvanceDelay: 1800,
         incorrectAnswerRevealDelay: 400,
     },
@@ -84,6 +81,19 @@ export const CONSTANTS = {
              * card asks for the form where a sentence needs it.
              */
             drillReviewsBeforeSentence: 2,
+            /**
+             * Words a learner learns before grammar opens (issue #279): Gokan is used words first,
+             * so until then the hub has one first step, Vocabulary, and no grammar point is
+             * introduced. About one first session. Listening's matches open at the same count.
+             */
+            wordsBeforeGrammar: 20,
+            /**
+             * Reviews of an inflection point whose drill shows a solved pair from the same point
+             * beside the asked one (issue #279): the learner copies a pattern before the model fades.
+             * One: the first review has the model, the second asks the same form bare, and from
+             * drillReviewsBeforeSentence on the form is asked in a sentence.
+             */
+            modelPairReviews: 1,
         },
 
         /**
@@ -334,6 +344,8 @@ export const CONSTANTS = {
         googleDriveTokenKey: "GOKAN_SRS_GOOGLE_TOKEN",
         themeStorageKey: "gokan-theme",
         lastAccessDateKey: "GOKAN_LAST_ACCESS_DATE",
+        /** Cards answered per exercise kind, up to what the first-day analytics report (services/analytics.ts). */
+        answerCountsKey: "GOKAN_ANSWER_COUNTS",
         /** Drive file holding the write-once snapshot taken before the v8 migration wave. */
         driveBackupFileName: "kanji-progress.pre-v8-backup.json",
         /** Keys older builds wrote that nothing reads any more; removed on load (each pre-v8 backup was a full progress copy). */

@@ -28,7 +28,7 @@ export function LearnKanjiCard({ nextKanji, onUnlock }: LearnKanjiCardProps) {
                         ))}
                     </div>
 
-                    <p className="text-tertiary font-gothic text-sm pt-4">
+                    <p className="text-tertiary font-sans text-sm pt-4">
                         Step {nextKanji.step}
                     </p>
                 </div>

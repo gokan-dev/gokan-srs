@@ -38,7 +38,7 @@ const KindIndicator: React.FC<{ kind: SingleAnswerKind }> = ({ kind }) => {
     return (
         <div className="flex items-center justify-center gap-1.5 mb-3 text-secondary">
             <Icon size={13} strokeWidth={2} />
-            <span className="text-xs font-gothic font-medium">
+            <span className="text-xs font-sans font-medium">
                 {label}
             </span>
         </div>
@@ -52,6 +52,13 @@ interface SingleAnswerCardProps {
     children: React.ReactNode;
     inputLabel: string;
     inputPlaceholder: string;
+    /**
+     * The placeholder's language: English copy is drawn in font-sans; a Japanese one (the drill's
+     * dictionary form, 飲む) in font-gothic, at the field's own size, as Japanese text is.
+     */
+    placeholderLang?: 'en' | 'ja';
+    /** The id of what the field asks, when its label does not say it (the drill's form name, shown once above its pairs). */
+    inputDescribedBy?: string;
     /** The correct answer shown after a miss, and once a revealed hint shows it; the graded form by default. */
     correctAnswer?: (grade: SlotGrade | null) => React.ReactNode;
     /** Offers a Reveal button that shows the answer before submitting (graded a near miss). */
@@ -72,6 +79,8 @@ export function SingleAnswerCard({
     children,
     inputLabel,
     inputPlaceholder,
+    placeholderLang = 'en',
+    inputDescribedBy,
     correctAnswer,
     revealable = false,
     onVocabClick,
@@ -167,25 +176,27 @@ export function SingleAnswerCard({
                     <div className="relative">
                         <label
                             htmlFor="answer"
-                            className={`block mb-2 text-secondary font-gothic font-medium ${isMobile ? 'text-xs' : 'text-sm'}`}
+                            className={`block mb-2 text-secondary font-sans font-medium ${isMobile ? 'text-xs' : 'text-sm'}`}
                         >
                             {inputLabel}
                         </label>
                         <AnswerInput
                             inputRef={inputRef}
                             id="answer"
+                            aria-describedby={inputDescribedBy}
                             value={turn.answers[0] ?? ''}
                             onValueChange={(value) => api.setAnswer(0, value)}
                             convertsRomaji={convertsRomaji}
                             onFocus={() => setIsInputFocused(true)}
                             onBlur={() => setIsInputFocused(false)}
                             className={`w-full border rounded-md text-center transition-all duration-200
-                                font-gothic bg-surface text-primary placeholder:text-input-placeholder placeholder:font-sans caret-accent
+                                font-gothic bg-surface text-primary placeholder:text-input-placeholder ${placeholderLang === 'ja' ? 'placeholder:font-gothic' : 'placeholder:font-sans'} caret-accent
                                 focus:outline-none focus:border-accent focus:ring-4 focus:ring-accent/10
-                                ${isMobile ? 'px-3 py-2 text-lg placeholder:text-sm' : 'px-4 py-3 text-xl'}
+                                ${isMobile ? `px-3 py-2 text-lg ${placeholderLang === 'ja' ? '' : 'placeholder:text-sm'}` : 'px-4 py-3 text-xl'}
                                 ${miss?.inputBorderClass ?? 'border-divider'}
                             `}
-                            placeholder={inputPlaceholder}
+                            // Once answered, the field shows only what was typed: a placeholder (the drill's dictionary form) would read as an answer.
+                            placeholder={feedback ? undefined : inputPlaceholder}
                             autoFocus
                             // Left enabled once revealed, so Enter still submits: a revealed
                             // answer grades as a near miss whatever the input holds.
