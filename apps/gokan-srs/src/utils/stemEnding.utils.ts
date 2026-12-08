@@ -32,3 +32,16 @@ export function splitAtEnding(written: string, reading: string | undefined, endi
     const stemReading = reading && ending && reading.endsWith(ending) ? reading.slice(0, reading.length - ending.length) : undefined;
     return { stem, ending, ...(stemReading ? { stemReading } : {}) };
 }
+
+/**
+ * The longest ending (in code points) kept on one line. Two pairs share a phone's card at text-xl
+ * (about 110px a column at 320px): five kana (させられる) fit whole, so the change is never split;
+ * a longer one (ませんでした, seven) would run past its column, so it wraps like any text
+ * (docs/DESIGN_SYSTEM.md section 6: wrap rather than overflow).
+ */
+export const ENDING_KEPT_WHOLE = 5;
+
+/** Whether an ending is short enough to stay on one line (ENDING_KEPT_WHOLE). */
+export function keepsEndingWhole(ending: string): boolean {
+    return Array.from(ending).length <= ENDING_KEPT_WHOLE;
+}

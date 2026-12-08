@@ -142,7 +142,7 @@ export function GrammarIntroCard({ grammarPoint, onLearn, onSkip }: GrammarIntro
  */
 export function SolvedPairs({ pairs }: { pairs: ConjugationPair[] }) {
     return (
-        <div lang="ja" className="inline-grid grid-cols-[auto_auto_auto] items-center gap-x-3 gap-y-2 max-w-full font-mincho text-xl text-primary leading-loose">
+        <div lang="ja" data-solved-pairs className="inline-grid grid-cols-[auto_auto_auto] items-center gap-x-3 gap-y-2 max-w-full font-mincho text-xl text-primary leading-loose">
             {pairs.map(pair => {
                 const change = stemChange(pair.lemma, pair.target);
                 return (

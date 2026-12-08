@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { splitAtEnding, stemChange } from './stemEnding.utils';
+import { ENDING_KEPT_WHOLE, keepsEndingWhole, splitAtEnding, stemChange } from './stemEnding.utils';
 
 describe('stemChange', () => {
     it('keeps the shared stem and tells the endings apart', () => {
@@ -21,5 +21,14 @@ describe('splitAtEnding', () => {
 
     it('gives no reading when the reading does not end with the ending', () => {
         expect(splitAtEnding('お見えになる', 'おみえになる', '見えになる')).toEqual({ stem: 'お', ending: '見えになる' });
+    });
+});
+
+describe('keepsEndingWhole', () => {
+    it('keeps an ending whole up to the length a phone column fits, by code points', () => {
+        expect(ENDING_KEPT_WHOLE).toBe(5);
+        expect(keepsEndingWhole('させられる')).toBe(true);
+        expect(keepsEndingWhole('じゃなかった')).toBe(false);
+        expect(keepsEndingWhole('ませんでした')).toBe(false);
     });
 });

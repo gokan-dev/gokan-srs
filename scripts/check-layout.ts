@@ -109,7 +109,7 @@
  * Chrome is driven over the DevTools protocol with Bun's own WebSocket: Playwright's transports
  * do not work under Bun on Windows, and this needs nothing installed.
  */
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { KANJI_CHARS, kanjiOrder, type KanjiOrderId } from '@gokan/dataset-schema';
@@ -117,6 +117,7 @@ import { buildMissing, dictionaryListShapes, dictionaryPages, listeningTitlesToM
 import { launchChrome, type Chrome, type Tab } from './lib/chrome';
 import { FIRST_SCREEN_ROWS, firstScreenBudgetOf } from '../apps/gokan-dictionary/src/lib/budgets';
 import { CONSTANTS } from '../apps/gokan-srs/src/commons/constants';
+import { ENDING_KEPT_WHOLE, stemChange } from '../apps/gokan-srs/src/utils/stemEnding.utils';
 
 const VIEWPORTS = [{ width: 320, height: 720 }, { width: 375, height: 812 }];
 const DESKTOP = { width: 1280, height: 800 };
@@ -1479,6 +1480,32 @@ async function checkListeningCloze(chrome: Chrome, app: string, width: number, h
 /** An inflection point with long forms (書かせられる) and sentences that name their host: the drill's two pairs and the sentence card's given word are measured at their widest. */
 const INFLECTION_POINT = 'n4-020';
 
+/**
+ * The inflection point whose drill has the longest changed ending (ませんでした, n5-904 today),
+ * read from the compiled conjugations as stemChange splits them, so a longer one added to the
+ * data is the one measured: its pairs must wrap inside their columns, never run past them.
+ */
+function longestEndingPoint(): { id: string; ending: string } {
+    const parsed: unknown = JSON.parse(readFileSync(join(import.meta.dirname, '../apps/gokan-srs/dataset/compiled/grammar/conjugations.json'), 'utf8'));
+    if (typeof parsed !== 'object' || parsed === null) fail('grammar/conjugations.json is not an object');
+    let longest = { id: '', ending: '' };
+    const entries: [string, unknown][] = Object.entries(parsed);
+    for (const [id, entry] of entries) {
+        const items: unknown = typeof entry === 'object' && entry !== null && 'items' in entry ? entry.items : null;
+        if (!Array.isArray(items)) fail(`grammar/conjugations.json: ${id} has no items`);
+        const list: unknown[] = items;
+        for (const item of list) {
+            if (typeof item !== 'object' || item === null || !('lemma' in item) || !('target' in item)) continue;
+            const { lemma, target } = item;
+            if (typeof lemma !== 'string' || typeof target !== 'string') continue;
+            const ending = stemChange(lemma, target).formEnding;
+            if (Array.from(ending).length > Array.from(longest.ending).length) longest = { id, ending };
+        }
+    }
+    if (!longest.id) fail('grammar/conjugations.json has no drill item');
+    return longest;
+}
+
 /** Sets a grammar point's review count in the stored record (compact or readable), so the session serves the card that count asks for. */
 const setGrammarReviews = (id: string, reviews: number) => `(async () => {
     const key = 'GOKAN_SRS_PROGRESS';
@@ -1540,11 +1567,14 @@ const ANSWERED_GIVEN_BLANK = `(() => {
     return problems;
 })()`;
 
-/** Problems with a conjugation's underlined ending: it breaks across lines, splitting the change it shows. */
+/**
+ * Problems with a conjugation's underlined ending kept whole (ENDING_KEPT_WHOLE kana at most): it
+ * breaks across lines, splitting the change it shows. A longer ending wraps by design.
+ */
 const ENDING_ON_ONE_LINE = `(() => {
     const endings = [...document.querySelectorAll('form span.underline')];
     if (endings.length === 0) return ['no underlined ending on the drill'];
-    return endings.filter(el => el.getClientRects().length > 1)
+    return endings.filter(el => Array.from(el.textContent).length <= ${ENDING_KEPT_WHOLE} && el.getClientRects().length > 1)
         .map(el => 'the ending ' + el.textContent + ' breaks across ' + el.getClientRects().length + ' lines');
 })()`;
 
@@ -1574,6 +1604,100 @@ const PAIRS_WITHIN_COLUMNS = `(() => {
 })()`;
 
 /**
+ * Problems with the intro card's solved pairs: the grid, or an ending in it, past its box's
+ * content edge (an ending kept whole in an auto column cannot shrink, so a long one would push
+ * the grid past the card on a phone).
+ */
+const SOLVED_PAIRS_WITHIN_BOX = `(() => {
+    const grid = document.querySelector('[data-solved-pairs]');
+    if (!grid) return ['no solved pairs on the intro card ([data-solved-pairs])'];
+    const box = grid.parentElement;
+    const problems = [];
+    if (box.scrollWidth > box.clientWidth) problems.push('the pairs box overflows by ' + (box.scrollWidth - box.clientWidth) + 'px');
+    const rect = box.getBoundingClientRect();
+    const style = getComputedStyle(box);
+    const left = rect.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft);
+    const right = rect.right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight);
+    for (const el of [grid, ...grid.querySelectorAll('span.underline')]) {
+        for (const r of el.getClientRects()) {
+            if (r.right > right + 0.5 || r.left < left - 0.5) problems.push((el === grid ? 'the pairs grid' : 'the ending ' + el.textContent) + ' runs ' + Math.round(Math.max(r.right - right, left - r.left)) + 'px past its box');
+        }
+    }
+    return problems;
+})()`;
+
+/** A fresh learner who learns a grammar point from its page, so the next grammar session serves it. */
+async function learnGrammarPoint(tab: Tab, app: string, point: string): Promise<void> {
+    await tab.goto(`${app}/`, 'I already know some kanji');
+    await tab.click('I already know some kanji');
+    await tab.until(`document.body.innerText.includes('Kanji learning method')`, 'the setup screen');
+    await tab.click('Start learning');
+    await tab.goto(`${app}/grammar/${point}`, 'Formation');
+    await tab.click('Learn this grammar point');
+    await tab.until(`!document.body.innerText.includes('Not in your study yet')`, 'the grammar point in study', 5000);
+}
+
+/** Makes a learned grammar point due, with a review count that decides its card (0: the drill with its model). */
+async function makeGrammarDue(tab: Tab, app: string, point: string, reviews: number): Promise<void> {
+    await tab.goto(`${app}/vocab`, 'Vocabulary');
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    await tab.evaluate<void>(makeDue(GRAMMAR_ENTRY, point));
+    await tab.evaluate<void>(setGrammarReviews(point, reviews));
+}
+
+/** Clears a grammar point's introduction in the stored record, so the session opens it on its intro card. */
+const unintroduceGrammar = (id: string) => `(async () => {
+    const key = 'GOKAN_SRS_PROGRESS';
+    const done = request => new Promise((resolve, reject) => { request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
+    const db = await done(indexedDB.open('gokan-srs'));
+    const progress = JSON.parse(await done(db.transaction('progress').objectStore('progress').get(key)));
+    const queue = progress.gq ?? progress.grammarQueue;
+    const item = queue.find(entry => (entry.gi ?? entry.grammarId) === ${JSON.stringify(id)});
+    item['gi' in item ? 'ia' : 'introductionAt'] = null;
+    await done(db.transaction('progress', 'readwrite').objectStore('progress').put(JSON.stringify(progress), key));
+    db.close();
+})()`;
+
+/**
+ * The point with the longest changed ending (longestEndingPoint: ませんでした, seven kana), on a
+ * phone: its drill's two pairs, asked and answered, and its intro card's solved pairs stay inside
+ * their box and columns (1.78.0-rc.4: an ending kept whole at any length ran about 30px past a
+ * 320px column). An ending this long wraps; one within ENDING_KEPT_WHOLE still never breaks.
+ */
+async function checkLongestEnding(chrome: Chrome, app: string, width: number, height: number): Promise<void> {
+    const { id, ending } = longestEndingPoint();
+    const tab = await chrome.openTab(width, height);
+    const page = `srs /grammar, ${id}'s cards (ending ${ending})`;
+    try {
+        await learnGrammarPoint(tab, app, id);
+
+        await makeGrammarDue(tab, app, id, 0);
+        await tab.goto(`${app}/grammar`, 'Conjugation');
+        await tab.until(`document.querySelector('[aria-label="Example"]') !== null`, "the drill's model pair", 10000);
+        await measure(tab, `${page}, the drill with its model`, width);
+        for (const problem of await tab.evaluate<string[]>(ENDING_ON_ONE_LINE)) failures.push(`${width}px ${page}, the drill: ${problem}`);
+        for (const problem of await tab.evaluate<string[]>(PAIRS_WITHIN_COLUMNS)) failures.push(`${width}px ${page}, the drill: ${problem}`);
+        await tab.click('Submit');
+        await tab.until(`[...document.querySelectorAll('button')].some(el => el.textContent.trim().startsWith('Continue'))`, 'the answered drill', 10000);
+        await measure(tab, `${page}, the drill answered`, width);
+        for (const problem of await tab.evaluate<string[]>(ENDING_ON_ONE_LINE)) failures.push(`${width}px ${page}, the drill answered: ${problem}`);
+        for (const problem of await tab.evaluate<string[]>(PAIRS_WITHIN_COLUMNS)) failures.push(`${width}px ${page}, the drill answered: ${problem}`);
+
+        // Last: an unintroduced point's record is left as the intro card reads it.
+        await makeGrammarDue(tab, app, id, 0);
+        await tab.evaluate<void>(unintroduceGrammar(id));
+        await tab.goto(`${app}/grammar`, 'Formation');
+        await tab.until(`document.querySelector('[data-solved-pairs]') !== null`, "the intro card's solved pairs", 10000);
+        await measure(tab, `${page}, the intro card`, width);
+        for (const problem of await tab.evaluate<string[]>(SOLVED_PAIRS_WITHIN_BOX)) failures.push(`${width}px ${page}, the intro card: ${problem}`);
+    } catch (error) {
+        failures.push(`${width}px ${page}: ${error instanceof Error ? error.message : String(error)}`);
+    } finally {
+        await tab.close();
+    }
+}
+
+/**
  * An inflection point's cards (issue #279), on a fresh learner who learns the point from its page
  * and has it made due: its first review is the conjugation drill with a solved model pair beside
  * the asked one (`[aria-label="Example"]`), measured asked and answered; its third is the sentence
@@ -1593,20 +1717,9 @@ async function checkInflectionCards(chrome: Chrome, app: string, width: number, 
         await tab.click('Submit');
         await tab.until(`[...document.querySelectorAll('button')].some(el => el.textContent.trim().startsWith('Continue'))`, `the answered ${label}`, 10000);
     };
-    const due = async (reviews: number) => {
-        await tab.goto(`${app}/vocab`, 'Vocabulary');
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        await tab.evaluate<void>(makeDue(GRAMMAR_ENTRY, INFLECTION_POINT));
-        await tab.evaluate<void>(setGrammarReviews(INFLECTION_POINT, reviews));
-    };
+    const due = (reviews: number) => makeGrammarDue(tab, app, INFLECTION_POINT, reviews);
     try {
-        await tab.goto(`${app}/`, 'I already know some kanji');
-        await tab.click('I already know some kanji');
-        await tab.until(`document.body.innerText.includes('Kanji learning method')`, 'the setup screen');
-        await tab.click('Start learning');
-        await tab.goto(`${app}/grammar/${INFLECTION_POINT}`, 'Formation');
-        await tab.click('Learn this grammar point');
-        await tab.until(`!document.body.innerText.includes('Not in your study yet')`, 'the grammar point in study', 5000);
+        await learnGrammarPoint(tab, app, INFLECTION_POINT);
 
         await due(0);
         await tab.goto(`${app}/grammar`, 'Conjugation');
@@ -3568,6 +3681,7 @@ try {
         await checkLongHeadwordIntro(chrome, app, width, height);
         await checkListeningCloze(chrome, app, width, height);
         await checkInflectionCards(chrome, app, width, height);
+        await checkLongestEnding(chrome, app, width, height);
         await measureFuriganaFixture(tab, `${app}/vocab/${FURIGANA_VOCAB}`, 'Examples', `srs /vocab/${FURIGANA_VOCAB}`, width, `${PLAY_BUTTONS}, ${PAGE_TABS}`);
         await checkSentencePlayButtons(tab, `srs /vocab/${FURIGANA_VOCAB}`, width);
         await checkExamplesUnruled(tab, `srs /vocab/${FURIGANA_VOCAB}`, width);
