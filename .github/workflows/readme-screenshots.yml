@@ -84,10 +84,12 @@ jobs:
       - name: Install dependencies
         run: bun install
 
-      # The sites load their faces from Google Fonts. These are the fallback while a face loads,
-      # so a frame caught before it has Japanese glyphs rather than boxes (the runner has none).
-      - name: Install Japanese fonts
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk >/dev/null
+      # The runner has no Japanese fonts and no Inter. gokan-srs loads its faces from Google Fonts
+      # (these are the fallback while one loads), but the dictionary's sans and Japanese text use
+      # the reader's own fonts, Inter first: without it the dictionary's images show DejaVu Sans,
+      # which no reader on a Mac or a PC sees.
+      - name: Install fonts
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk fonts-inter >/dev/null
 
       - name: Take the screenshots
         run: bun scripts/readme-screenshots.ts
