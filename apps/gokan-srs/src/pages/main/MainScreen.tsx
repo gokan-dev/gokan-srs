@@ -66,7 +66,7 @@ export const MainScreen: React.FC = () => {
         <Page width="narrow">
             <PageHeader
                 title="Study"
-                subtitle={hubSummary(reviewsDue, [nextReviewAt, grammarNextReviewAt], now, firstStep)}
+                subtitle={hubSummary(reviewsDue, [nextReviewAt, grammarNextReviewAt], now, firstStep, primary)}
                 className="mb-8"
             />
 

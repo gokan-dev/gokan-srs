@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ENDING_KEPT_WHOLE, keepsEndingWhole, splitAtEnding, stemChange } from './stemEnding.utils';
+import { ENDING_KEPT_WHOLE, endingRuns, keepsEndingWhole, splitAtEnding, stemChange } from './stemEnding.utils';
 
 describe('stemChange', () => {
     it('keeps the shared stem and tells the endings apart', () => {
@@ -30,5 +30,18 @@ describe('keepsEndingWhole', () => {
         expect(keepsEndingWhole('させられる')).toBe(true);
         expect(keepsEndingWhole('じゃなかった')).toBe(false);
         expect(keepsEndingWhole('ませんでした')).toBe(false);
+    });
+});
+
+describe('endingRuns', () => {
+    it('keeps an ending within the limit as one run', () => {
+        expect(endingRuns('させられる')).toEqual(['させられる']);
+        expect(endingRuns('ない')).toEqual(['ない']);
+    });
+
+    it('splits a longer ending at its middle, by code points', () => {
+        expect(endingRuns('ませんでした')).toEqual(['ません', 'でした']);
+        expect(endingRuns('じゃなかった')).toEqual(['じゃな', 'かった']);
+        expect(endingRuns('いませんでした')).toEqual(['いませ', 'んでした']);
     });
 });

@@ -40,6 +40,11 @@ describe('VocabQuizScreen: the session end that opens grammar (issue 279)', () =
         expect(html).toContain('Grammar is open.');
     });
 
+    it('drops "start another session" from the cleared line once grammar opens, so it points at the primary button', () => {
+        expect(screenAt('session-complete', opening)).not.toContain('Take a break, or start another session now.');
+        expect(screenAt('session-complete', opening - 1)).toContain('Take a break, or start another session now.');
+    });
+
     it.each(['session-complete', 'waiting'])('offers no grammar on %s short of the words', state => {
         expect(screenAt(state, opening - 1)).not.toContain('Start grammar');
     });

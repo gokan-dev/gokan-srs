@@ -51,10 +51,20 @@ describe('hubSummary', () => {
         expect(hubSummary(0, [null], now)).toBe('All caught up.');
     });
 
-    it('says what is waiting instead of "All caught up" for a learner with no word yet, or grammar just opened', () => {
-        expect(hubSummary(0, [null], now, fresh)).toBe('Start with your first words.');
-        expect(hubSummary(0, [null], now, opened)).toBe('Grammar is open. Its first point is ready.');
-        expect(hubSummary(0, [null], now, shut)).toBe('All caught up.');
+    it('says what comes next instead of "All caught up" for a learner with no word yet', () => {
+        expect(hubSummary(0, [null], now, fresh, 'vocab')).toBe('Grammar opens at 20 words.');
+        expect(hubSummary(0, [null], now, shut, 'vocab')).toBe('All caught up.');
+    });
+
+    it('never repeats the Vocabulary card\'s headline for a learner with no word yet', () => {
+        const headline = hubFirstSteps(fresh).vocab;
+        expect(headline).not.toBeNull();
+        expect(hubSummary(0, [null], now, fresh, 'vocab').replace(/\.$/, '')).not.toBe(headline);
+    });
+
+    it('names grammar\'s first point only when Grammar is the primary button', () => {
+        expect(hubSummary(0, [null], now, opened, 'grammar')).toBe('Grammar is open. Its first point is ready.');
+        expect(hubSummary(0, [null], now, opened, 'vocab')).toBe('All caught up.');
     });
 });
 

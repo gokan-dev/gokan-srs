@@ -1568,15 +1568,41 @@ const ANSWERED_GIVEN_BLANK = `(() => {
 })()`;
 
 /**
- * Problems with a conjugation's underlined ending kept whole (ENDING_KEPT_WHOLE kana at most): it
- * breaks across lines, splitting the change it shows. A longer ending wraps by design.
+ * Problems with a conjugation's underlined endings under a scope (the drill's form, the intro
+ * card's pairs). One within ENDING_KEPT_WHOLE kana breaks across lines, splitting the change it
+ * shows. A longer one (endingRuns) breaks only at its middle: at most two lines, each holding two
+ * kana or more (1.78.0-rc.5: 見ませんでし / た left a lone kana under its own underline). Lines are
+ * told apart by each character's box, measured with a Range over the ending's text.
  */
-const ENDING_ON_ONE_LINE = `(() => {
-    const endings = [...document.querySelectorAll('form span.underline')];
-    if (endings.length === 0) return ['no underlined ending on the drill'];
-    return endings.filter(el => Array.from(el.textContent).length <= ${ENDING_KEPT_WHOLE} && el.getClientRects().length > 1)
-        .map(el => 'the ending ' + el.textContent + ' breaks across ' + el.getClientRects().length + ' lines');
+const endingLines = (scope: string) => `(() => {
+    const endings = [...document.querySelectorAll(${JSON.stringify(`${scope} span.underline`)})];
+    if (endings.length === 0) return ['no underlined ending in ${scope}'];
+    const problems = [];
+    for (const el of endings) {
+        const text = el.textContent;
+        if (Array.from(text).length <= ${ENDING_KEPT_WHOLE}) {
+            if (el.getClientRects().length > 1) problems.push('the ending ' + text + ' breaks across ' + el.getClientRects().length + ' lines');
+            continue;
+        }
+        const lines = [];
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            for (let i = 0; i < node.data.length; i++) {
+                const range = document.createRange();
+                range.setStart(node, i);
+                range.setEnd(node, i + 1);
+                const top = range.getBoundingClientRect().top;
+                const line = lines.find(l => Math.abs(l.top - top) < 4);
+                if (line) line.count++; else lines.push({ top, count: 1 });
+            }
+        }
+        if (lines.length > 2) problems.push('the ending ' + text + ' breaks across ' + lines.length + ' lines');
+        if (lines.length > 1 && lines.some(l => l.count < 2)) problems.push('the ending ' + text + ' leaves ' + lines.map(l => l.count).join(' / ') + ' kana a line');
+    }
+    return problems;
 })()`;
+
+const ENDING_ON_ONE_LINE = endingLines('form');
 
 /**
  * Problems with the drill's pair columns: a form wider than its column (1.78.0-rc.3: at 320px the
@@ -1662,7 +1688,7 @@ const unintroduceGrammar = (id: string) => `(async () => {
  * The point with the longest changed ending (longestEndingPoint: ませんでした, seven kana), on a
  * phone: its drill's two pairs, asked and answered, and its intro card's solved pairs stay inside
  * their box and columns (1.78.0-rc.4: an ending kept whole at any length ran about 30px past a
- * 320px column). An ending this long wraps; one within ENDING_KEPT_WHOLE still never breaks.
+ * 320px column). An ending this long breaks only at its middle; one within ENDING_KEPT_WHOLE never breaks.
  */
 async function checkLongestEnding(chrome: Chrome, app: string, width: number, height: number): Promise<void> {
     const { id, ending } = longestEndingPoint();
@@ -1690,6 +1716,7 @@ async function checkLongestEnding(chrome: Chrome, app: string, width: number, he
         await tab.until(`document.querySelector('[data-solved-pairs]') !== null`, "the intro card's solved pairs", 10000);
         await measure(tab, `${page}, the intro card`, width);
         for (const problem of await tab.evaluate<string[]>(SOLVED_PAIRS_WITHIN_BOX)) failures.push(`${width}px ${page}, the intro card: ${problem}`);
+        for (const problem of await tab.evaluate<string[]>(endingLines('[data-solved-pairs]'))) failures.push(`${width}px ${page}, the intro card: ${problem}`);
     } catch (error) {
         failures.push(`${width}px ${page}: ${error instanceof Error ? error.message : String(error)}`);
     } finally {

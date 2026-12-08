@@ -1,3 +1,4 @@
+import { CONSTANTS } from "../commons/constants";
 import { formatDurationUntil } from "./time.utils";
 import type { FirstStep } from "./firstStep.utils";
 
@@ -49,13 +50,16 @@ export function hubPrimaryActivity(vocab: ActivityWork, grammar: ActivityWork, f
 /**
  * The hub's subtitle: "43 reviews due", or once nothing is due "All caught up.
  * Next review in 2 h 15 min." (the earliest of the given dates, when there is one).
- * A first step waiting is said instead of "All caught up" (hubFirstSteps).
+ * A first step waiting is said instead of "All caught up" (hubFirstSteps), never the line the
+ * card under it already says: a learner with no word yet reads what comes after the words their
+ * card starts them on, and grammar's first point is named only when Grammar is the primary
+ * button (`primary`, hubPrimaryActivity), so the subtitle never points away from it.
  */
-export function hubSummary(reviewsDue: number, nextReviews: (Date | null)[], now: number, firstStep: HubFirstStep = UNDER_WAY): string {
+export function hubSummary(reviewsDue: number, nextReviews: (Date | null)[], now: number, firstStep: HubFirstStep = UNDER_WAY, primary: HubActivity | null = null): string {
     if (reviewsDue > 0) return `${reviewsDue.toLocaleString('en-US')} review${reviewsDue === 1 ? '' : 's'} due`;
     const waiting = hubFirstSteps(firstStep);
-    if (waiting.vocab) return `${waiting.vocab}.`;
-    if (waiting.grammar) return 'Grammar is open. Its first point is ready.';
+    if (waiting.vocab) return `Grammar opens at ${CONSTANTS.srs.grammar.wordsBeforeGrammar} words.`;
+    if (waiting.grammar && primary === 'grammar') return 'Grammar is open. Its first point is ready.';
     const next = nextReviews
         .filter((date): date is Date => date !== null)
         .sort((a, b) => a.getTime() - b.getTime())[0];

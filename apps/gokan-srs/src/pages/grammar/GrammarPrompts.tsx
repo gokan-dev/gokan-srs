@@ -107,7 +107,8 @@ export function SentenceCue({ instruction, form, english }: {
         <>
             <p className={`text-center text-sm text-secondary font-sans ${english ? 'mb-1' : 'mb-8'}`}>
                 {instruction}
-                {form && <span className="text-tertiary"> · {form}</span>}
+                {/* The name wraps as one unit after the dot, never inside (causative- / passive). */}
+                {form && <span className="text-tertiary"> · <span className="whitespace-nowrap">{form}</span></span>}
             </p>
             {english && <p className="text-center text-lg text-primary font-serif mb-8">{english}</p>}
         </>

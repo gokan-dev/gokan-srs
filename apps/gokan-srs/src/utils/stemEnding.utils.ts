@@ -36,12 +36,24 @@ export function splitAtEnding(written: string, reading: string | undefined, endi
 /**
  * The longest ending (in code points) kept on one line. Two pairs share a phone's card at text-xl
  * (about 110px a column at 320px): five kana (させられる) fit whole, so the change is never split;
- * a longer one (ませんでした, seven) would run past its column, so it wraps like any text
- * (docs/DESIGN_SYSTEM.md section 6: wrap rather than overflow).
+ * a longer one (ませんでした, seven) would run past its column, so it breaks only at its middle
+ * (endingRuns), never leaving one kana alone (docs/DESIGN_SYSTEM.md section 6: wrap rather than overflow).
  */
 export const ENDING_KEPT_WHOLE = 5;
 
 /** Whether an ending is short enough to stay on one line (ENDING_KEPT_WHOLE). */
 export function keepsEndingWhole(ending: string): boolean {
     return Array.from(ending).length <= ENDING_KEPT_WHOLE;
+}
+
+/**
+ * An ending as the runs each kept on one line: the whole ending when it is short enough
+ * (keepsEndingWhole), else its two halves split by code point at the middle (ません|でした,
+ * じゃな|かった), so a long ending can break in one place only and no line holds a lone kana.
+ */
+export function endingRuns(ending: string): string[] {
+    if (keepsEndingWhole(ending)) return [ending];
+    const chars = Array.from(ending);
+    const middle = Math.floor(chars.length / 2);
+    return [chars.slice(0, middle).join(''), chars.slice(middle).join('')];
 }
