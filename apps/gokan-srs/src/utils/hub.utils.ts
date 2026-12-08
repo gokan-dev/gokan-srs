@@ -12,10 +12,10 @@ export interface ActivityWork {
 export type HubActivity = 'vocab' | 'grammar';
 
 /** What the hub reads of the first step (firstStepOf). */
-export type HubFirstStep = Pick<FirstStep, 'learned' | 'grammarOpen' | 'grammarUnstarted'>;
+export type HubFirstStep = Pick<FirstStep, 'learned' | 'threshold' | 'grammarOpen' | 'grammarUnstarted'>;
 
 /** A learner past the first step: words learned, grammar under way. */
-const UNDER_WAY: HubFirstStep = { learned: 1, grammarOpen: true, grammarUnstarted: false };
+const UNDER_WAY: HubFirstStep = { learned: 1, threshold: CONSTANTS.srs.grammar.wordsBeforeGrammar, grammarOpen: true, grammarUnstarted: false };
 
 const hasWork = (work: ActivityWork) => work.review + work.new + work.retries > 0;
 
@@ -51,14 +51,16 @@ export function hubPrimaryActivity(vocab: ActivityWork, grammar: ActivityWork, f
  * The hub's subtitle: "43 reviews due", or once nothing is due "All caught up.
  * Next review in 2 h 15 min." (the earliest of the given dates, when there is one).
  * A first step waiting is said instead of "All caught up" (hubFirstSteps), never the line the
- * card under it already says: a learner with no word yet reads what comes after the words their
- * card starts them on, and grammar's first point is named only when Grammar is the primary
- * button (`primary`, hubPrimaryActivity), so the subtitle never points away from it.
+ * card under it already says: a learner with no word yet whose grammar is still closed reads what
+ * comes after the words their card starts them on (one with grammar under way, from a point
+ * learned from its page or synced, is not told it is closed), and grammar's first point is
+ * named only when Grammar is the primary button (`primary`, hubPrimaryActivity), so the
+ * subtitle never points away from it.
  */
 export function hubSummary(reviewsDue: number, nextReviews: (Date | null)[], now: number, firstStep: HubFirstStep = UNDER_WAY, primary: HubActivity | null = null): string {
     if (reviewsDue > 0) return `${reviewsDue.toLocaleString('en-US')} review${reviewsDue === 1 ? '' : 's'} due`;
     const waiting = hubFirstSteps(firstStep);
-    if (waiting.vocab) return `Grammar opens at ${CONSTANTS.srs.grammar.wordsBeforeGrammar} words.`;
+    if (waiting.vocab && !firstStep.grammarOpen) return `Grammar opens at ${firstStep.threshold} words.`;
     if (waiting.grammar && primary === 'grammar') return 'Grammar is open. Its first point is ready.';
     const next = nextReviews
         .filter((date): date is Date => date !== null)

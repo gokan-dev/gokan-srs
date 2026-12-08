@@ -3,11 +3,13 @@ import { hubFirstSteps, hubPrimaryActivity, hubSummary } from './hub.utils';
 
 const none = { review: 0, new: 0, retries: 0 };
 /** A brand-new learner: no word yet, grammar shut. */
-const fresh = { learned: 0, grammarOpen: false, grammarUnstarted: false };
+const fresh = { learned: 0, threshold: 20, grammarOpen: false, grammarUnstarted: false };
 /** The moment the first words open grammar: no point introduced yet. */
-const opened = { learned: 20, grammarOpen: true, grammarUnstarted: true };
+const opened = { learned: 20, threshold: 20, grammarOpen: true, grammarUnstarted: true };
 /** Short of the words, grammar shut. */
-const shut = { learned: 5, grammarOpen: false, grammarUnstarted: false };
+const shut = { learned: 5, threshold: 20, grammarOpen: false, grammarUnstarted: false };
+/** No word yet, but a point under way (learned from its page, or synced): grammar is open. */
+const pointFirst = { learned: 0, threshold: 20, grammarOpen: true, grammarUnstarted: false };
 
 describe('hubPrimaryActivity', () => {
     it('picks vocabulary first when it has any work', () => {
@@ -54,6 +56,10 @@ describe('hubSummary', () => {
     it('says what comes next instead of "All caught up" for a learner with no word yet', () => {
         expect(hubSummary(0, [null], now, fresh, 'vocab')).toBe('Grammar opens at 20 words.');
         expect(hubSummary(0, [null], now, shut, 'vocab')).toBe('All caught up.');
+    });
+
+    it('never says grammar is closed to a learner with no word but a point under way', () => {
+        expect(hubSummary(0, [null], now, pointFirst, 'vocab')).toBe('All caught up.');
     });
 
     it('never repeats the Vocabulary card\'s headline for a learner with no word yet', () => {
