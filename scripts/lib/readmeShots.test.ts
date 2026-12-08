@@ -47,6 +47,11 @@ describe('navCoverageProblems', () => {
         expect(navCoverageProblems(destinations, shots, {})).toEqual(['Kanji (/kanji) has no README shot: add one to readmeShots.ts and a README section, or say why in NOT_SHOWN']);
     });
 
+    it('counts a page as the app\'s header does: /kanjiX is not inside Kanji', () => {
+        expect(navCoverageProblems(destinations, [...shots, { site: 'srs', shows: '/kanjiX' }], {}))
+            .toEqual(['Kanji (/kanji) has no README shot: add one to readmeShots.ts and a README section, or say why in NOT_SHOWN']);
+    });
+
     it('does not count a dictionary page as the app\'s', () => {
         expect(navCoverageProblems(destinations, [{ site: 'srs', shows: '/' }, { site: 'dictionary', shows: '/grammar/x' }], { Kanji: 'not yet' }))
             .toEqual(['Grammar (/grammar/chapters) has no README shot: add one to readmeShots.ts and a README section, or say why in NOT_SHOWN']);

@@ -95,7 +95,18 @@ jobs:
         run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk fonts-inter >/dev/null
 
       - name: Take the screenshots
+        env:
+          README_SHOT_FAILURES: ${{ runner.temp }}/readme-failed
         run: bun scripts/readme-screenshots.ts
+
+      # What the page showed when a shot stopped, on any branch: the first thing to look at.
+      - name: Keep what a failed shot showed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: readme-failed
+          path: ${{ runner.temp }}/readme-failed/
+          if-no-files-found: ignore
 
       # A trial run on another branch opens nothing: its images are this run's artifact, to look
       # at. A PR from it would carry that branch's commits along with the images.

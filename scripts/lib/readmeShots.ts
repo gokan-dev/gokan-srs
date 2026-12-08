@@ -3,6 +3,7 @@
  * checks that keep them in step with the README and with the app. The script holds how each shot
  * is reached; this list holds what it is, so a test can read it without starting Chrome.
  */
+import { isDestinationActive, type NavDestination } from '../../apps/gokan-srs/src/utils/navigation.utils';
 
 export interface ShotPlan {
     /** Its file in ressources/: a still is `<name>.png` (dark) and `<name>-light.png`, a GIF `<name>.gif`. */
@@ -51,17 +52,14 @@ export function readmeImageProblems(readme: string, shots: readonly Pick<ShotPla
     ];
 }
 
-interface Destination {
-    label: string;
-    to: string;
-    /** Path prefixes inside the destination, as navigation.utils.ts writes them. */
-    sections: readonly string[];
-}
-
-/** Every destination is shown by an app shot or named in `notShown`, and `notShown` names only destinations no shot shows. */
-export function navCoverageProblems(destinations: readonly Destination[], shots: readonly Pick<ShotPlan, 'site' | 'shows'>[], notShown: Readonly<Record<string, string>>): string[] {
+/**
+ * Every destination is shown by an app shot or named in `notShown`, and `notShown` names only
+ * destinations no shot shows. A shot shows a destination when the app's header would mark it
+ * active on the shot's page (isDestinationActive).
+ */
+export function navCoverageProblems(destinations: readonly NavDestination[], shots: readonly Pick<ShotPlan, 'site' | 'shows'>[], notShown: Readonly<Record<string, string>>): string[] {
     const appPages = shots.filter(shot => shot.site === 'srs').map(shot => shot.shows);
-    const covered = (destination: Destination): boolean => appPages.some(page => page === destination.to || destination.sections.some(section => page.startsWith(section)));
+    const covered = (destination: NavDestination): boolean => appPages.some(page => isDestinationActive(page, destination));
     const labels = new Set(destinations.map(destination => destination.label));
     return [
         ...destinations.flatMap(destination => {

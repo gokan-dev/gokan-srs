@@ -12,7 +12,7 @@
  * (scripts/lib/readmeImages.ts), so a run against an unchanged site changes no file. The workflow
  * (.github/workflows/readme-screenshots.yml) opens a PR when one did.
  */
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -104,7 +104,17 @@ const STEPS: Record<ShotName, ShotSteps> = {
     'gokan-srs-hub': {
         // Down to the week's activity chart under the cards.
         height: 960,
-        run: async ({ tab, origin }) => { await tab.goto(`${origin}/`, 'Start review'); },
+        run: async ({ tab, origin }) => {
+            await tab.goto(`${origin}/`, 'Start review');
+            // HIDDEN keeps the covers out only while its selector fits the hub's markup: once the
+            // row has its best match (its covers are in), no image of it may show, or the shot stops.
+            await tab.until(`document.body.innerText.includes('Best match')`, 'the Listening row');
+            const shown = await tab.evaluate<number>(`[...document.querySelectorAll('main section')]
+                .filter(section => section.querySelector('a[href="/listening"]'))
+                .flatMap(section => [...section.querySelectorAll('img')])
+                .filter(img => img.getClientRects().length > 0).length`);
+            if (shown > 0) throw new Error(`the hub shows ${shown} Listening cover(s): HIDDEN no longer fits its markup`);
+        },
     },
     'gokan-srs-vocab-quiz': {
         // One reading card, then meaning cards asked in a sentence (the README's two schedules).
@@ -497,8 +507,11 @@ async function main(): Promise<void> {
                     try {
                         await shot.run({ tab, origin, frame, answers });
                     } catch (error) {
-                        // What the page showed when the shot stopped: the first thing to look at.
-                        const failed = join(tmpdir(), `${shot.name}-failed.png`);
+                        // What the page showed when the shot stopped: the first thing to look at
+                        // (the workflow keeps README_SHOT_FAILURES as the run's artifact).
+                        const folder = process.env.README_SHOT_FAILURES ?? tmpdir();
+                        mkdirSync(folder, { recursive: true });
+                        const failed = join(folder, `${shot.name}-${scheme}.png`);
                         writeFileSync(failed, await tab.screenshot(true));
                         console.error(`  ${shot.name} stopped: the page as it was is ${failed}`);
                         throw error;
