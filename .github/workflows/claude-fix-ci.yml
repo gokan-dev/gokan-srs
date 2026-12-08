@@ -167,9 +167,11 @@ jobs:
             (workflow "${{ github.event.workflow_run.name }}", run ${{ github.event.workflow_run.html_url }},
             commit `${{ github.event.workflow_run.head_sha }}`).
 
-            Start with the CI wait, `bun ${{ runner.temp }}/pipeline/scripts/ci-wait.ts` (the default
+            Start with the CI wait, `bun ${{ runner.temp }}/pipeline/scripts/ci-wait.ts --timeout 9` (the default
             branch's copy, so it works on any branch): it waits for every CI workflow on this commit and
-            prints each failed job's log. Fix every failure it shows in one push: no other fix run starts on this commit.
+            prints each failed job's log. A command you run is cut off at 10 minutes and CI takes about
+            20, so the wait comes in pieces: when it exits 3 ("still running"), run the same command
+            again, as many times as it takes, and never end the run while CI is pending on your push. Fix every failure it shows in one push: no other fix run starts on this commit.
             Fix the root cause, not the symptom, and follow AGENTS.md: fix the code, never relax a rule or
             add an exemption.
 

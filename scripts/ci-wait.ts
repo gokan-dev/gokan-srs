@@ -3,7 +3,13 @@
  * CI is the one place the full gate runs (AGENTS.md, Workflow), for people and agents alike: push the
  * branch, then run this instead of `bun run check` and the builds locally. It prints one line per "CI: ..."
  * workflow, the tail of every failed job's log, and exits 0 only when every run passed (1 on a failure,
- * 2 when no CI run appears, the wait times out or GitHub stays unreachable). Needs `gh`, signed in.
+ * 2 when no CI run appears or GitHub stays unreachable, 3 when CI is still running at `--timeout`).
+ * Needs `gh`, signed in.
+ *
+ * An agent waits in pieces: a command it runs is cut off at 10 minutes, and "CI: site" takes about 20,
+ * so a wait of the default hour was killed partway, and the agent ended its run with CI pending and no
+ * PR (#279, twice). Its prompts pass `--timeout` under that cap (AGENT_CI_WAIT_MINUTES, enforced:
+ * `agent-ci-wait`) and run the wait again on 3, which says so.
  */
 import { execFileSync } from 'node:child_process';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -88,8 +94,8 @@ for (;;) {
         process.exit(2);
     }
     if (Date.now() > deadline) {
-        console.error(`CI still running after ${timeoutMinutes} minutes.`);
-        process.exit(2);
+        console.error(`CI is still running after ${timeoutMinutes} minutes: run this same command again to keep waiting (exit 3 is not a failure).`);
+        process.exit(3);
     }
     await sleep(POLL_MS);
     runs = fetchRuns() ?? runs;

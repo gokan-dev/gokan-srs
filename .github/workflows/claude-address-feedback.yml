@@ -234,13 +234,15 @@ jobs:
             Verify on CI, not locally: while iterating, run only the narrow command that covers
             what you changed (one workspace's tests, `bun run typecheck`, `bun run lint`, one check
             script), never the whole `bun run check` or a production build. After pushing, the CI
-            wait (`bun ${{ runner.temp }}/pipeline/scripts/ci-wait.ts`, the default branch's copy,
+            wait (`bun ${{ runner.temp }}/pipeline/scripts/ci-wait.ts --timeout 9`, the default branch's copy,
             so it works on any branch) waits for CI on your head commit and prints what failed: fix
-            it and push again until it passes. Never finish on a head CI has not passed.
+            it and push again until it passes. Never finish on a head CI has not passed. A command
+            you run is cut off at 10 minutes and CI takes about 20, so the wait comes in pieces:
+            when it exits 3 ("still running"), run the same command again, as many times as it takes.
 
             Never end the session while a command you started is still running: run it in
-            the foreground with a long timeout, or start it in the background and poll it
-            until it exits. When the session ends, the runner and everything not pushed are
+            the foreground (cut off at 10 minutes, so a longer one in pieces, as the CI wait),
+            or start it in the background and poll it until it exits. When the session ends, the runner and everything not pushed are
             gone. Commit each change as it is done.
 
             Never build the dataset here: its own CI does. A dataset change (sources,

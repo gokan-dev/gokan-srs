@@ -206,9 +206,12 @@ jobs:
             3. Write/update tests for what you change. While iterating, run only the narrow command
                for what you touched (one workspace's tests, `bun run typecheck`, `bun run lint`).
                The full gate runs in CI, not here: after pushing, the CI wait
-               (`bun ${{ runner.temp }}/pipeline/scripts/ci-wait.ts`, the default branch's copy, so it
-               works on any branch) waits for CI on your head commit and prints what failed. CI must be fully green before you open the
-               PR: never relax a rule, disable a lint or add an exemption to pass.
+               (`bun ${{ runner.temp }}/pipeline/scripts/ci-wait.ts --timeout 9`, the default branch's copy, so it
+               works on any branch) waits for CI on your head commit and prints what failed. A command
+               you run is cut off at 10 minutes and CI takes about 20, so the wait comes in pieces: when
+               it exits 3 ("still running"), run the same command again, as many times as it takes. CI
+               must be fully green before you open the PR, and a run never ends while CI is pending on
+               its head: never relax a rule, disable a lint or add an exemption to pass.
             4. Open a PULL REQUEST against `${{ inputs.base || 'main' }}`, NOT a draft, with `Closes
                #${{ github.event.issue.number || inputs.issue }}` in the body (reuse the existing PR if one is
                already open for this branch), a concise summary of what changed and what you tested.

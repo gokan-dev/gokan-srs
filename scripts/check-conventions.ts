@@ -11,7 +11,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { basename, dirname, join, posix } from 'node:path';
 import { BRANCH_CI_EVENTS } from './lib/fixCiGate';
 import { looseIssueReadLines } from './lib/releaseMembers';
-import { missedEvents, strandedListenerKeys, workflowEvents } from './lib/workflowYaml';
+import { agentCiWaitProblems, missedEvents, strandedListenerKeys, workflowEvents } from './lib/workflowYaml';
 import { listItemDropsRole } from './lib/listItemRole';
 
 interface Violation {
@@ -427,6 +427,8 @@ function pipelineCommandViolations(): Violation[] {
             violations.push({ file, line: lineOf(m.index), rule: 'pipeline-command', message: `\`--allowedTools\` holds a rule with a space (\`${m[1]}\`) without quotes: claude-code-action splits \`claude_args\` like a shell, so the rule is cut and the agent is refused the command. Quote the list: \`--allowedTools "Read,...,Bash(cmd args:*)"\`.` });
         for (const m of text.matchAll(BRANCH_CI_WAIT))
             violations.push({ file, line: lineOf(m.index), rule: 'pipeline-command', message: 'An agent waits for CI with the default branch\'s copy (`bun ${{ runner.temp }}/pipeline/scripts/ci-wait.ts`, from a worktree of it), never `bun run ci:wait`: a branch cut before scripts/ci-wait.ts has none.' });
+        for (const { index, why } of agentCiWaitProblems(text))
+            violations.push({ file, line: lineOf(index), rule: 'agent-ci-wait', message: `An agent's CI wait: ${why}` });
     }
     return violations;
 }

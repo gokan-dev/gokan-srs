@@ -1,5 +1,30 @@
 import { describe, expect, it } from 'vitest';
-import { missedEvents, strandedListenerKeys, workflowEvents } from './workflowYaml';
+import { agentCiWaitProblems, missedEvents, strandedListenerKeys, workflowEvents } from './workflowYaml';
+
+describe('agentCiWaitProblems', () => {
+    const call = (args: string) => `after pushing, the CI wait (\`bun \${{ runner.temp }}/pipeline/scripts/ci-wait.ts${args}\`) waits.`;
+    const again = ' When it exits 3 ("still running"), run the same command\n   again.';
+
+    it('passes a wait under the cap that is run again', () => {
+        expect(agentCiWaitProblems(call(' --timeout 9') + again)).toEqual([]);
+    });
+
+    it('refuses the wait #279 ran: the default hour, cut off at 10 minutes', () => {
+        expect(agentCiWaitProblems(call('') + again).map(p => p.why)).toEqual([expect.stringContaining('no `--timeout`')]);
+    });
+
+    it('refuses a timeout over the cap', () => {
+        expect(agentCiWaitProblems(call(' --timeout 45') + again).map(p => p.why)).toEqual([expect.stringContaining('outlasts')]);
+    });
+
+    it('refuses a prompt that never says to wait again', () => {
+        expect(agentCiWaitProblems(call(' --timeout 9')).map(p => p.why)).toEqual([expect.stringContaining('exits 3')]);
+    });
+
+    it('leaves a workflow step alone: it has no cap', () => {
+        expect(agentCiWaitProblems('bun "$RUNNER_TEMP/pipeline/scripts/ci-wait.ts" --sha "$SHA" --timeout 50')).toEqual([]);
+    });
+});
 
 const events = (text: string) => [...workflowEvents(text)];
 

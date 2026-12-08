@@ -29,3 +29,31 @@ export function strandedListenerKeys(declared: Iterable<string>, workflowFiles: 
     const files = new Set(workflowFiles);
     return [...declared].filter(key => !files.has(key));
 }
+
+/**
+ * The longest CI wait one agent command may ask for: an agent's command is cut off at 10 minutes,
+ * and a wait killed partway left #279's runs ending with CI pending and no PR.
+ */
+export const AGENT_CI_WAIT_MINUTES = 9;
+/** The CI wait as an agent's prompt names it (a workflow step uses `$RUNNER_TEMP` or `$PIPELINE`). */
+const AGENT_CI_WAIT = /\$\{\{\s*runner\.temp\s*\}\}\/pipeline\/scripts\/ci-wait\.ts(?:\s+--timeout\s+(\d+))?/g;
+const WAITS_AGAIN = /exits 3\b[^.]*\bagain\b/;
+
+/**
+ * Where an agent prompt runs the CI wait so that it outlasts the agent's 10-minute command cap: no
+ * `--timeout`, one above AGENT_CI_WAIT_MINUTES, or no word on running it again when it exits 3
+ * (still running). Each as the index of the call and why.
+ */
+export function agentCiWaitProblems(text: string): { index: number; why: string }[] {
+    const problems: { index: number; why: string }[] = [];
+    const calls = [...text.matchAll(AGENT_CI_WAIT)];
+    for (const call of calls) {
+        const minutes = call[1] === undefined ? undefined : Number(call[1]);
+        if (minutes === undefined) problems.push({ index: call.index, why: `no \`--timeout\`: the default hour is cut off at 10 minutes. Pass \`--timeout ${AGENT_CI_WAIT_MINUTES}\`.` });
+        else if (minutes > AGENT_CI_WAIT_MINUTES) problems.push({ index: call.index, why: `\`--timeout ${minutes}\` outlasts the agent's 10-minute command cap. Pass at most ${AGENT_CI_WAIT_MINUTES}.` });
+    }
+    if (calls.length > 0 && !WAITS_AGAIN.test(text.replace(/\s+/g, ' '))) {
+        problems.push({ index: calls[0].index, why: 'the prompt never says to run the wait again when it exits 3 ("still running"), so the agent ends its run with CI pending.' });
+    }
+    return problems;
+}
