@@ -590,8 +590,9 @@ Defined once, in `components/` or `components/ui/`, never copied:
   out the same in a two-column grid, each column only the dictionary form, its reading, the arrow
   and the form: the form's name is never repeated per column nor in the field's label. The model
   is in `text-secondary` and labelled "Example" for a screen reader; on a phone the pair's forms
-  are `text-2xl` and wrap rather than overflow, only where the stem meets the ending (来 / させられる),
-  never inside the ending. The field is described by the form's name for a screen reader. Wherever a conjugation's answer shows (the model,
+  are `text-2xl` (`text-xl` below 360px, where a five-kana ending kept whole would otherwise run
+  past its column) and wrap rather than overflow, only where the stem meets the ending
+  (来 / させられる), never inside the ending. The field is described by the form's name for a screen reader. Wherever a conjugation's answer shows (the model,
   the drill's answer and correct answer, the sentence card's revealed form, the intro card's
   pairs), its changed ending is underlined (`InflectedForm`, over `stemChange`: the stem is what
   the two forms share from the start, so する → しない underlines all of it), its reading is

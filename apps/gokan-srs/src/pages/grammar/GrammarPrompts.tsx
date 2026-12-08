@@ -183,8 +183,9 @@ function PairColumn({ pair, solved, model = false, beside = false }: {
 }) {
     const change = stemChange(pair.lemma, pair.target);
     const tone = model ? 'text-secondary' : 'text-primary';
-    // Two pairs share the card's width: a long form (書かせられる) wraps rather than overflow a phone.
-    const size = model || beside ? 'text-2xl sm:text-3xl' : 'text-3xl';
+    // Two pairs share the card's width: a long form (書かせられる) wraps at its stem rather than
+    // overflow a phone, and below 360px its ending, kept whole, only fits at text-xl.
+    const size = model || beside ? 'text-xl min-[360px]:text-2xl sm:text-3xl' : 'text-3xl';
     return (
         <div className="text-center">
             <p lang="ja" className={`${size} font-mincho ${tone} leading-snug`}>

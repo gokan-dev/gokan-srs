@@ -1549,13 +1549,39 @@ const ENDING_ON_ONE_LINE = `(() => {
 })()`;
 
 /**
+ * Problems with the drill's pair columns: a form wider than its column (1.78.0-rc.3: at 320px the
+ * model's させられる, its ending kept whole, ran 10px past its column into the divider). A column
+ * overflowing inside the card scrolls nothing sideways, so the page-wide measure misses it.
+ */
+const PAIRS_WITHIN_COLUMNS = `(() => {
+    const columns = [...(document.querySelector('[aria-label="Example"]')?.parentElement?.children ?? [])];
+    if (columns.length < 2) return ['no pair columns on the drill'];
+    const problems = [];
+    columns.forEach((column, i) => {
+        const name = i === 0 ? 'the model column' : 'the asked column';
+        if (column.scrollWidth > column.clientWidth) problems.push(name + ' overflows by ' + (column.scrollWidth - column.clientWidth) + 'px');
+        const box = column.getBoundingClientRect();
+        const style = getComputedStyle(column);
+        const left = box.left + parseFloat(style.paddingLeft);
+        const right = box.right - parseFloat(style.paddingRight);
+        for (const ending of column.querySelectorAll('span.underline')) {
+            for (const rect of ending.getClientRects()) {
+                if (rect.right > right + 0.5 || rect.left < left - 0.5) problems.push('the ending ' + ending.textContent + ' runs ' + Math.round(Math.max(rect.right - right, left - rect.left)) + 'px past ' + name);
+            }
+        }
+    });
+    return problems;
+})()`;
+
+/**
  * An inflection point's cards (issue #279), on a fresh learner who learns the point from its page
  * and has it made due: its first review is the conjugation drill with a solved model pair beside
  * the asked one (`[aria-label="Example"]`), measured asked and answered; its third is the sentence
  * card, the given word drawn over its blank with the drill's arrow, measured asked and answered.
  * Nothing scrolls sideways, no text is under 12px. The drill names its form once (above the
  * pairs, not per column nor in the field's label: three copies squeezed a long form to break
- * inside its ending), its underlined endings never break across lines, and the sentence blank's
+ * inside its ending), its underlined endings never break across lines nor run past their pair's
+ * column, and the sentence blank's
  * box is no wider than its field (a label wider than the field widened the blank, and the
  * sentence broke mid-word around it, 1.78.0-rc.1). Answered (revealed, then wrong), the blank
  * keeps no given word nor empty field and stays within two of the sentence's lines.
@@ -1588,9 +1614,11 @@ async function checkInflectionCards(chrome: Chrome, app: string, width: number, 
         await measure(tab, `${page}, the drill with its model`, width);
         for (const problem of await tab.evaluate<string[]>(DRILL_FORM_NAME_ONCE)) failures.push(`${width}px ${page}: ${problem}`);
         for (const problem of await tab.evaluate<string[]>(ENDING_ON_ONE_LINE)) failures.push(`${width}px ${page}, the drill: ${problem}`);
+        for (const problem of await tab.evaluate<string[]>(PAIRS_WITHIN_COLUMNS)) failures.push(`${width}px ${page}, the drill: ${problem}`);
         await answer('drill');
         await measure(tab, `${page}, the drill answered`, width);
         for (const problem of await tab.evaluate<string[]>(ENDING_ON_ONE_LINE)) failures.push(`${width}px ${page}, the drill answered: ${problem}`);
+        for (const problem of await tab.evaluate<string[]>(PAIRS_WITHIN_COLUMNS)) failures.push(`${width}px ${page}, the drill answered: ${problem}`);
 
         await due(CONSTANTS.srs.grammar.drillReviewsBeforeSentence);
         await tab.goto(`${app}/grammar`, 'Translate into Japanese');
