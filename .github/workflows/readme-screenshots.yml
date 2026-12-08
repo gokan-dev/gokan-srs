@@ -4,7 +4,8 @@
 # else (a fingerprint with a tolerance, kept in ressources/readme-shots.json). When one changed,
 # the images go to the `chore/readme-screenshots` branch, rebuilt from main on every run (a push
 # of yours there is replaced), and one PR from it is opened or left open for the maintainer. When
-# none changed, an open PR from it is closed: production shows main's images again.
+# none changed, an open PR from it is closed: production shows main's images again. Dispatched on
+# another branch, it tries that branch's script and keeps the images as the run's artifact.
 #
 # No changelog entry: the README is not part of the deployed apps.
 
@@ -41,7 +42,9 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          ref: main
+          # A deploy's run is main's (workflow_run runs on the default branch); a run dispatched
+          # on another branch takes that branch's script, to try a change to it before merging.
+          ref: ${{ github.ref }}
           # The script runs the app's own SRS code, which imports the gokan-dataset submodule's
           # sources through @gokan/dataset-schema (public, no credentials; no LFS: the images
           # come from production, not from the dataset's files).
@@ -94,7 +97,17 @@ jobs:
       - name: Take the screenshots
         run: bun scripts/readme-screenshots.ts
 
+      # A trial run on another branch opens nothing: its images are this run's artifact, to look
+      # at. A PR from it would carry that branch's commits along with the images.
+      - name: Keep the images of a trial run
+        if: github.ref != 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: readme-images
+          path: ressources/
+
       - name: Open or update the PR
+        if: github.ref == 'refs/heads/main'
         env:
           # Actions' own token may not open a PR in this repository (its workflow permissions), so
           # the PR is the agent's. claude-review.yml skips this branch: images have no diff to read.
