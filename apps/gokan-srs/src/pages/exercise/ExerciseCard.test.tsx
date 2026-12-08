@@ -157,6 +157,13 @@ describe('the conjugation card', () => {
         expect(cardOf(withModel, false)).toMatch(/<ruby[^>]*>見<rt[^>]*>み<\/rt><\/ruby>/);
     });
 
+    it('drops the dictionary form from its field once answered, so it does not read as the answer', () => {
+        const answered: ExerciseTurn = { ...newTurn(withModel), feedback: { grade: gradeExercise(withModel, [''], [0]), effects: [] } };
+        const input = /<input[^>]*>/.exec(cardOf(withModel, false, answered))?.[0] ?? '';
+        expect(input).not.toBe('');
+        expect(input).not.toContain('placeholder=');
+    });
+
     it('shows no model once it has faded', () => {
         expect(cardOf(conjugation, false)).not.toContain('aria-label="Example"');
     });

@@ -195,7 +195,8 @@ export function SingleAnswerCard({
                                 ${isMobile ? `px-3 py-2 text-lg ${placeholderLang === 'ja' ? '' : 'placeholder:text-sm'}` : 'px-4 py-3 text-xl'}
                                 ${miss?.inputBorderClass ?? 'border-divider'}
                             `}
-                            placeholder={inputPlaceholder}
+                            // Once answered the field holds nothing: the dictionary form as its placeholder would read as its answer.
+                            placeholder={feedback ? undefined : inputPlaceholder}
                             autoFocus
                             // Left enabled once revealed, so Enter still submits: a revealed
                             // answer grades as a near miss whatever the input holds.
