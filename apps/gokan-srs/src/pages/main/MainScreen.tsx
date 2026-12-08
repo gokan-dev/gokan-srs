@@ -17,7 +17,7 @@ import { Button } from '../../components/ui/Button';
 import { useAsyncData } from '../../hooks/useAsyncData';
 import { useNow } from '../../hooks/useNow';
 import { formatDurationUntil } from '../../utils/time.utils';
-import { hubPrimaryActivity, hubSummary, type ActivityWork } from '../../utils/hub.utils';
+import { hubFirstSteps, hubPrimaryActivity, hubSummary, type ActivityWork } from '../../utils/hub.utils';
 import type { FirstStep } from '../../utils/firstStep.utils';
 
 /**
@@ -57,7 +57,8 @@ export const MainScreen: React.FC = () => {
         return rankLibrary(media.index, media.words, knowledge, state.settings?.listeningGenres ?? [], '').slice(0, 3);
     }, [media, state.progress, state.settings, firstStep.wordsReached]);
 
-    const primary = hubPrimaryActivity(nextSessionPreview, nextGrammarSessionPreview, firstStep.grammarOpen);
+    const primary = hubPrimaryActivity(nextSessionPreview, nextGrammarSessionPreview, firstStep);
+    const firstSteps = hubFirstSteps(firstStep);
     const reviewsDue = nextSessionPreview.review + nextSessionPreview.retries
         + nextGrammarSessionPreview.review + nextGrammarSessionPreview.retries;
 
@@ -65,7 +66,7 @@ export const MainScreen: React.FC = () => {
         <Page width="narrow">
             <PageHeader
                 title="Study"
-                subtitle={hubSummary(reviewsDue, [nextReviewAt, grammarNextReviewAt], now)}
+                subtitle={hubSummary(reviewsDue, [nextReviewAt, grammarNextReviewAt], now, firstStep)}
                 className="mb-8"
             />
 
@@ -74,6 +75,7 @@ export const MainScreen: React.FC = () => {
                     icon={<BookOpenText size={18} aria-hidden="true" />}
                     title="Vocabulary"
                     work={nextSessionPreview}
+                    firstStep={firstSteps.vocab}
                     nextReviewAt={nextReviewAt}
                     now={now}
                     primary={primary === 'vocab'}
@@ -96,6 +98,7 @@ export const MainScreen: React.FC = () => {
                         icon={<Puzzle size={18} aria-hidden="true" />}
                         title="Grammar"
                         work={nextGrammarSessionPreview}
+                        firstStep={firstSteps.grammar}
                         nextReviewAt={grammarNextReviewAt}
                         now={now}
                         primary={primary === 'grammar'}
@@ -151,14 +154,40 @@ interface SessionPreview extends ActivityWork {
 }
 
 /**
+ * The frame every activity card shares: its icon and name (quiet while the activity is shut),
+ * its settings, and the body, which fills the card so a button under it is pinned to the bottom.
+ */
+function ActivityCardFrame({ icon, title, muted = false, settings, children }: {
+    icon: React.ReactNode;
+    title: string;
+    muted?: boolean;
+    settings?: React.ReactNode;
+    children: React.ReactNode;
+}) {
+    return (
+        <section className="rounded-md border border-divider bg-surface p-5 flex flex-col">
+            <div className="flex items-center gap-2">
+                <span className="text-secondary">{icon}</span>
+                <h2 className={`type-subsection flex-1 ${muted ? 'text-secondary' : ''}`}>{title}</h2>
+                {settings}
+            </div>
+            {children}
+        </section>
+    );
+}
+
+/**
  * One study activity: its name and settings, the reviews due as the big figure,
  * what else is waiting, and an explicit button pinned to the bottom. Caught up,
- * the button reads "Open": the session's waiting screen offers to learn more.
+ * the button reads "Open": the session's waiting screen offers to learn more. A first
+ * step the preview does not count (hubFirstSteps: a first word, a first point) is said
+ * in place of "All caught up", with "Start".
  */
-function ActivityCard({ icon, title, work, nextReviewAt, now, primary, onStart, settings, details }: {
+function ActivityCard({ icon, title, work, firstStep, nextReviewAt, now, primary, onStart, settings, details }: {
     icon: React.ReactNode;
     title: string;
     work: SessionPreview;
+    firstStep: string | null;
     nextReviewAt: Date | null;
     now: number;
     primary: boolean;
@@ -168,17 +197,14 @@ function ActivityCard({ icon, title, work, nextReviewAt, now, primary, onStart, 
 }) {
     const due = work.review + work.retries;
     const caughtUp = due === 0 && work.new === 0;
+    const waitingFirst = caughtUp && firstStep !== null;
 
     return (
-        <section className="rounded-md border border-divider bg-surface p-5 flex flex-col">
-            <div className="flex items-center gap-2">
-                <span className="text-secondary">{icon}</span>
-                <h2 className="type-subsection flex-1">{title}</h2>
-                {settings}
-            </div>
-
+        <ActivityCardFrame icon={icon} title={title} settings={settings}>
             <div className="mt-4 flex-1 space-y-1">
-                {caughtUp ? (
+                {waitingFirst ? (
+                    <p className="font-sans text-xl text-primary">{firstStep}</p>
+                ) : caughtUp ? (
                     <>
                         <p className="font-sans text-xl text-primary">All caught up</p>
                         {nextReviewAt && <p className="type-meta">Next review in {formatDurationUntil(nextReviewAt, now)}</p>}
@@ -197,9 +223,9 @@ function ActivityCard({ icon, title, work, nextReviewAt, now, primary, onStart, 
             </div>
 
             <Button variant={primary ? 'primary' : 'secondary'} onClick={onStart} className="mt-5 w-full">
-                {caughtUp ? 'Open' : 'Start review'}
+                {waitingFirst ? 'Start' : caughtUp ? 'Open' : 'Start review'}
             </Button>
-        </section>
+        </ActivityCardFrame>
     );
 }
 
@@ -210,11 +236,7 @@ function ActivityCard({ icon, title, work, nextReviewAt, now, primary, onStart, 
 function GrammarOpeningCard({ firstStep }: { firstStep: FirstStep }) {
     const { learned, threshold } = firstStep;
     return (
-        <section className="rounded-md border border-divider bg-surface p-5 flex flex-col">
-            <div className="flex items-center gap-2">
-                <span className="text-secondary"><Puzzle size={18} aria-hidden="true" /></span>
-                <h2 className="type-subsection flex-1 text-secondary">Grammar</h2>
-            </div>
+        <ActivityCardFrame icon={<Puzzle size={18} aria-hidden="true" />} title="Grammar" muted>
             <div className="mt-4 flex-1 space-y-1">
                 <p className="font-sans text-xl text-secondary">Opens at {threshold} words</p>
                 <div className="pt-2 space-y-1.5">
@@ -222,7 +244,7 @@ function GrammarOpeningCard({ firstStep }: { firstStep: FirstStep }) {
                     <CurriculumLink />
                 </div>
             </div>
-        </section>
+        </ActivityCardFrame>
     );
 }
 

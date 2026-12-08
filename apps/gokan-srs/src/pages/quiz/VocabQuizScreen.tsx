@@ -19,6 +19,10 @@ export function VocabQuizScreen({ onVocabClick }: VocabQuizScreenProps) {
     const { state, shouldShowIntro, sessionState, nextReviewAt, actions, exercises, sessionStats, nextGrammarSessionPreview } = useQuiz();
     const navigate = useNavigate();
     const { firstStep } = nextGrammarSessionPreview;
+    // Whichever way the session that reached the first words ends, it offers grammar next.
+    const grammarOpened = firstStep.grammarUnstarted
+        ? { learned: firstStep.learned, onStart: () => void navigate('/grammar') }
+        : undefined;
 
     // Exhaustive switch over every SessionState - this is the single place that
     // decides what the quiz screen shows, replacing what used to be three
@@ -31,9 +35,7 @@ export function VocabQuizScreen({ onVocabClick }: VocabQuizScreenProps) {
                 <WaitingScreen
                     nextReviewAt={nextReviewAt!}
                     onLearnMore={actions.overrideDailyLimit}
-                    grammarOpened={firstStep.grammarUnstarted
-                        ? { learned: firstStep.learned, onStart: () => void navigate('/grammar') }
-                        : undefined}
+                    grammarOpened={grammarOpened}
                 />
             );
 
@@ -46,6 +48,7 @@ export function VocabQuizScreen({ onVocabClick }: VocabQuizScreenProps) {
                     completed={sessionStats.done}
                     waiting={sessionStats.waiting}
                     onStartAnother={actions.startNewSession}
+                    grammarOpened={grammarOpened}
                 />
             );
 
