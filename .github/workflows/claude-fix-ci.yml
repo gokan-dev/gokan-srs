@@ -157,11 +157,11 @@ jobs:
         # A command the agent runs with no timeout of its own gets the whole 10 minutes, not Claude
         # Code's 2: the CI wait comes in pieces under that cap (--timeout 8, again on exit 3), and
         # one cut off at 2 minutes never says "still running" (agent-ci-wait, #279).
-        env:
-          BASH_DEFAULT_TIMEOUT_MS: "600000"
-          BASH_MAX_TIMEOUT_MS: "600000"
+        # Through the action's `settings` (Claude Code's own env setting), not the step's env, which
+        # the action is not documented to pass on.
         uses: anthropics/claude-code-action@v1
         with:
+          settings: '{"env": {"BASH_DEFAULT_TIMEOUT_MS": "600000", "BASH_MAX_TIMEOUT_MS": "600000"}}'
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           # anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           # GitHub-side auth via the installed Claude GitHub App (see claude-implement-issue.yml).

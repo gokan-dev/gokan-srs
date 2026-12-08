@@ -44,15 +44,28 @@ export const AGENT_COMMAND_TIMEOUT_MS = 600_000;
  * of writing one. A workflow step's own wait (`bun "$RUNNER_TEMP/..."`) has no cap and is left alone.
  * The arguments are the rest of the backticked command.
  */
-const AGENT_CI_WAIT = /(`bun\s+)?(\$\{\{\s*runner\.temp\s*\}\}|\$\{?RUNNER_TEMP\}?)\/pipeline\/scripts\/ci-wait\.ts([^`\n]*)/g;
+const AGENT_CI_WAIT = /(`bun\s+"?)?(\$\{\{\s*runner\.temp\s*\}\}|\$\{?RUNNER_TEMP\}?)\/pipeline\/scripts\/ci-wait\.ts([^`\n]*)/g;
 const TIMEOUT_ARGUMENT = /--timeout\s+(\d+)/;
 const WAITS_AGAIN = /exits 3\b[^.]*\bagain\b/;
-const COMMAND_TIMEOUT = /^\s*BASH_DEFAULT_TIMEOUT_MS:\s*["']?(\d+)["']?\s*$/m;
+/** In the action's `settings` JSON (`"env": {"BASH_DEFAULT_TIMEOUT_MS": "600000"}`) or a YAML map. */
+const COMMAND_TIMEOUT = /["']?BASH_DEFAULT_TIMEOUT_MS["']?\s*:\s*["']?(\d+)/;
+const STEP_START = /^\s*- (?:name|uses|id|run):/gm;
+
+/** The step a position in a workflow is in: from its `- name:` (or other first key) line on. */
+function stepAt(text: string, index: number): string {
+    let start = 0;
+    for (const m of text.matchAll(STEP_START)) {
+        if (m.index > index) break;
+        start = m.index;
+    }
+    const next = [...text.slice(index).matchAll(STEP_START)][0];
+    return text.slice(start, next ? index + next.index : text.length);
+}
 
 /**
  * Where an agent prompt runs the CI wait so that it outlasts the agent's command cap: no
  * `--timeout`, one above AGENT_CI_WAIT_MINUTES, no word after the call on running it again when it
- * exits 3 (still running), or a workflow that leaves a command's default timeout at 2 minutes. Each
+ * exits 3 (still running), or an agent step that leaves a command's default timeout at 2 minutes. Each
  * as the index of the call and why.
  */
 export function agentCiWaitProblems(text: string): { index: number; why: string }[] {
@@ -68,10 +81,11 @@ export function agentCiWaitProblems(text: string): { index: number; why: string 
         if (!WAITS_AGAIN.test(after)) {
             problems.push({ index: call.index, why: 'nothing after it says to run the wait again when it exits 3 ("still running"), so the agent ends its run with CI pending.' });
         }
-    }
-    const commandTimeout = COMMAND_TIMEOUT.exec(text);
-    if (calls.length > 0 && (!commandTimeout || Number(commandTimeout[1]) < AGENT_COMMAND_TIMEOUT_MS)) {
-        problems.push({ index: calls[0].index, why: `the agent step does not set \`BASH_DEFAULT_TIMEOUT_MS: "${AGENT_COMMAND_TIMEOUT_MS}"\` in its env: a command run without a timeout of its own is cut off at 2 minutes, before the wait can exit 3.` });
+        // The setting belongs to the step whose prompt holds the call, not to any step of the file.
+        const commandTimeout = COMMAND_TIMEOUT.exec(stepAt(text, call.index));
+        if (!commandTimeout || Number(commandTimeout[1]) < AGENT_COMMAND_TIMEOUT_MS) {
+            problems.push({ index: call.index, why: `its agent step does not set \`BASH_DEFAULT_TIMEOUT_MS\` to ${AGENT_COMMAND_TIMEOUT_MS} (\`settings: '{"env": {"BASH_DEFAULT_TIMEOUT_MS": "${AGENT_COMMAND_TIMEOUT_MS}"}}'\`): a command run without a timeout of its own is cut off at 2 minutes, before the wait can exit 3.` });
+        }
     }
     return problems;
 }
