@@ -3,7 +3,8 @@
  * transports do not work under Bun on Windows, and this needs nothing installed. Shared by
  * scripts/check-layout.ts (a tab per viewport, in its own browser context) and
  * scripts/check-lighthouse.ts (one tab in the default context, so the localStorage it seeds is the
- * storage Lighthouse then audits over `--port`).
+ * storage Lighthouse then audits over `--port`), and scripts/readme-screenshots.ts (a desktop tab
+ * at twice the pixel density, its clock pinned and analytics blocked).
  *
  * Chrome is found at the usual paths, or at CHROME_PATH.
  */
@@ -49,18 +50,36 @@ export interface Tab {
      * then waits `settleMs` (300 by default) for the page to react.
      */
     press(key: KeyName, settleMs?: number): Promise<void>;
-    /** The whole page as a PNG, past the viewport's bottom too (the mockup stage's screenshots). */
-    screenshot(): Promise<Uint8Array>;
+    /** Types text into the focused element as an IME commits it: one input event, no key events. */
+    insertText(text: string): Promise<void>;
+    /**
+     * The whole page as a PNG, past the viewport's bottom too (the mockup stage's screenshots), or
+     * with `viewportOnly` what the viewport shows (the README's shots and GIF frames).
+     */
+    screenshot(viewportOnly?: boolean): Promise<Uint8Array>;
     /** Emulates `prefers-color-scheme` (the dictionary's dark theme follows it). */
     colorScheme(scheme: 'light' | 'dark'): Promise<void>;
+    /** Runs `source` in every document this tab opens from now on, before the page's own scripts. */
+    beforeEachDocument(source: string): Promise<void>;
+    /** Fails every request whose URL matches one of `patterns` (`*` wildcards), as an ad blocker would. */
+    blockUrls(patterns: readonly string[]): Promise<void>;
+    /** Runs the page in an IANA time zone (`UTC`), whatever the machine's. */
+    timezone(id: string): Promise<void>;
     close(): Promise<void>;
+}
+
+export interface TabOptions {
+    /** Device pixels per CSS pixel: 2 renders a retina screenshot. 1 by default. */
+    scale?: number;
+    /** Emulates a phone (touch, the mobile viewport rules). True by default, as check:layout measures. */
+    mobile?: boolean;
 }
 
 export interface Chrome {
     /** The DevTools port Lighthouse connects to with `--port`. */
     debugPort: number;
     /** A tab in its own browser context by default; `isolated: false` shares the default context's storage. */
-    openTab(width: number, height: number, isolated?: boolean): Promise<Tab>;
+    openTab(width: number, height: number, isolated?: boolean, options?: TabOptions): Promise<Tab>;
     kill(): Promise<void>;
 }
 
@@ -131,12 +150,13 @@ export async function launchChrome(): Promise<Chrome> {
         return new Promise((resolve, reject) => pending.set(id, { resolve: value => resolve(value as T), reject }));
     }
 
-    async function openTab(width: number, height: number, isolated = true): Promise<Tab> {
+    async function openTab(width: number, height: number, isolated = true, options: TabOptions = {}): Promise<Tab> {
+        const metrics = { deviceScaleFactor: options.scale ?? 1, mobile: options.mobile ?? true };
         const context = isolated ? (await send<{ browserContextId: string }>('Target.createBrowserContext')).browserContextId : undefined;
         const { targetId } = await send<{ targetId: string }>('Target.createTarget', { url: 'about:blank', ...(context ? { browserContextId: context } : {}) });
         const { sessionId } = await send<{ sessionId: string }>('Target.attachToTarget', { targetId, flatten: true });
         await send('Page.enable', {}, sessionId);
-        await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: true }, sessionId);
+        await send('Emulation.setDeviceMetricsOverride', { width, height, ...metrics }, sessionId);
 
         const evaluate = async <T>(expression: string): Promise<T> => {
             const { result } = await send<{ result: { value: T } }>('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, sessionId);
@@ -173,7 +193,7 @@ export async function launchChrome(): Promise<Chrome> {
             await sleep(400);
         };
         const resize = async (w: number, h: number): Promise<void> => {
-            await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: true }, sessionId);
+            await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, ...metrics }, sessionId);
             await sleep(300);
         };
         const mouseMove = async (x: number, y: number): Promise<void> => {
@@ -186,19 +206,32 @@ export async function launchChrome(): Promise<Chrome> {
             await send('Input.dispatchKeyEvent', { type: 'keyUp', ...event }, sessionId);
             if (settleMs > 0) await sleep(settleMs);
         };
-        const screenshot = async (): Promise<Uint8Array> => {
-            const { data } = await send<{ data: string }>('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true }, sessionId);
+        const insertText = async (text: string): Promise<void> => {
+            await send('Input.insertText', { text }, sessionId);
+        };
+        const screenshot = async (viewportOnly = false): Promise<Uint8Array> => {
+            const { data } = await send<{ data: string }>('Page.captureScreenshot', { format: 'png', captureBeyondViewport: !viewportOnly }, sessionId);
             return Uint8Array.from(Buffer.from(data, 'base64'));
         };
         const colorScheme = async (scheme: 'light' | 'dark'): Promise<void> => {
             await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }] }, sessionId);
             await sleep(200);
         };
+        const beforeEachDocument = async (source: string): Promise<void> => {
+            await send('Page.addScriptToEvaluateOnNewDocument', { source }, sessionId);
+        };
+        const blockUrls = async (patterns: readonly string[]): Promise<void> => {
+            await send('Network.enable', {}, sessionId);
+            await send('Network.setBlockedURLs', { urls: patterns }, sessionId);
+        };
+        const timezone = async (id: string): Promise<void> => {
+            await send('Emulation.setTimezoneOverride', { timezoneId: id }, sessionId);
+        };
         const close = async (): Promise<void> => {
             if (context) await send('Target.disposeBrowserContext', { browserContextId: context });
             else await send('Target.closeTarget', { targetId });
         };
-        return { evaluate, until, goto, reload, click, resize, mouseMove, press, screenshot, colorScheme, close };
+        return { evaluate, until, goto, reload, click, resize, mouseMove, press, insertText, screenshot, colorScheme, beforeEachDocument, blockUrls, timezone, close };
     }
 
     async function kill(): Promise<void> {
