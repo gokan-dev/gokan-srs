@@ -1515,7 +1515,7 @@ const GIVEN_BLANK_NO_WIDER = `(() => {
 
 /**
  * Problems with an answered sentence blank that carried a given word: the given word or an empty
- * field left hanging over the revealed form, or a box taller than two of the sentence's lines.
+ * field left hanging over the revealed form, or a box over two rows (past 2.5 of the sentence's lines).
  * Once answered the given word has done its work, and the sentence stays one line of Japanese
  * (1.78.0-rc.2: the label and an empty underline floated a line above the sentence).
  */
@@ -1533,7 +1533,9 @@ const ANSWERED_GIVEN_BLANK = `(() => {
         const style = getComputedStyle(sentence);
         const line = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.5;
         const height = box.getBoundingClientRect().height;
-        if (height > 2 * line + 4) problems.push('the answered blank is ' + Math.round(height) + 'px tall, over two of the sentence\\'s ' + Math.round(line) + 'px lines');
+        // Two rows at most (a wrong answer's field, the right form under it, with its gap and
+        // furigana): a third (the given word over them) goes past two and a half lines.
+        if (height > 2.5 * line) problems.push('the answered blank is ' + Math.round(height) + 'px tall, past two of the sentence\\'s ' + Math.round(line) + 'px lines');
     }
     return problems;
 })()`;
