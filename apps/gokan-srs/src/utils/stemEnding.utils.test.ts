@@ -39,9 +39,9 @@ describe('endingRuns', () => {
         expect(endingRuns('ない')).toEqual(['ない']);
     });
 
-    it('splits a longer ending at its middle, by code points', () => {
+    it('splits a longer ending at its middle, by code points, the longer half first', () => {
         expect(endingRuns('ませんでした')).toEqual(['ません', 'でした']);
         expect(endingRuns('じゃなかった')).toEqual(['じゃな', 'かった']);
-        expect(endingRuns('いませんでした')).toEqual(['いませ', 'んでした']);
+        expect(endingRuns('いませんでした')).toEqual(['いません', 'でした']);
     });
 });

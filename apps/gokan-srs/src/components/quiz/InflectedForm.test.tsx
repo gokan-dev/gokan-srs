@@ -16,12 +16,12 @@ describe('InflectedForm', () => {
 
     it('renders a seven-kana ending as two unbreakable halves inside one underlined span', () => {
         expect(endingRunsOf('思いませんでした', 'いませんでした')).toEqual([
-            { cls: 'whitespace-nowrap', text: 'いませ' },
-            { cls: 'whitespace-nowrap', text: 'んでした' },
+            { cls: 'whitespace-nowrap', text: 'いません' },
+            { cls: 'whitespace-nowrap', text: 'でした' },
         ]);
         expect(endingRunsOf('しませんでした', 'しませんでした')).toEqual([
-            { cls: 'whitespace-nowrap', text: 'しませ' },
-            { cls: 'whitespace-nowrap', text: 'んでした' },
+            { cls: 'whitespace-nowrap', text: 'しません' },
+            { cls: 'whitespace-nowrap', text: 'でした' },
         ]);
         const html = renderToStaticMarkup(<InflectedForm written="思いませんでした" ending="いませんでした" />);
         expect(html.match(/data-ending/g)).toHaveLength(1);

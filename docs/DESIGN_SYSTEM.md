@@ -594,7 +594,7 @@ Defined once, in `components/` or `components/ui/`, never copied:
   past its column) and wrap rather than overflow, only where the stem meets the ending
   (来 / させられる), never inside an ending of up to five kana (`ENDING_KEPT_WHOLE`). A longer
   ending (思 / いませんでした, seven) cannot fit a phone's column whole, so it breaks only at its
-  middle (ません / でした, `endingRuns`: two halves, each kept whole), never leaving one kana alone
+  middle, the longer half first (いません / でした, `endingRuns`: two halves, each kept whole), never leaving one kana alone
   under its underline, in the drill and the intro card's pairs alike. The field is described by the form's name for a screen reader. Wherever a conjugation's answer shows (the model,
   the drill's answer and correct answer, the sentence card's revealed form, the intro card's
   pairs), its changed ending is underlined (`InflectedForm`, over `stemChange`: the stem is what

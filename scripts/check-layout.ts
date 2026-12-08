@@ -1528,8 +1528,9 @@ const DRILL_FORM_NAME_ONCE = `(() => {
     return count === 1 ? [] : ['the form name "' + label + '" shows ' + count + ' times on the drill, not once'];
 })()`;
 /**
- * Problems with a sentence blank that carries a given word: its box wider than its field row
- * (1.78.0-rc.1: the label widened the blank and the sentence broke mid-word around it), or the
+ * Problems with a sentence blank that carries a given word: the word wider than its field (1.78.0-rc.1:
+ * the label widened the blank and the sentence broke mid-word around it; placed out of flow since, a
+ * wider label would overlap the characters beside the blank), or the
  * word off its field's centre (1.78.0-rc.3: centred over the field and its "?", 10px to the right).
  */
 const GIVEN_BLANK_NO_WIDER = `(() => {
@@ -1544,8 +1545,8 @@ const GIVEN_BLANK_NO_WIDER = `(() => {
             problems.push('the given word is not over its field');
             continue;
         }
-        const extra = box.getBoundingClientRect().width - row.getBoundingClientRect().width;
-        if (extra > 1) problems.push('the given word over a blank widens it by ' + Math.round(extra) + 'px past its field');
+        const extra = label.getBoundingClientRect().width - input.getBoundingClientRect().width;
+        if (extra > 1) problems.push('the given word is wider than its field by ' + Math.round(extra) + 'px');
         const centre = r => r.left + r.width / 2;
         const off = centre(label.getBoundingClientRect()) - centre(input.getBoundingClientRect());
         if (Math.abs(off) > 1) problems.push('the given word sits ' + Math.round(off) + 'px off its field\\'s centre');
