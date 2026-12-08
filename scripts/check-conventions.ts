@@ -13,6 +13,7 @@ import { BRANCH_CI_EVENTS } from './lib/fixCiGate';
 import { looseIssueReadLines } from './lib/releaseMembers';
 import { agentCiWaitProblems, missedEvents, strandedListenerKeys, workflowEvents } from './lib/workflowYaml';
 import { listItemDropsRole } from './lib/listItemRole';
+import { ENGLISH_TEXT, leadingTextOf } from './lib/leadingText';
 
 interface Violation {
     file: string;
@@ -797,38 +798,6 @@ function jsxOpeningTags(text: string): { line: number; tag: string; end: number 
         tags.push({ line: text.slice(0, m.index).split('\n').length, tag: text.slice(m.index, end + 1), end: end + 1 });
     }
     return tags;
-}
-
-/**
- * The text an opening tag's element starts with, up to its first child element or its close:
- * the static text outside braces, and the string literals inside them (`{a ? 'Play' : 'Stop'}`).
- * A brace left open before the next tag (`{cond && (<span>...`) ends it.
- */
-const ENGLISH_TEXT = /^[\x20-\x7e\s·…‘’“”]*$/;
-
-function leadingTextOf(text: string, tagEnd: number): string {
-    const next = text.indexOf('<', tagEnd);
-    const content = text.slice(tagEnd, next < 0 ? text.length : next);
-    const parts: string[] = [];
-    let depth = 0;
-    let expression = '';
-    for (const c of content) {
-        if (c === '{') {
-            depth++;
-            continue;
-        }
-        if (c === '}') {
-            depth--;
-            if (depth === 0) {
-                for (const [, literal] of expression.matchAll(/'([^']*)'|"([^"]*)"/g)) parts.push(literal ?? '');
-                expression = '';
-            }
-            continue;
-        }
-        if (depth === 0) parts.push(c);
-        else expression += c;
-    }
-    return parts.join('');
 }
 
 function eachLine(text: string, test: (line: string) => boolean, onMatch: (line: number) => void): void {

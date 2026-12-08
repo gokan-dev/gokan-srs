@@ -37,7 +37,7 @@ export function ExpandableSenses({ senses, maxDefs, heading, footer }: Expandabl
                 <button
                     type="button"
                     onClick={toggleExpanded}
-                    className="text-xs text-secondary hover:text-primary transition-colors py-1 cursor-pointer font-gothic"
+                    className="text-xs text-secondary hover:text-primary transition-colors py-1 cursor-pointer font-sans"
                 >
                     {isExpanded ? "Show less" : `+${senses.length - maxDefs} more definitions`}
                 </button>
