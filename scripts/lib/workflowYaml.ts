@@ -31,29 +31,47 @@ export function strandedListenerKeys(declared: Iterable<string>, workflowFiles: 
 }
 
 /**
- * The longest CI wait one agent command may ask for: an agent's command is cut off at 10 minutes,
- * and a wait killed partway left #279's runs ending with CI pending and no PR.
+ * The longest CI wait one agent command may ask for. An agent's command is cut off at 10 minutes at
+ * most (and at 2 by default), and a wait killed partway left #279's runs ending with CI pending and
+ * no PR. A minute under the cap, since a red CI near the deadline still settles and fetches its logs.
  */
-export const AGENT_CI_WAIT_MINUTES = 9;
-/** The CI wait as an agent's prompt names it (a workflow step uses `$RUNNER_TEMP` or `$PIPELINE`). */
-const AGENT_CI_WAIT = /\$\{\{\s*runner\.temp\s*\}\}\/pipeline\/scripts\/ci-wait\.ts(?:\s+--timeout\s+(\d+))?/g;
+export const AGENT_CI_WAIT_MINUTES = 8;
+/** What an agent step sets so a command run with no timeout of its own gets the whole 10 minutes. */
+export const AGENT_COMMAND_TIMEOUT_MS = 600_000;
+/**
+ * The CI wait in an agent's prompt: `${{ runner.temp }}` (an expression only YAML text has, never a
+ * step's shell) anywhere, or `$RUNNER_TEMP` inside a backticked `bun ...` command, the prompts' way
+ * of writing one. A workflow step's own wait (`bun "$RUNNER_TEMP/..."`) has no cap and is left alone.
+ * The arguments are the rest of the backticked command.
+ */
+const AGENT_CI_WAIT = /(`bun\s+)?(\$\{\{\s*runner\.temp\s*\}\}|\$\{?RUNNER_TEMP\}?)\/pipeline\/scripts\/ci-wait\.ts([^`\n]*)/g;
+const TIMEOUT_ARGUMENT = /--timeout\s+(\d+)/;
 const WAITS_AGAIN = /exits 3\b[^.]*\bagain\b/;
+const COMMAND_TIMEOUT = /^\s*BASH_DEFAULT_TIMEOUT_MS:\s*["']?(\d+)["']?\s*$/m;
 
 /**
- * Where an agent prompt runs the CI wait so that it outlasts the agent's 10-minute command cap: no
- * `--timeout`, one above AGENT_CI_WAIT_MINUTES, or no word on running it again when it exits 3
- * (still running). Each as the index of the call and why.
+ * Where an agent prompt runs the CI wait so that it outlasts the agent's command cap: no
+ * `--timeout`, one above AGENT_CI_WAIT_MINUTES, no word after the call on running it again when it
+ * exits 3 (still running), or a workflow that leaves a command's default timeout at 2 minutes. Each
+ * as the index of the call and why.
  */
 export function agentCiWaitProblems(text: string): { index: number; why: string }[] {
     const problems: { index: number; why: string }[] = [];
-    const calls = [...text.matchAll(AGENT_CI_WAIT)];
-    for (const call of calls) {
-        const minutes = call[1] === undefined ? undefined : Number(call[1]);
+    const calls = [...text.matchAll(AGENT_CI_WAIT)].filter(call => call[2].startsWith('${{') || call[1] !== undefined);
+    for (const [n, call] of calls.entries()) {
+        const timeout = TIMEOUT_ARGUMENT.exec(call[3]);
+        const minutes = timeout ? Number(timeout[1]) : undefined;
         if (minutes === undefined) problems.push({ index: call.index, why: `no \`--timeout\`: the default hour is cut off at 10 minutes. Pass \`--timeout ${AGENT_CI_WAIT_MINUTES}\`.` });
-        else if (minutes > AGENT_CI_WAIT_MINUTES) problems.push({ index: call.index, why: `\`--timeout ${minutes}\` outlasts the agent's 10-minute command cap. Pass at most ${AGENT_CI_WAIT_MINUTES}.` });
+        else if (minutes > AGENT_CI_WAIT_MINUTES) problems.push({ index: call.index, why: `\`--timeout ${minutes}\` leaves no room under the agent's 10-minute command cap. Pass at most ${AGENT_CI_WAIT_MINUTES}.` });
+        // What the prompt says after this call, up to the next one: each call is told to wait again.
+        const after = text.slice(call.index, calls[n + 1]?.index ?? text.length).replace(/\s+/g, ' ');
+        if (!WAITS_AGAIN.test(after)) {
+            problems.push({ index: call.index, why: 'nothing after it says to run the wait again when it exits 3 ("still running"), so the agent ends its run with CI pending.' });
+        }
     }
-    if (calls.length > 0 && !WAITS_AGAIN.test(text.replace(/\s+/g, ' '))) {
-        problems.push({ index: calls[0].index, why: 'the prompt never says to run the wait again when it exits 3 ("still running"), so the agent ends its run with CI pending.' });
+    const commandTimeout = COMMAND_TIMEOUT.exec(text);
+    if (calls.length > 0 && (!commandTimeout || Number(commandTimeout[1]) < AGENT_COMMAND_TIMEOUT_MS)) {
+        problems.push({ index: calls[0].index, why: `the agent step does not set \`BASH_DEFAULT_TIMEOUT_MS: "${AGENT_COMMAND_TIMEOUT_MS}"\` in its env: a command run without a timeout of its own is cut off at 2 minutes, before the wait can exit 3.` });
     }
     return problems;
 }

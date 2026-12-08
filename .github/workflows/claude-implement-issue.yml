@@ -141,6 +141,12 @@ jobs:
 
       - name: Run Claude
         id: claude
+        # A command the agent runs with no timeout of its own gets the whole 10 minutes, not Claude
+        # Code's 2: the CI wait comes in pieces under that cap (--timeout 8, again on exit 3), and
+        # one cut off at 2 minutes never says "still running" (agent-ci-wait, #279).
+        env:
+          BASH_DEFAULT_TIMEOUT_MS: "600000"
+          BASH_MAX_TIMEOUT_MS: "600000"
         uses: anthropics/claude-code-action@v1
         with:
           # Claude-side auth. With `/install-github-app` on a Claude subscription this is an
@@ -206,7 +212,7 @@ jobs:
             3. Write/update tests for what you change. While iterating, run only the narrow command
                for what you touched (one workspace's tests, `bun run typecheck`, `bun run lint`).
                The full gate runs in CI, not here: after pushing, the CI wait
-               (`bun ${{ runner.temp }}/pipeline/scripts/ci-wait.ts --timeout 9`, the default branch's copy, so it
+               (`bun ${{ runner.temp }}/pipeline/scripts/ci-wait.ts --timeout 8`, the default branch's copy, so it
                works on any branch) waits for CI on your head commit and prints what failed. A command
                you run is cut off at 10 minutes and CI takes about 20, so the wait comes in pieces: when
                it exits 3 ("still running"), run the same command again, as many times as it takes. CI

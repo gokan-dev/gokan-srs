@@ -9,7 +9,8 @@
  * An agent waits in pieces: a command it runs is cut off at 10 minutes, and "CI: site" takes about 20,
  * so a wait of the default hour was killed partway, and the agent ended its run with CI pending and no
  * PR (#279, twice). Its prompts pass `--timeout` under that cap (AGENT_CI_WAIT_MINUTES, enforced:
- * `agent-ci-wait`) and run the wait again on 3, which says so.
+ * `agent-ci-wait`), their steps give a command the whole 10 minutes rather than Claude Code's default 2,
+ * and they run the wait again on 3, which says so.
  */
 import { execFileSync } from 'node:child_process';
 import { setTimeout as sleep } from 'node:timers/promises';

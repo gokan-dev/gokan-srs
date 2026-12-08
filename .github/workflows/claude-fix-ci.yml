@@ -154,6 +154,12 @@ jobs:
       - name: Run Claude
         id: claude
         if: steps.claim.outputs.decision == 'fix'
+        # A command the agent runs with no timeout of its own gets the whole 10 minutes, not Claude
+        # Code's 2: the CI wait comes in pieces under that cap (--timeout 8, again on exit 3), and
+        # one cut off at 2 minutes never says "still running" (agent-ci-wait, #279).
+        env:
+          BASH_DEFAULT_TIMEOUT_MS: "600000"
+          BASH_MAX_TIMEOUT_MS: "600000"
         uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -167,7 +173,7 @@ jobs:
             (workflow "${{ github.event.workflow_run.name }}", run ${{ github.event.workflow_run.html_url }},
             commit `${{ github.event.workflow_run.head_sha }}`).
 
-            Start with the CI wait, `bun ${{ runner.temp }}/pipeline/scripts/ci-wait.ts --timeout 9` (the default
+            Start with the CI wait, `bun ${{ runner.temp }}/pipeline/scripts/ci-wait.ts --timeout 8` (the default
             branch's copy, so it works on any branch): it waits for every CI workflow on this commit and
             prints each failed job's log. A command you run is cut off at 10 minutes and CI takes about
             20, so the wait comes in pieces: when it exits 3 ("still running"), run the same command
