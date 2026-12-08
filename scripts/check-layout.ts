@@ -1514,14 +1514,49 @@ const GIVEN_BLANK_NO_WIDER = `(() => {
 })()`;
 
 /**
+ * Problems with an answered sentence blank that carried a given word: the given word or an empty
+ * field left hanging over the revealed form, or a box taller than two of the sentence's lines.
+ * Once answered the given word has done its work, and the sentence stays one line of Japanese
+ * (1.78.0-rc.2: the label and an empty underline floated a line above the sentence).
+ */
+const ANSWERED_GIVEN_BLANK = `(() => {
+    const problems = [];
+    const boxes = [...document.querySelectorAll('form p span[class~="mx-0.5"]')]
+        .filter(box => box.querySelector('[data-given], input, .text-feedback-correct'));
+    if (boxes.length === 0) return ['no answered blank in the sentence'];
+    for (const box of boxes) {
+        if (box.querySelector('[data-given]')) problems.push('the given word still shows over the answered blank');
+        for (const input of box.querySelectorAll('input')) {
+            if (input.disabled && !input.value) problems.push('an empty field is left in the answered blank');
+        }
+        const sentence = box.closest('p');
+        const style = getComputedStyle(sentence);
+        const line = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.5;
+        const height = box.getBoundingClientRect().height;
+        if (height > 2 * line + 4) problems.push('the answered blank is ' + Math.round(height) + 'px tall, over two of the sentence\\'s ' + Math.round(line) + 'px lines');
+    }
+    return problems;
+})()`;
+
+/** Problems with a conjugation's underlined ending: it breaks across lines, splitting the change it shows. */
+const ENDING_ON_ONE_LINE = `(() => {
+    const endings = [...document.querySelectorAll('form span.underline')];
+    if (endings.length === 0) return ['no underlined ending on the drill'];
+    return endings.filter(el => el.getClientRects().length > 1)
+        .map(el => 'the ending ' + el.textContent + ' breaks across ' + el.getClientRects().length + ' lines');
+})()`;
+
+/**
  * An inflection point's cards (issue #279), on a fresh learner who learns the point from its page
  * and has it made due: its first review is the conjugation drill with a solved model pair beside
  * the asked one (`[aria-label="Example"]`), measured asked and answered; its third is the sentence
  * card, the given word drawn over its blank with the drill's arrow, measured asked and answered.
  * Nothing scrolls sideways, no text is under 12px. The drill names its form once (above the
  * pairs, not per column nor in the field's label: three copies squeezed a long form to break
- * inside its ending), and the sentence blank's box is no wider than its field (a label wider
- * than the field widened the blank, and the sentence broke mid-word around it, 1.78.0-rc.1).
+ * inside its ending), its underlined endings never break across lines, and the sentence blank's
+ * box is no wider than its field (a label wider than the field widened the blank, and the
+ * sentence broke mid-word around it, 1.78.0-rc.1). Answered (revealed, then wrong), the blank
+ * keeps no given word nor empty field and stays within two of the sentence's lines.
  */
 async function checkInflectionCards(chrome: Chrome, app: string, width: number, height: number): Promise<void> {
     const tab = await chrome.openTab(width, height);
@@ -1550,16 +1585,34 @@ async function checkInflectionCards(chrome: Chrome, app: string, width: number, 
         await tab.until(`document.querySelector('[aria-label="Example"]') !== null`, "the drill's model pair", 10000);
         await measure(tab, `${page}, the drill with its model`, width);
         for (const problem of await tab.evaluate<string[]>(DRILL_FORM_NAME_ONCE)) failures.push(`${width}px ${page}: ${problem}`);
+        for (const problem of await tab.evaluate<string[]>(ENDING_ON_ONE_LINE)) failures.push(`${width}px ${page}, the drill: ${problem}`);
         await answer('drill');
         await measure(tab, `${page}, the drill answered`, width);
+        for (const problem of await tab.evaluate<string[]>(ENDING_ON_ONE_LINE)) failures.push(`${width}px ${page}, the drill answered: ${problem}`);
 
         await due(CONSTANTS.srs.grammar.drillReviewsBeforeSentence);
         await tab.goto(`${app}/grammar`, 'Translate into Japanese');
         await tab.until(`document.querySelector('form input[placeholder]') !== null`, "the blank's given word", 10000);
         await measure(tab, `${page}, the sentence card`, width);
         for (const problem of await tab.evaluate<string[]>(GIVEN_BLANK_NO_WIDER)) failures.push(`${width}px ${page}: ${problem}`);
+        // Submitted empty: the answer is revealed in the blank.
         await answer('sentence card');
-        await measure(tab, `${page}, the sentence card answered`, width);
+        await measure(tab, `${page}, the sentence card revealed`, width);
+        for (const problem of await tab.evaluate<string[]>(ANSWERED_GIVEN_BLANK)) failures.push(`${width}px ${page}, the sentence card revealed: ${problem}`);
+
+        // Answered wrong: the learner's form stays in its field, the right one under it.
+        await due(CONSTANTS.srs.grammar.drillReviewsBeforeSentence);
+        await tab.goto(`${app}/grammar`, 'Translate into Japanese');
+        await tab.until(`document.querySelector('form input[placeholder]') !== null`, "the blank's given word", 10000);
+        // React reads its own value tracker: the native setter, then input, as typing sends it.
+        await tab.evaluate<void>(`(() => {
+            const el = document.querySelector('form p input');
+            Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, 'あ');
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+        })()`);
+        await answer('sentence card');
+        await measure(tab, `${page}, the sentence card answered wrong`, width);
+        for (const problem of await tab.evaluate<string[]>(ANSWERED_GIVEN_BLANK)) failures.push(`${width}px ${page}, the sentence card answered wrong: ${problem}`);
     } catch (error) {
         failures.push(`${width}px ${page}: ${error instanceof Error ? error.message : String(error)}`);
     } finally {

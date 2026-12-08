@@ -105,7 +105,7 @@ export function SentenceCue({ instruction, form, english }: {
 }) {
     return (
         <>
-            <p className={`text-center text-sm text-secondary font-gothic ${english ? 'mb-1' : 'mb-8'}`}>
+            <p className={`text-center text-sm text-secondary font-sans ${english ? 'mb-1' : 'mb-8'}`}>
                 {instruction}
                 {form && <span className="text-tertiary"> · {form}</span>}
             </p>
@@ -137,6 +137,9 @@ const CLASS_LABELS: Record<GrammarConjugationPrompt['wordClass'], string> = {
     'na-adjective': 'な-adjective',
 };
 
+/** The drill's form name, which its answer field is described by (one drill on screen at a time). */
+export const CONJUGATION_FORM_LABEL_ID = "conjugation-form";
+
 /**
  * The transformation drill's prompt, for `kind: 'inflection'` points: the ones
  * whose identity is a derivation rather than a fixed marker, so a sentence cloze
@@ -153,7 +156,7 @@ export function ConjugationPrompt({ prompt, answered }: { prompt: GrammarConjuga
                 {CLASS_LABELS[prompt.wordClass]}
             </p>
             {/* Named once: both pairs always ask the same form, so each column keeps only its arrow. */}
-            <p data-form-label className="type-label text-center mb-3">{prompt.formLabel}</p>
+            <p id={CONJUGATION_FORM_LABEL_ID} data-form-label className="type-label text-center mb-3">{prompt.formLabel}</p>
             {prompt.model ? (
                 <div className="grid grid-cols-2 divide-x divide-divider">
                     <div className="px-2" role="group" aria-label="Example">

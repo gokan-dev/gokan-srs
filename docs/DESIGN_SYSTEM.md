@@ -590,7 +590,8 @@ Defined once, in `components/` or `components/ui/`, never copied:
   out the same in a two-column grid, each column only the dictionary form, its reading, the arrow
   and the form: the form's name is never repeated per column nor in the field's label. The model
   is in `text-secondary` and labelled "Example" for a screen reader; on a phone the pair's forms
-  are `text-2xl` and wrap rather than overflow. Wherever a conjugation's answer shows (the model,
+  are `text-2xl` and wrap rather than overflow, only where the stem meets the ending (来 / させられる),
+  never inside the ending. The field is described by the form's name for a screen reader. Wherever a conjugation's answer shows (the model,
   the drill's answer and correct answer, the sentence card's revealed form, the intro card's
   pairs), its changed ending is underlined (`InflectedForm`, over `stemChange`: the stem is what
   the two forms share from the start, so する → しない underlines all of it), its reading is
@@ -601,7 +602,9 @@ Defined once, in `components/` or `components/ui/`, never copied:
   (`AnswerSlot.given`) carries only the word and the drill's arrow over it (する ↓), no wider than
   the field, so the sentence stays one line of Japanese; on an inflection point the form's name
   (`givenForm`) goes in the cue line ("Translate into Japanese · causative-passive"). The blank
-  starts from the word as its placeholder (in `font-gothic`), dropped once answered. The intro card
+  starts from the word as its placeholder (in `font-gothic`). Once answered the word has done its
+  work: the label goes, and a field left empty goes too, so a revealed form sits inline on the
+  sentence's line (a wrong answer keeps its field, the right form under it). The intro card
   of an inflection point shows up to three solved pairs (one per word class first) as rows of the
   same arrow, with furigana, the formation as their caption in the same box.
 - **Option grids with a long tail** (the kanji method picker): the few options most

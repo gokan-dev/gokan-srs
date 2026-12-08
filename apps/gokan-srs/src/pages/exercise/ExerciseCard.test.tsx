@@ -129,7 +129,7 @@ describe('the conjugation card', () => {
     it('shows the solved model beside the asked pair, its changed ending underlined, and asks with a "?"', () => {
         const card = cardOf(withModel, false);
         expect(card).toContain('aria-label="Example"');
-        expect(card).toMatch(/見<rt[^>]*>み<\/rt><\/ruby><span class="underline[^"]*">て<\/span>/);
+        expect(card).toMatch(/見<rt[^>]*>み<\/rt><\/ruby><span[^>]*class="underline[^"]*">て<\/span>/);
         expect(card).toContain('>?</p>');
         expect(card).not.toContain('食べて');
     });
@@ -138,6 +138,19 @@ describe('the conjugation card', () => {
         const card = cardOf(withModel, false);
         expect(card.split('て-form').length - 1).toBe(1);
         expect(card).toContain('data-form-label');
+    });
+
+    it('describes its field by the form asked, for a screen reader', () => {
+        const card = cardOf(withModel, false);
+        const describedBy = /<input[^>]*aria-describedby="([^"]+)"/.exec(card)?.[1];
+        expect(describedBy).toBeTruthy();
+        const label = new RegExp(`<p id="${describedBy}"[^>]*>([^<]*)</p>`).exec(card)?.[1];
+        expect(label).toContain('て-form');
+    });
+
+    it('sets the field\'s English label in font-sans', () => {
+        const label = /<label[^>]*class="([^"]*)"[^>]*>Your answer<\/label>/.exec(cardOf(withModel, false))?.[1] ?? '';
+        expect(label).toContain('font-sans');
     });
 
     it('sets the solved form\'s reading over it as furigana', () => {

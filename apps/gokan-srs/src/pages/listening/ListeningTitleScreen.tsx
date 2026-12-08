@@ -52,7 +52,7 @@ function JlptThresholdLegend({ marks }: { marks: JlptCoverageMark[] }) {
     return (
         <div className="mt-2">
             <p className="font-sans text-xs text-tertiary">Coverage if you learned every word up to each JLPT level</p>
-            <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 font-gothic text-xs text-secondary tabular-nums">
+            <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 font-sans text-xs text-secondary tabular-nums">
                 {marks.map(mark => (
                     <span key={mark.level}><span className="text-tertiary">N{mark.level}</span> {formatPercent(mark.ratio)}</span>
                 ))}
@@ -166,7 +166,7 @@ export function ListeningTitleScreen() {
                         <div className="min-w-0 flex-1">
                             <p className="font-sans text-xs text-secondary mb-1.5">Whole series</p>
                             <ChapterProgressBar counts={seriesCoverage.occurrences} compact marks={toBarMarks(seriesMarks)} />
-                            <p className="font-gothic text-xs text-tertiary mt-1.5 tabular-nums">
+                            <p className="font-sans text-xs text-tertiary mt-1.5 tabular-nums">
                                 {seriesCoverage.unique.mastered + seriesCoverage.unique.learning} of {seriesCoverage.unique.total} distinct words known
                                 {' · '}{watchedCount} of {title.episodeCount} watched
                             </p>
@@ -179,7 +179,7 @@ export function ListeningTitleScreen() {
                     <JlptThresholdLegend marks={seriesMarks} />
 
                     <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-                        <div className="flex flex-wrap gap-x-4 gap-y-1 font-gothic text-xs">
+                        <div className="flex flex-wrap gap-x-4 gap-y-1 font-sans text-xs">
                             {title.links.anilist && <ExternalTextLink href={title.links.anilist}>AniList</ExternalTextLink>}
                             {title.links.myanimelist && <ExternalTextLink href={title.links.myanimelist}>MyAnimeList</ExternalTextLink>}
                             <ExternalTextLink href={title.source.url}>Jiten</ExternalTextLink>

@@ -3,10 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { ClozeBlank } from './ClozeBlank';
 
 /** A blank asking a form of する, asked or answered (feedback shown, or the answer revealed). */
-function blankOf({ feedbackShown = false, hintLevel = 0 } = {}): string {
+function blankOf({ feedbackShown = false, hintLevel = 0, value = '' } = {}): string {
     return renderToStaticMarkup(
         <ClozeBlank
-            value=""
+            value={value}
             onChange={() => undefined}
             convertsRomaji
             borderClass="border-divider"
@@ -15,6 +15,7 @@ function blankOf({ feedbackShown = false, hintLevel = 0 } = {}): string {
             onHint={() => undefined}
             gloss=""
             given="する"
+            reveal={<span data-reveal>させられる</span>}
         />,
     );
 }
@@ -30,8 +31,22 @@ describe('ClozeBlank with a given word (issue 279)', () => {
     });
 
     it('drops the placeholder once answered or revealed, so the blank never reads as holding the given word', () => {
-        expect(inputOf(blankOf({ feedbackShown: true }))).not.toContain('placeholder=');
-        expect(inputOf(blankOf({ hintLevel: 2 }))).not.toContain('placeholder=');
+        expect(inputOf(blankOf({ feedbackShown: true, value: 'させる' }))).not.toContain('placeholder=');
+        expect(inputOf(blankOf({ hintLevel: 2, value: 'させられる' }))).not.toContain('placeholder=');
+    });
+
+    it('once answered empty, leaves only the revealed form inline: no given word, no empty field', () => {
+        const html = blankOf({ feedbackShown: true });
+        expect(html).not.toContain('data-given');
+        expect(html).not.toContain('<input');
+        expect(html).toContain('data-reveal');
+    });
+
+    it('once answered wrong, keeps the typed answer and the reveal, without the given word over them', () => {
+        const html = blankOf({ feedbackShown: true, value: 'させる' });
+        expect(html).not.toContain('data-given');
+        expect(inputOf(html)).toContain('value="させる"');
+        expect(html).toContain('data-reveal');
     });
 
     it('carries only the given word and the arrow over the blank, never the form\'s name', () => {

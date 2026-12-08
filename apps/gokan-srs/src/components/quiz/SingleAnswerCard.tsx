@@ -38,7 +38,7 @@ const KindIndicator: React.FC<{ kind: SingleAnswerKind }> = ({ kind }) => {
     return (
         <div className="flex items-center justify-center gap-1.5 mb-3 text-secondary">
             <Icon size={13} strokeWidth={2} />
-            <span className="text-xs font-gothic font-medium">
+            <span className="text-xs font-sans font-medium">
                 {label}
             </span>
         </div>
@@ -57,6 +57,8 @@ interface SingleAnswerCardProps {
      * dictionary form, 飲む) in font-gothic, at the field's own size, as Japanese text is.
      */
     placeholderLang?: 'en' | 'ja';
+    /** The id of what the field asks, when its label does not say it (the drill's form name, shown once above its pairs). */
+    inputDescribedBy?: string;
     /** The correct answer shown after a miss, and once a revealed hint shows it; the graded form by default. */
     correctAnswer?: (grade: SlotGrade | null) => React.ReactNode;
     /** Offers a Reveal button that shows the answer before submitting (graded a near miss). */
@@ -78,6 +80,7 @@ export function SingleAnswerCard({
     inputLabel,
     inputPlaceholder,
     placeholderLang = 'en',
+    inputDescribedBy,
     correctAnswer,
     revealable = false,
     onVocabClick,
@@ -173,13 +176,14 @@ export function SingleAnswerCard({
                     <div className="relative">
                         <label
                             htmlFor="answer"
-                            className={`block mb-2 text-secondary font-gothic font-medium ${isMobile ? 'text-xs' : 'text-sm'}`}
+                            className={`block mb-2 text-secondary font-sans font-medium ${isMobile ? 'text-xs' : 'text-sm'}`}
                         >
                             {inputLabel}
                         </label>
                         <AnswerInput
                             inputRef={inputRef}
                             id="answer"
+                            aria-describedby={inputDescribedBy}
                             value={turn.answers[0] ?? ''}
                             onValueChange={(value) => api.setAnswer(0, value)}
                             convertsRomaji={convertsRomaji}

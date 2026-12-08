@@ -802,6 +802,8 @@ function jsxOpeningTags(text: string): { line: number; tag: string; end: number 
  * the static text outside braces, and the string literals inside them (`{a ? 'Play' : 'Stop'}`).
  * A brace left open before the next tag (`{cond && (<span>...`) ends it.
  */
+const ENGLISH_TEXT = /^[\x20-\x7e\s·…‘’“”]*$/;
+
 function leadingTextOf(text: string, tagEnd: number): string {
     const next = text.indexOf('<', tagEnd);
     const content = text.slice(tagEnd, next < 0 ? text.length : next);
@@ -920,7 +922,8 @@ function check(files: string[]): Violation[] {
             for (const { line, tag, end } of jsxOpeningTags(text)) {
                 if (/\bfont-gothic\b/.test(tag) && !tag.endsWith('/>')) {
                     const words = leadingTextOf(text, end).trim();
-                    if (/[A-Za-z]{2,}/.test(words) && /^[\x20-\x7e\s]*$/.test(words)) {
+                    // English copy is ASCII plus the typographic marks it is joined with (a middle dot between two counts).
+                    if (/[A-Za-z]{2,}/.test(words) && ENGLISH_TEXT.test(words)) {
                         add({ file, line, rule: 'english-face', message: 'English text in font-gothic. English UI copy uses font-sans (Inter), or a type role; font-gothic is for Japanese text (AGENTS.md, Design rules).' });
                     }
                 }

@@ -10,7 +10,7 @@ import { SentenceClozeCard } from "../../components/quiz/SentenceClozeCard";
 import { StudyCard } from "../../components/quiz/StudyCard";
 import { formatReadingList } from "../quiz/quizFormatting";
 import { ListeningClozeHeader, MeaningPrompt, ProductionClozeHeader, ProductionPrompt, ReadingPrompt } from "../quiz/VocabPrompts";
-import { ConjugationAnswer, ConjugationPrompt, DrillContrastNote, GrammarCardHeader, SentenceCue, SituationCue, UsageNote } from "../grammar/GrammarPrompts";
+import { CONJUGATION_FORM_LABEL_ID, ConjugationAnswer, ConjugationPrompt, DrillContrastNote, GrammarCardHeader, SentenceCue, SituationCue, UsageNote } from "../grammar/GrammarPrompts";
 
 /**
  * Reading and production from a gloss both take the word's reading, in kana: a near miss shows what it was close to, a miss every reading.
@@ -199,6 +199,8 @@ export function ExerciseCard({ api, onVocabClick }: ExerciseCardProps) {
                     // The word the form is made from: the field starts where the change does.
                     inputPlaceholder={exercise.prompt.lemma}
                     placeholderLang="ja"
+                    // A screen reader hears the form asked with the field, as a sighted learner sees it above.
+                    inputDescribedBy={CONJUGATION_FORM_LABEL_ID}
                     correctAnswer={() => <ConjugationAnswer prompt={exercise.prompt} size={answered ? 'lg' : 'sm'} />}
                     revealable
                     onVocabClick={onVocabClick}

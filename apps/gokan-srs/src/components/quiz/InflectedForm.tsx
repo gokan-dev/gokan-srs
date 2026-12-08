@@ -24,10 +24,13 @@ export function InflectedForm({ written, reading, ending, tone }: InflectedFormP
     if (reading && reading !== written && !parts.stemReading && hasKanji(parts.stem)) {
         return <Ruby text={written} reading={reading} tone={tone} />;
     }
+    // A long form wraps only where the stem meets the ending (来 / させられる): a break inside the
+    // ending would split the very change the underline shows (a lone る under its own underline).
+    const stem = <Ruby text={parts.stem} reading={parts.stemReading} tone={tone} />;
     return (
         <>
-            <Ruby text={parts.stem} reading={parts.stemReading} tone={tone} />
-            {parts.ending && <span className="underline decoration-1 underline-offset-[6px]">{parts.ending}</span>}
+            {hasKanji(parts.stem) ? stem : <span className="whitespace-nowrap">{stem}</span>}
+            {parts.ending && <span data-ending className="underline decoration-1 underline-offset-[6px] whitespace-nowrap">{parts.ending}</span>}
         </>
     );
 }

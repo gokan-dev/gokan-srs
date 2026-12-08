@@ -31,13 +31,20 @@ interface ClozeBlankProps {
  * starts from it as its placeholder until answered: the field visibly belongs to the word
  * it changes (issue #279). The form's name goes in the card's cue line, never over the
  * blank, so the label stays no wider than the field and the sentence reads as one line.
+ * Once answered the given word has done its work: the label goes, and an empty field
+ * (a reveal) goes too, leaving the revealed form inline on the sentence's line.
  */
 export function ClozeBlank({ value, onChange, convertsRomaji, inputRef, borderClass, feedbackShown, hintLevel, onHint, gloss, given, reveal }: ClozeBlankProps) {
     const revealed = hintLevel >= 2;
     const answered = feedbackShown || revealed;
+    const showsGiven = !!given && !answered;
+    // An answered given blank left empty holds nothing worth drawing: only its reveal.
+    if (given && answered && !value) {
+        return <span data-answered-given className="inline-flex mx-0.5 align-baseline">{feedbackShown && reveal}</span>;
+    }
     return (
-        <span className={`inline-flex flex-col items-center mx-0.5 ${given ? 'align-bottom' : 'align-middle'}`}>
-            {given && (
+        <span className={`inline-flex flex-col items-center mx-0.5 ${showsGiven ? 'align-bottom' : 'align-middle'}`}>
+            {showsGiven && (
                 <span data-given className="inline-flex items-center gap-1 text-base text-secondary font-gothic whitespace-nowrap leading-none mb-1">
                     <span lang="ja">{given}</span>
                     <ArrowDown className="w-3.5 h-3.5 text-tertiary" aria-hidden="true" />
