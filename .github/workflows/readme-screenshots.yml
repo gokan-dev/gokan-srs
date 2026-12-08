@@ -42,6 +42,10 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: main
+          # The script runs the app's own SRS code, which imports the gokan-dataset submodule's
+          # sources through @gokan/dataset-schema (public, no credentials; no LFS: the images
+          # come from production, not from the dataset's files).
+          submodules: true
 
       # Bun from GitHub Releases + an Actions cache, NOT bun.sh (whose `latest` download 403s
       # intermittently and takes every workflow down). Inline (not a local action), as in every
