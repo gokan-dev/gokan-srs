@@ -504,4 +504,21 @@ describe('a keigo word\'s cards (issue 316)', () => {
         // No synonym pair links them: no "Compare synonyms".
         expect(text).not.toContain('Compare synonyms');
     });
+
+    it('sets a register miss on the cloze in the sans face, its Japanese runs in a Japanese one', () => {
+        const cloze = { sentence: sentence({ original: 'いらっしゃるか。', en: [{ id: 'e', text: 'Will you come?' }], vocabIds: ['irassharu'] }), blankStart: 0, blankLength: 6 };
+        const { html, text } = textOf(irassharu, 'production', 'くる', cloze);
+        expect(text).toContain('来る is the plain form. This card asks for the honorific one.');
+        expect(html).toMatch(/<p class="text-sm font-sans text-primary"><span [^>]*lang="ja"[^>]*>来る<\/span> is the plain form/);
+    });
+
+    it('does not repeat in the feedback the line the production card already shows', () => {
+        const { text } = textOf(oru, 'production', 'おる');
+        expect(text).toContain('Humble form of いる');
+        expect(text).not.toContain('おる is the humble form of いる.');
+    });
+
+    it('still says a beautified noun\'s line, which its production card hid', () => {
+        expect(textOf(keigoWords().ocha, 'production', 'おちゃ').text).toContain('お茶 is the beautified form of 茶.');
+    });
 });

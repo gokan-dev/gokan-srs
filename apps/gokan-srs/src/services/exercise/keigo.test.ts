@@ -91,7 +91,9 @@ describe('another keigo form of the same plain word (issue #316)', () => {
         expect(exercise.register?.lines).toEqual([{ type: 'form', kind: 'sonkeigo', plain: [
             expect.objectContaining({ id: 'iru' }), expect.objectContaining({ id: 'iku' }), expect.objectContaining({ id: 'kuru' }),
         ] }]);
-        expect(exercise.register?.note).toBe('いらっしゃる is the honorific form of いる, 行く and 来る.');
+        expect(exercise.register?.prompt).toEqual(exercise.register?.lines);
+        // The prompt wrote it out: the feedback does not say it again.
+        expect(exercise.register?.note).toBeUndefined();
     });
 
     it('says a line within another once: いる alone (its second sense) is within いる, 行く and 来る (its first)', () => {
@@ -123,7 +125,7 @@ describe('a word keigo in one sense only (見える, issue #316)', () => {
         const cloze = clozeOf(mieru, 'Will the guest come tomorrow?');
         const { exercise, grade } = answer(mieru, 'くる', cloze);
         expect(exercise.kind).toBe('production-cloze');
-        expect(exercise.register?.note).toBe('見える is the honorific form of 来る.');
+        expect(exercise.register?.prompt).toEqual([{ type: 'form', kind: 'sonkeigo', plain: [expect.objectContaining({ id: 'kuru' })] }]);
         expect(grade.slots[0].synonym).toMatchObject({ vocabId: 'kuru', outcome: 'register' });
         expect(answer(mieru, 'くる', clozeOf(mieru, 'Mount Fuji is visible.')).exercise.register).toBeUndefined();
     });
@@ -142,7 +144,8 @@ describe('a cloze whose sentence uses none of the word\'s glosses (参る as "I 
 
     it('while the gloss card, which prints the first sense, still asks its register', () => {
         const { exercise, grade } = answer(mairu, 'いく');
-        expect(exercise.register?.note).toBe('参る is the humble form of 行く and 来る.');
+        expect(exercise.register?.prompt).toEqual([{ type: 'form', kind: 'kenjougo', plain: [expect.objectContaining({ id: 'iku' }), expect.objectContaining({ id: 'kuru' })] }]);
+        expect(exerciseOf(mairu, 'meaning').register?.note).toBe('参る is the humble form of 行く and 来る.');
         expect(grade.slots[0].synonym).toMatchObject({ vocabId: 'iku', outcome: 'register' });
     });
 });

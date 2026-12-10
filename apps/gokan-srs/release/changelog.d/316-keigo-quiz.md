@@ -1,1 +1,1 @@
-A production card for a keigo word names the register it asks for, おる as humble with its plain word いる, and an answer in the wrong register, いる or いらっしゃる, is told apart from a miss.
+A production card for a keigo word now says which register it asks for, and an answer in another register (いる for おる) is accepted as a near miss.

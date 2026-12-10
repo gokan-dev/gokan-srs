@@ -92,7 +92,7 @@ export function synonymNote(outcome: SynonymOutcome, typed: string, tested: stri
         case 'correct': return `${typed} also means "${meaning ?? ''}" here. The word being tested was ${tested}.`;
         case 'minor_error': return `${typed} is also accepted here - the word being tested was ${tested}.`;
         case 'confusable': return `${typed} is a close synonym but not interchangeable here - the word being tested was ${tested}.`;
-        // Its own note names both registers (registerNote in keigo.ts); this one only names the word.
+        // Never shown: feedbackMessage words every register miss through registerNote (keigo.ts) first.
         case 'register': return `${typed} is the same word in another register - the word being tested was ${tested}.`;
     }
 }

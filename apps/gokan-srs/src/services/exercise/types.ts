@@ -244,8 +244,11 @@ export interface ExerciseRegister {
      * plain word (茶 for お茶), which is an accepted answer, so its chip alone says it.
      */
     prompt: KeigoLine[];
-    /** "おる is the humble form of いる.": the feedback's sentence. */
-    note: string;
+    /**
+     * "おる is the humble form of いる.": the feedback's sentence, over the lines the card did not
+     * write out before answering. Absent on a production card whose prompt showed them all.
+     */
+    note?: string;
 }
 
 interface ExerciseBase {
