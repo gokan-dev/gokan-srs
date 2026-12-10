@@ -2497,7 +2497,9 @@ async function checkKeigoTables(tab: Tab, app: string, dictionary: string, width
     });
     for (const id of KEIGO_WORDS) {
         const page = `srs /vocab/${id}`;
-        await tab.goto(`${app}/vocab/${id}`, 'In keigo');
+        // The page opens on the tab last chosen this session (the Kanji tab, earlier in the run): Dict holds the table.
+        await tab.goto(`${app}/vocab/${id}`, 'Dict');
+        await openWordTab(tab, page, width, 'Dict');
         await tab.until(`document.querySelector('table[role="table"]') !== null || document.body.innerText.includes('could not be loaded')`, `the keigo table on ${page}`, 10000);
         await shape(page, id, 'table[role="table"]', 'table[role="table"] a', 'table[role="table"] td > span.sm\\:hidden');
         await measure(tab, page, width);
