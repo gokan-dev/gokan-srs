@@ -38,7 +38,7 @@ function CellWords({ cell, morePath }: { cell: KeigoCell; morePath?: string }) {
 
 function RowHead({ name, use }: { name: string; use?: string }) {
     return (
-        <th scope="row" className={ROW_HEAD}>
+        <th scope="row" role="rowheader" className={ROW_HEAD}>
             {name}
             {use && <span className="block font-normal text-tertiary whitespace-nowrap">{use}</span>}
         </th>
@@ -49,7 +49,9 @@ function RowHead({ name, use }: { name: string; use?: string }) {
  * The keigo set a word belongs to (services/exercise/keigo.ts), the same on every word of it: one
  * column per plain word, its Plain row, then a row per kind saying when it is used; or a family
  * word's two rows, your own and someone else's. On a phone the table stacks by kind, each plain
- * word's forms indented under the kind and named (the column heads stay for screen readers).
+ * word's forms indented under the kind and named (the column heads stay for screen readers). The
+ * roles are explicit, as the dictionary's: a stacked table is display: block on a phone, which drops
+ * a table's implicit roles in Chrome and Safari.
  */
 export function KeigoTable({ table }: { table: Table }) {
     let body: ReactNode;
@@ -57,37 +59,37 @@ export function KeigoTable({ table }: { table: Table }) {
     if (table.type === 'pair') {
         body = (
             <>
-                <tr className={ROW}><RowHead name={KEIGO_WORDS.own} /><td className={CELL}><CellWords cell={table.own} /></td></tr>
-                <tr className={ROW}><RowHead name={KEIGO_WORDS.others} /><td className={CELL}><CellWords cell={table.others} /></td></tr>
+                <tr role="row" className={ROW}><RowHead name={KEIGO_WORDS.own} /><td role="cell" className={CELL}><CellWords cell={table.own} /></td></tr>
+                <tr role="row" className={ROW}><RowHead name={KEIGO_WORDS.others} /><td role="cell" className={CELL}><CellWords cell={table.others} /></td></tr>
             </>
         );
     } else {
         const many = table.columns.length > 1;
         head = (
-            <thead className="max-sm:sr-only">
-                <tr className="border-b border-divider">
-                    <td />
+            <thead role="rowgroup" className="max-sm:sr-only">
+                <tr role="row" className="border-b border-divider">
+                    <td role="cell" />
                     {table.columns.map(column => (
-                        <th key={column.plain.id} scope="col" lang="ja" className="py-2 pr-4 font-gothic font-medium text-secondary">{headwordOf(column.plain.forms)}</th>
+                        <th key={column.plain.id} scope="col" role="columnheader" lang="ja" className="py-2 pr-4 font-gothic font-medium text-secondary">{headwordOf(column.plain.forms)}</th>
                     ))}
                 </tr>
             </thead>
         );
         body = (
             <>
-                <tr className={ROW}>
+                <tr role="row" className={ROW}>
                     <RowHead name={KEIGO_WORDS.plain} />
                     {table.columns.map(column => (
-                        <td key={column.plain.id} lang="ja" className={`${PLAIN_CELL} font-mincho text-lg text-primary`}><TableWord word={column.plain} /></td>
+                        <td key={column.plain.id} role="cell" lang="ja" className={`${PLAIN_CELL} font-mincho text-lg text-primary`}><TableWord word={column.plain} /></td>
                     ))}
                 </tr>
                 {table.kinds.map(kind => (
-                    <tr key={kind} className={ROW}>
+                    <tr key={kind} role="row" className={ROW}>
                         <RowHead name={KEIGO_KIND_LABEL[kind].name} use={KEIGO_KIND_LABEL[kind].use} />
                         {table.columns.map(column => {
                             const cell = column.cells[kind];
                             return (
-                                <td key={column.plain.id} className={CELL}>
+                                <td key={column.plain.id} role="cell" className={CELL}>
                                     {many && <span lang="ja" className="sm:hidden block font-gothic text-sm text-tertiary">{headwordOf(column.plain.forms)}</span>}
                                     {cell ? <CellWords cell={cell} morePath={vocabPath(column.plain.id)} /> : <span className="text-tertiary"><span aria-hidden="true">-</span><span className="sr-only">{KEIGO_WORDS.none}</span></span>}
                                 </td>
@@ -99,9 +101,9 @@ export function KeigoTable({ table }: { table: Table }) {
         );
     }
     return (
-        <table className="w-full font-sans text-sm text-left border-collapse max-sm:block">
+        <table role="table" className="w-full font-sans text-sm text-left border-collapse max-sm:block">
             {head}
-            <tbody className="max-sm:block">{body}</tbody>
+            <tbody role="rowgroup" className="max-sm:block">{body}</tbody>
         </table>
     );
 }

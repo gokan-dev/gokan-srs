@@ -6,7 +6,7 @@ import { KeigoTable } from "../../components/KeigoTable";
 import { CardSkeleton } from "../../components/CardSkeleton";
 import { useAsyncData } from "../../hooks/useAsyncData";
 import { VocabularyService } from "../../services/vocabulary.service";
-import { wordKeigoLines, wordKeigoTable } from "../../services/exercise/keigo";
+import { wordHasKeigoTable, wordKeigoLines, wordKeigoTable } from "../../services/exercise/keigo";
 import { MixedText } from "../../components/MixedText";
 import { SecondaryForm } from "../../components/SecondaryForm";
 import { ListRow } from "../../components/ui/ListRow";
@@ -114,7 +114,7 @@ function MeaningsSection({ vocab }: { vocab: Vocabulary }) {
  */
 function InKeigo({ vocab }: { vocab: Vocabulary }) {
     // Most words have no keigo: the index loads only for one that has a table.
-    const hasTable = useMemo(() => wordKeigoTable(vocab, () => undefined) !== null, [vocab]);
+    const hasTable = useMemo(() => wordHasKeigoTable(vocab), [vocab]);
     const frequency = useAsyncData(hasTable ? 'frequency-index' : null, () => VocabularyService.loadFrequencyIndex());
     const table = useMemo(() => (frequency.data ? wordKeigoTable(vocab, frequencyRanks(frequency.data)) : null), [vocab, frequency.data]);
     if (!hasTable) return null;

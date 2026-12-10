@@ -588,7 +588,7 @@ const KEIGO_DATA = /\.keigo(Forms)?\b|\[\s*['"`]keigo(Forms)?['"`]\s*\]/;
 const SHARED_KEIGO_READERS = new Set(['packages/dataset-schema/src/keigo.ts', 'packages/dataset-schema/src/vocabulary.ts']);
 const KEIGO_READER = 'apps/gokan-srs/src/services/exercise/keigo.ts';
 /** In gokan-srs, an import of the package's readers, its specifiers on one line or several. */
-const KEIGO_READER_IMPORT = /import\s+(?:type\s+)?\{[^}]*\b(?:keigoLinesOf|keigoTableOf|keigoIntroLines|keigoTagsSaid|keigoWordIds)\b[^}]*\}\s*from\s*['"]@gokan\/dataset-schema['"]/g;
+const KEIGO_READER_IMPORT = /import\s+(?:type\s+)?\{[^}]*\b(?:keigoLinesOf|keigoTableOf|hasKeigoTable|keigoIntroLines|keigoTagsSaid|keigoWordIds)\b[^}]*\}\s*from\s*['"]@gokan\/dataset-schema['"]/g;
 
 /**
  * A stored due date is read only where scheduling is decided: the effective due date under the
@@ -606,6 +606,16 @@ const DUE_DATE_READERS = new Set([
     'apps/gokan-srs/src/services/progressHydration.ts',
     'apps/gokan-srs/src/services/migration.service.ts',
 ]);
+
+/**
+ * A table restyled on a phone (`max-sm:block`, `max-sm:inline-block`, `max-sm:sr-only`) loses its
+ * implicit roles in Chrome and Safari once a part of it is no longer display: table, so a screen
+ * reader reads a flat run of text. In a file that restyles one, every table element carries an
+ * explicit role (`table`, `rowgroup`, `row`, `rowheader`, `columnheader`, `cell`), as the
+ * dictionary's stacked tables do. File-wide, since the classes are often held in constants.
+ */
+const PHONE_TABLE_RESTYLE = /max-sm:(block|inline-block|sr-only)\b/;
+const TABLE_ELEMENT = /<(table|thead|tbody|tr|th|td)(?=[\s>/])[^>]*>/g;
 
 /** Furigana in the app is the Ruby component: readings over the kanji only, half size, kept apart. */
 const RUBY_ELEMENT = /<ruby\b/;
@@ -1173,6 +1183,13 @@ function check(files: string[]): Violation[] {
         if (GOKAN_SRS_SOURCE.test(file) && !DUE_DATE_READERS.has(file) && !/\.test\.tsx?$/.test(file)) {
             eachLine(text, l => DUE_DATE_READ.test(l) && !/^\s*(\/\/|\*|\/\*)/.test(l), line =>
                 add({ file, line, rule: 'effective-due-date', message: 'Reads a stored dueDate, or compares the cached nextReviewAt. Go through services/scheduling.ts (effectiveDueDate, isEntryDue, isVocabDue, isFirstReviewDue) or grammarScheduling.ts, so every reader follows the review pacing the queue uses.' }));
+        }
+
+        if (GOKAN_SRS_SOURCE.test(file) && file.endsWith('.tsx') && !file.endsWith('.test.tsx') && PHONE_TABLE_RESTYLE.test(text)) {
+            for (const m of text.matchAll(TABLE_ELEMENT)) {
+                if (/\srole=/.test(m[0])) continue;
+                add({ file, line: text.slice(0, m.index).split('\n').length, rule: 'stacked-table-roles', message: `A <${m[1]}> with no role, in a file that restyles a table on a phone (max-sm:block, inline-block, sr-only), which drops its implicit roles in Chrome and Safari. Give every table element an explicit role (table, rowgroup, row, rowheader, columnheader, cell), as the dictionary's KeigoTable.svelte does.` });
+            }
         }
 
         if (GOKAN_SRS_SOURCE.test(file) && file !== RUBY_COMPONENT && !file.endsWith('.test.tsx')) {

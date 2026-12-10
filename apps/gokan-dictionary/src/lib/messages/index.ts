@@ -6,7 +6,7 @@
 // Text the dataset holds (meanings, explanations, examples) is the dataset's, read in the
 // locale's language (lib/locale.ts, datasetLanguageOf); this is everything else.
 
-import type { Closeness, FormLabel, FrequencyBandName, GrammarChapter, GrammarPoint, KeigoKind, Kanji, KanjiOrder, Vocabulary } from '@gokan/dataset-schema';
+import type { Closeness, FormLabel, FrequencyBandName, GrammarChapter, GrammarPoint, KeigoKind, KeigoSide, Kanji, KanjiOrder, Vocabulary } from '@gokan/dataset-schema';
 import type { DictionaryPlacement } from '@gokan/analytics';
 import type { AppLink } from '../appLinks';
 import type { FrequencyTierTop } from '../frequencyLists';
@@ -329,9 +329,8 @@ export interface Messages {
             formOf: (kind: KeigoKind, plain: readonly { word: string; href?: string }[]) => LinkedText;
             /** A kind alone, for a word that stands for no plain word in use: "Beautified word". */
             word: (kind: KeigoKind) => string;
-            /** A family word's line: whose family it is said of. */
-            saidOfOwn: string;
-            saidOfOthers: string;
+            /** A family word's line, by its side (`KeigoLine`'s `side`): whose family it is said of. */
+            saidOf: Record<KeigoSide, string>;
             plain: string;
             own: string;
             others: string;

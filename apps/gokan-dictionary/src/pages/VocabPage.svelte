@@ -161,7 +161,7 @@
 
 {#snippet keigoLine(line: KeigoLine)}
   <!-- In the page's language: under an English sense on a page in another language too, its words are the catalog's. -->
-  <p class="meta keigo-line" lang={text ? lang : undefined}>{#if line.type === 'form'}<LinkedText parts={words.inKeigo.formOf(line.kind, line.plain.map(plain => ({ word: headwordOf(plain.forms), ...(keigoUnlinked.has(plain.id) ? {} : { href: urls.vocabPath(plain.id) }) })))} />{:else if line.type === 'pair' && line.kind === 'kenjougo'}{words.inKeigo.saidOfOwn}{:else if line.type === 'pair' && line.kind === 'sonkeigo'}{words.inKeigo.saidOfOthers}{:else}{words.inKeigo.word(line.kind)}{/if}</p>
+  <p class="meta keigo-line" lang={text ? lang : undefined}>{#if line.type === 'form'}<LinkedText parts={words.inKeigo.formOf(line.kind, line.plain.map(plain => ({ word: headwordOf(plain.forms), ...(keigoUnlinked.has(plain.id) ? {} : { href: urls.vocabPath(plain.id) }) })))} />{:else if line.type === 'pair'}{words.inKeigo.saidOf[line.side]}{:else}{words.inKeigo.word(line.kind)}{/if}</p>
 {/snippet}
 
 {#snippet localSenseList(senses: DefinitionSense[])}

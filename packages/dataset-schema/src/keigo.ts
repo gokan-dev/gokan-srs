@@ -39,9 +39,8 @@ export const KEIGO_WORDS = {
     formOf: (kind: KeigoKind) => `${KEIGO_KIND_LABEL[kind].name} form of `,
     /** A kind alone, for a word that stands for no plain word in use: "Beautified word". */
     word: (kind: KeigoKind) => `${KEIGO_KIND_LABEL[kind].name} word`,
-    /** A family word's line: whose family it is said of. */
-    saidOfOwn: 'Said of your own family or group',
-    saidOfOthers: 'Said of someone else\'s family or group',
+    /** A family word's line, by its side (`KeigoLine`'s `side`): whose family it is said of. */
+    saidOf: { own: 'Said of your own family or group', others: 'Said of someone else\'s family or group' } satisfies Record<KeigoSide, string>,
     plain: 'Plain',
     own: 'Your own',
     others: 'Someone else\'s',
@@ -102,13 +101,18 @@ export interface KeigoWord {
 /**
  * What a keigo line says:
  * - `form`: "Humble form of いる", "Honorific form of いる, 行く and 来る", "Beautified form of 茶";
- * - `pair`: a family word, "Said of your own family or group" (kenjougo) or "of someone else's" (sonkeigo);
- * - `word`: its kind alone, when it stands for no plain word in use ("Beautified word": お腹).
+ * - `pair`: a family word, "Said of your own family or group" (`side: 'own'`, kenjougo) or "of
+ *   someone else's" (`side: 'others'`, sonkeigo);
+ * - `word`: its kind alone, when it stands for no plain word in use ("Beautified word": お腹), or a
+ *   pair whose kind names no side.
  */
 export type KeigoLine =
     | { type: 'form'; kind: KeigoKind; plain: KeigoWord[] }
-    | { type: 'pair'; kind: KeigoKind }
+    | { type: 'pair'; kind: KeigoKind; side: KeigoSide }
     | { type: 'word'; kind: KeigoKind };
+
+/** Whose family or group a pair word is said of: a humble one of your own, an honorific one of someone else's. */
+export type KeigoSide = 'own' | 'others';
 
 /** Where a word page puts its keigo lines. */
 export interface KeigoLines {
@@ -130,9 +134,20 @@ function selfOf(vocab: WithKeigo): KeigoWord {
     return { id: vocab.id, forms: { writtenForm: vocab.writtenForm, reading: vocab.reading, ...(vocab.usuallyKana ? { usuallyKana: true as const } : {}) } };
 }
 
+/** The side a pair word's kind says it is of, or null for a kind that names none (polite, beautified). */
+function sideOf(kind: KeigoKind): KeigoSide | null {
+    switch (kind) {
+        case 'kenjougo': return 'own';
+        case 'sonkeigo': return 'others';
+        case 'teineigo':
+        case 'bikago': return null;
+    }
+}
+
 function lineOf(entry: KeigoEntry): KeigoLine {
     if (entry.plain && entry.plain.length > 0) return { type: 'form', kind: entry.kind, plain: entry.plain.map(wordOf) };
-    if (entry.pair && entry.pair.length > 0) return { type: 'pair', kind: entry.kind };
+    const side = sideOf(entry.kind);
+    if (entry.pair && entry.pair.length > 0 && side !== null) return { type: 'pair', kind: entry.kind, side };
     return { type: 'word', kind: entry.kind };
 }
 
@@ -293,6 +308,11 @@ function pairTableOf(vocab: WithKeigo, rankOf: KeigoRank): KeigoTable | null {
  */
 export function keigoTableOf(vocab: WithKeigo, rankOf: KeigoRank): KeigoTable | null {
     return setTableOf(vocab, rankOf) ?? pairTableOf(vocab, rankOf);
+}
+
+/** Whether a word's page has an In keigo table: what decides loading the frequency index its cells order by. */
+export function hasKeigoTable(vocab: WithKeigo): boolean {
+    return keigoTableOf(vocab, () => undefined) !== null;
 }
 
 /** Ranks by position in a most-frequent-first list (`index/frequency.json`): what a keigo table orders by. */

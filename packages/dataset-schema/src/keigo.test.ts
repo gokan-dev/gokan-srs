@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { frequencyRanks, keigoIntroLines, keigoLinesOf, keigoListJoin, keigoTableOf, keigoTagsSaid, keigoWordIds, type KeigoCell, type KeigoKindLink, type KeigoLine, type KeigoLink, type WithKeigo } from './keigo';
+import { frequencyRanks, hasKeigoTable, keigoIntroLines, keigoLinesOf, keigoListJoin, keigoTableOf, keigoTagsSaid, keigoWordIds, type KeigoCell, type KeigoKindLink, type KeigoLine, type KeigoLink, type WithKeigo } from './keigo';
 import { headwordOf } from './headword';
 
 // The keigo map's shapes, as the dataset compiles them (gokan-dataset docs/SCHEMA.md, section keigo).
@@ -87,6 +87,15 @@ describe('keigoLinesOf', () => {
         expect(named(keigoLinesOf(haha, 1).atop ?? undefined)).toBe('pair kenjougo');
         expect(keigoLinesOf(iruWord, 1)).toEqual({ atop: null, bySense: new Map() });
     });
+
+    it('decides a pair line\'s side from its kind: humble of your own, honorific of someone else\'s', () => {
+        const okaasan = word('okaasan', 'お母さん', 'おかあさん', { keigo: [{ senses: [0], kind: 'sonkeigo', pair: [kinded('kenjougo', 'haha', '母', 'はは')] }] });
+        expect(keigoLinesOf(haha, 1).atop).toEqual({ type: 'pair', kind: 'kenjougo', side: 'own' });
+        expect(keigoLinesOf(okaasan, 1).atop).toEqual({ type: 'pair', kind: 'sonkeigo', side: 'others' });
+        // A kind that names no side is said as the kind alone.
+        const politePair = word('p', '御座います', 'ございます', { keigo: [{ senses: [0], kind: 'teineigo', pair: [kinded('sonkeigo', 'x', 'x', 'x')] }] });
+        expect(keigoLinesOf(politePair, 1).atop).toEqual({ type: 'word', kind: 'teineigo' });
+    });
 });
 
 describe('keigoIntroLines', () => {
@@ -134,6 +143,13 @@ describe('keigoTableOf', () => {
         expect(keigoTableOf(ocha, ranks)).toBeNull();
         expect(keigoTableOf(onaka, ranks)).toBeNull();
         expect(keigoTableOf(word('x', '本', 'ほん'), ranks)).toBeNull();
+    });
+});
+
+describe('hasKeigoTable', () => {
+    it('says whether a page shows a table, with no ranks needed', () => {
+        expect([irassharu, oruWord, iruWord, haha].map(hasKeigoTable)).toEqual([true, true, true, true]);
+        expect([ocha, onaka, mieru, word('x', '本', 'ほん')].map(hasKeigoTable)).toEqual([false, false, true, false]);
     });
 });
 
