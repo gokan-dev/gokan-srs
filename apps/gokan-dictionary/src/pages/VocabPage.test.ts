@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'svelte/server';
-import { frequencyRanks, keigoTableOf, type KeigoKindLink, type Sense, type Sentence, type VocabSynonym } from '@gokan/dataset-schema';
+import { frequencyRanks, keigoTableOf, type Sense, type Sentence, type VocabSynonym } from '@gokan/dataset-schema';
+import { keigoSet } from '@gokan/dataset-schema/testing/keigo';
 import { sentence, vocabulary, wordText } from '../test/fixtures';
 import Localized from '../test/Localized.svelte';
 import type { ServedLocale } from '../lib/locale';
@@ -64,19 +65,10 @@ describe('VocabPage', () => {
     });
 
     // 行く has four humble forms: another word's cell shows three, then "+1 more"; いる has none, an empty cell.
-    const humble = (id: string, w: string, r: string): KeigoKindLink => ({ id, senses: [0], kind: 'kenjougo', w: [w], r: [r] });
-    const humbleOfIku = [humble('mairu', '参る', 'まいる'), humble('ukagau', '伺う', 'うかがう'), humble('sanjiru', '参じる', 'さんじる'), humble('sanjou', '参上', 'さんじょう')];
-    const setRanks = frequencyRanks(['iru', 'iku', 'mairu', 'ukagau', 'sanjiru', 'sanjou'].map(id => ({ id })));
-    const irassharu = vocabulary({
-        id: 'irassharu', usuallyKana: true, writtenForm: { kanji: '居らっしゃる', alternatives: [], containedKanji: ['居'] }, reading: { primary: 'いらっしゃる', alternatives: [] },
-        keigo: [{ senses: [0], kind: 'sonkeigo', plain: [
-            { id: 'iru', senses: [0], w: ['居る'], r: ['いる'], u: true },
-            { id: 'iku', senses: [0], w: ['行く'], r: ['いく'], others: humbleOfIku },
-        ] }],
-    });
-    const iku = vocabulary({ id: 'iku', writtenForm: { kanji: '行く', alternatives: [], containedKanji: ['行'] }, reading: { primary: 'いく', alternatives: [] }, keigoForms: [{ senses: [0], forms: humbleOfIku }] });
+    const irassharu = vocabulary(keigoSet.irassharu);
+    const iku = vocabulary(keigoSet.iku);
     const tableOf = (vocab: typeof iku) => {
-        const body = html('en', { ...props(0), vocab, keigo: { table: keigoTableOf(vocab, setRanks), unlinked: [] } });
+        const body = html('en', { ...props(0), vocab, keigo: { table: keigoTableOf(vocab, keigoSet.ranks), unlinked: [] } });
         return body.slice(body.indexOf('id="keigo"'));
     };
     /** The markup of the table row headed by this kind's name. */

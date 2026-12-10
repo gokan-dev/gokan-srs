@@ -2,30 +2,18 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
-import { frequencyRanks, type KeigoKindLink, type KeigoTable as Table } from '@gokan/dataset-schema';
+import type { KeigoTable as Table } from '@gokan/dataset-schema';
+import { keigoSet } from '@gokan/dataset-schema/testing/keigo';
 import { wordKeigoTable } from '../services/exercise/keigo';
 import { vocabulary } from '../test/fixtures';
 import { KeigoTable } from './KeigoTable';
 
 vi.mock('../context/Responsive/useResponsive', () => ({ useResponsive: () => ({ isMobile: false }) }));
 
-const humble = (id: string, w: string, r: string): KeigoKindLink => ({ id, senses: [0], kind: 'kenjougo', w: [w], r: [r] });
-// 行く has four humble forms: a cell of another word's column shows three, then "+1 more".
-const humbleOfIku = [humble('mairu', '参る', 'まいる'), humble('ukagau', '伺う', 'うかがう'), humble('sanjiru', '参じる', 'さんじる'), humble('sanjou', '参上', 'さんじょう')];
-// いらっしゃる: honorific of いる and 行く. いる's column has no humble form here, so its humble cell is empty.
-const irassharu = vocabulary({
-    id: 'irassharu', usuallyKana: true, writtenForm: { kanji: '居らっしゃる', alternatives: [], containedKanji: ['居'] }, reading: { primary: 'いらっしゃる', alternatives: [] },
-    keigo: [{ senses: [0], kind: 'sonkeigo', plain: [
-        { id: 'iru', senses: [0], w: ['居る'], r: ['いる'], u: true },
-        { id: 'iku', senses: [0], w: ['行く'], r: ['いく'], others: humbleOfIku },
-    ] }],
-});
-// 行く itself: its own column lists every form, with no "+N more".
-const iku = vocabulary({
-    id: 'iku', writtenForm: { kanji: '行く', alternatives: [], containedKanji: ['行'] }, reading: { primary: 'いく', alternatives: [] },
-    keigoForms: [{ senses: [0], forms: humbleOfIku }],
-});
-const ranks = frequencyRanks(['iru', 'iku', 'mairu', 'ukagau', 'sanjiru', 'sanjou'].map(id => ({ id })));
+// いらっしゃる (honorific of いる and 行く, いる's humble cell empty, 行く's cut with "+1 more") and 行く itself: the set the shared reader's test holds.
+const irassharu = vocabulary(keigoSet.irassharu);
+const iku = vocabulary(keigoSet.iku);
+const { ranks } = keigoSet;
 
 function rendered(table: Table | null): HTMLElement {
     if (!table) throw new Error('expected a table');

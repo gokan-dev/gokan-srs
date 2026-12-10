@@ -1,23 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { frequencyRanks, hasKeigoTable, keigoIntroLines, keigoLinesOf, keigoListJoin, keigoTableOf, keigoTagsSaid, keigoWordIds, type KeigoCell, type KeigoKindLink, type KeigoLine, type KeigoLink, type WithKeigo } from './keigo';
+import { frequencyRanks, hasKeigoTable, keigoIntroLines, keigoLinesOf, keigoListJoin, keigoTableOf, keigoTagsSaid, keigoWordIds, type KeigoCell, type KeigoKindLink, type KeigoLine } from './keigo';
 import { headwordOf } from './headword';
-
-// The keigo map's shapes, as the dataset compiles them (gokan-dataset docs/SCHEMA.md, section keigo).
-const link = (id: string, w: string, r: string, senses: number[] = [0]): KeigoLink => ({ id, senses, w: [w], r: [r] });
-const kinded = (kind: KeigoKindLink['kind'], id: string, w: string, r: string): KeigoKindLink => ({ ...link(id, w, r), kind });
-const word = (id: string, w: string, r: string, fields: Partial<WithKeigo> = {}): WithKeigo => ({
-    id, writtenForm: { kanji: w, alternatives: [], containedKanji: [] }, reading: { primary: r, alternatives: [] }, ...fields,
-});
+import { humbleOfIku, keigoKindLink as kinded, keigoLink as link, keigoSet, keigoWord as word } from './testing/keigo';
 
 const iru = link('iru', '居る', 'いる');
 const iku = link('iku', '行く', 'いく');
 const kuru = link('kuru', '来る', 'くる');
 const oideninaru: KeigoKindLink = { ...kinded('sonkeigo', 'oideninaru', 'お出でになる', 'おいでになる'), u: true };
 const oru: KeigoKindLink = { ...kinded('kenjougo', 'oru', '居る', 'おる'), u: true };
-const mairu = kinded('kenjougo', 'mairu', '参る', 'まいる');
-const ukagau = kinded('kenjougo', 'ukagau', '伺う', 'うかがう');
-const sanjou = kinded('kenjougo', 'sanjou', '参上', 'さんじょう');
-const sanjiru = kinded('kenjougo', 'sanjiru', '参じる', 'さんじる');
+const [mairu] = humbleOfIku;
 
 // いらっしゃる: honorific of いる, 行く and 来る in "to come", of いる alone as an auxiliary.
 const irassharu = word('irassharu', '居らっしゃる', 'いらっしゃる', {
@@ -25,7 +16,7 @@ const irassharu = word('irassharu', '居らっしゃる', 'いらっしゃる', 
     keigo: [
         { senses: [0], kind: 'sonkeigo', plain: [
             { ...iru, u: true, others: [oideninaru, oru] },
-            { ...iku, others: [oideninaru, mairu, ukagau, sanjou, sanjiru] },
+            { ...iku, others: [oideninaru, ...humbleOfIku] },
             { ...kuru, others: [mairu] },
         ] },
         { senses: [1], kind: 'sonkeigo', plain: [{ ...iru, u: true, senses: [2], others: [oru] }] },
@@ -131,6 +122,16 @@ describe('keigoTableOf', () => {
         expect(fromIru.columns[0].plain.current).toBe(true);
         expect(cellText(fromIru.columns[0].cells.sonkeigo)).toBe('いらっしゃる おいでになる');
         expect(cellText(fromIru.columns[0].cells.kenjougo)).toBe('おる');
+    });
+
+    it('the set both apps\' render tests draw: an empty cell, and another word\'s cell cut with +N more', () => {
+        const table = keigoTableOf(keigoSet.irassharu, keigoSet.ranks);
+        if (table?.type !== 'set') throw new Error('expected a set');
+        const [iruColumn, ikuColumn] = table.columns;
+        expect([cellText(iruColumn.cells.kenjougo), cellText(ikuColumn.cells.kenjougo)]).toEqual([undefined, '参る 伺う 参じる +1']);
+        const fromIku = keigoTableOf(keigoSet.iku, keigoSet.ranks);
+        if (fromIku?.type !== 'set') throw new Error('expected a set');
+        expect(cellText(fromIku.columns[0].cells.kenjougo)).toBe('参る 伺う 参じる 参上');
     });
 
     it('a pair: your own on one row, someone else\'s on the other', () => {
