@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { frequencyRanks, keigoIntroLines, keigoLinesOf, keigoSenses, keigoTableOf, type KeigoCell, type KeigoKindLink, type KeigoLine, type KeigoLink, type WithKeigo } from './keigo';
+import { frequencyRanks, keigoIntroLines, keigoLinesOf, keigoListJoin, keigoTableOf, keigoTagsSaid, keigoWordIds, type KeigoCell, type KeigoKindLink, type KeigoLine, type KeigoLink, type WithKeigo } from './keigo';
 import { headwordOf } from './headword';
 
 // The keigo map's shapes, as the dataset compiles them (gokan-dataset docs/SCHEMA.md, section keigo).
@@ -79,7 +79,7 @@ describe('keigoLinesOf', () => {
         expect([...bySense.keys()]).toEqual([2, 3]);
         expect(named(bySense.get(2)?.[0])).toBe('sonkeigo of 来る');
         expect(named(bySense.get(3)?.[0])).toBe('kenjougo of 会う');
-        expect([...keigoSenses(mieru)]).toEqual([2, 3]);
+        expect([...keigoTagsSaid(mieru)]).toEqual([[2, new Set(['hon'])], [3, new Set(['hum'])]]);
     });
 
     it('names the kind alone for an entry with no plain word, and a pair as a pair', () => {
@@ -134,5 +134,20 @@ describe('keigoTableOf', () => {
         expect(keigoTableOf(ocha, ranks)).toBeNull();
         expect(keigoTableOf(onaka, ranks)).toBeNull();
         expect(keigoTableOf(word('x', '本', 'ほん'), ranks)).toBeNull();
+    });
+});
+
+describe('keigoListJoin', () => {
+    it('joins a list in English', () => {
+        const join = (words: string[]) => words.map((w, at) => keigoListJoin(at, words.length) + w).join('');
+        expect([join(['いる']), join(['いる', '来る']), join(['いる', '行く', '来る'])]).toEqual(['いる', 'いる and 来る', 'いる, 行く and 来る']);
+    });
+});
+
+describe('keigoWordIds', () => {
+    it('lists every other word a page names: its lines\' plain words and its table\'s, never itself', () => {
+        expect(keigoWordIds(oruWord, keigoTableOf(oruWord, ranks)).sort()).toEqual(['iru', 'oideninaru']);
+        expect(keigoWordIds(haha, keigoTableOf(haha, ranks)).sort()).toEqual(['okaasama', 'okaasan']);
+        expect(keigoWordIds(ocha, null)).toEqual(['cha']);
     });
 });

@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { VocabPageProps as Props } from '../lib/pageProps';
-  import { CLOSENESS_LABEL, formsClassOf, keigoLinesOf, keigoSenses, japaneseRuns, shortGloss, frequencyBand, synonymsSearchable, frequencyTop, headwordOf, primaryPitchAccent, secondaryForm, summaryGloss, textbookLessonsLabel, wordFrequencyRank } from '@gokan/dataset-schema';
+  import { CLOSENESS_LABEL, formsClassOf, keigoLinesOf, keigoTagsSaid, japaneseRuns, shortGloss, frequencyBand, synonymsSearchable, frequencyTop, headwordOf, primaryPitchAccent, secondaryForm, summaryGloss, textbookLessonsLabel, wordFrequencyRank } from '@gokan/dataset-schema';
   import type { KeigoLine, Sentence } from '@gokan/dataset-schema';
   import { valueText, type DefinitionSense } from '@gokan/dataset-schema/text';
   import { pageLocale } from './pageLocale';
@@ -58,7 +58,7 @@
   // its whitespace (check:parity --expect identical).
   const chineseSenses = $derived(text?.definitions.flatMap(definition => definition.senses) ?? []);
   // A keigo line replaces the register label of the senses it covers ("Humble form of いる", not "humble").
-  const meanings = $derived(meaningsOf(vocab.senses, keigoSenses(vocab)));
+  const meanings = $derived(meaningsOf(vocab.senses, keigoTagsSaid(vocab)));
   // Once atop Meanings when every sense reads the same, else under each sense it covers, by its index (the list renumbers).
   const keigoLines = $derived(keigoLinesOf(vocab, vocab.senses.length));
   const keigoUnlinked = $derived(new Set(keigo?.unlinked));

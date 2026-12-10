@@ -33,15 +33,13 @@ export interface Meanings {
 
 /** "Usually kana" is said once, in the page header, rather than on each sense. */
 const HEADER_TAGS: ReadonlySet<string> = new Set(['uk']);
-/** JMdict's register labels a keigo line says better ("Humble form of いる"): dropped where one is shown. */
-const KEIGO_TAGS: ReadonlySet<string> = new Set(['hon', 'hum', 'pol']);
 
 function posLabel(sense: Sense): string {
     return sense.pos.filter(isTag).map(shortTagLabel).join(', ');
 }
 
-/** `keigoSenses`: the senses a keigo line covers (keigoSenses), whose register label it replaces. */
-export function meaningsOf(senses: Sense[], keigoSenses: ReadonlySet<number> = new Set()): Meanings {
+/** `keigoTags`: by a sense's index, the register tags its keigo line restates (keigoTagsSaid), whose label it replaces. */
+export function meaningsOf(senses: Sense[], keigoTags: ReadonlyMap<number, ReadonlySet<string>> = new Map()): Meanings {
     const indexed = senses.map((sense, index) => ({ sense, index }));
     const common = indexed.filter(({ sense }) => !isRareSense(sense));
     const rare = indexed.filter(({ sense }) => isRareSense(sense));
@@ -49,7 +47,7 @@ export function meaningsOf(senses: Sense[], keigoSenses: ReadonlySet<number> = n
     let previousPos = '';
     const views = [...common, ...rare].map(({ sense, index }, at): SenseView => {
         const pos = posLabel(sense);
-        const hidden = (tag: string) => HEADER_TAGS.has(tag) || (keigoSenses.has(index) && KEIGO_TAGS.has(tag));
+        const hidden = (tag: string) => HEADER_TAGS.has(tag) || keigoTags.get(index)?.has(tag) === true;
         const view: SenseView = {
             number: at + 1,
             index,

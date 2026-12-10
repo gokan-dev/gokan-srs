@@ -381,6 +381,19 @@ $pitch-button-room: $target + $space-half;
   strong {
     font-weight: 600;
   }
+
+  // A cell's plain word, named over its forms only once the table stacks (a phone).
+  td > .keigo-column {
+    display: none;
+    color: var(--tertiary);
+    font-size: $text-sm;
+  }
+
+  @include narrow {
+    td > .keigo-column {
+      display: block;
+    }
+  }
 }
 
 // A #forms link (Forms was its own tab) lands with room above the heading.

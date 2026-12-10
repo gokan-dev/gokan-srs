@@ -3,6 +3,7 @@ import { frequencyRanks, headwordOf, type KeigoLine as Line, type Sentence, type
 import { DetailSection } from "../../components/detail/DetailSection";
 import { KeigoLine } from "../../components/KeigoLine";
 import { KeigoTable } from "../../components/KeigoTable";
+import { CardSkeleton } from "../../components/CardSkeleton";
 import { useAsyncData } from "../../hooks/useAsyncData";
 import { VocabularyService } from "../../services/vocabulary.service";
 import { wordKeigoLines, wordKeigoTable } from "../../services/exercise/keigo";
@@ -114,12 +115,17 @@ function MeaningsSection({ vocab }: { vocab: Vocabulary }) {
 function InKeigo({ vocab }: { vocab: Vocabulary }) {
     // Most words have no keigo: the index loads only for one that has a table.
     const hasTable = useMemo(() => wordKeigoTable(vocab, () => undefined) !== null, [vocab]);
-    const frequency = useAsyncData(hasTable ? 'frequency-index' : null, () => VocabularyService.loadFrequencyIndex()).data;
-    const table = useMemo(() => (frequency ? wordKeigoTable(vocab, frequencyRanks(frequency)) : null), [vocab, frequency]);
-    if (!table) return null;
+    const frequency = useAsyncData(hasTable ? 'frequency-index' : null, () => VocabularyService.loadFrequencyIndex());
+    const table = useMemo(() => (frequency.data ? wordKeigoTable(vocab, frequencyRanks(frequency.data)) : null), [vocab, frequency.data]);
+    if (!hasTable) return null;
+    // Drawn from the first render, so the sections under it do not move when the index arrives; a
+    // failed or missing index says so rather than dropping the table (data integrity fails loudly).
+    const failed = frequency.status === 'error' || (frequency.status === 'ready' && frequency.data === null);
     return (
         <DetailSection title="In keigo">
-            <KeigoTable table={table} />
+            {table ? <KeigoTable table={table} />
+                : failed ? <p className="type-body">This table could not be loaded. Check your connection, then reload the page.</p>
+                : <CardSkeleton />}
         </DetailSection>
     );
 }

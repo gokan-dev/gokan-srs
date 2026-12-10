@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from "react";
-import { KEIGO_KIND_LABEL, headwordOf, type KeigoCell, type KeigoTable as Table, type KeigoTableWord } from "@gokan/dataset-schema";
+import { KEIGO_KIND_LABEL, KEIGO_WORDS, headwordOf, type KeigoCell, type KeigoTable as Table, type KeigoTableWord } from "@gokan/dataset-schema";
 import { LookupLink } from "./lookup/LookupLink";
 import { vocabPath } from "../utils/navigation.utils";
 
@@ -30,7 +30,7 @@ function CellWords({ cell, morePath }: { cell: KeigoCell; morePath?: string }) {
                 ))}
             </span>
             {cell.more > 0 && morePath && (
-                <LookupLink to={morePath} target={undefined} className="block font-sans text-sm text-accent hover:underline">+{cell.more} more</LookupLink>
+                <LookupLink to={morePath} target={undefined} className="block font-sans text-sm text-accent hover:underline">{KEIGO_WORDS.more(cell.more)}</LookupLink>
             )}
         </>
     );
@@ -57,8 +57,8 @@ export function KeigoTable({ table }: { table: Table }) {
     if (table.type === 'pair') {
         body = (
             <>
-                <tr className={ROW}><RowHead name="Your own" /><td className={CELL}><CellWords cell={table.own} /></td></tr>
-                <tr className={ROW}><RowHead name="Someone else's" /><td className={CELL}><CellWords cell={table.others} /></td></tr>
+                <tr className={ROW}><RowHead name={KEIGO_WORDS.own} /><td className={CELL}><CellWords cell={table.own} /></td></tr>
+                <tr className={ROW}><RowHead name={KEIGO_WORDS.others} /><td className={CELL}><CellWords cell={table.others} /></td></tr>
             </>
         );
     } else {
@@ -76,7 +76,7 @@ export function KeigoTable({ table }: { table: Table }) {
         body = (
             <>
                 <tr className={ROW}>
-                    <RowHead name="Plain" />
+                    <RowHead name={KEIGO_WORDS.plain} />
                     {table.columns.map(column => (
                         <td key={column.plain.id} lang="ja" className={`${PLAIN_CELL} font-mincho text-lg text-primary`}><TableWord word={column.plain} /></td>
                     ))}
@@ -89,7 +89,7 @@ export function KeigoTable({ table }: { table: Table }) {
                             return (
                                 <td key={column.plain.id} className={CELL}>
                                     {many && <span lang="ja" className="sm:hidden block font-gothic text-sm text-tertiary">{headwordOf(column.plain.forms)}</span>}
-                                    {cell ? <CellWords cell={cell} morePath={vocabPath(column.plain.id)} /> : <span className="text-tertiary"><span aria-hidden="true">-</span><span className="sr-only">None</span></span>}
+                                    {cell ? <CellWords cell={cell} morePath={vocabPath(column.plain.id)} /> : <span className="text-tertiary"><span aria-hidden="true">-</span><span className="sr-only">{KEIGO_WORDS.none}</span></span>}
                                 </td>
                             );
                         })}

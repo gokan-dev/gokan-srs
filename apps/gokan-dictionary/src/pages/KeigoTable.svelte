@@ -8,7 +8,7 @@
    * ("Humble, what you do"); or a family word's two rows, your own and someone else's. The page's
    * word is bold and not a link; a word with no page here is shown unlinked. It is the Forms table
    * (`.forms`, vocab.scss): on a phone it stacks by kind, each plain word's forms indented under
-   * the kind and named by its cell's data-label, the column heads kept for screen readers.
+   * the kind and named over them (`.keigo-column`), the column heads kept for screen readers.
    */
   interface Props {
     table: KeigoTable;
@@ -40,14 +40,15 @@
     <tbody role="rowgroup">
       <tr role="row">
         <th scope="row" role="rowheader">{words.plain}</th>
-        {#each table.columns as column (column.plain.id)}<td role="cell" class="keigo-plain"><span lang="ja">{@render word(column.plain)}</span></td>{/each}
+        {#each table.columns as column (column.plain.id)}<td role="cell"><span lang="ja">{@render word(column.plain)}</span></td>{/each}
       </tr>
       {#each table.kinds as kind (kind)}
         <tr role="row">
           <th scope="row" role="rowheader">{words.kinds[kind].name}<small>{words.kinds[kind].use}</small></th>
           {#each table.columns as column (column.plain.id)}
             {@const cell = column.cells[kind]}
-            <td role="cell" data-label={labelled ? headwordOf(column.plain.forms) : undefined}>{#if cell}{@render cellWords(cell, column.plain.current ? null : column.plain.id)}{:else}<span aria-hidden="true">-</span><span class="visually-hidden">{words.none}</span>{/if}</td>
+            <!-- Its plain word named over it on a phone, in Japanese: hidden from screen readers, which have the column head. -->
+            <td role="cell">{#if labelled}<span class="keigo-column" lang="ja" aria-hidden="true">{headwordOf(column.plain.forms)}</span>{/if}{#if cell}{@render cellWords(cell, column.plain.current ? null : column.plain.id)}{:else}<span aria-hidden="true">-</span><span class="visually-hidden">{words.none}</span>{/if}</td>
           {/each}
         </tr>
       {/each}

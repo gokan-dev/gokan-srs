@@ -30,6 +30,31 @@ export const KEIGO_KIND_LABEL: Readonly<Record<KeigoKind, { name: string; use: s
     bikago: { name: 'Beautified', use: 'said of anyone\'s' },
 };
 
+/**
+ * The English words of a keigo line and table, both apps' (the dictionary's English catalog reads
+ * them too), so the two products say a line alike.
+ */
+export const KEIGO_WORDS = {
+    /** "Humble form of", before the plain words (joined by `keigoListJoin`). */
+    formOf: (kind: KeigoKind) => `${KEIGO_KIND_LABEL[kind].name} form of `,
+    /** A kind alone, for a word that stands for no plain word in use: "Beautified word". */
+    word: (kind: KeigoKind) => `${KEIGO_KIND_LABEL[kind].name} word`,
+    /** A family word's line: whose family it is said of. */
+    saidOfOwn: 'Said of your own family or group',
+    saidOfOthers: 'Said of someone else\'s family or group',
+    plain: 'Plain',
+    own: 'Your own',
+    others: 'Someone else\'s',
+    more: (n: number) => `+${n} more`,
+    none: 'None',
+} as const;
+
+/** What goes before a list's item `at` of `count` in English: "いる", "いる and 来る", "いる, 行く and 来る". */
+export function keigoListJoin(at: number, count: number): string {
+    if (at === 0) return '';
+    return at === count - 1 ? ' and ' : ', ';
+}
+
 /** Another word, by id and by the senses that take part, with its forms embedded (as a near-synonym's). */
 export interface KeigoLink {
     id: string;
@@ -143,9 +168,20 @@ export function keigoLinesOf(vocab: Pick<WithKeigo, 'keigo'>, senseCount: number
     return { atop: null, bySense };
 }
 
-/** The senses a keigo line covers: their register label (JMdict's "humble") is not said again beside it. */
-export function keigoSenses(vocab: Pick<WithKeigo, 'keigo'>): ReadonlySet<number> {
-    return new Set((vocab.keigo ?? []).flatMap(entry => entry.senses));
+/** The JMdict register tag a kind's line restates: a beautified word is tagged polite (`pol`), as a polite one is. */
+const KIND_TAG: Readonly<Record<KeigoKind, string>> = { sonkeigo: 'hon', kenjougo: 'hum', teineigo: 'pol', bikago: 'pol' };
+
+/**
+ * The register tags each sense's keigo line restates, by the sense's index: its JMdict label
+ * ("humble") is not said again beside "Humble form of いる". Only the line's own kind: a sense
+ * tagged both honorific and humble, under a humble line, keeps "honorific".
+ */
+export function keigoTagsSaid(vocab: Pick<WithKeigo, 'keigo'>): ReadonlyMap<number, ReadonlySet<string>> {
+    const said = new Map<number, Set<string>>();
+    for (const entry of vocab.keigo ?? []) {
+        for (const sense of entry.senses) said.set(sense, new Set([...(said.get(sense) ?? []), KIND_TAG[entry.kind]]));
+    }
+    return said;
 }
 
 /** A word's distinct keigo lines, without their senses: the intro card's, which numbers no sense. */
