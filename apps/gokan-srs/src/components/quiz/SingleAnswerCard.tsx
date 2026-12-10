@@ -12,6 +12,8 @@ import { LookUpWords } from "../LookUpWords";
 import { QuizCardFrame } from "./QuizCardFrame";
 import { AnswerInput } from "./AnswerInput";
 import { FeedbackNote } from "./FeedbackNote";
+import { RegisterNote } from "./RegisterNote";
+import { MixedText } from "../MixedText";
 import { ContinueButton, SubmitButton } from "./QuizButtons";
 import { missStyleOf } from "./quizStyles";
 
@@ -213,7 +215,8 @@ export function SingleAnswerCard({
                         names the word that was actually being tested. */}
                     {feedback && correct && synonym && (
                         <FeedbackNote accentClass="border-l-accent">
-                            <p className="text-secondary text-sm font-sans">{grade.message}</p>
+                            <p className="text-secondary text-sm font-sans"><MixedText text={grade.message} unbroken /></p>
+                            <RegisterNote exercise={turn.exercise} grade={grade} className="mt-2" />
                             {lookUp}
                         </FeedbackNote>
                     )}
@@ -231,9 +234,10 @@ export function SingleAnswerCard({
                                 demonstrative's meaning likewise shows its note on the series. */}
                             {(grade?.overall === 'minor_error' || synonym || slotGrade?.sibling) && (
                                 <p className="text-secondary text-sm mb-2 font-sans">
-                                    {grade?.message}
+                                    <MixedText text={grade?.message ?? ""} unbroken />
                                 </p>
                             )}
+                            {grade && <RegisterNote exercise={turn.exercise} grade={grade} className="mb-2" />}
 
                             {showCorrectAnswer && (
                                 <div className="transition-all duration-200 ease-in-out">
@@ -264,6 +268,7 @@ export function SingleAnswerCard({
                                     {grade?.message}
                                 </p>
                             </div>
+                            {grade && <RegisterNote exercise={turn.exercise} grade={grade} className="mt-2 text-center" />}
                         </motion.div>
                     )}
 

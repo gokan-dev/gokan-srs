@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import type { Sense, Vocabulary } from '@gokan/dataset-schema';
-import { humbleOfIku, keigoKindLink, keigoLink } from '@gokan/dataset-schema/testing/keigo';
-import { vocabulary } from '../../test/fixtures';
+import type { Vocabulary } from '@gokan/dataset-schema';
+import { keigoWords, vocabulary } from '../../test/fixtures';
 import type { ProductionCloze } from '../../utils/productionCloze.utils';
 import type { QuizType } from '../../utils/srs.utils';
 import { vocabExercise } from './builders';
@@ -9,54 +8,7 @@ import { effectsOf } from './effects';
 import { gradeExercise } from './grading';
 import { OUTCOME_LOOK } from './wordRelation';
 
-const sense = (glosses: string[], pos: string[] = ['v5r']): Sense => ({ pos, glosses, misc: { rawTags: [] }, related: { compounds: [] } });
-
-/** A word written `kanji`, read `reading`, with these senses and keigo. */
-const word = (id: string, kanji: string, reading: string, fields: Partial<Vocabulary>): Vocabulary => vocabulary({
-    id,
-    writtenForm: { kanji, alternatives: [], containedKanji: [] },
-    reading: { primary: reading, alternatives: [] },
-    ...fields,
-});
-
-/** おる: humble of いる in its first two senses, not in "to have the audacity". いる's other forms are honorific. */
-const oru = word('oru', '居る', 'おる', {
-    usuallyKana: true,
-    senses: [sense(['to be (animate)', 'to exist']), sense(['to be doing']), sense(['to have the audacity to do'])],
-    keigo: [{ senses: [0, 1], kind: 'kenjougo', plain: [{
-        ...keigoLink('iru', '居る', 'いる'), u: true, pos: ['v1'],
-        others: [{ ...keigoKindLink('sonkeigo', 'irassharu', '居らっしゃる', 'いらっしゃる'), u: true, pos: ['v5aru'] }],
-    }] }],
-});
-
-/** いらっしゃる: honorific of いる, 行く and 来る. 行く's humble forms come with its link. */
-const irassharu = word('irassharu', '居らっしゃる', 'いらっしゃる', {
-    usuallyKana: true,
-    senses: [sense(['to come', 'to go', 'to be (somewhere)'], ['v5aru'])],
-    keigo: [{ senses: [0], kind: 'sonkeigo', plain: [
-        { ...keigoLink('iru', '居る', 'いる'), u: true, pos: ['v1'] },
-        { ...keigoLink('iku', '行く', 'いく'), pos: ['v5k-s'], others: humbleOfIku },
-        { ...keigoLink('kuru', '来る', 'くる'), pos: ['vk'] },
-    ] }],
-});
-
-/** お母さん, said of someone else's mother; 母 is said of your own. */
-const okaasan = word('okaasan', 'お母さん', 'おかあさん', {
-    senses: [sense(['mother'], ['n'])],
-    keigo: [{ senses: [0], kind: 'sonkeigo', pair: [keigoKindLink('kenjougo', 'haha', '母', 'はは')] }],
-});
-
-/** 見える: honorific of 来る only as "to come", its third sense. */
-const mieru = word('mieru', '見える', 'みえる', {
-    senses: [sense(['to be seen', 'to be visible'], ['v1']), sense(['to look', 'to seem'], ['v1']), sense(['to come'], ['v1'])],
-    keigo: [{ senses: [2], kind: 'sonkeigo', plain: [{ ...keigoLink('kuru', '来る', 'くる'), pos: ['vk'] }] }],
-});
-
-/** お茶, the beautified form of 茶. */
-const ocha = word('ocha', 'お茶', 'おちゃ', {
-    senses: [sense(['tea'], ['n'])],
-    keigo: [{ senses: [0], kind: 'bikago', plain: [{ ...keigoLink('cha', '茶', 'ちゃ'), pos: ['n'] }] }],
-});
+const { oru, irassharu, okaasan, mieru, ocha } = keigoWords();
 
 const exerciseOf = (vocab: Vocabulary, quizType: QuizType = 'production', cloze: ProductionCloze | null = null) =>
     vocabExercise(vocab, { quizType, quizMode: 'base' }, { sentence: null, cloze });
