@@ -11,7 +11,8 @@
     "./english-file": "./src/englishFile.ts",
     "./published-dataset": "./src/publishedDataset.ts",
     "./text": "./src/text.ts",
-    "./frequency-tiers": "./src/frequencyTiers.ts"
+    "./frequency-tiers": "./src/frequencyTiers.ts",
+    "./testing/keigo": "./src/testing/keigo.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",

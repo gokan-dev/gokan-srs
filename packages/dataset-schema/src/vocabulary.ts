@@ -1,4 +1,5 @@
 import type { AudioRef } from './audio';
+import type { KeigoEntry, KeigoForms } from './keigo';
 
 /** One vocabulary entry, `compiled/vocab/{id}.json`. */
 export interface Vocabulary {
@@ -90,6 +91,12 @@ export interface Vocabulary {
 
     /** The frequent forms it takes in its sentences, the most used first, at most 5. Absent when none is frequent enough. */
     patterns?: WordPattern[];
+
+    /** The senses in which it is keigo, with the kind and plain words (gokan-dataset#69). Read only through keigo.ts. */
+    keigo?: KeigoEntry[];
+
+    /** A plain word's keigo forms, by the senses they stand for. Read only through keigo.ts. */
+    keigoForms?: KeigoForms[];
 }
 
 /** Where a word's pitch accent comes from: Wiktionary (CC BY-SA 4.0), else UniDic (New BSD). */

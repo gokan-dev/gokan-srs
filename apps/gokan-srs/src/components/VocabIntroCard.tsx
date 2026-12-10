@@ -7,6 +7,8 @@ import { IntroCardShell } from "./IntroCardShell";
 import { WordSentence } from "./WordSentence";
 import { WordReading } from "./WordReading";
 import { HeadwordKanji } from "./lookup/HeadwordKanji";
+import { KeigoLine } from "./KeigoLine";
+import { introKeigoLines } from "../services/exercise/keigo";
 
 interface IntroVocabCardProps {
     vocab: Vocabulary;
@@ -60,6 +62,8 @@ export default function VocabIntroCard({ vocab, sentence, onVocabClick, onLearn,
                         </span>
                     ))}
                 </div>
+                {/* A keigo word is met as what it is from the first card: おる, "Humble form of いる". */}
+                {introKeigoLines(vocab).map((line, at) => <KeigoLine key={at} line={line} className="text-center mt-3" />)}
             </CardSection>
 
             {/* The word in use: the easiest sentence for this learner, the one its production cloze picks.
