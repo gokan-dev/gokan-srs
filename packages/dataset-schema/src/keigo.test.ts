@@ -92,8 +92,21 @@ describe('keigoLinesOf', () => {
 describe('keigoIntroLines', () => {
     it('lists each distinct line once, without senses', () => {
         expect(keigoIntroLines(oruWord).map(named)).toEqual(['kenjougo of いる']);
-        expect(keigoIntroLines(irassharu).map(named)).toEqual(['sonkeigo of いる,行く,来る', 'sonkeigo of いる']);
         expect(keigoIntroLines(iruWord)).toEqual([]);
+        expect(keigoIntroLines(mieru).map(named)).toEqual(['sonkeigo of 来る', 'kenjougo of 会う']);
+    });
+
+    it('leaves out a line another of the same kind already says (いらっしゃる: いる within いる, 行く and 来る)', () => {
+        expect(keigoIntroLines(irassharu).map(named)).toEqual(['sonkeigo of いる,行く,来る']);
+    });
+
+    it('keeps a line of another kind over the same words, and one of two lines naming the same words in another order', () => {
+        const both = word('both', '両', 'りょう', { keigo: [
+            { senses: [0], kind: 'sonkeigo', plain: [iru, iku] },
+            { senses: [1], kind: 'kenjougo', plain: [iru] },
+            { senses: [2], kind: 'sonkeigo', plain: [iku, iru] },
+        ] });
+        expect(keigoIntroLines(both).map(named)).toEqual(['sonkeigo of 居る,行く', 'kenjougo of 居る']);
     });
 });
 

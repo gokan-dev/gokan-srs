@@ -167,8 +167,9 @@ const keigoVocab = (id: string, kanji: string, reading: string, fields: Partial<
 
 /**
  * Keigo words as the dataset compiles them (gokan-dataset#69, #73), each with the plain links
- * and forms embedded: おる, いらっしゃる (several plain words), お母さん (a family pair), 見える (keigo
- * in one sense only) and お茶 (beautified).
+ * and forms embedded: おる, いらっしゃる (several plain words, and a second line within the first),
+ * 参る (keigo in its first sense only), お母さん (a family pair), 見える (keigo in one sense only) and
+ * お茶 (beautified).
  */
 export function keigoWords() {
     /** おる: humble of いる in its first two senses, not in "to have the audacity". いる's other forms are honorific. */
@@ -181,13 +182,25 @@ export function keigoWords() {
         }] }],
     });
 
-    /** いらっしゃる: honorific of いる, 行く and 来る. 行く's humble forms come with its link. */
+    /** いらっしゃる: honorific of いる, 行く and 来る, and of いる alone as an auxiliary. 行く's humble forms come with its link. */
     const irassharu = keigoVocab('irassharu', '居らっしゃる', 'いらっしゃる', {
         usuallyKana: true,
-        senses: [keigoSense(['to come', 'to go', 'to be (somewhere)'], ['v5aru'])],
-        keigo: [{ senses: [0], kind: 'sonkeigo', plain: [
-            { ...keigoLink('iru', '居る', 'いる'), u: true, pos: ['v1'] },
-            { ...keigoLink('iku', '行く', 'いく'), pos: ['v5k-s'], others: humbleOfIku },
+        senses: [keigoSense(['to come', 'to go', 'to be (somewhere)'], ['v5aru']), keigoSense(['to be (doing)'], ['v5aru', 'aux-v'])],
+        keigo: [
+            { senses: [0], kind: 'sonkeigo', plain: [
+                { ...keigoLink('iru', '居る', 'いる'), u: true, pos: ['v1'] },
+                { ...keigoLink('iku', '行く', 'いく'), pos: ['v5k-s'], others: humbleOfIku },
+                { ...keigoLink('kuru', '来る', 'くる'), pos: ['vk'] },
+            ] },
+            { senses: [1], kind: 'sonkeigo', plain: [{ ...keigoLink('iru', '居る', 'いる'), u: true, pos: ['v1'] }] },
+        ],
+    });
+
+    /** 参る: humble of 行く and 来る in "to go, to come", not in "to be defeated". */
+    const mairu = keigoVocab('mairu', '参る', 'まいる', {
+        senses: [keigoSense(['to go', 'to come', 'to call']), keigoSense(['to be defeated', 'to collapse', 'to die'])],
+        keigo: [{ senses: [0], kind: 'kenjougo', plain: [
+            { ...keigoLink('iku', '行く', 'いく'), pos: ['v5k-s'], others: [{ ...keigoKindLink('sonkeigo', 'irassharu', '居らっしゃる', 'いらっしゃる'), u: true, pos: ['v5aru'] }] },
             { ...keigoLink('kuru', '来る', 'くる'), pos: ['vk'] },
         ] }],
     });
@@ -209,5 +222,5 @@ export function keigoWords() {
         senses: [keigoSense(['tea'], ['n'])],
         keigo: [{ senses: [0], kind: 'bikago', plain: [{ ...keigoLink('cha', '茶', 'ちゃ'), pos: ['n'] }] }],
     });
-    return { oru, irassharu, okaasan, mieru, ocha };
+    return { oru, irassharu, mairu, okaasan, mieru, ocha };
 }

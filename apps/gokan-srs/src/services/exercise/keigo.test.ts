@@ -6,9 +6,10 @@ import type { QuizType } from '../../utils/srs.utils';
 import { vocabExercise } from './builders';
 import { effectsOf } from './effects';
 import { gradeExercise } from './grading';
+import { registerNote } from './keigo';
 import { OUTCOME_LOOK } from './wordRelation';
 
-const { oru, irassharu, okaasan, mieru, ocha } = keigoWords();
+const { oru, irassharu, mairu, okaasan, mieru, ocha } = keigoWords();
 
 const exerciseOf = (vocab: Vocabulary, quizType: QuizType = 'production', cloze: ProductionCloze | null = null) =>
     vocabExercise(vocab, { quizType, quizMode: 'base' }, { sentence: null, cloze });
@@ -68,14 +69,21 @@ describe('another keigo form of the same plain word (issue #316)', () => {
         const { grade } = answer(oru, 'いらっしゃる');
         expect(grade.overall).toBe('minor_error');
         expect(grade.slots[0].synonym).toMatchObject({ vocabId: 'irassharu', register: { type: 'form', kind: 'sonkeigo' } });
-        expect(grade.message).toBe('いらっしゃる is honorific, おる is humble: humble is for what you do.');
+        expect(grade.message).toBe('いらっしゃる is honorific, おる is humble. Humble: what you do.');
     });
 
     it('reaches every plain word of a word that stands for several (いらっしゃる for いる, 行く and 来る)', () => {
         expect(answer(irassharu, 'いく').grade.message).toBe('行く is the plain form. This card asks for the honorific one.');
         expect(answer(irassharu, '来る').grade.slots[0].synonym).toMatchObject({ vocabId: 'kuru', register: { type: 'plain' } });
-        expect(answer(irassharu, 'まいる').grade.message).toBe('参る is humble, いらっしゃる is honorific: honorific is for what others do.');
+        expect(answer(irassharu, 'まいる').grade.message).toBe('参る is humble, いらっしゃる is honorific. Honorific: what others do.');
         expect(answer(irassharu, '伺う').grade.slots[0].synonym).toMatchObject({ vocabId: 'ukagau', outcome: 'register' });
+    });
+
+    it('says what any kind is for, from the words a keigo table says it with', () => {
+        expect(registerNote({ type: 'form', kind: 'sonkeigo' }, 'いらっしゃいます', 'おります', { kind: 'teineigo', side: null }))
+            .toBe('いらっしゃいます is honorific, おります is polite. Polite: to the listener.');
+        expect(registerNote({ type: 'form', kind: 'sonkeigo' }, 'お召し', 'お着物', { kind: 'bikago', side: null }))
+            .toBe('お召し is honorific, お着物 is beautified. Beautified: said of anyone\'s.');
     });
 
     it('says every plain word on the card', () => {
@@ -84,6 +92,11 @@ describe('another keigo form of the same plain word (issue #316)', () => {
             expect.objectContaining({ id: 'iru' }), expect.objectContaining({ id: 'iku' }), expect.objectContaining({ id: 'kuru' }),
         ] }]);
         expect(exercise.register?.note).toBe('いらっしゃる is the honorific form of いる, 行く and 来る.');
+    });
+
+    it('says a line within another once: いる alone (its second sense) is within いる, 行く and 来る (its first)', () => {
+        expect(exerciseOf(irassharu, 'meaning').register?.note).toBe('いらっしゃる is the honorific form of いる, 行く and 来る.');
+        expect(exerciseOf(irassharu, 'reading').register?.lines).toHaveLength(1);
     });
 });
 
@@ -113,6 +126,24 @@ describe('a word keigo in one sense only (見える, issue #316)', () => {
         expect(exercise.register?.note).toBe('見える is the honorific form of 来る.');
         expect(grade.slots[0].synonym).toMatchObject({ vocabId: 'kuru', outcome: 'register' });
         expect(answer(mieru, 'くる', clozeOf(mieru, 'Mount Fuji is visible.')).exercise.register).toBeUndefined();
+    });
+});
+
+describe('a cloze whose sentence uses none of the word\'s glosses (参る as "I give up", issue #316)', () => {
+    const giveUp = () => clozeOf(mairu, 'I give up.');
+
+    it('asks no keigo: no chip, no line, no register grading', () => {
+        const { exercise, grade } = answer(mairu, 'いく', giveUp());
+        expect(exercise.kind).toBe('production-cloze');
+        expect(exercise.register).toBeUndefined();
+        expect(exercise.slots[0].word?.register).toBeUndefined();
+        expect(grade.slots[0].synonym).toBeUndefined();
+    });
+
+    it('while the gloss card, which prints the first sense, still asks its register', () => {
+        const { exercise, grade } = answer(mairu, 'いく');
+        expect(exercise.register?.note).toBe('参る is the humble form of 行く and 来る.');
+        expect(grade.slots[0].synonym).toMatchObject({ vocabId: 'iku', outcome: 'register' });
     });
 });
 

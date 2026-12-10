@@ -39,6 +39,8 @@ export const KEIGO_WORDS = {
     formOf: (kind: KeigoKind) => `${KEIGO_KIND_LABEL[kind].name} form of `,
     /** A kind alone, for a word that stands for no plain word in use: "Beautified word". */
     word: (kind: KeigoKind) => `${KEIGO_KIND_LABEL[kind].name} word`,
+    /** The same inside a sentence, after "is": "an honorific word", "a humble word". */
+    aWord: (kind: KeigoKind) => `${kind === 'sonkeigo' ? 'an' : 'a'} ${KEIGO_KIND_LABEL[kind].name.toLowerCase()} word`,
     /** A family word's line, by its side (`KeigoLine`'s `side`): whose family it is said of. */
     saidOf: { own: 'Said of your own family or group', others: 'Said of someone else\'s family or group' } satisfies Record<KeigoSide, string>,
     plain: 'Plain',
@@ -134,8 +136,11 @@ function selfOf(vocab: WithKeigo): KeigoWord {
     return { id: vocab.id, forms: { writtenForm: vocab.writtenForm, reading: vocab.reading, ...(vocab.usuallyKana ? { usuallyKana: true as const } : {}) } };
 }
 
-/** The side a pair word's kind says it is of, or null for a kind that names none (polite, beautified). */
-function sideOf(kind: KeigoKind): KeigoSide | null {
+/**
+ * The side a pair word's kind says it is of, or null for a kind that names none (polite,
+ * beautified): decided here once, so no app maps a kind to a side (enforced: one-keigo-words).
+ */
+export function keigoSideOf(kind: KeigoKind): KeigoSide | null {
     switch (kind) {
         case 'kenjougo': return 'own';
         case 'sonkeigo': return 'others';
@@ -146,7 +151,7 @@ function sideOf(kind: KeigoKind): KeigoSide | null {
 
 function lineOf(entry: KeigoEntry): KeigoLine {
     if (entry.plain && entry.plain.length > 0) return { type: 'form', kind: entry.kind, plain: entry.plain.map(wordOf) };
-    const side = sideOf(entry.kind);
+    const side = keigoSideOf(entry.kind);
     if (entry.pair && entry.pair.length > 0 && side !== null) return { type: 'pair', kind: entry.kind, side };
     return { type: 'word', kind: entry.kind };
 }
@@ -199,9 +204,22 @@ export function keigoTagsSaid(vocab: Pick<WithKeigo, 'keigo'>): ReadonlyMap<numb
     return said;
 }
 
-/** A word's distinct keigo lines, without their senses: the intro card's, which numbers no sense. */
+/** Whether a form line says no more than another: same kind, its plain words all among the other's. */
+function saidBy(line: KeigoLine, other: KeigoLine): boolean {
+    if (line === other || line.type !== 'form' || other.type !== 'form' || line.kind !== other.kind) return false;
+    const ids = new Set(other.plain.map(word => word.id));
+    return line.plain.every(word => ids.has(word.id));
+}
+
+/**
+ * A word's distinct keigo lines, without their senses: the intro card's, which numbers no sense.
+ * A line another one already says is left out: いらっしゃる's "Honorific form of いる" (its second
+ * sense) beside "Honorific form of いる, 行く and 来る" (its first).
+ */
 export function keigoIntroLines(vocab: Pick<WithKeigo, 'keigo'>): KeigoLine[] {
-    return distinct((vocab.keigo ?? []).map(lineOf));
+    const lines = distinct((vocab.keigo ?? []).map(lineOf));
+    // Two lines naming the same words in another order say each other: the first is kept.
+    return lines.filter((line, at) => !lines.some((other, by) => saidBy(line, other) && (by < at || !saidBy(other, line))));
 }
 
 /** A word in a keigo table: the page's own word is marked, never linked. */

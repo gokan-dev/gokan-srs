@@ -5,7 +5,7 @@
 // the dictionary reads too. A word page's lines and table, the intro card's line, a quiz card's
 // register and grading's register check (#316) all read it here, so a page and a quiz cannot
 // disagree on a word's kind.
-import { KEIGO_KIND_LABEL, hasKeigoTable, headwordOf, keigoIntroLines, keigoLinesOf, keigoListJoin, keigoTableOf } from '@gokan/dataset-schema';
+import { KEIGO_KIND_LABEL, KEIGO_WORDS, hasKeigoTable, headwordOf, keigoIntroLines, keigoLinesOf, keigoListJoin, keigoSideOf, keigoTableOf } from '@gokan/dataset-schema';
 import type { KeigoEntry, KeigoKind, KeigoLine, KeigoLines, KeigoRank, KeigoSide, KeigoTable, Vocabulary } from '@gokan/dataset-schema';
 import { glossSpanIn } from '../../utils/synonymContext.utils';
 import type { ProductionCue } from '../../utils/synonymContext.utils';
@@ -35,16 +35,15 @@ export function wordKeigoTable(vocab: Vocabulary, rankOf: KeigoRank): KeigoTable
 type QuizWord = Pick<Vocabulary, 'id' | 'senses' | 'keigo'>;
 
 /**
- * The senses a production card asks, by their index: those whose glosses the cloze's sentence
- * uses, else the first, which the gloss card prints in full above the others' leading glosses.
+ * The senses a production card asks, by their index:
+ * - on a cloze, those whose glosses its English sentence uses, else none: the sentence fixes the
+ *   sense, and 参りました as "I give up" is not the humble "to go";
+ * - on the gloss card, the first, which it prints in full above the others' leading glosses.
  * 見える asked as "to be seen" is not the honorific "to come".
  */
 function askedSenses(vocab: Pick<Vocabulary, 'senses'>, cue: ProductionCue): number[] {
     const { sentence } = cue;
-    if (sentence) {
-        const used = vocab.senses.flatMap((sense, index) => (sense.glosses.some(gloss => glossSpanIn(sentence, gloss) !== null) ? [index] : []));
-        if (used.length > 0) return used;
-    }
+    if (sentence) return vocab.senses.flatMap((sense, index) => (sense.glosses.some(gloss => glossSpanIn(sentence, gloss) !== null) ? [index] : []));
     return [0];
 }
 
@@ -59,29 +58,21 @@ function askedLines(vocab: QuizWord, cue: ProductionCue): KeigoLine[] {
     return keigoIntroLines({ keigo: askedEntries(vocab, cue) });
 }
 
+/** A shared label inside a sentence: its first letter lower-cased ("Humble form of " to "humble form of "). */
+const inSentence = (label: string) => label.charAt(0).toLowerCase() + label.slice(1);
+
 /** A kind in the middle of a sentence: "humble". */
-const kindWord = (kind: KeigoKind) => KEIGO_KIND_LABEL[kind].name.toLowerCase();
+const kindWord = (kind: KeigoKind) => inSentence(KEIGO_KIND_LABEL[kind].name);
 
-/** What a kind is for, ending a register miss's note: "humble is for what you do". */
-const KIND_FOR: Readonly<Record<KeigoKind, string>> = {
-    sonkeigo: 'for what others do',
-    kenjougo: 'for what you do',
-    teineigo: 'for the listener',
-    bikago: 'for anyone\'s',
-};
-
-/** A kind after "is", before "word": "an honorific word". */
-const A_KIND: Readonly<Record<KeigoKind, string>> = { sonkeigo: 'an honorific', kenjougo: 'a humble', teineigo: 'a polite', bikago: 'a beautified' };
-
-/** Whose a pair word is said of, in a sentence. */
-const SIDE_WORD: Readonly<Record<KeigoSide, string>> = { own: 'your own', others: 'someone else\'s' };
+/** Whose family a side is, in a sentence: "your own", "someone else's". */
+const sideWord = (side: KeigoSide) => inSentence(KEIGO_WORDS[side]);
 
 /** A line as one sentence of feedback, after the word's own name: "is the humble form of いる". */
 function lineSentence(line: KeigoLine): string {
     switch (line.type) {
-        case 'form': return `is the ${kindWord(line.kind)} form of ${line.plain.map((word, at) => keigoListJoin(at, line.plain.length) + headwordOf(word.forms)).join('')}`;
-        case 'pair': return `is said of ${SIDE_WORD[line.side]} family or group`;
-        case 'word': return `is ${A_KIND[line.kind]} word`;
+        case 'form': return `is the ${inSentence(KEIGO_WORDS.formOf(line.kind))}${line.plain.map((word, at) => keigoListJoin(at, line.plain.length) + headwordOf(word.forms)).join('')}`;
+        case 'pair': return `is ${inSentence(KEIGO_WORDS.saidOf[line.side])}`;
+        case 'word': return `is ${KEIGO_WORDS.aWord(line.kind)}`;
     }
 }
 
@@ -101,16 +92,6 @@ function registerOf(lines: KeigoLine[], label: string): ExerciseRegister | undef
  */
 export function exerciseRegister(vocab: QuizWord & Pick<Vocabulary, 'writtenForm' | 'reading' | 'usuallyKana'>, cue: ProductionCue | null): ExerciseRegister | undefined {
     return registerOf(cue ? askedLines(vocab, cue) : keigoIntroLines(vocab), headwordOf(vocab));
-}
-
-/** The side a pair word's kind says it is of: a humble one your own, an honorific one someone else's. */
-function sideOf(kind: KeigoKind): KeigoSide | null {
-    switch (kind) {
-        case 'kenjougo': return 'own';
-        case 'sonkeigo': return 'others';
-        case 'teineigo':
-        case 'bikago': return null;
-    }
 }
 
 /**
@@ -149,13 +130,13 @@ export function slotRegister(vocab: QuizWord, cue: ProductionCue): SlotRegister 
         if (!kinds.has(other.kind)) add(other, { type: 'form', kind: other.kind });
     }
     if (candidates.length === 0 && optional.length === 0) return undefined;
-    return { kind: first.kind, side: entries.some(entry => (entry.pair ?? []).length > 0) ? sideOf(first.kind) : null, candidates, optional };
+    return { kind: first.kind, side: entries.some(entry => (entry.pair ?? []).length > 0) ? keigoSideOf(first.kind) : null, candidates, optional };
 }
 
 /**
  * A register miss's feedback, naming both words' registers:
  * - "いる is the plain form. This card asks for the humble one.";
- * - "いらっしゃる is honorific, おる is humble: humble is for what you do.";
+ * - "いらっしゃる is honorific, おる is humble. Humble: what you do." (the kind's use, as a keigo table's row says it);
  * - "母 is said of your own family or group, お母さん of someone else's. This card asks for someone else's."
  */
 export function registerNote(register: RegisterOf, typed: string, asked: string, slot: Pick<SlotRegister, 'kind' | 'side'>): string {
@@ -163,9 +144,9 @@ export function registerNote(register: RegisterOf, typed: string, asked: string,
     switch (register.type) {
         case 'plain': return `${typed} is the plain form. This card asks for the ${askedKind} one.`;
         case 'pair': {
-            const typedSide = sideOf(register.kind);
+            const typedSide = keigoSideOf(register.kind);
             if (slot.side && typedSide && typedSide !== slot.side) {
-                return `${typed} is said of ${SIDE_WORD[typedSide]} family or group, ${asked} of ${SIDE_WORD[slot.side]}. This card asks for ${SIDE_WORD[slot.side]}.`;
+                return `${typed} is ${inSentence(KEIGO_WORDS.saidOf[typedSide])}, ${asked} of ${sideWord(slot.side)}. This card asks for ${sideWord(slot.side)}.`;
             }
             return formNote(register.kind, typed, asked, slot.kind);
         }
@@ -174,5 +155,6 @@ export function registerNote(register: RegisterOf, typed: string, asked: string,
 }
 
 function formNote(typedKind: KeigoKind, typed: string, asked: string, askedKind: KeigoKind): string {
-    return `${typed} is ${kindWord(typedKind)}, ${asked} is ${kindWord(askedKind)}: ${kindWord(askedKind)} is ${KIND_FOR[askedKind]}.`;
+    const { name, use } = KEIGO_KIND_LABEL[askedKind];
+    return `${typed} is ${kindWord(typedKind)}, ${asked} is ${kindWord(askedKind)}. ${name}: ${use}.`;
 }
