@@ -52,7 +52,8 @@ export interface VocabCardData {
  * - production: the sentence cloze when a usable sentence was found, the gloss
  *   prompt otherwise. Both test whether the learner can produce the word, not its
  *   conjugation (issue #95), so any form of it is correct, and both check a miss
- *   against the word's near-synonyms in the light of the text the card shows.
+ *   against the word's near-synonyms in the light of the text the card shows, and a
+ *   keigo word's answer against its other registers in the sense asked (issue #316).
  */
 export function vocabExercise(vocab: Vocabulary, item: { quizType: QuizType; quizMode: QuizMode }, { sentence, cloze }: VocabCardData): Exercise {
     const host: HostItem = { kind: 'vocab', vocabId: vocab.id, quizType: item.quizType, quizMode: item.quizMode };
