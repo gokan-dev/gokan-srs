@@ -229,7 +229,7 @@ const MEASURE = (deviceWidth: number, tapTargets: string) => `(() => {
     return problems;
 })()`;
 
-const DICTIONARY_TAP_TARGETS = '.site-nav a, .pager a, .tile, .search-sections a, .detail-tabs a, summary, .kanji-tiles a, .range-list a, .kanji-courses a, .range-step h3 a, button.button, button.play, .section-head > a, .kanji-rows a';
+const DICTIONARY_TAP_TARGETS = '.site-nav a, .pager a, .tile, .search-sections a, .detail-tabs a, summary, .kanji-tiles a, .range-list a, .kanji-courses a, .range-step h3 a, button.button, button.play, .section-head > a, .kanji-rows a, .keigo-table a';
 
 const failures: string[] = [];
 let checked = 0;
@@ -2472,6 +2472,46 @@ async function checkSourceCreditGap(tab: Tab, base: string, path: string, width:
  * real font's digits and spaces run wider than here, and 「从第 288 步之后开始（英文）」, which fits
  * the panel measured so, wrapped on staging.
  */
+/**
+ * The In keigo table (#315) where it is widest and tallest: いらっしゃる's set (いる, 行く and 来る,
+ * so each stacked cell names its column on a phone, and cells cut with "+N more") and 母's pair, in
+ * both apps and on the dictionary's Chinese pages. Measured at 320px and 375px like every page, its
+ * links as the dictionary's tap targets; a dataset bump that drops a table or its "+N more" fails
+ * here, naming the word to replace.
+ */
+const KEIGO_SET_WORD = '1000940';
+const KEIGO_PAIR_WORD = '1514990';
+const KEIGO_WORDS = [KEIGO_SET_WORD, KEIGO_PAIR_WORD];
+async function checkKeigoTables(tab: Tab, app: string, dictionary: string, width: number): Promise<void> {
+    const shape = (page: string, id: string, table: string, more: string, column: string) => tab.evaluate<{ table: boolean; more: boolean; columns: boolean }>(`(() => {
+        const visible = el => el.getClientRects().length > 0;
+        return {
+            table: document.querySelector(${JSON.stringify(table)}) !== null,
+            more: [...document.querySelectorAll(${JSON.stringify(more)})].some(a => visible(a) && /^\\+\\d/.test(a.textContent.trim())),
+            columns: [...document.querySelectorAll(${JSON.stringify(column)})].some(visible),
+        };
+    })()`).then(found => {
+        if (!found.table) failures.push(`${width}px ${page}: no In keigo table drawn (KEIGO_WORDS: pick another word with one)`);
+        if (id === KEIGO_SET_WORD && !found.more) failures.push(`${width}px ${page}: no "+N more" in the keigo table (KEIGO_SET_WORD: pick a set with a cut cell)`);
+        if (id === KEIGO_SET_WORD && !found.columns) failures.push(`${width}px ${page}: no stacked cell names its column (KEIGO_SET_WORD: pick a set of several plain words)`);
+    });
+    for (const id of KEIGO_WORDS) {
+        const page = `srs /vocab/${id}`;
+        await tab.goto(`${app}/vocab/${id}`, 'In keigo');
+        await tab.until(`document.querySelector('table[role="table"]') !== null || document.body.innerText.includes('could not be loaded')`, `the keigo table on ${page}`, 10000);
+        await shape(page, id, 'table[role="table"]', 'table[role="table"] a', 'table[role="table"] td > span.sm\\:hidden');
+        await measure(tab, page, width);
+    }
+    for (const path of DICTIONARY_PAGES.some(entry => entry.path.startsWith('/zh-hans/')) ? ['', '/zh-hans'] : ['']) {
+        for (const id of KEIGO_WORDS) {
+            const page = `dictionary${path}/vocab/${id}/`;
+            await tab.goto(`${dictionary}${path}/vocab/${id}/`, path ? '词义' : 'Meanings');
+            await shape(page, id, '.keigo-table', '.keigo-table small a', '.keigo-table .keigo-column');
+            await measure(tab, page, width, DICTIONARY_TAP_TARGETS);
+        }
+    }
+}
+
 const PANEL_STEP_WORD = '1323370';
 const PANEL_STEP_PAGES = [`/vocab/${PANEL_STEP_WORD}/`, ...(DICTIONARY_PAGES.some(page => page.path.startsWith('/zh-hans/')) ? [`/zh-hans/vocab/${PANEL_STEP_WORD}/`] : [])];
 async function checkAppPanelAction(tab: Tab, page: string, width: number): Promise<void> {
@@ -3855,6 +3895,7 @@ try {
                 await checkListFirstScreen(tab, `dictionary ${page.path}`, page.path, width);
             }
         }
+        await checkKeigoTables(tab, app, `http://127.0.0.1:${dictionary.port}/dictionary`, width);
         for (const path of SOURCE_CREDIT_PAGES) await checkSourceCreditGap(tab, `http://127.0.0.1:${dictionary.port}/dictionary`, path, width, true);
         for (const path of SWITCHER_PAGES) {
             await tab.goto(`http://127.0.0.1:${dictionary.port}/dictionary${path}`, 'JLPT');

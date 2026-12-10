@@ -38,7 +38,7 @@
       <tr role="row"><td role="cell"></td>{#each table.columns as column (column.plain.id)}<th scope="col" role="columnheader" lang="ja">{headwordOf(column.plain.forms)}</th>{/each}</tr>
     </thead>
     <tbody role="rowgroup">
-      <tr role="row">
+      <tr class="keigo-plain" role="row">
         <th scope="row" role="rowheader">{words.plain}</th>
         {#each table.columns as column (column.plain.id)}<td role="cell"><span lang="ja">{@render word(column.plain)}</span></td>{/each}
       </tr>
