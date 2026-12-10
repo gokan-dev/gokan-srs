@@ -2487,7 +2487,7 @@ async function checkKeigoTables(tab: Tab, app: string, dictionary: string, width
         const visible = el => el.getClientRects().length > 0;
         return {
             table: document.querySelector(${JSON.stringify(table)}) !== null,
-            more: [...document.querySelectorAll(${JSON.stringify(more)})].some(a => visible(a) && /^\\+\\d/.test(a.textContent.trim())),
+            more: [...document.querySelectorAll(${JSON.stringify(more)})].some(visible),
             columns: [...document.querySelectorAll(${JSON.stringify(column)})].some(visible),
         };
     })()`).then(found => {
@@ -2501,7 +2501,8 @@ async function checkKeigoTables(tab: Tab, app: string, dictionary: string, width
         await tab.goto(`${app}/vocab/${id}`, 'Dict');
         await openWordTab(tab, page, width, 'Dict');
         await tab.until(`document.querySelector('table[role="table"]') !== null || document.body.innerText.includes('could not be loaded')`, `the keigo table on ${page}`, 10000);
-        await shape(page, id, 'table[role="table"]', 'table[role="table"] a', 'table[role="table"] td > span.sm\\:hidden');
+        // "+N more" is the table's one block link in the app, its one link in a <small> in the dictionary (in any locale's words).
+        await shape(page, id, 'table[role="table"]', 'table[role="table"] a.block', 'table[role="table"] td > span.sm\\:hidden');
         await measure(tab, page, width);
     }
     for (const path of DICTIONARY_PAGES.some(entry => entry.path.startsWith('/zh-hans/')) ? ['', '/zh-hans'] : ['']) {
