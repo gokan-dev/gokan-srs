@@ -23,6 +23,12 @@ interface Violation {
 }
 
 const EM_DASH = String.fromCharCode(0x2014);
+/**
+ * A `*\/` followed on the next line by `/**`: the first doc comment is cut off from the declaration it
+ * documents (code inserted between them, #315's check-layout keigo block). A blank line between them
+ * is a file or section header over the next declaration's own comment, and stays allowed.
+ */
+const CUT_OFF_DOC_COMMENT = /\*\/[ \t]*\r?\n[ \t]*\/\*\*/g;
 
 /** Files exempt from the text rules: generated, vendored or binary content. */
 const TEXT_EXEMPT = [/^bun\.lock$/, /^ressources\//, /\.(png|jpe?g|gif|ico|webp|woff2?|ttf|otf|pdf|zip)$/i];
@@ -865,6 +871,11 @@ function check(files: string[]): Violation[] {
 
         eachLine(text, l => l.includes(EM_DASH), line =>
             add({ file, line, rule: 'no-em-dash', message: 'Em dash. Use a colon, parentheses, a comma or reword.' }));
+
+        if (/\.tsx?$/.test(file)) {
+            for (const m of text.matchAll(CUT_OFF_DOC_COMMENT))
+                add({ file, line: text.slice(0, m.index + m[0].length).split('\n').length, rule: 'cut-off-doc-comment', message: 'A doc comment right under another: the first is cut off from its declaration (an editor shows the wrong text, the code it explained has none). Put each /** */ directly over what it documents, or merge the two.' });
+        }
 
         if (COPY_SOURCE.test(file) && !/\.test\.tsx?$/.test(file)) {
             eachLine(text, l => copySemicolonOn(l, file), line =>

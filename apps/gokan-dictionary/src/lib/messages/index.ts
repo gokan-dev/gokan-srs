@@ -374,13 +374,13 @@ export interface Messages {
      * its equivalents, then English's meanings.
      */
     meaningGroups: { definitions: string; equivalents: string; english: string };
-    /** A page that could not be shown: 404, or any other status. */
     /** The search results page, before its script has found anything (client/search.ts writes the rest). */
     searchPage: {
         heading: string;
         /** Without JavaScript: where to browse instead. */
         noScript: (links: { vocab: string; kanji: string; grammar: string }) => LinkedText;
     };
+    /** A page that could not be shown: 404, or any other status. */
     error: {
         heading: (status: number) => string;
         explanation: (status: number) => string;

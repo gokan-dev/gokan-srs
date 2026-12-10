@@ -100,13 +100,12 @@ export class GoogleDriveSync {
     }
 
     /**
+     * Pushes local state to Drive, merging with whatever is there.
+     *
      * Full read-merge-write cycle, protected by optimistic concurrency: the
      * remote file's modifiedTime is captured when we read it and re-verified
      * immediately before writing. If another device wrote in between, we
      * re-fetch and re-merge instead of clobbering that write.
-     */
-    /**
-     * Pushes local state to Drive, merging with whatever is there.
      *
      * `authoritative: true` skips the merge and writes local as-is. Needed
      * because the merge cannot represent a DELETION: mergeGrammarQueues and

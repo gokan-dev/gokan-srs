@@ -2463,16 +2463,6 @@ async function checkSourceCreditGap(tab: Tab, base: string, path: string, width:
 }
 
 /**
- * The app panel's action is one line at 320px (docs/DESIGN_SYSTEM.md section 8: a label short
- * enough for it), measured where it is longest: a word page whose step has four digits, in English
- * and in Chinese. 蛇口: step 2297 of KKLC. Its Chinese label once carried （英文） and wrapped (#244).
- * Measured on a copy whose full-width characters are each a 1em box, the advance every CJK font
- * gives them (a machine with no CJK font, CI's, draws them as narrow boxes, and every label fits),
- * at its natural width, which must leave one full-width character of the panel's width spare: a
- * real font's digits and spaces run wider than here, and 「从第 288 步之后开始（英文）」, which fits
- * the panel measured so, wrapped on staging.
- */
-/**
  * The In keigo table (#315) where it is widest and tallest: いらっしゃる's set (いる, 行く and 来る,
  * so each stacked cell names its column on a phone, and cells cut with "+N more") and 母's pair, in
  * both apps and on the dictionary's Chinese pages. Measured at 320px and 375px like every page, its
@@ -2515,6 +2505,16 @@ async function checkKeigoTables(tab: Tab, app: string, dictionary: string, width
     }
 }
 
+/**
+ * The app panel's action is one line at 320px (docs/DESIGN_SYSTEM.md section 8: a label short
+ * enough for it), measured where it is longest: a word page whose step has four digits, in English
+ * and in Chinese. 蛇口: step 2297 of KKLC. Its Chinese label once carried （英文） and wrapped (#244).
+ * Measured on a copy whose full-width characters are each a 1em box, the advance every CJK font
+ * gives them (a machine with no CJK font, CI's, draws them as narrow boxes, and every label fits),
+ * at its natural width, which must leave one full-width character of the panel's width spare: a
+ * real font's digits and spaces run wider than here, and 「从第 288 步之后开始（英文）」, which fits
+ * the panel measured so, wrapped on staging.
+ */
 const PANEL_STEP_WORD = '1323370';
 const PANEL_STEP_PAGES = [`/vocab/${PANEL_STEP_WORD}/`, ...(DICTIONARY_PAGES.some(page => page.path.startsWith('/zh-hans/')) ? [`/zh-hans/vocab/${PANEL_STEP_WORD}/`] : [])];
 async function checkAppPanelAction(tab: Tab, page: string, width: number): Promise<void> {
