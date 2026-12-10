@@ -75,6 +75,20 @@ afterEach(() => {
 });
 
 describe('VocabIntroCard', () => {
+    it('meets a keigo word as what it is: おる, "Humble form of いる", the plain word a link to its page', () => {
+        const oru = vocabulary({ id: 'v-oru', usuallyKana: true, writtenForm: { kanji: '居る', alternatives: [], containedKanji: ['居'] }, reading: { primary: 'おる', alternatives: [] }, keigo: [
+            { senses: [0], kind: 'kenjougo', plain: [{ id: 'v-iru', senses: [0], w: ['居る'], r: ['いる'], u: true }] },
+            { senses: [1], kind: 'kenjougo', plain: [{ id: 'v-iru', senses: [2], w: ['居る'], r: ['いる'], u: true }] },
+        ] });
+        mount(null, oru);
+        const lines = [...container.querySelectorAll('p')].filter(p => p.textContent.startsWith('Humble'));
+        // Said once, though two senses carry it: the card numbers no sense.
+        expect(lines.map(p => p.textContent)).toEqual(['Humble form of いる']);
+        expect(lines[0].querySelector('a')?.getAttribute('href')).toBe('/vocab/v-iru');
+        mount(null);
+        expect([...container.querySelectorAll('p')].some(p => p.textContent.includes('form of'))).toBe(false);
+    });
+
     it('shows the word in use: the sentence with the word highlighted, and its English', () => {
         mount(example);
         const shown = container.querySelector('[data-example-sentence]');

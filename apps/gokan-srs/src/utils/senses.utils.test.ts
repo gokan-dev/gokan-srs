@@ -46,6 +46,8 @@ describe('organizeSenses', () => {
         expect(common.map(s => s.sense.glosses[0])).toEqual(['school', 'learning']);
         expect(rare.map(s => s.sense.glosses[0])).toEqual(['old meaning']);
         expect(rare[0].posLabel).toBe('Noun');
+        // Each keeps its index in the word's senses, what a keigo entry names it by.
+        expect([...common, ...rare].map(s => s.index)).toEqual([0, 2, 1]);
     });
 });
 

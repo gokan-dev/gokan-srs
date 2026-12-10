@@ -1,6 +1,11 @@
 import { useMemo, useState } from "react";
-import { headwordOf, type Sentence, type Vocabulary } from "@gokan/dataset-schema";
+import { frequencyRanks, headwordOf, type KeigoLine as Line, type Sentence, type Vocabulary } from "@gokan/dataset-schema";
 import { DetailSection } from "../../components/detail/DetailSection";
+import { KeigoLine } from "../../components/KeigoLine";
+import { KeigoTable } from "../../components/KeigoTable";
+import { useAsyncData } from "../../hooks/useAsyncData";
+import { VocabularyService } from "../../services/vocabulary.service";
+import { wordKeigoLines, wordKeigoTable } from "../../services/exercise/keigo";
 import { MixedText } from "../../components/MixedText";
 import { SecondaryForm } from "../../components/SecondaryForm";
 import { ListRow } from "../../components/ui/ListRow";
@@ -39,6 +44,7 @@ export function DictTab({ vocab, sentences, synonymSections, onShowSentences, on
     return (
         <div className="space-y-10">
             <MeaningsSection vocab={vocab} />
+            <InKeigo vocab={vocab} />
             <CommonPatterns vocab={vocab} onShow={onShowPattern} />
             <ExamplesSection vocab={vocab} sentences={sentences} onShowAll={onShowSentences} />
             <ClosestSynonyms vocab={vocab} sections={synonymSections} onCompare={onCompareSynonyms} />
@@ -75,14 +81,16 @@ function MeaningsSection({ vocab }: { vocab: Vocabulary }) {
     const lead = common.length > 0 ? common : rare;
     const rest = common.length > 0 ? rare : [];
     const total = common.length + rare.length;
+    const keigo = useMemo(() => wordKeigoLines(vocab), [vocab]);
 
     return (
         <DetailSection title="Meanings">
-            <SenseList senses={expanded ? lead : lead.slice(0, INITIAL_SENSES)} start={1} />
+            {keigo.atop && <KeigoLine line={keigo.atop} className="mb-3" />}
+            <SenseList senses={expanded ? lead : lead.slice(0, INITIAL_SENSES)} start={1} keigo={keigo.bySense} />
             {expanded && rest.length > 0 && (
                 <div className="mt-4">
                     <p className="type-label mb-2">Rare and archaic</p>
-                    <SenseList senses={rest} start={lead.length + 1} />
+                    <SenseList senses={rest} start={lead.length + 1} keigo={keigo.bySense} />
                 </div>
             )}
             {total > INITIAL_SENSES || rest.length > 0 ? (
@@ -99,10 +107,27 @@ function MeaningsSection({ vocab }: { vocab: Vocabulary }) {
     );
 }
 
-function SenseList({ senses, start }: { senses: ShownSense[]; start: number }) {
+/**
+ * The set the word belongs to in keigo (いる, おる, いらっしゃる and 参る show the same table), or a
+ * family word's pair, after Meanings. A cell orders its forms by frequency, so it waits for the index.
+ */
+function InKeigo({ vocab }: { vocab: Vocabulary }) {
+    // Most words have no keigo: the index loads only for one that has a table.
+    const hasTable = useMemo(() => wordKeigoTable(vocab, () => undefined) !== null, [vocab]);
+    const frequency = useAsyncData(hasTable ? 'frequency-index' : null, () => VocabularyService.loadFrequencyIndex()).data;
+    const table = useMemo(() => (frequency ? wordKeigoTable(vocab, frequencyRanks(frequency)) : null), [vocab, frequency]);
+    if (!table) return null;
+    return (
+        <DetailSection title="In keigo">
+            <KeigoTable table={table} />
+        </DetailSection>
+    );
+}
+
+function SenseList({ senses, start, keigo }: { senses: ShownSense[]; start: number; keigo: ReadonlyMap<number, Line[]> }) {
     return (
         <ol start={start} className="space-y-3 list-decimal pl-6 marker:text-tertiary marker:font-sans marker:text-sm">
-            {senses.map(({ sense, posLabel }, i) => (
+            {senses.map(({ sense, index, posLabel }, i) => (
                 <li key={i} className="pl-1">
                     {posLabel && <div className="type-meta mb-0.5">{posLabel}</div>}
                     <p className="type-body">
@@ -117,6 +142,7 @@ function SenseList({ senses, start }: { senses: ShownSense[]; start: number }) {
                             See also: <span className="font-mincho text-primary">{sense.related.compounds.join('、')}</span>
                         </p>
                     )}
+                    {keigo.get(index)?.map((line, at) => <KeigoLine key={at} line={line} className="mt-0.5" />)}
                 </li>
             ))}
         </ol>
