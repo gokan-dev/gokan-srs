@@ -10,7 +10,7 @@ import { hashString } from '../../utils/deterministicPick';
 import { isFormOfWord, kanaOfSurface, toInflectableWord } from '../../utils/inflection.utils';
 import type { InflectableWord } from '../../utils/inflection.utils';
 import { demonstrativeParadigm } from './demonstratives';
-import type { AnswerSlot, OtherFormGrade, SlotChoice, SlotInflection, SlotRole, SynonymCandidate, WordForms } from './types';
+import type { AnswerSlot, OtherFormGrade, SlotChoice, SlotInflection, SlotRegister, SlotRole, SynonymCandidate, WordForms } from './types';
 
 function unique(forms: (string | undefined)[]): string[] {
     return Array.from(new Set(forms.filter((f): f is string => !!f)));
@@ -59,6 +59,8 @@ export interface WordSlotOptions {
     role: SlotRole;
     /** The word's near-synonyms (synonymsOf in wordRelation.ts). */
     candidates: SynonymCandidate[];
+    /** The word's keigo in the sense asked (slotRegister in keigo.ts): a beautified word's bare noun is accepted. */
+    register?: SlotRegister;
 }
 
 /**
@@ -67,9 +69,9 @@ export interface WordSlotOptions {
  * occurrence's dictionary forms are the right word in the wrong form, so they are a
  * near miss; everywhere else they are ideal answers.
  */
-export function wordSlot(vocab: WordForms, { vocabId, occurrence, otherForm, role, candidates }: WordSlotOptions): AnswerSlot {
+export function wordSlot(vocab: WordForms, { vocabId, occurrence, otherForm, role, candidates, register }: WordSlotOptions): AnswerSlot {
     const lemma = toInflectableWord(vocab);
-    const dictionary = dictionaryForms(vocab);
+    const dictionary = unique([...dictionaryForms(vocab), ...(register?.optional.flatMap(dictionaryForms) ?? [])]);
     const dictionaryIsIdeal = otherForm === 'correct' || !occurrence?.inflected;
     const accept = unique([...(occurrence ? occurrenceForms(occurrence, lemma) : []), ...(dictionaryIsIdeal ? dictionary : [])]);
     return {
@@ -88,6 +90,7 @@ export function wordSlot(vocab: WordForms, { vocabId, occurrence, otherForm, rol
             lemma,
             otherForm,
             candidates,
+            ...(register ? { register } : {}),
         },
     };
 }
