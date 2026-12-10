@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'svelte/server';
-import { frequencyRanks, keigoTableOf, type Sense, type Sentence, type VocabSynonym } from '@gokan/dataset-schema';
+import { frequencyRanks, keigoTableOf, type KeigoKindLink, type Sense, type Sentence, type VocabSynonym } from '@gokan/dataset-schema';
 import { sentence, vocabulary, wordText } from '../test/fixtures';
 import Localized from '../test/Localized.svelte';
 import type { ServedLocale } from '../lib/locale';
@@ -61,6 +61,43 @@ describe('VocabPage', () => {
         const body = html('zh-hans', keigoProps(true));
         expect(body).toContain('<p class="meta keigo-line" lang="zh-Hans"><a href="/dictionary/zh-hans/vocab/iru/" lang="ja">いる</a>的谦让语说法</p>');
         expect(body).toContain('<h2>敬语</h2>');
+    });
+
+    // 行く has four humble forms: another word's cell shows three, then "+1 more"; いる has none, an empty cell.
+    const humble = (id: string, w: string, r: string): KeigoKindLink => ({ id, senses: [0], kind: 'kenjougo', w: [w], r: [r] });
+    const humbleOfIku = [humble('mairu', '参る', 'まいる'), humble('ukagau', '伺う', 'うかがう'), humble('sanjiru', '参じる', 'さんじる'), humble('sanjou', '参上', 'さんじょう')];
+    const setRanks = frequencyRanks(['iru', 'iku', 'mairu', 'ukagau', 'sanjiru', 'sanjou'].map(id => ({ id })));
+    const irassharu = vocabulary({
+        id: 'irassharu', usuallyKana: true, writtenForm: { kanji: '居らっしゃる', alternatives: [], containedKanji: ['居'] }, reading: { primary: 'いらっしゃる', alternatives: [] },
+        keigo: [{ senses: [0], kind: 'sonkeigo', plain: [
+            { id: 'iru', senses: [0], w: ['居る'], r: ['いる'], u: true },
+            { id: 'iku', senses: [0], w: ['行く'], r: ['いく'], others: humbleOfIku },
+        ] }],
+    });
+    const iku = vocabulary({ id: 'iku', writtenForm: { kanji: '行く', alternatives: [], containedKanji: ['行'] }, reading: { primary: 'いく', alternatives: [] }, keigoForms: [{ senses: [0], forms: humbleOfIku }] });
+    const tableOf = (vocab: typeof iku) => {
+        const body = html('en', { ...props(0), vocab, keigo: { table: keigoTableOf(vocab, setRanks), unlinked: [] } });
+        return body.slice(body.indexOf('id="keigo"'));
+    };
+    /** The markup of the table row headed by this kind's name. */
+    const rowOf = (table: string, name: string) => table.split('<tr').find(row => row.includes(`rowheader">${name}`)) ?? '';
+
+    it('cuts another word\'s keigo cell to three words, "+N more" linking its plain word\'s page, and says an empty cell', () => {
+        const table = tableOf(irassharu);
+        const humbleRow = rowOf(table, 'Humble');
+        const ikuCell = humbleRow.split('<td').at(-1) ?? '';
+        expect([...ikuCell.matchAll(/<a href="[^"]*"[^>]*>([^<]*)<\/a>/g)].map(m => m[1])).toEqual(['参る', '伺う', '参じる', '+1 more']);
+        expect(ikuCell).toContain('<a href="/dictionary/vocab/iku/">+1 more</a>');
+        expect(humbleRow.split('<td')[1]).toContain('<span aria-hidden="true">-</span><span class="visually-hidden">None</span>');
+        expect(rowOf(table, 'Honorific')).toContain('<strong>いらっしゃる</strong>');
+        expect(table).not.toContain('>いらっしゃる</a>');
+    });
+
+    it('lists every form in the page\'s own column, with no "+N more", when the page\'s word is the plain word', () => {
+        const table = tableOf(iku);
+        expect([...rowOf(table, 'Humble').matchAll(/<a href="[^"]*"[^>]*>([^<]*)<\/a>/g)].map(m => m[1])).toEqual(['参る', '伺う', '参じる', '参上']);
+        expect(table).not.toContain('more');
+        expect(rowOf(table, 'Plain')).toContain('<strong>行く</strong>');
     });
 
     it('has no keigo line or table on a word with no keigo', () => {
