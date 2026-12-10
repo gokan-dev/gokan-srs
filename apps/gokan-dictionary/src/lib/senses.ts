@@ -14,6 +14,8 @@ export const VISIBLE_SENSES = 3;
 export interface SenseView {
     /** 1-based, continuous across the visible, more and rare lists. */
     number: number;
+    /** Its index in the word's senses, which the list reorders: what a keigo entry names it by. */
+    index: number;
     /** The part of speech ("Ichidan verb, Transitive"), only when it differs from the sense before. */
     pos?: string;
     glosses: string;
@@ -31,22 +33,28 @@ export interface Meanings {
 
 /** "Usually kana" is said once, in the page header, rather than on each sense. */
 const HEADER_TAGS: ReadonlySet<string> = new Set(['uk']);
+/** JMdict's register labels a keigo line says better ("Humble form of いる"): dropped where one is shown. */
+const KEIGO_TAGS: ReadonlySet<string> = new Set(['hon', 'hum', 'pol']);
 
 function posLabel(sense: Sense): string {
     return sense.pos.filter(isTag).map(shortTagLabel).join(', ');
 }
 
-export function meaningsOf(senses: Sense[]): Meanings {
-    const common = senses.filter(sense => !isRareSense(sense));
-    const rare = senses.filter(isRareSense);
+/** `keigoSenses`: the senses a keigo line covers (keigoSenses), whose register label it replaces. */
+export function meaningsOf(senses: Sense[], keigoSenses: ReadonlySet<number> = new Set()): Meanings {
+    const indexed = senses.map((sense, index) => ({ sense, index }));
+    const common = indexed.filter(({ sense }) => !isRareSense(sense));
+    const rare = indexed.filter(({ sense }) => isRareSense(sense));
 
     let previousPos = '';
-    const views = [...common, ...rare].map((sense, index): SenseView => {
+    const views = [...common, ...rare].map(({ sense, index }, at): SenseView => {
         const pos = posLabel(sense);
+        const hidden = (tag: string) => HEADER_TAGS.has(tag) || (keigoSenses.has(index) && KEIGO_TAGS.has(tag));
         const view: SenseView = {
-            number: index + 1,
+            number: at + 1,
+            index,
             glosses: sense.glosses.join('; '),
-            labels: sense.misc.rawTags.flatMap(tag => (isTag(tag) && !HEADER_TAGS.has(tag) ? [shortTagLabel(tag)] : [])),
+            labels: sense.misc.rawTags.flatMap(tag => (isTag(tag) && !hidden(tag) ? [shortTagLabel(tag)] : [])),
             ...(pos && pos !== previousPos ? { pos } : {}),
         };
         previousPos = pos;

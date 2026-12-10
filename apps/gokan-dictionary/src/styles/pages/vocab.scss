@@ -361,6 +361,28 @@ $pitch-button-room: $target + $space-half;
   }
 }
 
+// A keigo line (#315): under a sense, or once atop Meanings, in the sense's supporting text.
+.keigo-line {
+  margin: $space-1 0 0;
+}
+
+// Atop the meanings, said once for every sense (お茶): before the list, as its lead.
+.section > .keigo-line {
+  margin: 0 0 $space-2;
+}
+
+// The In keigo table is the Forms table; each of a cell's words wraps whole, never mid-word, and
+// the page's own word is bold, not a link.
+.keigo-table {
+  td > span > * {
+    display: inline-block;
+  }
+
+  strong {
+    font-weight: 600;
+  }
+}
+
 // A #forms link (Forms was its own tab) lands with room above the heading.
 #forms {
   scroll-margin-top: $space-2;

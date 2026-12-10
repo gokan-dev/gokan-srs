@@ -7,7 +7,7 @@
 // rebuild them. Pure of I/O but what the source does: the source is chosen in dictionary.ts, the
 // asset hrefs added by the server hook, so this runs on fixtures in a test.
 
-import { FREQUENCY_TIERS, headwordOf, JLPT_LEVELS, secondaryForm, KANJI_ORDERS, kanjiOrderSlug, kanjiStepIndex, orderPositions, primaryPitchAccent, summaryGloss, synonymEntriesOf, wordFrequencyRank } from '@gokan/dataset-schema';
+import { FREQUENCY_TIERS, frequencyRanks, headwordOf, keigoTableOf, keigoWordIds, JLPT_LEVELS, secondaryForm, KANJI_ORDERS, kanjiOrderSlug, kanjiStepIndex, orderPositions, primaryPitchAccent, summaryGloss, synonymEntriesOf, wordFrequencyRank } from '@gokan/dataset-schema';
 import type { AudioRef, GrammarPoint, Kanji, KanjiOrder, KanjiOrderId, KanjiOrderList } from '@gokan/dataset-schema';
 import { buildChapterIndexRows, buildChapterLocatorIndex } from '../grammarChapters';
 import { conjugationTables } from '../grammarConjugations';
@@ -187,6 +187,8 @@ function entityIndexesOf(source: EntityData) {
         kanjiByCharacter: kept(async (): Promise<ReadonlyMap<string, Kanji>> => new Map((await kanjiList()).map(kanji => [kanji.character, kanji]))),
         kanjiVocabIndex: kept(async () => source.kanjiVocabIndex()),
         frequencyIndex,
+        /** Each word's frequency rank: what orders a keigo table's cells, whose embedded forms carry none. */
+        keigoRanks: kept(async () => frequencyRanks(await frequencyIndex())),
         kanjiOrderLists,
         positionedOrders,
         /**
@@ -221,7 +223,7 @@ export type EntityPages = ReturnType<typeof entityPagesOf>;
  * every file: a page rendered on request reads its own entity's files and those indexes only.
  */
 export function entityPagesOf(source: EntityData, locale: ServedLocale, indexes: EntityIndexes = entityIndexesOf(source)) {
-    const { summaries, grammarSummaries, kanjiByCharacter, kanjiVocabIndex, positionedOrders, orderSteps, grammarIndexes, audioIndex, romaji } = indexes;
+    const { summaries, grammarSummaries, kanjiByCharacter, kanjiVocabIndex, positionedOrders, orderSteps, grammarIndexes, audioIndex, romaji, keigoRanks } = indexes;
 
     /** The voice of a page whose items are `items`: none when no item has a clip (PageVoice). */
     async function voiceOf(items: readonly { audio?: AudioRef }[]): Promise<PageVoice> {
@@ -277,7 +279,9 @@ export function entityPagesOf(source: EntityData, locale: ServedLocale, indexes:
         // A page in another language links only the words with a page in it (lib/localeLinks.ts):
         // its lists leave the others out, its sentences show them unlinked.
         const synonymIds = synonymEntriesOf(vocab).map(synonym => synonym.vocabId).filter(other => summaryById.has(other));
-        const inLocale = localized ? new Set(await localized.text.withPages([...new Set([...components, ...parents].map(word => word.id).concat(sentenceWords.filter(other => summaryById.has(other)), synonymIds))])) : null;
+        const keigoTable = keigoTableOf(vocab, await keigoRanks());
+        const keigoIds = keigoWordIds(vocab, keigoTable);
+        const inLocale = localized ? new Set(await localized.text.withPages([...new Set([...components, ...parents].map(word => word.id).concat(sentenceWords.filter(other => summaryById.has(other)), synonymIds, keigoIds.filter(other => summaryById.has(other))))])) : null;
         const linkable = (words: VocabSummary[]) => (inLocale ? words.filter(word => inLocale.has(word.id)) : words);
         const voice = await voiceOf([vocab, ...sentences]);
         const wordRomaji = await romajiOfWord(id, vocab.reading.primary, summaryById);
@@ -300,6 +304,8 @@ export function entityPagesOf(source: EntityData, locale: ServedLocale, indexes:
                     },
                 } : {}),
                 ...(wordRomaji ? { romaji: wordRomaji } : {}),
+                // Only on a word with keigo, so every other page's props stay as they were.
+                ...(keigoTable || keigoIds.length > 0 ? { keigo: { table: keigoTable, unlinked: keigoIds.filter(other => !(inLocale ? inLocale.has(other) : summaryById.has(other))) } } : {}),
             },
             document: documentOf(urls.vocabPath(id), vocabMeta, {
                 key: { type: 'vocab', id },

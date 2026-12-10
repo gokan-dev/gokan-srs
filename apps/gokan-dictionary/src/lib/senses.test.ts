@@ -15,7 +15,15 @@ describe('meaningsOf', () => {
 
     it('shows usage labels after the glosses, leaving "usually kana" to the header', () => {
         const { visible } = meaningsOf([sense(['honourable'], ['suf'], ['hon', 'uk'])]);
-        expect(visible[0]).toEqual({ number: 1, pos: 'Suffix', glosses: 'honourable', labels: ['Honorific'] });
+        expect(visible[0]).toEqual({ number: 1, index: 0, pos: 'Suffix', glosses: 'honourable', labels: ['Honorific'] });
+    });
+
+    it('drops the register label of a sense a keigo line covers, found by its index, not its number', () => {
+        // おる: its rare sense listed last, its humble sense first in the word's senses.
+        const senses = [sense(['to be'], ['v5r'], ['hum', 'uk']), sense(['archaic'], ['n'], ['arch', 'hum']), sense(['to dare'], ['v5r'], ['derog', 'hum'])];
+        const { visible, rare } = meaningsOf(senses, new Set([0, 1]));
+        expect(visible.map(v => [v.number, v.index, v.labels])).toEqual([[1, 0, []], [2, 2, ['Derogatory', 'Humble']]]);
+        expect(rare.map(v => [v.number, v.index, v.labels])).toEqual([[3, 1, ['Archaic']]]);
     });
 
     it('shows the first three common senses (as the app does), the rest behind a disclosure, rare ones last', () => {

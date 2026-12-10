@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'svelte/server';
-import type { Sentence, VocabSynonym } from '@gokan/dataset-schema';
+import { frequencyRanks, keigoTableOf, type Sense, type Sentence, type VocabSynonym } from '@gokan/dataset-schema';
 import { sentence, vocabulary, wordText } from '../test/fixtures';
 import Localized from '../test/Localized.svelte';
 import type { ServedLocale } from '../lib/locale';
@@ -34,6 +34,40 @@ const html = (locale: ServedLocale, pageProps: VocabPageProps) => render(Localiz
 const sectionOf = (body: string, id: string, next: string) => body.slice(body.indexOf(`id="${id}"`), body.indexOf(`id="${next}"`));
 
 describe('VocabPage', () => {
+    // おる: humble of いる in its first two senses, not in "to dare"; いらっしゃる, honorific, has no page here.
+    const keigoSense = (gloss: string, rawTags: string[]): Sense => ({ pos: ['v5r'], misc: { rawTags }, glosses: [gloss], related: { compounds: [] } });
+    const oru = vocabulary({
+        id: 'oru', usuallyKana: true, writtenForm: { kanji: '居る', alternatives: [], containedKanji: ['居'] }, reading: { primary: 'おる', alternatives: [] },
+        senses: [keigoSense('to be', ['hum', 'uk']), keigoSense('to be ...-ing', []), keigoSense('to dare', ['derog'])],
+        keigo: [{ senses: [0, 1], kind: 'kenjougo', plain: [{ id: 'iru', senses: [0], w: ['居る'], r: ['いる'], u: true, others: [{ id: 'irassharu', senses: [0], kind: 'sonkeigo', w: ['居らっしゃる'], r: ['いらっしゃる'], u: true }] }] }],
+    });
+    const keigoProps = (chinese: boolean): VocabPageProps => ({ ...props(0, chinese), vocab: oru, keigo: { table: keigoTableOf(oru, frequencyRanks([])), unlinked: ['irassharu'] } });
+
+    it('names a keigo word\'s plain word under each sense it covers, in place of its register label, and its set as a table', () => {
+        const body = html('en', keigoProps(false));
+        const meanings = body.slice(body.indexOf('<h2>Meanings</h2>'), body.indexOf('id="keigo"'));
+        const senses = meanings.split('<li>').slice(1);
+        expect(senses.map(sense => sense.includes('Humble form of <a href="/dictionary/vocab/iru/" lang="ja">いる</a>'))).toEqual([true, true, false]);
+        expect(meanings).not.toContain('sense-label">Humble');
+        const table = body.slice(body.indexOf('id="keigo"'));
+        expect(table).toContain('<h2>In keigo</h2>');
+        // The page's word bold and unlinked, a word with no page shown without a link.
+        expect(table).toContain('<strong>おる</strong>');
+        expect(table).toContain('<span>いらっしゃる</span>');
+        expect(table).toMatch(/Honorific<small>what others do<\/small>/);
+    });
+
+    it('says the keigo line in the page\'s language under an English sense on a Chinese page', () => {
+        const body = html('zh-hans', keigoProps(true));
+        expect(body).toContain('<p class="meta keigo-line" lang="zh-Hans"><a href="/dictionary/zh-hans/vocab/iru/" lang="ja">いる</a>的谦让语说法</p>');
+        expect(body).toContain('<h2>敬语</h2>');
+    });
+
+    it('has no keigo line or table on a word with no keigo', () => {
+        const body = html('en', props(0));
+        expect(body).not.toContain('keigo');
+    });
+
     it('shows each sentence once on the full page, with one furigana toggle: Sentences starts after the Examples it ships, those rows tab-only', () => {
         const toggles = (body: string) => body.match(/<button class="button" type="button" data-furigana-toggle/g)?.length;
         const fullPageToggles = (body: string) => toggles(body.replace(/<span class="detail-preview"><button[^>]*data-furigana-toggle[^>]*>[^<]*<\/button><\/span>/g, ''));

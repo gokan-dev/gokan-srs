@@ -190,7 +190,7 @@ const PAGE_SHEETS_DIR = 'apps/gokan-dictionary/src/styles/pages';
 // borrowed them (its tab labels) would change with the word page's catalog. Shared chrome lives in
 // chrome or detailTabs; each page type's own words in its own key.
 const VOCAB_MESSAGES = /\bmessages\.vocab\b(?!Index|Jlpt)|\.messages\.vocab\b(?!Index|Jlpt)|\{[^}]*\bvocab\b[^}]*\}\s*=\s*(?:pageLocale\(\)\.)?messages\b/;
-const WORD_PAGE_COMPONENTS = new Set(['apps/gokan-dictionary/src/pages/VocabPage.svelte', 'apps/gokan-dictionary/src/pages/ConjugationForms.svelte']);
+const WORD_PAGE_COMPONENTS = new Set(['apps/gokan-dictionary/src/pages/VocabPage.svelte', 'apps/gokan-dictionary/src/pages/ConjugationForms.svelte', 'apps/gokan-dictionary/src/pages/KeigoTable.svelte']);
 const BREADCRUMB_TRAIL = /trail=\{\[([\s\S]*?)\]\}/g;
 // A quoted label, or a backtick one with nothing interpolated (`Orders`). The templated steps
 // (`Chapter ${n}`, `JLPT N${level}`, `Page ${page}`, a kanji range) wait for #170's catalog phrases.

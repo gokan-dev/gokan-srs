@@ -2,7 +2,7 @@
 // tabs, the error page) and of its titles and descriptions. The site's first locale; another is
 // one more module like this one, held to the same Messages type (./index.ts).
 
-import { CLOSENESS_LABEL, FORM_LABELS, headwordOf, pitchAccentLabel, secondaryForm } from '@gokan/dataset-schema';
+import { CLOSENESS_LABEL, FORM_LABELS, KEIGO_KIND_LABEL, headwordOf, pitchAccentLabel, secondaryForm } from '@gokan/dataset-schema';
 import type { GrammarChapter, GrammarPoint, Kanji, KanjiOrder, Vocabulary } from '@gokan/dataset-schema';
 import { orderNameLang } from '../kanjiOrders';
 import { firstGloss, romajiOf } from '../romaji';
@@ -323,7 +323,7 @@ export const en: Messages = {
         pitchAccent: pitchAccentLabel,
         sections: {
             meanings: 'Meanings', commonPatterns: 'Common patterns', examples: 'Examples', closestSynonyms: 'Closest synonyms', sentences: 'Sentences', synonyms: 'Synonyms',
-            forms: 'Forms', kanji: 'Kanji', related: 'Related', madeOf: 'Made of', usedIn: 'Used in',
+            forms: 'Forms', kanji: 'Kanji', related: 'Related', madeOf: 'Made of', usedIn: 'Used in', inKeigo: 'In keigo',
         },
         showAllMeanings: n => `Show all ${n} meanings`,
         rareMeanings: n => `Rare and archaic meanings (${n})`,
@@ -344,6 +344,22 @@ export const en: Messages = {
             sentences: 'Search sentences', synonyms: 'Search synonyms', related: 'Search related words',
         },
         forms: { plain: 'Plain', polite: 'Polite', present: 'Present', negative: 'Negative', past: 'Past', pastNegative: 'Past negative', labels: FORM_LABELS },
+        inKeigo: {
+            // The app's own words (KEIGO_KIND_LABEL), so the two products name a kind alike.
+            kinds: KEIGO_KIND_LABEL,
+            formOf: (kind, plain) => sentence(
+                `${KEIGO_KIND_LABEL[kind].name} form of `,
+                plain.flatMap(({ word, href }, at): LinkedText => [at === 0 ? '' : at === plain.length - 1 ? ' and ' : ', ', { text: word, lang: 'ja', ...(href ? { href } : {}) }]),
+            ),
+            word: kind => `${KEIGO_KIND_LABEL[kind].name} word`,
+            saidOfOwn: 'Said of your own family or group',
+            saidOfOthers: 'Said of someone else\'s family or group',
+            plain: 'Plain',
+            own: 'Your own',
+            others: 'Someone else\'s',
+            more: n => `+${n} more`,
+            none: 'None',
+        },
         kanjiInEnglish: 'Kanji pages are in English.',
         credit: sourceNames => `Sources: ${sourceNames.join(', ')}`,
         englishMeaningsSource: 'JMdict',

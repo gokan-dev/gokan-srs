@@ -264,3 +264,16 @@ export function frequencyRanks(index: readonly { id: string }[]): KeigoRank {
     const ranks = new Map(index.map(({ id }, at) => [id, at + 1]));
     return id => ranks.get(id);
 }
+
+/** Every other word a page's keigo names (its lines' plain words, its table's words): those it links, when they have a page. */
+export function keigoWordIds(vocab: WithKeigo, table: KeigoTable | null): string[] {
+    const lines = keigoIntroLines(vocab).flatMap(line => (line.type === 'form' ? line.plain.map(word => word.id) : []));
+    const cells = table === null ? [] : table.type === 'pair'
+        ? [table.own, table.others]
+        : table.columns.flatMap(column => Object.values(column.cells));
+    const tableIds = [
+        ...(table?.type === 'set' ? table.columns.map(column => column.plain.id) : []),
+        ...cells.flatMap(cell => cell.words.map(word => word.id)),
+    ];
+    return [...new Set([...lines, ...tableIds])].filter(id => id !== vocab.id);
+}
