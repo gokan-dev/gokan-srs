@@ -87,7 +87,11 @@ function lineSentence(line: KeigoLine): string {
 
 function registerOf(lines: KeigoLine[], label: string): ExerciseRegister | undefined {
     if (lines.length === 0) return undefined;
-    return { lines, note: lines.map(line => `${label} ${lineSentence(line)}.`).join(' ') };
+    return {
+        lines,
+        prompt: lines.filter(line => !(line.type === 'form' && line.kind === 'bikago')),
+        note: lines.map(line => `${label} ${lineSentence(line)}.`).join(' '),
+    };
 }
 
 /**

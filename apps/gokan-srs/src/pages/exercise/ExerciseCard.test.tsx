@@ -473,6 +473,12 @@ describe('a keigo word\'s cards (issue 316)', () => {
         expect(text).toContain('Honorific form of いる, 行く and 来る');
     });
 
+    it('shows a beautified noun\'s chip, but not its bare noun, which is an accepted answer', () => {
+        const { text } = textOf(keigoWords().ocha, 'production');
+        expect(text).toContain('Beautified');
+        expect(text).not.toContain('茶');
+    });
+
     it('shows nothing of keigo when the sense asked is not keigo, nor on a word that is not', () => {
         expect(textOf(mieru, 'production').text).not.toContain('Honorific');
         expect(textOf(vocab, 'production').text).not.toContain('form of');

@@ -237,7 +237,13 @@ export type ExerciseMode = 'srs' | 'drill';
  * card's feedback says them (`note`).
  */
 export interface ExerciseRegister {
+    /** Its lines: their kinds are the production card's chips. */
     lines: KeigoLine[];
+    /**
+     * The lines the production card writes out before answering: all but a beautified word's
+     * plain word (茶 for お茶), which is an accepted answer, so its chip alone says it.
+     */
+    prompt: KeigoLine[];
     /** "おる is the humble form of いる.": the feedback's sentence. */
     note: string;
 }

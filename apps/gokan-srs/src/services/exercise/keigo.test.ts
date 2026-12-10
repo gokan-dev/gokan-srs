@@ -124,6 +124,13 @@ describe('a beautified noun answered with its bare noun (issue #316)', () => {
         expect(answer(ocha, '茶').grade.overall).toBe('correct');
         expect(exercise.register?.note).toBe('お茶 is the beautified form of 茶.');
     });
+
+    it('is not written on the card before answering, since it answers it: the chip alone says beautified', () => {
+        const { exercise } = answer(ocha, '');
+        expect(exercise.register?.lines.map(line => line.kind)).toEqual(['bikago']);
+        expect(exercise.register?.prompt).toEqual([]);
+        expect(answer(oru, '').exercise.register?.prompt).toEqual(answer(oru, '').exercise.register?.lines);
+    });
 });
 
 describe('every card of a keigo word names its kind and plain word (issue #316)', () => {
