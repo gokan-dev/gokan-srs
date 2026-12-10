@@ -148,7 +148,8 @@ export function SingleAnswerCard({
                 { vocabId: synonym.vocabId, written: synonym.written },
             ]}
             onVocabClick={onVocabClick}
-            synonymsOf={testedWord?.vocabId}
+            // A register miss (いる for おる) is no synonym pair: its words are compared on the word's own page.
+            synonymsOf={synonym.register ? undefined : testedWord?.vocabId}
         />
     );
 

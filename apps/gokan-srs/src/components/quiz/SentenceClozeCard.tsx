@@ -154,9 +154,9 @@ export function SentenceClozeCard({ api, sentence, header, feedbackExtra, onVoca
     );
 }
 
-/** The first word a near-synonym was typed for, whose Synonyms card the note links to. */
+/** The first word a near-synonym was typed for, whose Synonyms card the note links to. Not a register miss's: no synonym pair links those. */
 function synonymsOf(turn: ExerciseTurn): string | undefined {
-    const i = (turn.feedback?.grade.slots ?? []).findIndex(grade => grade.synonym);
+    const i = (turn.feedback?.grade.slots ?? []).findIndex(grade => grade.synonym && !grade.synonym.register);
     return i >= 0 ? turn.exercise.slots[i]?.word?.vocabId : undefined;
 }
 

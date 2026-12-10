@@ -495,5 +495,7 @@ describe('a keigo word\'s cards (issue 316)', () => {
         expect(text).toContain('いる is the plain form. This card asks for the humble one.');
         expect(text).not.toContain('is the humble form of');
         expect(html).not.toContain('border-feedback-incorrect');
+        // No synonym pair links them: no "Compare synonyms".
+        expect(text).not.toContain('Compare synonyms');
     });
 });
