@@ -7,5 +7,5 @@ export const prerender = true;
 
 export const entries: EntryGenerator = () => entriesOf(localePages => localePages.pageEntries.kanjiOrderDownload());
 
-/** Every word of one kanji order, step by step, as a file for Anki or a spreadsheet (#295), beside the list's page. */
-export const GET: RequestHandler = ({ params }) => serveListDownload(params, localePages => localePages.kanjiOrderList(params.order));
+/** One kanji order's files for Anki or a spreadsheet, beside its page: every word step by step (#295), and its recommended deck (#321). */
+export const GET: RequestHandler = ({ params }) => serveListDownload(params, localePages => localePages.kanjiOrderList(params.order, params.file));

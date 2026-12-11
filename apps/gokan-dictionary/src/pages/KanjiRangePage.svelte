@@ -4,15 +4,14 @@
   import { appUrl } from '../lib/appLinks';
   import { kanjiRangeSlug, kanjiStepAnchor } from '../lib/urls';
   import { pageLocale } from './pageLocale';
-  import AppPanel from './AppPanel.svelte';
-  import ListDownload from './ListDownload.svelte';
   import PageLayout from './PageLayout.svelte';
   import Pager from './Pager.svelte';
+  import StudyWays from './StudyWays.svelte';
   import VocabEntryList from './VocabEntryList.svelte';
 
   const { urls, messages } = pageLocale();
 
-  let { order, range, steps, wordCount, ranges }: Props = $props();
+  let { order, range, steps, wordCount, deckWordCount, ranges }: Props = $props();
 
   const current = $derived(ranges.findIndex(other => other.first === range.first) + 1);
   const rangeHref = (page: number) => urls.kanjiRangePath(order.id, ranges[page - 1]);
@@ -30,12 +29,17 @@
       under the kanji that completes it{/if}. {#if anyStepCapped(steps)}Each kanji shows its {WORDS_PER_KANJI} most frequent; its own
       page lists every word that uses it.{:else}Each kanji's own page lists every word that uses it.{/if}
     </p>
-    <ListDownload list={{ type: 'kanjiRange', order: order.id, range }} holds={messages.download.holdsBySteps(wordCount)} />
   </div>
 
-  <AppPanel
-    link={appUrl({ placement: 'range', order: order.id, known: range.last })}
-    copy={messages.appPanel.range({ order, step: range.last })}
+  <StudyWays
+    heading={messages.studyWays.rangeHeading}
+    app={{ link: appUrl({ placement: 'range', order: order.id, known: range.last }), copy: messages.appPanel.range({ order, step: range.last }) }}
+    anki={{
+      lead: messages.studyWays.ankiRange(range, ranges.at(current) ?? null),
+      deck: { list: { type: 'kanjiRangeDeck', order: order.id, range }, wordCount: deckWordCount },
+      all: { list: { type: 'kanjiRange', order: order.id, range }, wordCount },
+      pace: false,
+    }}
   />
 
   <section class="section">

@@ -7,5 +7,5 @@ export const prerender = true;
 
 export const entries: EntryGenerator = () => entriesOf(localePages => localePages.pageEntries.kanjiRangeDownload());
 
-/** The words of one range of a kanji order's steps, step by step, as a file for Anki or a spreadsheet (#295), beside the list's page. */
-export const GET: RequestHandler = ({ params }) => serveListDownload(params, localePages => localePages.kanjiRangeList(params.order, params.range));
+/** One range of a kanji order's steps as files for Anki or a spreadsheet, beside its page: its words step by step (#295), and its steps of the recommended deck (#321). */
+export const GET: RequestHandler = ({ params }) => serveListDownload(params, localePages => localePages.kanjiRangeList(params.order, params.range, params.file));

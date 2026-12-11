@@ -14,7 +14,7 @@ import { serveDictionaryOnRequest } from '../../../scripts/lib/builtSite';
 import { countedBytes, describe, firstScreen, firstScreenRowsOf, overBudget, percentile, type BudgetName, type Measurement, type PageBudgetName } from '../src/lib/budgets';
 import { alternateProblems, brokenLinks } from '../src/lib/builtLinks';
 import { DATASET_PATHS } from '../src/lib/datasetPaths';
-import { isListPageFile, linkedDownloadOf } from '../src/lib/listDownload';
+import { expectedDownloadCount, isListPageFile, linkedDownloadsOf } from '../src/lib/listDownload';
 import { isListDownloadPath } from '../src/lib/listDownloadFiles';
 import { misroutedPaths } from '../src/lib/servedPaths';
 import { datasetLanguageOf, htmlLang, localePrefix, SERVED_LOCALES, type ServedLocale } from '../src/lib/locale';
@@ -506,7 +506,8 @@ function linkProblems(): string[] {
 }
 
 /**
- * Every list page links its list's download, a file the build wrote (#295), and the server's bundle
+ * Every list page links its list's download, a file the build wrote (#295), a kanji order and each
+ * range their recommended deck too (#321), and the server's bundle
  * holds none: CloudFront serves them from the bucket (vite.config.ts leaves them out of build/).
  */
 function downloadProblems(): string[] {
@@ -514,9 +515,11 @@ function downloadProblems(): string[] {
     const pages = listFiles(DIST_DIR).filter(isListPageFile);
     if (pages.length === 0) problems.push('no list page found to check its download link');
     for (const page of pages) {
-        const href = linkedDownloadOf(readBuilt(page) ?? '');
-        if (href === null) problems.push(`${page} links no download`);
-        else if (!href.startsWith(`${BASE_PATH}/`) || !fs.existsSync(path.join(DIST_DIR, decodeURI(href.slice(BASE_PATH.length + 1))))) problems.push(`${page} links the download ${href}, which is not built`);
+        const hrefs = linkedDownloadsOf(readBuilt(page) ?? '');
+        if (hrefs.length !== expectedDownloadCount(page)) problems.push(`${page} links ${hrefs.length} downloads, not ${expectedDownloadCount(page)}`);
+        for (const href of hrefs) {
+            if (!href.startsWith(`${BASE_PATH}/`) || !fs.existsSync(path.join(DIST_DIR, decodeURI(href.slice(BASE_PATH.length + 1))))) problems.push(`${page} links the download ${href}, which is not built`);
+        }
     }
     const prerendered = path.join(APP_DIR, 'build', 'prerendered');
     if (ENTITY_PAGES === 'on-request' && fs.existsSync(prerendered)) {

@@ -5,6 +5,84 @@
 
 @include app-panel;
 
+// "Study this order" (#321, StudyWays.svelte): the app and Anki as two cards, two ways to study the
+// same order, side by side from $bp-narrow and stacked on a phone. A section's gap below, as the
+// app panel it takes the place of.
+.study-ways {
+  margin: 0 0 $space-5;
+}
+
+.study-ways-list {
+  @include bare-list;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: $space-2;
+
+  @include not-narrow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.study-way {
+  @include surface;
+  display: flex;
+  flex-direction: column;
+  gap: $space-1;
+
+  h3 {
+    margin: 0;
+    font-family: $font-serif;
+    font-size: $text-lg;
+    font-weight: 600;
+  }
+
+  > p,
+  > ul {
+    margin: 0;
+    color: var(--secondary);
+    font-size: $text-sm;
+  }
+
+  > ul {
+    padding-left: $space-2 + $space-half;
+  }
+
+  [lang="ja"] {
+    @include whole-japanese;
+  }
+
+  // The card's last line, at its foot: the app's button, the Anki card's help.
+  .app-panel-action,
+  .disclosure.download-help {
+    margin-top: auto;
+  }
+
+  .app-panel-action {
+    align-self: flex-start;
+  }
+
+  // Each file a line of its own: its link a full tap target tall, what it holds right under it.
+  .list-download {
+    flex-direction: column;
+    align-items: flex-start;
+
+    .meta {
+      margin-top: -$space-1;
+    }
+  }
+}
+
+// The app's accent edge, as on the app panel: the accent marks the action.
+.study-way--app {
+  border-left: 3px solid var(--accent);
+}
+
+@media print {
+  .study-ways {
+    display: none;
+  }
+}
+
 // An order's ranges: one row each, the steps, the first kanji, then the counts.
 .range-list {
   @include link-rows;

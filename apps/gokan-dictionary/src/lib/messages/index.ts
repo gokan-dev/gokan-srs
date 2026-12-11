@@ -199,6 +199,35 @@ export interface Messages {
         columns: DownloadColumns;
         /** Under the link, collapsed: how to import the file into Anki or AnkiDroid, and open it as a spreadsheet. */
         help: { summary: string; steps: string[]; spreadsheet: string };
+        /** A kanji order's recommended deck (#321): its name, its Anki deck's, every range's file filing its notes in it. */
+        recommendedName: (order: KanjiOrder) => string;
+        /** A range's file of it: what its credit names. */
+        recommendedRangeName: (order: KanjiOrder, range: { first: number; last: number }) => string;
+    };
+    /**
+     * A kanji order's and range's "Study this order" (#321, pages/StudyWays.svelte): the app and Anki
+     * as two cards, two ways to study the same order. Kanji order pages are English only for now.
+     */
+    studyWays: {
+        orderHeading: string;
+        rangeHeading: string;
+        app: string;
+        /** What else the app adds over a fixed deck, under the app panel's sentence (appPanel.order, appPanel.range): two short lines. */
+        appPoints: readonly string[];
+        anki: string;
+        /** The Anki card's first line: on a range page, which steps its files hold, and the next range's (`next`) continuing the deck. */
+        ankiOrder: string;
+        ankiRange: (range: { first: number; last: number }, next: { first: number; last: number } | null) => string;
+        deckLink: string;
+        deckHolds: (wordCount: number) => string;
+        allLink: string;
+        allHolds: (wordCount: number) => string;
+        /** The collapsed help's summary, above the import steps (download.help.steps). */
+        help: string;
+        /** On the order page: import the range you study, as the deck assumes the book's pace. */
+        pace: string;
+        /** Words learned in kana are not in the deck: the lists that have them (`jlpt`, `common`, linked). */
+        kana: (jlpt: string, common: string) => LinkedText;
     };
     /** A JLPT grammar list page (#293): one level's points in teaching order, under their chapters. */
     grammarJlpt: {

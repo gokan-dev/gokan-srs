@@ -1,6 +1,7 @@
 <script lang="ts">
-  import { downloadPath, LIST_DOWNLOAD_EVENT, listPagePath, type DownloadList } from '../lib/listDownload';
+  import { listPagePath, type DownloadList } from '../lib/listDownload';
   import { absoluteUrl } from '../lib/urls';
+  import DownloadLine from './DownloadLine.svelte';
   import { pageLocale } from './pageLocale';
 
   const { urls, messages } = pageLocale();
@@ -22,7 +23,7 @@
   const site = $derived(absoluteUrl(listPagePath(urls, list)).replace(/^https?:\/\//, ''));
 </script>
 
-<p class="list-download"><a href={downloadPath(urls, list)} download data-umami-event={LIST_DOWNLOAD_EVENT} data-umami-event-list={list.type}>{messages.download.link}</a> <span class="meta">{holds}</span></p>
+<DownloadLine {list} label={messages.download.link} {holds} />
 <!-- How to import the file, collapsed: a reader who has never imported a deck learns it here, and the rest pass by. -->
 <details class="disclosure download-help">
   <summary>{messages.download.help.summary}</summary>

@@ -2,13 +2,12 @@
   import type { KanjiOrderPageProps as Props } from '../lib/pageProps';
   import { pageLocale } from './pageLocale';
   import { appUrl } from '../lib/appLinks';
-  import AppPanel from './AppPanel.svelte';
-  import ListDownload from './ListDownload.svelte';
   import PageLayout from './PageLayout.svelte';
+  import StudyWays from './StudyWays.svelte';
 
   const { urls, messages } = pageLocale();
 
-  let { order, ranges, kanjiCount, wordCount }: Props = $props();
+  let { order, ranges, kanjiCount, wordCount, deckWordCount }: Props = $props();
 
   /** The first kanji of a range, so a learner finds where they are by sight. */
   const PREVIEW = 10;
@@ -23,10 +22,18 @@
       lists the words you can read on reaching it: {messages.count(wordCount, 'word')} in all. Words
       usually written in kana, and words with a kanji this order does not teach, are not listed.
     </p>
-    <ListDownload list={{ type: 'kanjiOrder', order: order.id }} holds={messages.download.holdsBySteps(wordCount)} />
   </div>
 
-  <AppPanel link={appUrl({ placement: 'order', order: order.id })} copy={messages.appPanel.order(order)} />
+  <StudyWays
+    heading={messages.studyWays.orderHeading}
+    app={{ link: appUrl({ placement: 'order', order: order.id }), copy: messages.appPanel.order(order) }}
+    anki={{
+      lead: messages.studyWays.ankiOrder,
+      deck: { list: { type: 'kanjiOrderDeck', order: order.id }, wordCount: deckWordCount },
+      all: { list: { type: 'kanjiOrder', order: order.id }, wordCount },
+      pace: true,
+    }}
+  />
 
   <ul class="range-list">
     {#each ranges as range (range.first)}
