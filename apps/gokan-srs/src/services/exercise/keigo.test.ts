@@ -150,6 +150,24 @@ describe('a cloze whose sentence uses none of the word\'s glosses (参る as "I 
     });
 });
 
+describe('a cloze whose sentence uses no gloss of a word keigo in every sense (いらっしゃる, issue #316)', () => {
+    const atHome = () => clozeOf(irassharu, 'Is your mother at home?');
+
+    it('asks the register its every sense has: the chip and line, and a humble verb graded as a register miss', () => {
+        const { exercise, grade } = answer(irassharu, 'まいる', atHome());
+        expect(exercise.kind).toBe('production-cloze');
+        expect(exercise.register?.prompt).toEqual([{ type: 'form', kind: 'sonkeigo', plain: [expect.objectContaining({ id: 'iru' }), expect.objectContaining({ id: 'iku' }), expect.objectContaining({ id: 'kuru' })] }]);
+        expect(grade.slots[0].synonym).toMatchObject({ vocabId: 'mairu', outcome: 'register' });
+        expect(answer(irassharu, 'いる', atHome()).grade.slots[0].synonym).toMatchObject({ vocabId: 'iru', outcome: 'register' });
+    });
+
+    it('but not a word with a sense that is not keigo: おる as "to have the audacity" is not humble', () => {
+        const { exercise, grade } = answer(oru, 'いる', clozeOf(oru, 'I\'m looking forward to it.'));
+        expect(exercise.register).toBeUndefined();
+        expect(grade.slots[0].synonym).toBeUndefined();
+    });
+});
+
 describe('a cloze that blanks a reading a keigo sense does not apply to (見える\'s まみえる sense, issue #316)', () => {
     /** "I can't see either one.", the word blanked read `reading`. */
     const cantSee = (reading: string): ProductionCloze => ({ ...clozeOf(mieruMerged, 'I can\'t see either one.'), blankReading: reading });

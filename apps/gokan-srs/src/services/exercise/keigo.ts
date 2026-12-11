@@ -37,21 +37,26 @@ type QuizWord = Pick<Vocabulary, 'id' | 'senses' | 'keigo'>;
 
 /**
  * The senses a production card asks, by their index:
- * - on a cloze, those whose glosses its English sentence uses, else none: the sentence fixes the
- *   sense, and 参りました as "I give up" is not the humble "to go". A sense that applies only to
- *   other readings than the one the cloze blanks is not asked either: 見える's merged 謁える sense
- *   ("to see", read まみえる) is not the みえない of "I can't see either one";
+ * - on a cloze, those whose glosses its English sentence uses. A sense that applies only to other
+ *   readings than the one the cloze blanks is never asked: 見える's merged 謁える sense ("to see",
+ *   read まみえる) is not the みえない of "I can't see either one". When the sentence uses no gloss
+ *   ("Is your mother at home?" says no "to be"), every sense the blanked reading has, if each is
+ *   keigo (いらっしゃる is honorific whichever it is); else none, since the sentence fixes a sense
+ *   it does not name, and 参りました as "I give up" is not the humble "to go";
  * - on the gloss card, the first, which it prints in full above the others' leading glosses.
  * 見える asked as "to be seen" is not the honorific "to come".
  */
-function askedSenses(vocab: Pick<Vocabulary, 'senses'>, cue: ProductionCue): number[] {
+function askedSenses(vocab: Pick<Vocabulary, 'senses' | 'keigo'>, cue: ProductionCue): number[] {
     const { sentence, reading } = cue;
     if (!sentence) return [0];
     const classes = wordClassesOf(vocab);
     const readAs = (sense: Sense) => !reading || !sense.appliesToReadings
         || readingMatchesWord(reading, { written: [], readings: sense.appliesToReadings, classes });
-    return vocab.senses.flatMap((sense, index) =>
-        readAs(sense) && sense.glosses.some(gloss => glossSpanIn(sentence, gloss) !== null) ? [index] : []);
+    const read = vocab.senses.flatMap((sense, index) => readAs(sense) ? [index] : []);
+    const used = read.filter(index => vocab.senses[index].glosses.some(gloss => glossSpanIn(sentence, gloss) !== null));
+    if (used.length > 0) return used;
+    const keigo = new Set((vocab.keigo ?? []).flatMap(entry => entry.senses));
+    return read.every(index => keigo.has(index)) ? read : [];
 }
 
 /** The keigo entries of the senses a production card asks. */
