@@ -12,6 +12,8 @@ import { LookUpWords } from "../LookUpWords";
 import { QuizCardFrame } from "./QuizCardFrame";
 import { AnswerInput } from "./AnswerInput";
 import { FeedbackNote } from "./FeedbackNote";
+import { RegisterNote } from "./RegisterNote";
+import { MixedText } from "../MixedText";
 import { ContinueButton, SubmitButton } from "./QuizButtons";
 import { missStyleOf } from "./quizStyles";
 
@@ -146,7 +148,8 @@ export function SingleAnswerCard({
                 { vocabId: synonym.vocabId, written: synonym.written },
             ]}
             onVocabClick={onVocabClick}
-            synonymsOf={testedWord?.vocabId}
+            // A register miss (いる for おる) is no synonym pair: its words are compared on the word's own page.
+            synonymsOf={synonym.register ? undefined : testedWord?.vocabId}
         />
     );
 
@@ -213,7 +216,8 @@ export function SingleAnswerCard({
                         names the word that was actually being tested. */}
                     {feedback && correct && synonym && (
                         <FeedbackNote accentClass="border-l-accent">
-                            <p className="text-secondary text-sm font-sans">{grade.message}</p>
+                            <p className="text-secondary text-sm font-sans"><MixedText text={grade.message} unbroken /></p>
+                            <RegisterNote exercise={turn.exercise} grade={grade} className="mt-2" />
                             {lookUp}
                         </FeedbackNote>
                     )}
@@ -231,7 +235,7 @@ export function SingleAnswerCard({
                                 demonstrative's meaning likewise shows its note on the series. */}
                             {(grade?.overall === 'minor_error' || synonym || slotGrade?.sibling) && (
                                 <p className="text-secondary text-sm mb-2 font-sans">
-                                    {grade?.message}
+                                    <MixedText text={grade?.message ?? ""} unbroken />
                                 </p>
                             )}
 
@@ -242,6 +246,9 @@ export function SingleAnswerCard({
                                     </div>
                                 </div>
                             )}
+                            {/* After the answer, which the heading labels, and only once it shows:
+                                the note is context, never alone under the heading. */}
+                            {showCorrectAnswer && grade && <RegisterNote exercise={turn.exercise} grade={grade} className="mt-2" />}
                             {lookUp}
                         </FeedbackNote>
                     )}
@@ -264,6 +271,7 @@ export function SingleAnswerCard({
                                     {grade?.message}
                                 </p>
                             </div>
+                            {grade && <RegisterNote exercise={turn.exercise} grade={grade} className="mt-2 text-center" />}
                         </motion.div>
                     )}
 

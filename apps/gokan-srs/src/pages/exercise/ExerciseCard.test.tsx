@@ -2,7 +2,7 @@
 import { act, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { headwordOf, kanaToHepburn } from '@gokan/dataset-schema';
+import { headwordOf, kanaToHepburn, type Vocabulary } from '@gokan/dataset-schema';
 import { MotionGlobalConfig } from 'framer-motion';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -12,9 +12,12 @@ import { clipPlayer } from '../../services/clipPlayer';
 import { vocabExercise } from '../../services/exercise/builders';
 import type { Exercise } from '../../services/exercise/types';
 import { CONSTANTS } from '../../commons/constants';
-import { grammarExample, grammarPoint, sentence, vocabulary } from '../../test/fixtures';
+import { grammarExample, grammarPoint, keigoWords, sentence, vocabulary } from '../../test/fixtures';
+import type { ProductionCloze } from '../../utils/productionCloze.utils';
+import type { QuizType } from '../../utils/srs.utils';
 import { gradeExercise } from '../../services/exercise/grading';
 import { ExerciseCard } from './ExerciseCard';
+import { vocabPath } from '../../utils/navigation.utils';
 import { drillCardsOf } from '../../context/quiz/drillSelectors';
 
 const vocab = vocabulary();
@@ -436,5 +439,110 @@ describe('a contrast drill card (issue 249)', () => {
         const html = cardOf(card, true, pickedWrong(card, 'kara'));
         expect(html).toContain('/grammar/okage');
         expect(html).not.toContain('role="img"');
+    });
+});
+
+describe('a keigo word\'s cards (issue 316)', () => {
+    const { oru, irassharu, mieru } = keigoWords();
+    afterEach(() => { currentVocab = vocab; });
+
+    /** The card of `word` for `quizType`, answered with `typed` when given, as its text with no markup. */
+    function textOf(word: Vocabulary, quizType: QuizType, typed?: string, cloze: ProductionCloze | null = null): { html: string; text: string } {
+        currentVocab = word;
+        const exercise = vocabExercise(word, { quizType, quizMode: 'base' }, { sentence: null, cloze });
+        const turn = typed === undefined ? newTurn(exercise) : { ...newTurn(exercise), answers: [typed], feedback: { grade: gradeExercise(exercise, [typed], [0]), effects: [] } };
+        const html = cardOf(exercise, true, turn);
+        return { html, text: html.replace(/<[^>]+>/g, '') };
+    }
+
+    it('names the kind and the plain word, in Japanese, on the production card, and never the word itself', () => {
+        const { html, text } = textOf(oru, 'production');
+        expect(text).toContain('Humble');
+        expect(text).toContain('Humble form of いる');
+        expect(html).toContain('<span lang="ja" class="font-gothic text-primary whitespace-nowrap">いる</span>');
+        // The plain word is text, not a link: its lookup card would list the answer.
+        expect(html).not.toContain(`href="${vocabPath('iru')}"`);
+        expect(text).not.toContain('おる');
+        expect(text).not.toContain('居る');
+    });
+
+    it('names every plain word on the production cloze', () => {
+        const cloze = { sentence: sentence({ original: 'いらっしゃるか。', en: [{ id: 'e', text: 'Will you come?' }], vocabIds: ['irassharu'] }), blankStart: 0, blankLength: 6 };
+        const { text } = textOf(irassharu, 'production', undefined, cloze);
+        expect(text).toContain('Honorific');
+        expect(text).toContain('Honorific form of いる, 行く and 来る');
+    });
+
+    it('shows a beautified noun\'s chip, but not its bare noun, which is an accepted answer', () => {
+        const { text } = textOf(keigoWords().ocha, 'production');
+        expect(text).toContain('Beautified');
+        expect(text).not.toContain('茶');
+    });
+
+    it('shows nothing of keigo when the sense asked is not keigo, nor on a word that is not', () => {
+        expect(textOf(mieru, 'production').text).not.toContain('Honorific');
+        expect(textOf(vocab, 'production').text).not.toContain('form of');
+    });
+
+    it('shows no chip and no plain word before a reading or meaning card is answered', () => {
+        expect(textOf(oru, 'meaning').text).not.toContain('Humble');
+        expect(textOf(oru, 'reading').text).not.toContain('Humble');
+    });
+
+    it('says the kind and plain word in the feedback of a meaning card answered right', () => {
+        const { text } = textOf(oru, 'meaning', 'to be');
+        expect(text).toContain('Correct.');
+        expect(text).toContain('おる is the humble form of いる.');
+    });
+
+    it('draws a register miss as an accepted answer, its message naming both registers once', () => {
+        const { html, text } = textOf(oru, 'production', 'いる');
+        expect(text).toContain('The word being tested');
+        expect(text).toContain('いる is the plain form. This card asks for the humble one.');
+        expect(text).not.toContain('is the humble form of');
+        expect(html).not.toContain('border-feedback-incorrect');
+        // No synonym pair links them: no "Compare synonyms".
+        expect(text).not.toContain('Compare synonyms');
+    });
+
+    it('sets a register miss on the cloze in the sans face, its Japanese runs in a Japanese one', () => {
+        const cloze = { sentence: sentence({ original: 'いらっしゃるか。', en: [{ id: 'e', text: 'Will you come?' }], vocabIds: ['irassharu'] }), blankStart: 0, blankLength: 6 };
+        const { html, text } = textOf(irassharu, 'production', 'くる', cloze);
+        expect(text).toContain('来る is the plain form. This card asks for the honorific one.');
+        expect(html).toMatch(/<p class="text-sm font-sans text-primary"><span [^>]*lang="ja"[^>]*>来る<\/span> is the plain form/);
+    });
+
+    it('does not repeat in the feedback the line the production card already shows', () => {
+        const { text } = textOf(oru, 'production', 'おる');
+        expect(text).toContain('Humble form of いる');
+        expect(text).not.toContain('おる is the humble form of いる.');
+    });
+
+    it('still says a beautified noun\'s line, which its production card hid', () => {
+        expect(textOf(keigoWords().ocha, 'production', 'おちゃ').text).toContain('お茶 is the beautified form of 茶.');
+    });
+
+    it('puts the note after the answer a missed card reveals, and only once it shows', () => {
+        vi.useFakeTimers();
+        const container = document.createElement('div');
+        document.body.appendChild(container);
+        const root = createRoot(container);
+        try {
+            currentVocab = oru;
+            const exercise = vocabExercise(oru, { quizType: 'meaning', quizMode: 'base' }, { sentence: null, cloze: null });
+            const turn = { ...newTurn(exercise), answers: ['to eat'], feedback: { grade: gradeExercise(exercise, ['to eat'], [0]), effects: [] } };
+            act(() => root.render(<MemoryRouter><ExerciseCard api={apiOf(turn, true)} onVocabClick={() => undefined} /></MemoryRouter>));
+            // Before the answer shows, the note waits for it: never alone under the heading.
+            expect(container.textContent).toContain('Correct answer');
+            expect(container.textContent).not.toContain('おる is the humble form');
+            act(() => { vi.advanceTimersByTime(CONSTANTS.quiz.incorrectAnswerRevealDelay); });
+            // The feedback box alone: the card above it lists the word's glosses too.
+            const text = container.textContent.slice(container.textContent.indexOf('Correct answer'));
+            expect(text).toMatch(/^Correct answerto be \(animate\)おる is the humble form of いる\./);
+        } finally {
+            act(() => root.unmount());
+            container.remove();
+            vi.useRealTimers();
+        }
     });
 });

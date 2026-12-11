@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { frequencyRanks, hasKeigoTable, keigoIntroLines, keigoLinesOf, keigoListJoin, keigoTableOf, keigoTagsSaid, keigoWordIds, type KeigoCell, type KeigoKindLink, type KeigoLine } from './keigo';
+import { KEIGO_WORDS, frequencyRanks, hasKeigoTable, keigoIntroLines, keigoLinesOf, keigoListJoin, keigoTableOf, keigoTagsSaid, keigoWordIds, type KeigoCell, type KeigoKindLink, type KeigoLine } from './keigo';
 import { headwordOf } from './headword';
 import { humbleOfIku, keigoKindLink as kinded, keigoLink as link, keigoSet, keigoWord as word } from './testing/keigo';
 
@@ -92,8 +92,21 @@ describe('keigoLinesOf', () => {
 describe('keigoIntroLines', () => {
     it('lists each distinct line once, without senses', () => {
         expect(keigoIntroLines(oruWord).map(named)).toEqual(['kenjougo of いる']);
-        expect(keigoIntroLines(irassharu).map(named)).toEqual(['sonkeigo of いる,行く,来る', 'sonkeigo of いる']);
         expect(keigoIntroLines(iruWord)).toEqual([]);
+        expect(keigoIntroLines(mieru).map(named)).toEqual(['sonkeigo of 来る', 'kenjougo of 会う']);
+    });
+
+    it('leaves out a line another of the same kind already says (いらっしゃる: いる within いる, 行く and 来る)', () => {
+        expect(keigoIntroLines(irassharu).map(named)).toEqual(['sonkeigo of いる,行く,来る']);
+    });
+
+    it('keeps a line of another kind over the same words, and one of two lines naming the same words in another order', () => {
+        const both = word('both', '両', 'りょう', { keigo: [
+            { senses: [0], kind: 'sonkeigo', plain: [iru, iku] },
+            { senses: [1], kind: 'kenjougo', plain: [iru] },
+            { senses: [2], kind: 'sonkeigo', plain: [iku, iru] },
+        ] });
+        expect(keigoIntroLines(both).map(named)).toEqual(['sonkeigo of 居る,行く', 'kenjougo of 居る']);
     });
 });
 
@@ -151,6 +164,15 @@ describe('hasKeigoTable', () => {
     it('says whether a page shows a table, with no ranks needed', () => {
         expect([irassharu, oruWord, iruWord, haha].map(hasKeigoTable)).toEqual([true, true, true, true]);
         expect([ocha, onaka, mieru, word('x', '本', 'ほん')].map(hasKeigoTable)).toEqual([false, false, true, false]);
+    });
+});
+
+describe('KEIGO_WORDS.aWord', () => {
+    it('takes its article from the kind\'s name, a silent h included', () => {
+        expect(KEIGO_WORDS.aWord('sonkeigo')).toBe('an honorific word');
+        expect(KEIGO_WORDS.aWord('kenjougo')).toBe('a humble word');
+        expect(KEIGO_WORDS.aWord('teineigo')).toBe('a polite word');
+        expect(KEIGO_WORDS.aWord('bikago')).toBe('a beautified word');
     });
 });
 

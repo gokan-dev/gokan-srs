@@ -7,7 +7,8 @@
  * shares their `history` arrays between fixtures, so a test pushing a review log would
  * leak it into every other fixture built in the same file.
  */
-import type { AudioIndex, GrammarBrowseRow, GrammarExample, GrammarPoint, Kanji, Sentence, Vocabulary } from '@gokan/dataset-schema';
+import type { AudioIndex, GrammarBrowseRow, GrammarExample, GrammarPoint, Kanji, KeigoPlainLink, Sense, Sentence, Vocabulary } from '@gokan/dataset-schema';
+import { humbleOfIku, keigoKindLink, keigoLink } from '@gokan/dataset-schema/testing/keigo';
 import { DEFAULT_GRAMMAR_PROGRESS, type GrammarProgress } from '../models/grammar.model';
 import { DEFAULT_SETTINGS, type UserSettings } from '../models/user.model';
 import { DEFAULT_SRS_ENTRY, DEFAULT_VOCABULARY_PROGRESS, type ReviewLog, type SRSEntry, type VocabProgress } from '../models/vocabulary.model';
@@ -151,4 +152,94 @@ export function audioIndex(overrides: Partial<AudioIndex> = {}): AudioIndex {
         contentType: 'audio/ogg',
         ...overrides,
     };
+}
+
+/** A keigo word's sense. */
+const keigoSense = (glosses: string[], pos: string[] = ['v5r']): Sense => ({ pos, glosses, misc: { rawTags: [] }, related: { compounds: [] } });
+
+/** A word written `kanji`, read `reading`, with these senses and keigo. */
+const keigoVocab = (id: string, kanji: string, reading: string, fields: Partial<Vocabulary>): Vocabulary => vocabulary({
+    id,
+    writtenForm: { kanji, alternatives: [], containedKanji: [] },
+    reading: { primary: reading, alternatives: [] },
+    ...fields,
+});
+
+/**
+ * Keigo words as the dataset compiles them (gokan-dataset#69, #73), each with the plain links
+ * and forms embedded: おる (humble in three senses, not the fourth), いらっしゃる (several plain words, and a second line within the first),
+ * 参る (keigo in its first sense only), お母さん (a family pair), 見える (keigo in one sense only; merged with
+ * 謁える, a sense read まみえる only) and お茶 (beautified).
+ */
+export function keigoWords() {
+    /**
+     * おる: humble of いる in "to be" and, as an auxiliary, in "to be ...-ing" and "to have ...-ed"
+     * (two entries, as compiled), not in "to have the audacity to do". いる's other forms are honorific.
+     */
+    const oruPlain = (senses: number[]): KeigoPlainLink => ({
+        ...keigoLink('iru', '居る', 'いる'), senses, u: true, pos: ['v1'],
+        others: [{ ...keigoKindLink('sonkeigo', 'irassharu', '居らっしゃる', 'いらっしゃる'), u: true, pos: ['v5aru'] }],
+    });
+    const oru = keigoVocab('oru', '居る', 'おる', {
+        usuallyKana: true,
+        senses: [
+            keigoSense(['to be (animate)', 'to be', 'to exist']),
+            keigoSense(['to be ...-ing'], ['v5r', 'aux-v']),
+            keigoSense(['to have ...-ed', 'to be ...-ed'], ['v5r', 'aux-v']),
+            keigoSense(['to (have the audacity to) do']),
+        ],
+        keigo: [
+            { senses: [0], kind: 'kenjougo', plain: [oruPlain([0])] },
+            { senses: [1, 2], kind: 'kenjougo', plain: [oruPlain([2, 3])] },
+        ],
+    });
+
+    /** いらっしゃる: honorific of いる, 行く and 来る, and of いる alone as an auxiliary. 行く's humble forms come with its link. */
+    const irassharu = keigoVocab('irassharu', '居らっしゃる', 'いらっしゃる', {
+        usuallyKana: true,
+        senses: [keigoSense(['to come', 'to go', 'to be (somewhere)'], ['v5aru']), keigoSense(['to be (doing)'], ['v5aru', 'aux-v'])],
+        keigo: [
+            { senses: [0], kind: 'sonkeigo', plain: [
+                { ...keigoLink('iru', '居る', 'いる'), u: true, pos: ['v1'] },
+                { ...keigoLink('iku', '行く', 'いく'), pos: ['v5k-s'], others: humbleOfIku },
+                { ...keigoLink('kuru', '来る', 'くる'), pos: ['vk'] },
+            ] },
+            { senses: [1], kind: 'sonkeigo', plain: [{ ...keigoLink('iru', '居る', 'いる'), u: true, pos: ['v1'] }] },
+        ],
+    });
+
+    /** 参る: humble of 行く and 来る in "to go, to come", not in "to be defeated". */
+    const mairu = keigoVocab('mairu', '参る', 'まいる', {
+        senses: [keigoSense(['to go', 'to come', 'to call']), keigoSense(['to be defeated', 'to collapse', 'to die'])],
+        keigo: [{ senses: [0], kind: 'kenjougo', plain: [
+            { ...keigoLink('iku', '行く', 'いく'), pos: ['v5k-s'], others: [{ ...keigoKindLink('sonkeigo', 'irassharu', '居らっしゃる', 'いらっしゃる'), u: true, pos: ['v5aru'] }] },
+            { ...keigoLink('kuru', '来る', 'くる'), pos: ['vk'] },
+        ] }],
+    });
+
+    /** お母さん, said of someone else's mother; 母 is said of your own. */
+    const okaasan = keigoVocab('okaasan', 'お母さん', 'おかあさん', {
+        senses: [keigoSense(['mother'], ['n'])],
+        keigo: [{ senses: [0], kind: 'sonkeigo', pair: [keigoKindLink('kenjougo', 'haha', '母', 'はは')] }],
+    });
+
+    /** 見える: honorific of 来る only as "to come", its third sense. */
+    const mieru = keigoVocab('mieru', '見える', 'みえる', {
+        senses: [keigoSense(['to be seen', 'to be visible'], ['v1']), keigoSense(['to look', 'to seem'], ['v1']), keigoSense(['to come'], ['v1'])],
+        keigo: [{ senses: [2], kind: 'sonkeigo', plain: [{ ...keigoLink('kuru', '来る', 'くる'), pos: ['vk'] }] }],
+    });
+
+    /** 見える merged with 謁える (as the dataset merges them): its last sense, read まみえる only, is humble of 会う. */
+    const mieruMerged = keigoVocab('mieru', '見える', 'みえる', {
+        reading: { primary: 'みえる', alternatives: ['まみえる'] },
+        senses: [keigoSense(['to be seen', 'to be visible'], ['v1']), { ...keigoSense(['to have an audience', 'to meet', 'to see'], ['v1']), appliesToReadings: ['まみえる'] }],
+        keigo: [{ senses: [1], kind: 'kenjougo', plain: [{ ...keigoLink('au', '会う', 'あう'), pos: ['v5u'] }] }],
+    });
+
+    /** お茶, the beautified form of 茶. */
+    const ocha = keigoVocab('ocha', 'お茶', 'おちゃ', {
+        senses: [keigoSense(['tea'], ['n'])],
+        keigo: [{ senses: [0], kind: 'bikago', plain: [{ ...keigoLink('cha', '茶', 'ちゃ'), pos: ['n'] }] }],
+    });
+    return { oru, irassharu, mairu, okaasan, mieru, mieruMerged, ocha };
 }

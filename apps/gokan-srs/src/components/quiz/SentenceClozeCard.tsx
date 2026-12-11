@@ -15,6 +15,8 @@ import { QuizCardFrame } from "./QuizCardFrame";
 import { ClozeBlank } from "./ClozeBlank";
 import { ChoiceBlank, ChoiceNotes, SlotChoices } from "./SlotChoices";
 import { FeedbackNote } from "./FeedbackNote";
+import { RegisterNote } from "./RegisterNote";
+import { MixedText } from "../MixedText";
 import { ContinueButton, SubmitButton } from "./QuizButtons";
 import { blankBorderClass, missStyleOf, resultAccentClass } from "./quizStyles";
 
@@ -137,7 +139,8 @@ export function SentenceClozeCard({ api, sentence, header, feedbackExtra, onVoca
                 {feedback && (
                     // A neutral or accepted synonym is never drawn as a miss (missStyleOf).
                     <FeedbackNote accentClass={feedback.grade.overall === 'correct' ? resultAccentClass('correct') : missStyleOf(feedback.grade).accentClass} className="mb-4">
-                        <p className="text-sm font-gothic text-primary">{feedback.grade.message}</p>
+                        <p className="text-sm font-sans text-primary"><MixedText text={feedback.grade.message} unbroken /></p>
+                        <RegisterNote exercise={turn.exercise} grade={feedback.grade} className="mt-2" />
                         <LookUpWords words={synonymWords(turn)} onVocabClick={onVocabClick} synonymsOf={synonymsOf(turn)} />
                         {turn.exercise.slots.map((slot, i) => slot.choices && <ChoiceNotes key={`notes-${i}`} slot={slot} />)}
                         {feedbackExtra}
@@ -152,9 +155,9 @@ export function SentenceClozeCard({ api, sentence, header, feedbackExtra, onVoca
     );
 }
 
-/** The first word a near-synonym was typed for, whose Synonyms card the note links to. */
+/** The first word a near-synonym was typed for, whose Synonyms card the note links to. Not a register miss's: no synonym pair links those. */
 function synonymsOf(turn: ExerciseTurn): string | undefined {
-    const i = (turn.feedback?.grade.slots ?? []).findIndex(grade => grade.synonym);
+    const i = (turn.feedback?.grade.slots ?? []).findIndex(grade => grade.synonym && !grade.synonym.register);
     return i >= 0 ? turn.exercise.slots[i]?.word?.vocabId : undefined;
 }
 

@@ -1,10 +1,12 @@
 import { motion } from "framer-motion";
-import { TagsLookup, headwordOf, type ClipOutcome, type Sentence, type Tags, type Vocabulary } from "@gokan/dataset-schema";
+import { KEIGO_KIND_LABEL, TagsLookup, headwordOf, type ClipOutcome, type Sentence, type Tags, type Vocabulary } from "@gokan/dataset-schema";
 import { useResponsive } from "../../context/Responsive/useResponsive";
 import { MasteryRing } from "../../components/MasteryRing";
 import { JlptChip } from "../../components/JlptChip";
 import { TagChip } from "../../components/TagChip";
 import { KanjiSpellingNote } from "../../components/KanjiSpellingNote";
+import { KeigoLine } from "../../components/KeigoLine";
+import type { ExerciseRegister } from "../../services/exercise/types";
 import { InteractiveSentence } from "../../components/InteractiveSentence";
 import { Headword } from "../../components/quiz/Headword";
 import { Ruby } from "../../components/Ruby";
@@ -187,15 +189,36 @@ export function MeaningPrompt({ vocab, answered, memoryStrength, onOpenWord, sen
     );
 }
 
+/** A keigo word's kind, as a chip beside its word type on a production card (issue #316): "Humble". */
+function RegisterChips({ register }: { register: ExerciseRegister | undefined }) {
+    const kinds = [...new Set(register?.lines.map(line => line.kind) ?? [])];
+    return kinds.map(kind => <TagChip key={kind}>{KEIGO_KIND_LABEL[kind].name}</TagChip>);
+}
+
+/**
+ * A keigo word's plain word on a production card, under its chips: "Humble form of いる", in
+ * Japanese, since the chip alone leaves いらっしゃる and おいでになる open; a family word's side.
+ */
+function RegisterLines({ register, className }: { register: ExerciseRegister | undefined; className: string }) {
+    if (!register || register.prompt.length === 0) return null;
+    return (
+        <div className={`space-y-1 ${className}`}>
+            {register.prompt.map((line, at) => <KeigoLine key={at} line={line} linked={false} />)}
+        </div>
+    );
+}
+
 /**
  * The production quiz from a gloss: English in, the word out, the only direction
- * that starts from English. Nothing Japanese shows before feedback: the written
- * form is the answer. When a sentence with the word exists, the production cloze
- * is served instead (ProductionClozeHeader), whose sentence disambiguates
- * near-synonyms a gloss list cannot (必ず vs 常に); the target word stays hidden
- * there too.
+ * that starts from English. Nothing Japanese shows before feedback but a keigo
+ * word's plain word (issue #316: "Humble form of いる", never the word itself),
+ * which is not the answer and without which the register asked is open: the
+ * written form is the answer. When a sentence with the word exists, the
+ * production cloze is served instead (ProductionClozeHeader), whose sentence
+ * disambiguates near-synonyms a gloss list cannot (必ず vs 常に); the target word
+ * stays hidden there too.
  */
-export function ProductionPrompt({ vocab, answered, memoryStrength, onOpenWord }: VocabPromptProps) {
+export function ProductionPrompt({ vocab, answered, memoryStrength, onOpenWord, register }: VocabPromptProps & { register?: ExerciseRegister }) {
     const { isMobile } = useResponsive();
 
     // The same lines grading reads as this card's cue (glossPromptLines).
@@ -217,7 +240,7 @@ export function ProductionPrompt({ vocab, answered, memoryStrength, onOpenWord }
                 </h2>
             </div>
 
-            {/* The English prompt. No Japanese anywhere on this card before feedback. */}
+            {/* The English prompt. No Japanese on this card before feedback but a keigo word's plain word. */}
             <div className="text-center mb-6">
                 <div className={`font-serif text-primary leading-relaxed ${isMobile ? 'text-xl' : 'text-2xl'}`}>
                     {promptLines[0]}
@@ -234,12 +257,14 @@ export function ProductionPrompt({ vocab, answered, memoryStrength, onOpenWord }
                 {/* The word type (verb / noun / adjective) narrows down which of
                     several words with the same gloss is wanted, so it shows before
                     feedback - a plain coarse label, not the full grammatical class. */}
-                {(vocab.senses.length > 0 || vocab.jlptLevel) && (
+                {(vocab.senses.length > 0 || vocab.jlptLevel || register) && (
                     <div className="flex flex-wrap justify-center items-center gap-2 mt-4">
                         {vocab.jlptLevel && <JlptChip level={vocab.jlptLevel} />}
                         {getCoarsePosLabels(vocab.senses).map(label => <TagChip key={label}>{label}</TagChip>)}
+                        <RegisterChips register={register} />
                     </div>
                 )}
+                <RegisterLines register={register} className="mt-2" />
             </div>
 
             {/* The written form is the answer, so it appears only with feedback. */}
@@ -271,7 +296,7 @@ export function ProductionPrompt({ vocab, answered, memoryStrength, onOpenWord }
  * gloss bolded, or a small gloss label when the translation carries no verbatim
  * gloss), since the bare translation was too ambiguous to tell which word to give.
  */
-export function ProductionClozeHeader({ vocab, sentence, memoryStrength }: { vocab: Vocabulary; sentence: Sentence; memoryStrength: number }) {
+export function ProductionClozeHeader({ vocab, sentence, memoryStrength, register }: { vocab: Vocabulary; sentence: Sentence; memoryStrength: number; register?: ExerciseRegister }) {
     const posLabels = getCoarsePosLabels(vocab.senses);
     const cueEmphasis = emphasizeGloss(sentence.en[0]?.text ?? '', vocab.senses.flatMap(s => s.glosses));
 
@@ -281,12 +306,14 @@ export function ProductionClozeHeader({ vocab, sentence, memoryStrength }: { voc
 
             {/* JLPT level + the word type being produced: a coarse cue that helps
                 pick the right word among near-synonyms, without leaking it. */}
-            {(vocab.jlptLevel || posLabels.length > 0) && (
+            {(vocab.jlptLevel || posLabels.length > 0 || register) && (
                 <div className="mb-4 flex flex-wrap items-center justify-center gap-2">
                     {vocab.jlptLevel && <JlptChip level={vocab.jlptLevel} />}
                     {posLabels.map(label => <TagChip key={label}>{label}</TagChip>)}
+                    <RegisterChips register={register} />
                 </div>
             )}
+            <RegisterLines register={register} className="text-center mb-3" />
 
             <p className="text-center text-sm text-secondary font-sans mb-1">
                 Fill in the blank

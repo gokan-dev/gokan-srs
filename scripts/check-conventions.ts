@@ -593,6 +593,16 @@ const SHARED_SYNONYM_READERS = new Set(['packages/dataset-schema/src/synonyms.ts
 const KEIGO_DATA = /\.keigo(Forms)?\b|\[\s*['"`]keigo(Forms)?['"`]\s*\]/;
 const SHARED_KEIGO_READERS = new Set(['packages/dataset-schema/src/keigo.ts', 'packages/dataset-schema/src/vocabulary.ts']);
 const KEIGO_READER = 'apps/gokan-srs/src/services/exercise/keigo.ts';
+/**
+ * The keigo words and sides have one home, the package's keigo.ts (`KEIGO_KIND_LABEL`, `KEIGO_WORDS`,
+ * `keigoSideOf`), so a page, the intro card and a quiz's feedback say a kind alike and agree on
+ * whose family a pair word is said of (#316: the quiz had copied both, and drifted). Outside it, no
+ * function returns a side and no table is keyed by a kind or a side, except the dictionary's locale
+ * catalogs (`lib/messages/`), which say the same words in another language.
+ */
+const KEIGO_SIDE_FUNCTION = /\bfunction\s+\w+\s*\([^)]*\)\s*:\s*KeigoSide\b|=>\s*KeigoSide\b|\)\s*:\s*KeigoSide\s*(\|\s*null\s*)?=>/;
+const KEIGO_TABLE = /\bRecord<\s*Keigo(Kind|Side)\s*,/;
+const KEIGO_WORDS_HOME = /^(packages\/dataset-schema\/src\/|apps\/gokan-dictionary\/src\/lib\/messages\/)/;
 /** In gokan-srs, an import of the package's readers, its specifiers on one line or several. */
 const KEIGO_READER_IMPORT = /import\s+(?:type\s+)?\{[^}]*\b(?:keigoLinesOf|keigoTableOf|hasKeigoTable|keigoIntroLines|keigoTagsSaid|keigoWordIds)\b[^}]*\}\s*from\s*['"]@gokan\/dataset-schema['"]/g;
 
@@ -1189,6 +1199,13 @@ function check(files: string[]): Violation[] {
             if (GOKAN_SRS_SOURCE.test(file)) {
                 for (const m of text.matchAll(KEIGO_READER_IMPORT)) add({ file, line: text.slice(0, m.index).split('\n').length, rule: 'one-keigo-reader', message });
             }
+        }
+
+        if ((SHARED_SYNONYM_SOURCE.test(file) || GOKAN_SRS_SOURCE.test(file)) && !KEIGO_WORDS_HOME.test(file) && !/\.test\.tsx?$/.test(file)) {
+            eachLine(text, l => KEIGO_SIDE_FUNCTION.test(l), line =>
+                add({ file, line, rule: 'one-keigo-words', message: 'Maps a keigo kind to a side. Use keigoSideOf (@gokan/dataset-schema), so a word page and a quiz agree on whose family a pair word is said of.' }));
+            eachLine(text, l => KEIGO_TABLE.test(l) && !/^\s*(\/\/|\*|\/\*)/.test(l), line =>
+                add({ file, line, rule: 'one-keigo-words', message: 'A table keyed by a keigo kind or side. Build the words from KEIGO_KIND_LABEL and KEIGO_WORDS (@gokan/dataset-schema), adding a shape there if needed, so every product says a kind alike.' }));
         }
 
         if (GOKAN_SRS_SOURCE.test(file) && !DUE_DATE_READERS.has(file) && !/\.test\.tsx?$/.test(file)) {
