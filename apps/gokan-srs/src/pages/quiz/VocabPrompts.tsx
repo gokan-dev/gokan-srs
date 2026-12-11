@@ -200,7 +200,12 @@ function RegisterChips({ register }: { register: ExerciseRegister | undefined })
  * Japanese, since the chip alone leaves いらっしゃる and おいでになる open; a family word's side.
  */
 function RegisterLines({ register, className }: { register: ExerciseRegister | undefined; className: string }) {
-    return register?.prompt.map((line, at) => <KeigoLine key={at} line={line} linked={false} className={className} />);
+    if (!register || register.prompt.length === 0) return null;
+    return (
+        <div className={`space-y-1 ${className}`}>
+            {register.prompt.map((line, at) => <KeigoLine key={at} line={line} linked={false} />)}
+        </div>
+    );
 }
 
 /**

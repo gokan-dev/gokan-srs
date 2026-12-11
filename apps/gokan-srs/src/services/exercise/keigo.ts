@@ -116,11 +116,12 @@ function lineSentence(line: KeigoLine): string {
 /**
  * The lines, what a production card writes out of them, and the feedback's sentence over the rest:
  * a production card says nothing its prompt already showed ("Humble form of いる" is still on
- * screen), only a beautified noun's line, which it hid (茶 answers お茶).
+ * screen), only the lines it hid: a beautified noun's (茶 answers お茶) and one naming only the kind
+ * ("Honorific word", which the chip above it already says).
  */
 function registerOf(lines: KeigoLine[], label: string, production: boolean): ExerciseRegister | undefined {
     if (lines.length === 0) return undefined;
-    const prompt = lines.filter(line => !(line.type === 'form' && line.kind === 'bikago'));
+    const prompt = lines.filter(line => line.type !== 'word' && !(line.type === 'form' && line.kind === 'bikago'));
     const unsaid = production ? lines.filter(line => !prompt.includes(line)) : lines;
     return { lines, prompt, ...(unsaid.length > 0 ? { note: unsaid.map(line => `${label} ${lineSentence(line)}.`).join(' ') } : {}) };
 }

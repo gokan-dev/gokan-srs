@@ -262,6 +262,18 @@ describe('a beautified noun answered with its bare noun (issue #316)', () => {
     });
 });
 
+describe('a keigo word with no plain word on a production card (issue #316)', () => {
+    /** 殿: honorific, with neither a plain word nor a pair. */
+    const tono = vocabulary({ id: 'tono', senses: [{ pos: ['n'], glosses: ['feudal lord'], misc: { rawTags: [] }, related: { compounds: [] } }], keigo: [{ senses: [0], kind: 'sonkeigo' }] });
+
+    it('writes no line under the chip, which already names the kind, and names it after the answer', () => {
+        const { register } = exerciseOf(tono);
+        expect(register?.lines).toEqual([{ type: 'word', kind: 'sonkeigo' }]);
+        expect(register?.prompt).toEqual([]);
+        expect(register?.note).toMatch(/ is an honorific word\.$/);
+    });
+});
+
 describe('every card of a keigo word names its kind and plain word (issue #316)', () => {
     it('on the reading and meaning cards, every line of the word', () => {
         expect(exerciseOf(oru, 'reading').register?.note).toBe('おる is the humble form of いる.');
