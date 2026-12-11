@@ -10,7 +10,7 @@ import type { Closeness, SynonymEntry, SynonymRelation, Vocabulary, VocabSynonym
 import type { AnswerResult } from '../../utils/answerMatching';
 import { sharedMeaningInCue } from '../../utils/synonymContext.utils';
 import type { ProductionCue } from '../../utils/synonymContext.utils';
-import type { SynonymCandidate } from './types';
+import type { SynonymCandidate, WordForms } from './types';
 
 /** A pair as the dataset states it: what `relationOf` reads. */
 export type WordPair = Pick<SynonymCandidate, 'relation' | 'shared' | 'curated'>;
@@ -37,8 +37,13 @@ export function relationOf(pair: WordPair, cue: ProductionCue): WordRelation {
     };
 }
 
-/** What a synonym typed instead of the asked word earns. `confusable` is neutral. */
-export type SynonymOutcome = 'correct' | 'minor_error' | 'confusable';
+/**
+ * What another word typed instead of the asked word earns. `confusable` is neutral. `register` is
+ * no synonym pair's: the asked keigo word's plain word or another of its keigo set (いる or
+ * いらっしゃる for おる, issue #316), the right meaning in the wrong register, credited as a near
+ * miss as an interchangeable pair out of context is.
+ */
+export type SynonymOutcome = 'correct' | 'minor_error' | 'confusable' | 'register';
 
 /**
  * The one table of what a pair earns:
@@ -78,6 +83,7 @@ export const OUTCOME_LOOK: Record<SynonymOutcome, OutcomeLook> = {
     correct: { result: 'correct', neutral: false, creditsTyped: true, accepted: true },
     minor_error: { result: 'minor_error', neutral: false, creditsTyped: true, accepted: true },
     confusable: { result: 'wrong', neutral: true, creditsTyped: false, accepted: false },
+    register: { result: 'minor_error', neutral: false, creditsTyped: true, accepted: true },
 };
 
 /** The feedback naming the word typed and the word asked. */
@@ -86,26 +92,27 @@ export function synonymNote(outcome: SynonymOutcome, typed: string, tested: stri
         case 'correct': return `${typed} also means "${meaning ?? ''}" here. The word being tested was ${tested}.`;
         case 'minor_error': return `${typed} is also accepted here - the word being tested was ${tested}.`;
         case 'confusable': return `${typed} is a close synonym but not interchangeable here - the word being tested was ${tested}.`;
+        // Never shown: feedbackMessage words every register miss through registerNote (keigo.ts) first.
+        case 'register': return `${typed} is the same word in another register - the word being tested was ${tested}.`;
     }
 }
 
 /**
- * A grading candidate built from the forms the dataset embeds on the entry, so
- * matching a wrong answer against hundreds of pairs needs no vocab-file fetch.
+ * Another word as grading reads it, from the forms the dataset embeds where it names it (a
+ * synonym pair, a keigo link), so matching a wrong answer against it needs no vocab-file fetch.
  */
-function candidateOf(entry: VocabSynonym): SynonymCandidate {
+export function embeddedWordForms(entry: Pick<VocabSynonym, 'w' | 'r' | 'u' | 'pos'>): WordForms {
     const { pos } = entry;
     return {
-        vocabId: entry.id,
-        relation: entry.relation,
-        shared: entry.shared,
-        curated: entry.curated,
-        vocab: {
-            ...synonymFormsOf(entry),
-            // Only pos is read, by the inflection generator (wordClassesOf).
-            senses: pos ? [{ pos, glosses: [], misc: { rawTags: [] }, related: { compounds: [] } }] : [],
-        },
+        ...synonymFormsOf(entry),
+        // Only pos is read, by the inflection generator (wordClassesOf).
+        senses: pos ? [{ pos, glosses: [], misc: { rawTags: [] }, related: { compounds: [] } }] : [],
     };
+}
+
+/** A grading candidate built from the forms the dataset embeds on the entry. */
+function candidateOf(entry: VocabSynonym): SynonymCandidate {
+    return { vocabId: entry.id, relation: entry.relation, shared: entry.shared, curated: entry.curated, vocab: embeddedWordForms(entry) };
 }
 
 /** The word's near-synonyms as grading candidates, from the forms the dataset embeds on each entry. */

@@ -361,6 +361,85 @@ $pitch-button-room: $target + $space-half;
   }
 }
 
+// A keigo line (#315): under a sense, or once atop Meanings, in the sense's supporting text.
+// Close under its gloss, as the app's (mt-0.5): at $space-1 it floated between its sense and the next.
+.keigo-line {
+  margin: 0.125rem 0 0;
+}
+
+// Atop the meanings, said once for every sense (お茶): before the list, as its lead.
+.section > .keigo-line {
+  margin: 0 0 $space-2;
+}
+
+// The In keigo table is the Forms table; each of a cell's words wraps whole, never mid-word, and
+// the page's own word is bold, not a link.
+.keigo-table {
+  td > span > * {
+    display: inline-block;
+  }
+
+  strong {
+    font-weight: 600;
+  }
+
+  // A kind in the ink over the lighter line saying when it is used, as the app's RowHead: type
+  // carries the hierarchy (DESIGN_SYSTEM section 1.4), and the use line never wraps in the narrow
+  // row-head column ("what others / do").
+  tbody th {
+    color: var(--primary);
+  }
+
+  th small {
+    display: block;
+    font-weight: normal;
+    color: var(--tertiary);
+    white-space: nowrap;
+  }
+
+  // A pair's label column as wide as its words, not half the table, so "Your own" reads with 母.
+  &.keigo-pair th[scope="row"] {
+    width: 1%;
+    white-space: nowrap;
+  }
+
+  // A cell's plain word, named over its forms only once the table stacks (a phone).
+  td > .keigo-column {
+    display: none;
+    color: var(--tertiary);
+    font-size: $text-sm;
+  }
+
+  @include narrow {
+    td > .keigo-column {
+      display: block;
+    }
+
+    // Stacked, the label is its own line again.
+    &.keigo-pair th[scope="row"] {
+      width: auto;
+      white-space: normal;
+    }
+
+    // Every word and "+N more" a 44px target on a phone, padded rather than set in a 44px line so
+    // a cell's comma-separated words still wrap as text (check:layout's tap targets). The page's
+    // own word is padded too, so a row's spacing does not depend on whether its word is a link.
+    a,
+    strong {
+      display: inline-block;
+      min-height: $target;
+      padding-block: calc((#{$target} - 1lh) / 2);
+    }
+
+    // The Plain row's words side by side, as the app's: each is one short word (いる 行く 来る),
+    // and stacked they spent a line apiece.
+    .keigo-plain td {
+      display: inline-block;
+      margin: $space-half 0 0 $space-2;
+    }
+  }
+}
+
 // A #forms link (Forms was its own tab) lands with room above the heading.
 #forms {
   scroll-margin-top: $space-2;

@@ -7,17 +7,6 @@ import type { QuizState, SessionGains } from './quizReducer';
 import type { AnswerSlot, Exercise } from '../../services/exercise/types';
 import { clearedTurn, newTurn, withTurn } from './exerciseReducer';
 
-/**
- * Set when the plan is a CONJUGATION drill rather than a sentence cloze - i.e.
- * the point is `kind: 'inflection'`, whose identity is an operation with no
- * invariant marker to blank.
- *
- * The drill deliberately reuses GrammarBlankPlan rather than introducing a
- * parallel state branch: a conjugation is a single answer slot, so the shared
- * grader, the answer/hint arrays, and the whole SRS path work unchanged.
- * `blankWordIndices` is `[0]` and its one slot is `core`, because the
- * derivation IS the point.
- */
 /** A dictionary form and one of its forms, solved: the drill's model, the intro card's examples. */
 export type ConjugationPair = Pick<ConjugationDrillItem, 'lemma' | 'lemmaReading' | 'target' | 'targetReading'>;
 
@@ -95,6 +84,12 @@ export interface GrammarBlankPlan {
      * Present only for a conjugation drill (an `inflection` point). When set,
      * the exercise is the conjugation drill instead of the sentence cloze, and
      * `exampleIndex` is meaningless - there is no sentence.
+     *
+     * The drill deliberately reuses GrammarBlankPlan rather than introducing a
+     * parallel state branch: a conjugation is a single answer slot, so the shared
+     * grader, the answer/hint arrays, and the whole SRS path work unchanged.
+     * `blankWordIndices` is `[0]` and its one slot is `core`, because the
+     * derivation IS the point.
      */
     conjugation?: GrammarConjugationPrompt;
     /**

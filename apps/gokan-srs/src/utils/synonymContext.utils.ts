@@ -1,5 +1,5 @@
 import { normalizeGloss } from '@gokan/dataset-schema';
-import type { Sense } from '@gokan/dataset-schema';
+import type { Sense, Vocabulary } from '@gokan/dataset-schema';
 import type { ProductionCloze } from './productionCloze.utils';
 
 /**
@@ -11,6 +11,12 @@ import type { ProductionCloze } from './productionCloze.utils';
 export interface ProductionCue {
     /** The cloze card's English sentence. */
     sentence?: string;
+    /**
+     * The reading the cloze blanks, conjugation included (みえない), else the word's primary
+     * reading: which of a merged word's readings the sentence uses, so a sense read only
+     * まみえる is not asked by a sentence that says みえない.
+     */
+    reading?: string;
     /** The gloss card's printed glosses. */
     glosses?: string[];
 }
@@ -27,9 +33,9 @@ export function glossPromptLines(senses: Pick<Sense, 'glosses'>[]): string[][] {
     return [first?.glosses ?? [], ...rest.slice(0, 3).map(s => s.glosses.slice(0, 1))].filter(line => line.length > 0);
 }
 
-export function productionCueOf(senses: Pick<Sense, 'glosses'>[], cloze: ProductionCloze | null): ProductionCue {
-    if (cloze) return { sentence: cloze.sentence.en[0]?.text ?? '' };
-    return { glosses: glossPromptLines(senses).flat() };
+export function productionCueOf(vocab: { senses: Pick<Sense, 'glosses'>[]; reading: Pick<Vocabulary['reading'], 'primary'> }, cloze: ProductionCloze | null): ProductionCue {
+    if (cloze) return { sentence: cloze.sentence.en[0]?.text ?? '', reading: cloze.blankReading ?? vocab.reading.primary };
+    return { glosses: glossPromptLines(vocab.senses).flat() };
 }
 
 /** The dataset's gloss normalization, shared with the word pages' synonym sections (`synonyms.ts` in @gokan/dataset-schema). */

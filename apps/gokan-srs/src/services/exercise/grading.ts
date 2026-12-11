@@ -12,9 +12,10 @@ import { isFormOfWord, sameFormUpToRegister } from '../../utils/inflection.utils
 import type { ProductionCue } from '../../utils/synonymContext.utils';
 import { DEMONSTRATIVE_SERIES_NOTE } from './demonstratives';
 import type { DemonstrativeParadigm } from './demonstratives';
+import { registerNote } from './keigo';
 import { wordSlot } from './slots';
 import { OUTCOME_LOOK, orderSynonymsForCue, outcomeOf, relationOf, synonymNote } from './wordRelation';
-import type { AnswerSlot, ExerciseGrade, GradedExercise, SiblingAnswer, SlotGrade, SlotInflection, SynonymAnswer, SynonymCandidate, SynonymMatch } from './types';
+import type { AnswerSlot, ExerciseGrade, GradedExercise, RegisterCandidate, SiblingAnswer, SlotGrade, SlotInflection, SynonymAnswer, SynonymCandidate, SynonymMatch } from './types';
 
 /** How good a result is, best last. `pass` sits between: the learner skipped rather than mis-recalled. */
 const STANDING: Record<AnswerResult, number> = { wrong: 0, pass: 1, minor_error: 2, correct: 3 };
@@ -68,6 +69,20 @@ function findSynonym(input: string, candidates: SynonymCandidate[], cue: Product
 }
 
 /**
+ * The word of the asked word's keigo set the answer is, when it is one: one of its forms or an
+ * inflection of one, never a typo (いる is one keystroke from おる, and a typo of いる is no
+ * register miss but a miss).
+ */
+function findRegister(input: string, candidates: RegisterCandidate[]): RegisterCandidate | null {
+    const answer = input.trim();
+    return candidates.find(candidate => {
+        const slot = wordSlot(candidate.vocab, { otherForm: 'correct', role: 'core', candidates: [] });
+        const lemma = slot.word?.lemma;
+        return slot.accept.includes(answer) || (!!lemma && isFormOfWord(answer, lemma, { loose: false }));
+    }) ?? null;
+}
+
+/**
  * The grade of an answer that is the slot's text with this word in another of its
  * forms, or null when it is not. Politeness alone (がある for があります) is still
  * the right answer when the card asks for no register: the sense is the same.
@@ -96,11 +111,15 @@ function reconjugationGrade(input: string, { lead, word, form, tail, registerFre
  *    conjugated words in another form: correct when only politeness changed and
  *    the card asks for no register (がある for があります), a near miss otherwise;
  * 5. another form of the slot's word, graded by its OtherFormGrade;
- * 6. only for a genuine miss, the word's near-synonyms, judged against the cue;
- * 7. on a demonstrative's meaning answered short of correct, a sibling's meaning
+ * 6. short of correct, the word in another register when it is keigo (its plain word, another
+ *    form of it, a family pair's other side): a near miss, named as such (issue #316), also on a
+ *    cloze that asks no register because its sentence fixes no sense (SlotRegister.kind null);
+ * 7. only for a genuine miss, the word's near-synonyms, judged against the cue;
+ * 8. on a demonstrative's meaning answered short of correct, a sibling's meaning
  *    (それ answered "this"): still a miss, but a neutral one, and it outranks a
  *    typo of the word's own meaning.
- * Each step can only improve the grade, except 7, which makes it neutral.
+ * Each step can only improve the grade, except 8, which makes it neutral, and 6,
+ * which names a typo of the word that is another register's word as that word.
  */
 export function gradeSlot(slot: AnswerSlot, input: string, hintLevel: number, cue: ProductionCue): SlotGrade {
     if (hintLevel >= 2) return { result: 'minor_error', shown: slot.reveal };
@@ -144,6 +163,24 @@ export function gradeSlot(slot: AnswerSlot, input: string, hintLevel: number, cu
     const { otherForm } = word;
     if (otherForm !== 'off' && word.lemma && STANDING[otherForm] > STANDING[best.result] && isFormOfWord(input, word.lemma)) {
         best = { result: otherForm, shown: slot.reveal };
+    }
+
+    // Short of the word itself, the same word in another register (いる or いらっしゃる for おる):
+    // before a typo of the word, which いる also is, and before its near-synonyms, which may list it.
+    if (best.result !== 'correct' && word.register) {
+        const typed = findRegister(input, word.register.candidates);
+        if (typed) {
+            const synonym: SynonymAnswer = {
+                vocabId: typed.vocabId,
+                written: headwordOf(typed.vocab),
+                label: headwordWithReading(typed.vocab),
+                outcome: 'register',
+                relation: null,
+                register: typed.register,
+                match: 'form',
+            };
+            return { result: OUTCOME_LOOK.register.result, shown: best.shown, synonym };
+        }
     }
 
     if (best.result !== 'wrong' || word.candidates.length === 0) return best;
@@ -193,7 +230,9 @@ export function isAcceptedSynonym(grade: SlotGrade): boolean {
 function feedbackMessage(exercise: GradedExercise, slots: SlotGrade[], overall: AnswerResult): string {
     const notes = slots.flatMap((grade, i) => {
         const { word, paradigm } = exercise.slots[i];
-        if (grade.synonym && word) return [{ correct: grade.synonym.outcome === 'correct', note: synonymNote(grade.synonym.outcome, grade.synonym.label, word.label, grade.synonym.relation.meaning) }];
+        const { synonym } = grade;
+        if (synonym && word?.register && synonym.register) return [{ correct: false, note: registerNote(synonym.register, synonym.written, word.headword, word.register) }];
+        if (synonym && word) return [{ correct: synonym.outcome === 'correct', note: synonymNote(synonym.outcome, synonym.label, word.label, synonym.relation?.meaning ?? null) }];
         if (grade.sibling && paradigm) return [{ correct: false, note: siblingNote(grade.sibling, paradigm, exercise.label) }];
         return [];
     });

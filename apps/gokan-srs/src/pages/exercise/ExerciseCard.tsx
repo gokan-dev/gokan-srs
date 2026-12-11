@@ -94,7 +94,7 @@ export function ExerciseCard({ api, onVocabClick }: ExerciseCardProps) {
                     {...kanaAnswer(vocab, api.convertsRomaji(0))}
                     onVocabClick={onVocabClick}
                 >
-                    <ProductionPrompt vocab={vocab} answered={answered} memoryStrength={currentProgress?.production?.memoryStrength ?? 0} onOpenWord={() => onVocabClick(vocab.id)} />
+                    <ProductionPrompt vocab={vocab} answered={answered} memoryStrength={currentProgress?.production?.memoryStrength ?? 0} onOpenWord={() => onVocabClick(vocab.id)} register={exercise.register} />
                 </SingleAnswerCard>
             );
 
@@ -104,7 +104,7 @@ export function ExerciseCard({ api, onVocabClick }: ExerciseCardProps) {
                 <SentenceClozeCard
                     api={api}
                     sentence={exercise.sentence}
-                    header={<ProductionClozeHeader vocab={vocab} sentence={exercise.cloze.sentence} memoryStrength={currentProgress?.production?.memoryStrength ?? 0} />}
+                    header={<ProductionClozeHeader vocab={vocab} sentence={exercise.cloze.sentence} memoryStrength={currentProgress?.production?.memoryStrength ?? 0} register={exercise.register} />}
                     onVocabClick={onVocabClick}
                 />
             );

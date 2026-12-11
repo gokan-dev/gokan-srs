@@ -3,7 +3,7 @@
 // component, so the builders are typed by them: a .svelte import reaches a .ts file's linting as
 // an untyped module.
 
-import type { AudioIndex, GrammarConjugationIndex, GrammarExample, GrammarPoint, Kanji, KanjiOrder, KanjiOrderId, PitchAccent, Sentence, Vocabulary } from '@gokan/dataset-schema';
+import type { AudioIndex, GrammarConjugationIndex, GrammarExample, GrammarPoint, Kanji, KeigoTable, KanjiOrder, KanjiOrderId, PitchAccent, Sentence, Vocabulary } from '@gokan/dataset-schema';
 import type { ConjugationTable } from './grammarConjugations';
 import type { ChapterIndexRow, ChapterLocator } from './grammarChapters';
 import type { FamilyPageData } from './grammarFamilies';
@@ -61,6 +61,11 @@ export interface VocabPageProps {
    * language has none.
    */
   romaji?: { reading: string; shared: { romaji: string; others: VocabSummary[] } | null };
+  /**
+   * On a word with keigo (#315): its set's In keigo table (keigoTableOf, its cells ordered by the
+   * frequency index), and the words its keigo names that have no page here, shown without a link.
+   */
+  keigo?: { table: KeigoTable | null; unlinked: string[] };
   voice: PageVoice;
 }
 

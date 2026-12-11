@@ -47,15 +47,6 @@ export interface QuizItem {
 }
 
 /**
- * Return the next quiz item (vocab + type) that is ready to be studied now.
- * Implements prioritized flow (Successive Batches):
- * 1. Retries (High priority, immediate re-test)
- * 2. Due Readings (Batch 1)
- * 3. Due Meanings (Batch 2)
- * 4. New Intros (Batch 3, if allowed)
- * 5. First Reviews (Newly introduced, not yet tested)
- */
-/**
  * Is this vocab's READING quiz due for a genuine, regularly-scheduled review
  * (first review or a due review) - independent of any `needsRetry` flag.
  * Factored out of isReadingActionable so clearStaleNeedsRetry (below) can ask
@@ -235,6 +226,14 @@ export function meaningContextThresholdOf(settings?: UserSettings): number {
 }
 
 /**
+ * Return the next quiz item (vocab + type) that is ready to be studied now.
+ * Implements prioritized flow (Successive Batches):
+ * 1. Retries (High priority, immediate re-test)
+ * 2. Due Readings (Batch 1)
+ * 3. Due Meanings (Batch 2)
+ * 4. New Intros (Batch 3, if allowed)
+ * 5. First Reviews (Newly introduced, not yet tested)
+ *
  * `allowed` is the active session's committed task set (see SessionTracking).
  * When given, only tasks in it are ever served, which is what makes the
  * per-session quiz cap actually bind: without it, capping the committed set

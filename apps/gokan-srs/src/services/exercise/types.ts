@@ -4,7 +4,7 @@
 // production, both clozes, the conjugation drill) is an Exercise: a prompt plus
 // answer slots. What differs between exercises is data on the slots, never a
 // separate grading path, so a rule added to the grader reaches every exercise.
-import type { AudioRef, GrammarContrastCase, Sentence, SynonymRelation, Vocabulary } from '@gokan/dataset-schema';
+import type { AudioRef, GrammarContrastCase, KeigoKind, KeigoLine, KeigoSide, Sentence, SynonymRelation, Vocabulary } from '@gokan/dataset-schema';
 import type { DrillPointInfo } from '../../models/grammar.model';
 import type { AnswerResult, Leniency } from '../../utils/answerMatching';
 import type { ClozeSentence } from '../../utils/clozeSentence.utils';
@@ -57,6 +57,45 @@ export type OtherFormGrade = 'correct' | 'minor_error' | 'off';
  */
 export type SlotRole = 'core' | 'support';
 
+/**
+ * The register another word of a keigo set is in, as an answer to the slot's word: its plain word
+ * (いる for おる), another keigo form of that plain word (いらっしゃる, honorific), or the other side of
+ * a family pair (母 for お母さん).
+ */
+export type RegisterOf =
+    | { type: 'plain' }
+    | { type: 'form'; kind: KeigoKind }
+    | { type: 'pair'; kind: KeigoKind };
+
+/** A word of the slot word's keigo set that answers it in another register: right meaning, wrong register. */
+export interface RegisterCandidate {
+    vocabId: string;
+    vocab: WordForms;
+    register: RegisterOf;
+}
+
+/**
+ * The slot word's keigo in the sense the card asks (services/exercise/keigo.ts), resolved when the
+ * exercise is built (issue #316).
+ */
+export interface SlotRegister {
+    /**
+     * The register the card asks for, or null on a cloze whose sentence does not say which sense it
+     * asks (おる's 楽しみにしております): its keigo set's words are still another register, never a
+     * typo, but the card claims none.
+     */
+    kind: KeigoKind | null;
+    /** Whose family a pair word is said of, or null for a word that is no pair's side. */
+    side: KeigoSide | null;
+    /** The words that answer it in another register, graded a near miss. */
+    candidates: RegisterCandidate[];
+    /**
+     * The bare noun of a beautified word (茶 for お茶): the word itself, since bikago is optional
+     * in most speech, so its forms are accepted.
+     */
+    optional: WordForms[];
+}
+
 /** Set on a slot that asks for one dictionary word. */
 export interface SlotWord {
     /**
@@ -72,6 +111,8 @@ export interface SlotWord {
     otherForm: OtherFormGrade;
     /** Its near-synonyms, tried only once the answer has missed the word itself. Empty turns the rule off. */
     candidates: SynonymCandidate[];
+    /** Its keigo in the sense asked, when it is keigo there: another register is a near miss. */
+    register?: SlotRegister;
 }
 
 /**
@@ -155,10 +196,12 @@ export interface SynonymAnswer {
     written: string;
     /** The typed word with its reading, for the feedback message. */
     label: string;
-    /** What it earns (outcomeOf). `confusable` is neutral: no credit, no penalty. */
+    /** What it earns (outcomeOf, or `register`). `confusable` is neutral: no credit, no penalty. */
     outcome: SynonymOutcome;
-    /** The pair read against the cue: its tier, its shared meanings, the one the cue uses. */
-    relation: WordRelation;
+    /** The pair read against the cue: its tier, its shared meanings, the one the cue uses. Null on a register miss, which no synonym pair links. */
+    relation: WordRelation | null;
+    /** Set on a register miss (outcome `register`): the register the typed word is in. */
+    register?: RegisterOf;
     /**
      * How the answer matched the word: one of its forms or an inflection of one
      * (`form`), or only through a typo or the lenient kanji skeleton (`loose`). Both
@@ -192,6 +235,26 @@ export interface SlotGrade {
  */
 export type ExerciseMode = 'srs' | 'drill';
 
+/**
+ * A keigo word's lines, on a vocab exercise of it (issue #316): the production card and cloze show
+ * them before answering (the kind as a chip, the plain word), when the sense asked is keigo; every
+ * card's feedback says them (`note`).
+ */
+export interface ExerciseRegister {
+    /** Its lines: their kinds are the production card's chips. */
+    lines: KeigoLine[];
+    /**
+     * The lines the production card writes out before answering: all but a beautified word's
+     * plain word (茶 for お茶), which is an accepted answer, so its chip alone says it.
+     */
+    prompt: KeigoLine[];
+    /**
+     * "おる is the humble form of いる.": the feedback's sentence, over the lines the card did not
+     * write out before answering. Absent on a production card whose prompt showed them all.
+     */
+    note?: string;
+}
+
 interface ExerciseBase {
     /** The item this exercise reviews. */
     host: HostItem;
@@ -202,6 +265,8 @@ interface ExerciseBase {
     slots: AnswerSlot[];
     /** The text in front of the learner, which decides whether a near-synonym answers a slot. */
     cue: ProductionCue;
+    /** The asked word's keigo, on a vocab exercise of a keigo word. */
+    register?: ExerciseRegister;
 }
 
 /**
@@ -221,9 +286,11 @@ export type Exercise = ExerciseBase & (
      */
     | { kind: 'listening-cloze'; cloze: ProductionCloze; sentence: ClozeSentence; audio: AudioRef }
     | { kind: 'grammar-cloze'; sentence: ClozeSentence; realization?: GrammarRealization }
-    /** The sentence in Japanese only, its pattern picked among the forms it is confused with. */
-    /** `point`: the point asked, on a contrast drill's card, which names its own point (a session's card shows the session's). */
-    /** A drill's contrast-case card has no sentence (`null`): its `situation` is asked instead, the points picked among for it. */
+    /**
+     * The sentence in Japanese only, its pattern picked among the forms it is confused with.
+     * `point`: the point asked, on a contrast drill's card, which names its own point (a session's card shows the session's).
+     * A drill's contrast-case card has no sentence (`null`): its `situation` is asked instead, the points picked among for it.
+     */
     | { kind: 'grammar-choice'; sentence: ClozeSentence | null; situation?: string; point?: DrillPointInfo }
     | { kind: 'conjugation'; prompt: GrammarConjugationPrompt }
     /** Nothing in the point's examples can be blanked: the sentence is shown to read. */

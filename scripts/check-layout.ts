@@ -229,7 +229,7 @@ const MEASURE = (deviceWidth: number, tapTargets: string) => `(() => {
     return problems;
 })()`;
 
-const DICTIONARY_TAP_TARGETS = '.site-nav a, .pager a, .tile, .search-sections a, .detail-tabs a, summary, .kanji-tiles a, .range-list a, .kanji-courses a, .range-step h3 a, button.button, button.play, .section-head > a, .kanji-rows a';
+const DICTIONARY_TAP_TARGETS = '.site-nav a, .pager a, .tile, .search-sections a, .detail-tabs a, summary, .kanji-tiles a, .range-list a, .kanji-courses a, .range-step h3 a, button.button, button.play, .section-head > a, .kanji-rows a, .keigo-table a';
 
 const failures: string[] = [];
 let checked = 0;
@@ -2463,6 +2463,50 @@ async function checkSourceCreditGap(tab: Tab, base: string, path: string, width:
 }
 
 /**
+ * The In keigo table (#315) where it is widest and tallest: いらっしゃる's set (いる, 行く and 来る,
+ * so each stacked cell names its column on a phone, and cells cut with "+N more") and 母's pair, in
+ * both apps and on the dictionary's Chinese pages. Measured at 320px and 375px like every page, its
+ * links as tap targets in both apps; a dataset bump that drops a table or its "+N more" fails
+ * here, naming the word to replace.
+ */
+const KEIGO_SET_WORD = '1000940';
+const KEIGO_PAIR_WORD = '1514990';
+const KEIGO_LAYOUT_WORD_IDS = [KEIGO_SET_WORD, KEIGO_PAIR_WORD];
+async function checkKeigoTables(tab: Tab, app: string, dictionary: string, width: number): Promise<void> {
+    const shape = (page: string, id: string, table: string, more: string, column: string) => tab.evaluate<{ table: boolean; more: boolean; columns: boolean }>(`(() => {
+        const visible = el => el.getClientRects().length > 0;
+        return {
+            table: document.querySelector(${JSON.stringify(table)}) !== null,
+            more: [...document.querySelectorAll(${JSON.stringify(more)})].some(visible),
+            columns: [...document.querySelectorAll(${JSON.stringify(column)})].some(visible),
+        };
+    })()`).then(found => {
+        if (!found.table) failures.push(`${width}px ${page}: no In keigo table drawn (KEIGO_LAYOUT_WORD_IDS: pick another word with one)`);
+        if (id === KEIGO_SET_WORD && !found.more) failures.push(`${width}px ${page}: no "+N more" in the keigo table (KEIGO_SET_WORD: pick a set with a cut cell)`);
+        if (id === KEIGO_SET_WORD && !found.columns) failures.push(`${width}px ${page}: no stacked cell names its column (KEIGO_SET_WORD: pick a set of several plain words)`);
+    });
+    for (const id of KEIGO_LAYOUT_WORD_IDS) {
+        const page = `srs /vocab/${id}`;
+        // The page opens on the tab last chosen this session (the Kanji tab, earlier in the run): Dict holds the table.
+        await tab.goto(`${app}/vocab/${id}`, 'Dict');
+        await openWordTab(tab, page, width, 'Dict');
+        await tab.until(`document.querySelector('table[role="table"]') !== null || document.body.innerText.includes('could not be loaded')`, `the keigo table on ${page}`, 10000);
+        // "+N more" is the table's one block link in the app, its one link in a <small> in the dictionary (in any locale's words).
+        await shape(page, id, 'table[role="table"]', 'table[role="table"] a.block', 'table[role="table"] td > span.sm\\:hidden');
+        // Its links are 44px tap targets on a phone, as the dictionary's.
+        await measure(tab, page, width, 'table[role="table"] a');
+    }
+    for (const path of DICTIONARY_PAGES.some(entry => entry.path.startsWith('/zh-hans/')) ? ['', '/zh-hans'] : ['']) {
+        for (const id of KEIGO_LAYOUT_WORD_IDS) {
+            const page = `dictionary${path}/vocab/${id}/`;
+            await tab.goto(`${dictionary}${path}/vocab/${id}/`, path ? '词义' : 'Meanings');
+            await shape(page, id, '.keigo-table', '.keigo-table small a', '.keigo-table .keigo-column');
+            await measure(tab, page, width, DICTIONARY_TAP_TARGETS);
+        }
+    }
+}
+
+/**
  * The app panel's action is one line at 320px (docs/DESIGN_SYSTEM.md section 8: a label short
  * enough for it), measured where it is longest: a word page whose step has four digits, in English
  * and in Chinese. 蛇口: step 2297 of KKLC. Its Chinese label once carried （英文） and wrapped (#244).
@@ -3855,6 +3899,7 @@ try {
                 await checkListFirstScreen(tab, `dictionary ${page.path}`, page.path, width);
             }
         }
+        await checkKeigoTables(tab, app, `http://127.0.0.1:${dictionary.port}/dictionary`, width);
         for (const path of SOURCE_CREDIT_PAGES) await checkSourceCreditGap(tab, `http://127.0.0.1:${dictionary.port}/dictionary`, path, width, true);
         for (const path of SWITCHER_PAGES) {
             await tab.goto(`http://127.0.0.1:${dictionary.port}/dictionary${path}`, 'JLPT');

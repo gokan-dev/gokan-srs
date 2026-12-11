@@ -3,6 +3,8 @@ import type { Sense } from "@gokan/dataset-schema";
 
 export interface ShownSense {
     sense: Sense;
+    /** Its index in the word's senses: what a keigo entry or a synonym group names it by. */
+    index: number;
     /** The sense's part-of-speech line, or null when it repeats the previous sense's. */
     posLabel: string | null;
 }
@@ -13,13 +15,13 @@ function posLabelOf(sense: Sense): string {
 }
 
 /** Marks each sense's part-of-speech line, shown only where it changes from the sense before. */
-function withPosLabels(senses: Sense[]): ShownSense[] {
+function withPosLabels(senses: { sense: Sense; index: number }[]): ShownSense[] {
     let previous: string | null = null;
-    return senses.map(sense => {
+    return senses.map(({ sense, index }) => {
         const label = posLabelOf(sense);
         const shown = label !== '' && label !== previous ? label : null;
         previous = label;
-        return { sense, posLabel: shown };
+        return { sense, index, posLabel: shown };
     });
 }
 
@@ -28,9 +30,10 @@ function withPosLabels(senses: Sense[]): ShownSense[] {
  * then archaic, obsolete and rare ones in a group of their own.
  */
 export function organizeSenses(senses: Sense[]): { common: ShownSense[]; rare: ShownSense[] } {
+    const indexed = senses.map((sense, index) => ({ sense, index }));
     return {
-        common: withPosLabels(senses.filter(s => !isRareSense(s))),
-        rare: withPosLabels(senses.filter(isRareSense)),
+        common: withPosLabels(indexed.filter(s => !isRareSense(s.sense))),
+        rare: withPosLabels(indexed.filter(s => isRareSense(s.sense))),
     };
 }
 

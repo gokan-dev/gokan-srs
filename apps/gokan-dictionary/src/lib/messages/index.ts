@@ -6,7 +6,7 @@
 // Text the dataset holds (meanings, explanations, examples) is the dataset's, read in the
 // locale's language (lib/locale.ts, datasetLanguageOf); this is everything else.
 
-import type { Closeness, FormLabel, FrequencyBandName, GrammarChapter, GrammarPoint, Kanji, KanjiOrder, Vocabulary } from '@gokan/dataset-schema';
+import type { Closeness, FormLabel, FrequencyBandName, GrammarChapter, GrammarPoint, KeigoKind, KeigoSide, Kanji, KanjiOrder, Vocabulary } from '@gokan/dataset-schema';
 import type { DictionaryPlacement } from '@gokan/analytics';
 import type { AppLink } from '../appLinks';
 import type { FrequencyTierTop } from '../frequencyLists';
@@ -292,7 +292,7 @@ export interface Messages {
         pitchAccent: (downsteps: number[]) => string;
         sections: {
             meanings: string; commonPatterns: string; examples: string; closestSynonyms: string; sentences: string; synonyms: string;
-            forms: string; kanji: string; related: string; madeOf: string; usedIn: string;
+            forms: string; kanji: string; related: string; madeOf: string; usedIn: string; inKeigo: string;
         };
         /** Meanings past the first three, in place. */
         showAllMeanings: (n: number) => string;
@@ -318,6 +318,26 @@ export interface Messages {
         search: { placeholders: { sentences: string; synonyms: string; related: string }; sentences: string; synonyms: string; related: string };
         /** The Forms table: its columns, its rows, and every other form's name. */
         forms: { plain: string; polite: string; present: string; negative: string; past: string; pastNegative: string; labels: Record<FormLabel, string> };
+        /**
+         * The keigo map (#315): a keigo word's line, under the senses it covers or once atop its
+         * meanings, and the In keigo table of its set (its Plain row, a row per kind saying when it
+         * is used, each cell's "+N more"), or a family word's pair (your own, someone else's).
+         */
+        inKeigo: {
+            kinds: Record<KeigoKind, { name: string; use: string }>;
+            /** "Humble form of いる", "Honorific form of いる, 行く and 来る": each plain word linked when it has a page. */
+            formOf: (kind: KeigoKind, plain: readonly { word: string; href?: string }[]) => LinkedText;
+            /** A kind alone, for a word that stands for no plain word in use: "Beautified word". */
+            word: (kind: KeigoKind) => string;
+            /** A family word's line, by its side (`KeigoLine`'s `side`): whose family it is said of. */
+            saidOf: Record<KeigoSide, string>;
+            plain: string;
+            own: string;
+            others: string;
+            more: (n: number) => string;
+            /** An empty cell, for a screen reader. */
+            none: string;
+        };
         /** Under the Kanji used tiles, on a page in another language: their pages are in English. */
         kanjiInEnglish: string;
         /** A section's credit line, naming the sources of what it shows. */
@@ -354,13 +374,13 @@ export interface Messages {
      * its equivalents, then English's meanings.
      */
     meaningGroups: { definitions: string; equivalents: string; english: string };
-    /** A page that could not be shown: 404, or any other status. */
     /** The search results page, before its script has found anything (client/search.ts writes the rest). */
     searchPage: {
         heading: string;
         /** Without JavaScript: where to browse instead. */
         noScript: (links: { vocab: string; kanji: string; grammar: string }) => LinkedText;
     };
+    /** A page that could not be shown: 404, or any other status. */
     error: {
         heading: (status: number) => string;
         explanation: (status: number) => string;

@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { VocabPageProps as Props } from '../lib/pageProps';
-  import { CLOSENESS_LABEL, formsClassOf, japaneseRuns, shortGloss, frequencyBand, synonymsSearchable, frequencyTop, headwordOf, primaryPitchAccent, secondaryForm, summaryGloss, textbookLessonsLabel, wordFrequencyRank } from '@gokan/dataset-schema';
-  import type { Sentence } from '@gokan/dataset-schema';
+  import { CLOSENESS_LABEL, formsClassOf, keigoLinesOf, keigoTagsSaid, japaneseRuns, shortGloss, frequencyBand, synonymsSearchable, frequencyTop, headwordOf, primaryPitchAccent, secondaryForm, summaryGloss, textbookLessonsLabel, wordFrequencyRank } from '@gokan/dataset-schema';
+  import type { KeigoLine, Sentence } from '@gokan/dataset-schema';
   import { valueText, type DefinitionSense } from '@gokan/dataset-schema/text';
   import { pageLocale } from './pageLocale';
   import { langOnChinesePage } from '../lib/documentShell';
@@ -20,13 +20,14 @@
   import Chip from './Chip.svelte';
   import DetailTabs from './DetailTabs.svelte';
   import ConjugationForms from './ConjugationForms.svelte';
+  import KeigoTable from './KeigoTable.svelte';
   import FuriganaToggle from './FuriganaToggle.svelte';
   import HowCommon from './HowCommon.svelte';
   import SectionSearch from './SectionSearch.svelte';
   import SentenceText from './SentenceText.svelte';
   import PlayButton from './PlayButton.svelte';
 
-  let { vocab, orderStep, components, parents, sentences, synonyms, text, translations, withoutPage, romaji, voice }: Props = $props();
+  let { vocab, orderStep, components, parents, sentences, synonyms, text, translations, withoutPage, romaji, keigo, voice }: Props = $props();
 
   // A page in another language links its own words only, and its kanji at English's pages, marked (lib/localeLinks.ts).
   const { urls, messages, linkLang, lang } = pageLocale();
@@ -56,7 +57,11 @@
   // English's, for now. In the template that block touches the next one, so English's page keeps
   // its whitespace (check:parity --expect identical).
   const chineseSenses = $derived(text?.definitions.flatMap(definition => definition.senses) ?? []);
-  const meanings = $derived(meaningsOf(vocab.senses));
+  // A keigo line replaces the register label of the senses it covers ("Humble form of いる", not "humble").
+  const meanings = $derived(meaningsOf(vocab.senses, keigoTagsSaid(vocab)));
+  // Once atop Meanings when every sense reads the same, else under each sense it covers, by its index (the list renumbers).
+  const keigoLines = $derived(keigoLinesOf(vocab, vocab.senses.length));
+  const keigoUnlinked = $derived(new Set(keigo?.unlinked));
   const commonCount = $derived(meanings.visible.length + meanings.more.length);
   // English's meanings on a page in another language are marked as English, for a screen reader's voice.
   const englishLang = $derived(text ? 'en' : undefined);
@@ -148,10 +153,15 @@
     {#each views as sense (sense.number)}
       <li>
         {#if sense.pos}<p class="sense-pos">{sense.pos}</p>{/if}
-        {sense.glosses}{#each sense.labels as label (label)}<span class="sense-label">{label}</span>{/each}
+        {sense.glosses}{#each sense.labels as label (label)}<span class="sense-label">{label}</span>{/each}{#each keigoLines.bySense.get(sense.index) ?? [] as line, at (at)}{@render keigoLine(line)}{/each}
       </li>
     {/each}
   </ol>
+{/snippet}
+
+{#snippet keigoLine(line: KeigoLine)}
+  <!-- In the page's language: under an English sense on a page in another language too, its words are the catalog's. -->
+  <p class="meta keigo-line" lang={text ? lang : undefined}>{#if line.type === 'form'}<LinkedText parts={words.inKeigo.formOf(line.kind, line.plain.map(plain => ({ word: headwordOf(plain.forms), ...(keigoUnlinked.has(plain.id) ? {} : { href: urls.vocabPath(plain.id) }) })))} />{:else if line.type === 'pair'}{words.inKeigo.saidOf[line.side]}{:else}{words.inKeigo.word(line.kind)}{/if}</p>
 {/snippet}
 
 {#snippet localSenseList(senses: DefinitionSense[])}
@@ -259,7 +269,7 @@
             {#if chineseSenses.length > 0}<h3 class="sense-group-label">{messages.meaningGroups.definitions}</h3>{@render localSenseList(chineseSenses)}{/if}
             {#if text.equivalents.length > 0}<h3 class="sense-group-label">{messages.meaningGroups.equivalents}</h3><p class="sense-equivalents">{#each text.equivalents as equivalent, index (index)}{index > 0 ? '、' : ''}<span lang={langOnChinesePage(equivalent.text)}>{equivalent.text}</span>{/each}</p>{/if}
             {#if meanings.visible.length > 0}<h3 class="sense-group-label">{messages.meaningGroups.english}</h3>{/if}
-          {/if}{#if meanings.visible.length > 0}{@render senseList(meanings.visible)}{/if}
+          {/if}{#if keigoLines.atop}{@render keigoLine(keigoLines.atop)}{/if}{#if meanings.visible.length > 0}{@render senseList(meanings.visible)}{/if}
           {#if meanings.more.length > 0}
             <details class="disclosure">
               <summary>{words.showAllMeanings(commonCount)}</summary>
@@ -274,6 +284,14 @@
           {/if}
           {#if meaningsCredit}<p class="meta source-credit">{meaningsCredit}</p>{/if}
         </section>
+
+        <!-- The set the word belongs to in keigo, the same on every word of it (いる, おる, いらっしゃる), or a family word's pair. -->
+        {#if keigo?.table}
+          <section id="keigo" class="section">
+            <h2>{words.sections.inKeigo}</h2>
+            <KeigoTable table={keigo.table} unlinked={keigoUnlinked} />
+          </section>
+        {/if}
 
         {#if patterns.length > 0}
           <section class="section">

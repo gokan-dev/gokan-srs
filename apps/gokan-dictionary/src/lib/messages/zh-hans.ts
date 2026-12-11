@@ -5,7 +5,7 @@
 // Chinese for the day the section serves them, and its links to them say they lead to English.
 
 import { headwordOf, secondaryForm } from '@gokan/dataset-schema';
-import type { GrammarChapter, GrammarPoint, Kanji, KanjiOrder, Vocabulary } from '@gokan/dataset-schema';
+import type { GrammarChapter, GrammarPoint, KeigoKind, Kanji, KanjiOrder, Vocabulary } from '@gokan/dataset-schema';
 import { orderNameLang } from '../kanjiOrders';
 import type { RomajiSpoken } from '../romaji';
 import { searchablePattern, truncate } from '../seo';
@@ -39,6 +39,8 @@ const jlptLabel = (level: number) => `JLPT ${jlptLevel(level)}`;
  * every place it shows: beside a section's name, after a link (its parenthesised form), on a tile.
  */
 const IN_ENGLISH = '英文';
+/** A keigo kind's name: a table's row, and the word a line ends on (いる的谦让语说法). */
+const ZH_KEIGO_KINDS: Record<KeigoKind, string> = { sonkeigo: '尊敬语', kenjougo: '谦让语', teineigo: '郑重语', bikago: '美化语' };
 const AFTER_LINK = `（${IN_ENGLISH}）`;
 const ENGLISH_PAGES = `${IN_ENGLISH}页面`;
 
@@ -283,7 +285,7 @@ export const zhHans: Messages = {
         pitchAccent: pitchAccentWords,
         sections: {
             meanings: '词义', commonPatterns: '常见搭配', examples: '典型例句', closestSynonyms: '最接近的近义词', sentences: '例句', synonyms: '近义词',
-            forms: '活用', kanji: '汉字', related: '相关词', madeOf: '构成', usedIn: '用于',
+            forms: '活用', kanji: '汉字', related: '相关词', madeOf: '构成', usedIn: '用于', inKeigo: '敬语',
         },
         showAllMeanings: n => `显示全部 ${n} 个英文释义`,
         rareMeanings: n => `罕用和古旧释义（${n}）`,
@@ -334,6 +336,25 @@ export const zhHans: Messages = {
                 adverbial: '副词形',
                 nara: '假定形（なら）',
             },
+        },
+        inKeigo: {
+            kinds: {
+                sonkeigo: { name: ZH_KEIGO_KINDS.sonkeigo, use: '说别人的动作' },
+                kenjougo: { name: ZH_KEIGO_KINDS.kenjougo, use: '说自己的动作' },
+                teineigo: { name: ZH_KEIGO_KINDS.teineigo, use: '对听话人' },
+                bikago: { name: ZH_KEIGO_KINDS.bikago, use: '说任何人的' },
+            },
+            formOf: (kind, plain) => [
+                ...plain.flatMap(({ word, href }, at): LinkedText => [at === 0 ? '' : at === plain.length - 1 ? '和' : '、', { text: word, lang: 'ja', ...(href ? { href } : {}) }]),
+                `的${ZH_KEIGO_KINDS[kind]}说法`,
+            ],
+            word: kind => ZH_KEIGO_KINDS[kind],
+            saidOf: { own: '用于自己一方的家人或团体', others: '用于别人一方的家人或团体' },
+            plain: '普通说法',
+            own: '自己一方',
+            others: '别人一方',
+            more: n => `另有 ${n} 个`,
+            none: '无',
         },
         kanjiInEnglish: `汉字页面为${IN_ENGLISH}。`,
         credit: sourceNames => `来源：${sourceNames.join('、')}`,

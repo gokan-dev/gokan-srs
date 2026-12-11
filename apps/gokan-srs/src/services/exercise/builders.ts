@@ -11,6 +11,7 @@ import type { ProductionCloze } from '../../utils/productionCloze.utils';
 import type { QuizMode, QuizType } from '../../utils/srs.utils';
 import { productionCueOf } from '../../utils/synonymContext.utils';
 import type { GrammarBlankPlan } from '../../context/quiz/grammarReducer';
+import { exerciseRegister, slotRegister } from './keigo';
 import { meaningSlot, readingSlot, wordSlot } from './slots';
 import { synonymsOf } from './wordRelation';
 import type { Occurrence } from './slots';
@@ -51,13 +52,16 @@ export interface VocabCardData {
  * - production: the sentence cloze when a usable sentence was found, the gloss
  *   prompt otherwise. Both test whether the learner can produce the word, not its
  *   conjugation (issue #95), so any form of it is correct, and both check a miss
- *   against the word's near-synonyms in the light of the text the card shows.
+ *   against the word's near-synonyms in the light of the text the card shows, and a
+ *   keigo word's answer against its other registers in the sense asked (issue #316).
  */
 export function vocabExercise(vocab: Vocabulary, item: { quizType: QuizType; quizMode: QuizMode }, { sentence, cloze }: VocabCardData): Exercise {
     const host: HostItem = { kind: 'vocab', vocabId: vocab.id, quizType: item.quizType, quizMode: item.quizMode };
     const label = headwordOf(vocab);
     switch (item.quizType) {
         case 'reading': {
+            // The feedback names a keigo word's kind and plain word on every card of it.
+            const register = exerciseRegister(vocab, null);
             // The listening cloze when its sentence has a clip; the reading card otherwise, as an
             // ordinary reading review (its mode back to `base`).
             const audio = item.quizMode === 'listening' ? cloze?.sentence.audio : undefined;
@@ -69,25 +73,33 @@ export function vocabExercise(vocab: Vocabulary, item: { quizType: QuizType; qui
                     cue: {},
                 };
             }
-            return { kind: 'reading', host: { ...host, quizMode: 'base' }, label, slots: [readingSlot(vocab)], cue: {} };
+            return { kind: 'reading', host: { ...host, quizMode: 'base' }, label, slots: [readingSlot(vocab)], cue: {}, ...(register ? { register } : {}) };
         }
-        case 'meaning':
+        case 'meaning': {
+            const register = exerciseRegister(vocab, null);
             return {
                 kind: 'meaning', host, label, sentence, contextRequested: item.quizMode === 'context',
                 slots: [meaningSlot(vocab.senses.flatMap(s => s.glosses), vocab.reading.primary)], cue: {},
+                ...(register ? { register } : {}),
             };
+        }
         case 'production': {
+            const cue = productionCueOf(vocab, cloze);
+            const slotKeigo = slotRegister(vocab, cue);
             const slot = wordSlot(vocab, {
                 vocabId: vocab.id,
                 occurrence: cloze ? clozeOccurrence(vocab, cloze) : undefined,
                 otherForm: 'correct',
                 role: 'core',
                 candidates: synonymsOf(vocab),
+                ...(slotKeigo ? { register: slotKeigo } : {}),
             });
-            const cue = productionCueOf(vocab.senses, cloze);
+            // Only the sense asked: 見える asked as "to be seen" is no keigo, and shows none.
+            const register = exerciseRegister(vocab, cue);
+            const base = { host, label, slots: [slot], cue, ...(register ? { register } : {}) };
             return cloze
-                ? { kind: 'production-cloze', host, label, slots: [slot], cue, cloze, sentence: productionClozeSentence(cloze) }
-                : { kind: 'production', host, label, slots: [slot], cue };
+                ? { ...base, kind: 'production-cloze', cloze, sentence: productionClozeSentence(cloze) }
+                : { ...base, kind: 'production' };
         }
     }
 }

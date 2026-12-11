@@ -23,6 +23,12 @@ interface Violation {
 }
 
 const EM_DASH = String.fromCharCode(0x2014);
+/**
+ * A `*\/` followed on the next line by `/**`: the first doc comment is cut off from the declaration it
+ * documents (code inserted between them, #315's check-layout keigo block). A blank line between them
+ * is a file or section header over the next declaration's own comment, and stays allowed.
+ */
+const CUT_OFF_DOC_COMMENT = /\*\/[ \t]*\r?\n[ \t]*\/\*\*/g;
 
 /** Files exempt from the text rules: generated, vendored or binary content. */
 const TEXT_EXEMPT = [/^bun\.lock$/, /^ressources\//, /\.(png|jpe?g|gif|ico|webp|woff2?|ttf|otf|pdf|zip)$/i];
@@ -190,7 +196,7 @@ const PAGE_SHEETS_DIR = 'apps/gokan-dictionary/src/styles/pages';
 // borrowed them (its tab labels) would change with the word page's catalog. Shared chrome lives in
 // chrome or detailTabs; each page type's own words in its own key.
 const VOCAB_MESSAGES = /\bmessages\.vocab\b(?!Index|Jlpt)|\.messages\.vocab\b(?!Index|Jlpt)|\{[^}]*\bvocab\b[^}]*\}\s*=\s*(?:pageLocale\(\)\.)?messages\b/;
-const WORD_PAGE_COMPONENTS = new Set(['apps/gokan-dictionary/src/pages/VocabPage.svelte', 'apps/gokan-dictionary/src/pages/ConjugationForms.svelte']);
+const WORD_PAGE_COMPONENTS = new Set(['apps/gokan-dictionary/src/pages/VocabPage.svelte', 'apps/gokan-dictionary/src/pages/ConjugationForms.svelte', 'apps/gokan-dictionary/src/pages/KeigoTable.svelte']);
 const BREADCRUMB_TRAIL = /trail=\{\[([\s\S]*?)\]\}/g;
 // A quoted label, or a backtick one with nothing interpolated (`Orders`). The templated steps
 // (`Chapter ${n}`, `JLPT N${level}`, `Page ${page}`, a kanji range) wait for #170's catalog phrases.
@@ -579,6 +585,28 @@ const SHARED_SYNONYM_DATA = /\bVocabSynonym\b|(?<!\b(?:sections|search|placehold
 const SHARED_SYNONYM_READERS = new Set(['packages/dataset-schema/src/synonyms.ts', 'packages/dataset-schema/src/vocabulary.ts']);
 
 /**
+ * The keigo map (`Vocabulary.keigo`, `Vocabulary.keigoForms`) has one reader,
+ * packages/dataset-schema/src/keigo.ts (keigoLinesOf, keigoTableOf), so both apps' word pages place
+ * a line and build a set's table the same way; vocabulary.ts declares the fields. gokan-srs reads it
+ * through services/exercise/keigo.ts, the module grading's register check reuses (#316).
+ */
+const KEIGO_DATA = /\.keigo(Forms)?\b|\[\s*['"`]keigo(Forms)?['"`]\s*\]/;
+const SHARED_KEIGO_READERS = new Set(['packages/dataset-schema/src/keigo.ts', 'packages/dataset-schema/src/vocabulary.ts']);
+const KEIGO_READER = 'apps/gokan-srs/src/services/exercise/keigo.ts';
+/**
+ * The keigo words and sides have one home, the package's keigo.ts (`KEIGO_KIND_LABEL`, `KEIGO_WORDS`,
+ * `keigoSideOf`), so a page, the intro card and a quiz's feedback say a kind alike and agree on
+ * whose family a pair word is said of (#316: the quiz had copied both, and drifted). Outside it, no
+ * function returns a side and no table is keyed by a kind or a side, except the dictionary's locale
+ * catalogs (`lib/messages/`), which say the same words in another language.
+ */
+const KEIGO_SIDE_FUNCTION = /\bfunction\s+\w+\s*\([^)]*\)\s*:\s*KeigoSide\b|=>\s*KeigoSide\b|\)\s*:\s*KeigoSide\s*(\|\s*null\s*)?=>/;
+const KEIGO_TABLE = /\bRecord<\s*Keigo(Kind|Side)\s*,/;
+const KEIGO_WORDS_HOME = /^(packages\/dataset-schema\/src\/|apps\/gokan-dictionary\/src\/lib\/messages\/)/;
+/** In gokan-srs, an import of the package's readers, its specifiers on one line or several. */
+const KEIGO_READER_IMPORT = /import\s+(?:type\s+)?\{[^}]*\b(?:keigoLinesOf|keigoTableOf|hasKeigoTable|keigoIntroLines|keigoTagsSaid|keigoWordIds)\b[^}]*\}\s*from\s*['"]@gokan\/dataset-schema['"]/g;
+
+/**
  * A stored due date is read only where scheduling is decided: the effective due date under the
  * current review pacing (`effectiveDueDate`) is derived in the scheduling modules, the formula
  * writes it, hydration and migration move it as stored. Anywhere else a raw read would ignore the
@@ -594,6 +622,16 @@ const DUE_DATE_READERS = new Set([
     'apps/gokan-srs/src/services/progressHydration.ts',
     'apps/gokan-srs/src/services/migration.service.ts',
 ]);
+
+/**
+ * A table restyled on a phone (`max-sm:block`, `max-sm:inline-block`, `max-sm:sr-only`) loses its
+ * implicit roles in Chrome and Safari once a part of it is no longer display: table, so a screen
+ * reader reads a flat run of text. In a file that restyles one, every table element carries an
+ * explicit role (`table`, `rowgroup`, `row`, `rowheader`, `columnheader`, `cell`), as the
+ * dictionary's stacked tables do. File-wide, since the classes are often held in constants.
+ */
+const PHONE_TABLE_RESTYLE = /max-sm:(block|inline-block|sr-only)\b/;
+const TABLE_ELEMENT = /<(table|thead|tbody|tr|th|td)(?=[\s>/])[^>]*>/g;
 
 /** Furigana in the app is the Ruby component: readings over the kanji only, half size, kept apart. */
 const RUBY_ELEMENT = /<ruby\b/;
@@ -843,6 +881,11 @@ function check(files: string[]): Violation[] {
 
         eachLine(text, l => l.includes(EM_DASH), line =>
             add({ file, line, rule: 'no-em-dash', message: 'Em dash. Use a colon, parentheses, a comma or reword.' }));
+
+        if (/\.tsx?$/.test(file)) {
+            for (const m of text.matchAll(CUT_OFF_DOC_COMMENT))
+                add({ file, line: text.slice(0, m.index + m[0].length).split('\n').length, rule: 'cut-off-doc-comment', message: 'A doc comment right under another: the first is cut off from its declaration (an editor shows the wrong text, the code it explained has none). Put each /** */ directly over what it documents, or merge the two.' });
+        }
 
         if (COPY_SOURCE.test(file) && !/\.test\.tsx?$/.test(file)) {
             eachLine(text, l => copySemicolonOn(l, file), line =>
@@ -1148,9 +1191,33 @@ function check(files: string[]): Violation[] {
                 add({ file, line, rule: 'one-synonym-reader', message: 'Reads the dataset\'s synonym pairs. Go through @gokan/dataset-schema\'s synonyms.ts (synonymEntriesOf, synonymSections, pairCloseness), held equal to the app\'s grading by its test, so the dictionary and the app read a pair the same way.' }));
         }
 
+        if ((SHARED_SYNONYM_SOURCE.test(file) || GOKAN_SRS_SOURCE.test(file)) && !SHARED_KEIGO_READERS.has(file) && file !== KEIGO_READER && !/\.test\.tsx?$/.test(file)) {
+            const message = GOKAN_SRS_SOURCE.test(file)
+                ? 'Reads the dataset\'s keigo map. Go through services/exercise/keigo.ts, so a page, the intro card and grading read it the same way.'
+                : 'Reads the dataset\'s keigo map. Go through @gokan/dataset-schema\'s keigo.ts (keigoLinesOf, keigoTableOf), so both apps place a keigo line and build a set\'s table the same way.';
+            eachLine(text, l => KEIGO_DATA.test(l) && !/^\s*(\/\/|\*|\/\*)/.test(l), line => add({ file, line, rule: 'one-keigo-reader', message }));
+            if (GOKAN_SRS_SOURCE.test(file)) {
+                for (const m of text.matchAll(KEIGO_READER_IMPORT)) add({ file, line: text.slice(0, m.index).split('\n').length, rule: 'one-keigo-reader', message });
+            }
+        }
+
+        if ((SHARED_SYNONYM_SOURCE.test(file) || GOKAN_SRS_SOURCE.test(file)) && !KEIGO_WORDS_HOME.test(file) && !/\.test\.tsx?$/.test(file)) {
+            eachLine(text, l => KEIGO_SIDE_FUNCTION.test(l), line =>
+                add({ file, line, rule: 'one-keigo-words', message: 'Maps a keigo kind to a side. Use keigoSideOf (@gokan/dataset-schema), so a word page and a quiz agree on whose family a pair word is said of.' }));
+            eachLine(text, l => KEIGO_TABLE.test(l) && !/^\s*(\/\/|\*|\/\*)/.test(l), line =>
+                add({ file, line, rule: 'one-keigo-words', message: 'A table keyed by a keigo kind or side. Build the words from KEIGO_KIND_LABEL and KEIGO_WORDS (@gokan/dataset-schema), adding a shape there if needed, so every product says a kind alike.' }));
+        }
+
         if (GOKAN_SRS_SOURCE.test(file) && !DUE_DATE_READERS.has(file) && !/\.test\.tsx?$/.test(file)) {
             eachLine(text, l => DUE_DATE_READ.test(l) && !/^\s*(\/\/|\*|\/\*)/.test(l), line =>
                 add({ file, line, rule: 'effective-due-date', message: 'Reads a stored dueDate, or compares the cached nextReviewAt. Go through services/scheduling.ts (effectiveDueDate, isEntryDue, isVocabDue, isFirstReviewDue) or grammarScheduling.ts, so every reader follows the review pacing the queue uses.' }));
+        }
+
+        if (GOKAN_SRS_SOURCE.test(file) && file.endsWith('.tsx') && !file.endsWith('.test.tsx') && PHONE_TABLE_RESTYLE.test(text)) {
+            for (const m of text.matchAll(TABLE_ELEMENT)) {
+                if (/\srole=/.test(m[0])) continue;
+                add({ file, line: text.slice(0, m.index).split('\n').length, rule: 'stacked-table-roles', message: `A <${m[1]}> with no role, in a file that restyles a table on a phone (max-sm:block, inline-block, sr-only), which drops its implicit roles in Chrome and Safari. Give every table element an explicit role (table, rowgroup, row, rowheader, columnheader, cell), as the dictionary's KeigoTable.svelte does.` });
+            }
         }
 
         if (GOKAN_SRS_SOURCE.test(file) && file !== RUBY_COMPONENT && !file.endsWith('.test.tsx')) {

@@ -194,13 +194,6 @@ export class MigrationService {
     }
 
     /**
-     * Migrates entire user progress from old format to new format
-     * Adds format version tracking
-     */
-    /**
-     * Migrates base progress
-     */
-    /**
      * Migrates a stored payload and hydrates it into a UserProgress, in that order:
      * legacy shapes are converted while still in stored form (they only exist
      * there), then every pass below runs on real Dates. Before this ordering the

@@ -15,8 +15,14 @@ const cloze = (en: string): ProductionCloze => ({
 });
 
 describe('productionCueOf', () => {
+    const word = (senses: { glosses: string[] }[]) => ({ senses, reading: { primary: 'せまい' } });
+
     it('uses the English sentence on a cloze card', () => {
-        expect(productionCueOf([], cloze('Japan is a small country.'))).toEqual({ sentence: 'Japan is a small country.' });
+        expect(productionCueOf(word([]), cloze('Japan is a small country.'))).toEqual({ sentence: 'Japan is a small country.', reading: 'せまい' });
+    });
+
+    it('carries the reading the cloze blanks, conjugation included, so a merged word\'s senses can be told apart', () => {
+        expect(productionCueOf(word([]), { ...cloze('Japan is a small country.'), blankReading: 'せまかった' }).reading).toBe('せまかった');
     });
 
     it('uses exactly the glosses the gloss card prints', () => {
@@ -26,7 +32,7 @@ describe('productionCueOf', () => {
             { glosses: ['a'] }, { glosses: ['b'] }, { glosses: ['not shown'] },
         ];
         expect(glossPromptLines(senses)).toEqual([['narrow', 'confined', 'small'], ['limited'], ['a'], ['b']]);
-        expect(productionCueOf(senses, null)).toEqual({ glosses: ['narrow', 'confined', 'small', 'limited', 'a', 'b'] });
+        expect(productionCueOf(word(senses), null)).toEqual({ glosses: ['narrow', 'confined', 'small', 'limited', 'a', 'b'] });
     });
 });
 
