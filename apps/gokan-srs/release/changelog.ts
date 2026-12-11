@@ -17,6 +17,15 @@ import type { ChangelogEntry } from '../src/models/release.model';
  */
 export const CHANGELOG: readonly ChangelogEntry[] = [
     {
+        version: '1.79.0',
+        date: '2026-12-11',
+        summary: 'Keigo on word pages and in the quiz',
+        changes: [
+            { summary: 'A keigo word\'s page names its plain word, おる as the humble form of いる, and shows its whole set in one table, honorific and humble side by side, in the app and the dictionary.', issue: 315 },
+            { summary: 'A production card for a keigo word now says which register it asks for, and an answer in another register (いる for おる) is accepted as a near miss.', issue: 316 },
+        ],
+    },
+    {
         version: '1.78.0',
         date: '2026-12-08',
         summary: 'Grammar opens once you have learned your first 20 words (the Study page shows how close it is), a conjugation drill first shows a solved example beside the word it asks, the word to change sits right over its blank in a sentence, and every answer underlines the ending that changed.',
