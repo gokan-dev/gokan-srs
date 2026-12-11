@@ -30,6 +30,13 @@ export const NEW_VOCAB_BATCH_SIZE = 3;
 
 const { wordsPerKanji, maxCreditedKanji, rankBoost, rankOffset } = KANJI_COVERAGE;
 
+/**
+ * Whether `kanji[index]` is that kanji's first appearance in the word: a kanji written twice in a
+ * word (自分自身) counts once everywhere. Checked in a loop over a few characters rather than with a
+ * Set, which the scorer would otherwise allocate for every word it scans.
+ */
+const firstAppearance = (kanji: readonly string[], index: number) => kanji.indexOf(kanji[index]) === index;
+
 /** A word the order could offer: learnable and not in the learner's queue (or the deck). */
 export interface CoverageCandidate {
     id: string;
@@ -73,7 +80,10 @@ export function computeUncoveredKanji(
     const counts = new Map<string, number>();
     for (const kanji of knownKanji) counts.set(kanji, 0);
     for (const id of activeIds) {
-        for (const kanji of new Set(kanjiOf.get(id))) {
+        const kanjiOfWord = kanjiOf.get(id) ?? [];
+        for (let index = 0; index < kanjiOfWord.length; index++) {
+            if (!firstAppearance(kanjiOfWord, index)) continue;
+            const kanji = kanjiOfWord[index];
             const count = counts.get(kanji);
             if (count !== undefined) counts.set(kanji, count + 1);
         }
@@ -94,28 +104,45 @@ export function kanjiCoverageScore(rank: number, creditedKanji: number): number 
 }
 
 /**
- * Each word's score against the kanji still uncovered. A kanji credits only
- * its few most frequent remaining words, so a long compound (自分自身) does not
- * take the bonus that the kanji's everyday words (自分) should get.
+ * Scores `candidates` in their order against the kanji still uncovered, handing each word's index
+ * and score to `visit` until it returns false. A kanji credits only its few most frequent remaining
+ * words, so a long compound (自分自身) does not take the bonus that the kanji's everyday words (自分)
+ * should get. A word's score depends only on the words before it, so stopping early changes none.
+ */
+function scoreInOrder(
+    candidates: readonly CoverageCandidate[],
+    uncovered: ReadonlyMap<string, number>,
+    visit: (index: number, score: number) => boolean
+): void {
+    const nominated = new Map<string, number>();
+    for (let index = 0; index < candidates.length; index++) {
+        const word = candidates[index];
+        let credited = 0;
+        for (let position = 0; position < word.kanji.length; position++) {
+            const kanji = word.kanji[position];
+            if (!uncovered.has(kanji) || !firstAppearance(word.kanji, position)) continue;
+            const seen = nominated.get(kanji) ?? 0;
+            if (seen >= wordsPerKanji) continue;
+            nominated.set(kanji, seen + 1);
+            credited++;
+        }
+        if (!visit(index, kanjiCoverageScore(word.rank, credited))) return;
+    }
+}
+
+/**
+ * Each word's score against the kanji still uncovered (scoreInOrder).
  * `candidates` must be in frequency order.
  */
 export function kanjiCoverageScores(
     candidates: readonly CoverageCandidate[],
     uncovered: ReadonlyMap<string, number>
 ): Map<string, number> {
-    const nominated = new Map<string, number>();
     const scores = new Map<string, number>();
-    for (const word of candidates) {
-        let credited = 0;
-        for (const kanji of new Set(word.kanji)) {
-            if (!uncovered.has(kanji)) continue;
-            const seen = nominated.get(kanji) ?? 0;
-            if (seen >= wordsPerKanji) continue;
-            nominated.set(kanji, seen + 1);
-            credited++;
-        }
-        scores.set(word.id, kanjiCoverageScore(word.rank, credited));
-    }
+    scoreInOrder(candidates, uncovered, (index, score) => {
+        scores.set(candidates[index].id, score);
+        return true;
+    });
     return scores;
 }
 
@@ -139,11 +166,19 @@ export function pickKanjiCoverage(
             picked.push(...remaining.slice(0, count - picked.length).map(word => word.id));
             break;
         }
-        const scores = kanjiCoverageScores(remaining, missing);
-        let best = 0;
-        for (let i = 1; i < remaining.length; i++) {
-            if (scores.get(remaining[i].id)! > scores.get(remaining[best].id)!) best = i;
-        }
+        // The first best score wins a tie. The scan stops once no later word can beat it: ranks only
+        // grow, and a word scores at most its rank with every kanji it could have credited. Without
+        // this, a deck built over a whole book (the dictionary's, #321) rescored every word per pick.
+        let best = -1;
+        let bestScore = -Infinity;
+        scoreInOrder(remaining, missing, (index, score) => {
+            if (best < 0 || score > bestScore) {
+                best = index;
+                bestScore = score;
+            }
+            const next = remaining.at(index + 1);
+            return next !== undefined && kanjiCoverageScore(next.rank, maxCreditedKanji) > bestScore;
+        });
         const [word] = remaining.splice(best, 1);
         picked.push(word.id);
         for (const kanji of new Set(word.kanji)) {

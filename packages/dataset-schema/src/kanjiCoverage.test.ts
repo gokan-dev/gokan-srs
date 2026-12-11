@@ -74,6 +74,13 @@ describe('pickKanjiCoverage', () => {
         expect(pickKanjiCoverage(words, new Map(), 3)).toEqual(['nichi', 'nihon', 'tsuki']);
     });
 
+    it('still finds a credited word far down the list, and never one too rare to win', () => {
+        const common = Array.from({ length: 700 }, (_, index): [string, string] => [`w${index}`, '日']);
+        // One credited kanji ranks a word as if 4 times more frequent, +200: rank 500 beats rank 0, rank 700 does not.
+        expect(pickKanjiCoverage(candidates(...common.slice(0, 500), ['umi', '海']), uncovered('海'), 1)).toEqual(['umi']);
+        expect(pickKanjiCoverage(candidates(...common, ['umi', '海']), uncovered('海'), 1)).toEqual(['w0']);
+    });
+
     it('stops at the candidates it has', () => {
         expect(pickKanjiCoverage(candidates(['nichi', '日']), uncovered('日'), 3)).toEqual(['nichi']);
     });
