@@ -51,16 +51,19 @@ type QuizWord = Pick<Vocabulary, 'id' | 'senses' | 'keigo'>;
  *   reading, claiming no register for the card (見える, whose first sense is plain, grades none);
  * - on the gloss card, the first, which it prints in full above the others' leading glosses.
  * 見える asked as "to be seen" is not the honorific "to come".
- * A family word on a cloze that opens with it, set off by 、, ！ or 。 (お母さん、おはよう。, the
- * cue's `address`), asks none of its senses: said to your own mother, お母さん is not of someone
- * else's family, so the card claims no side, and 母 is graded with no register claimed.
+ * A family word on any cloze asks none of its senses: お母さん is also how you speak to your own
+ * mother (お母さん、おはよう。, ただいま、お母さん。) or of her within the family (お父さん、お母さんは
+ * いつ帰るのですか。), and neither a sentence nor the data says whose family is meant. So the card
+ * claims no side, and 母 is graded with no register claimed. Only the gloss card claims one.
  */
 function sensesOf(vocab: Pick<Vocabulary, 'senses' | 'keigo'>, cue: ProductionCue): { asked: number[]; graded: number[] } {
     const senses = clozeSenses(vocab, cue);
-    // A family word said to someone (お母さん、おはよう。) is how you address your own mother: the
+    if (!cue.sentence) return senses;
+    // On a cloze, a family word may be your own family's (お母さん said to or of your mother): the
     // card claims no side, and the other side's word is graded as on a card that asks none.
-    const pairs = (vocab.keigo ?? []).some(entry => (entry.pair ?? []).length > 0 && entry.senses.some(sense => senses.asked.includes(sense)));
-    return cue.address && pairs ? { asked: [], graded: senses.asked } : senses;
+    const picked = senses.asked.length > 0 ? senses.asked : senses.graded;
+    const pairs = (vocab.keigo ?? []).some(entry => (entry.pair ?? []).length > 0 && entry.senses.some(sense => picked.includes(sense)));
+    return pairs ? { asked: [], graded: picked } : senses;
 }
 
 function clozeSenses(vocab: Pick<Vocabulary, 'senses' | 'keigo'>, cue: ProductionCue): { asked: number[]; graded: number[] } {

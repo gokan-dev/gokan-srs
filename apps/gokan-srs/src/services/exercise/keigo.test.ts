@@ -107,26 +107,39 @@ describe('the other side of a family pair (issue #316)', () => {
         const { exercise, grade } = answer(okaasan, 'はは');
         expect(exercise.register?.lines).toEqual([{ type: 'pair', kind: 'sonkeigo', side: 'others' }]);
         expect(grade.overall).toBe('minor_error');
+        // kenjougo is 母's own entry kind, the side of the pair it stands on.
         expect(grade.slots[0].synonym).toMatchObject({ vocabId: 'haha', register: { type: 'pair', kind: 'kenjougo' } });
         expect(grade.message).toBe('母 is said of your own family or group, お母さん of someone else\'s. This card asks for someone else\'s.');
     });
 });
 
-describe('a family word said to someone (お母さん、おはよう。, issue #316)', () => {
-    /** A cloze on `original`, お母さん blanked at its start. */
-    const opening = (en: string, original: string): ProductionCloze => ({ ...clozeOf(okaasan, en), sentence: { ...clozeOf(okaasan, en).sentence, original }, blankLength: 'お母さん'.length });
+describe('a family word on a cloze (お母さん, issue #316)', () => {
+    /** A cloze on `original`, its お母さん blanked wherever it stands. */
+    const sentence = (en: string, original: string): ProductionCloze => ({
+        ...clozeOf(okaasan, en), sentence: { ...clozeOf(okaasan, en).sentence, original },
+        blankStart: original.indexOf('お母さん'), blankLength: 'お母さん'.length,
+    });
 
-    it('claims no side: you address your own mother as お母さん, and 母 is a near miss said only for what it is', () => {
-        const { exercise, grade } = answer(okaasan, 'はは', opening('Good morning, Mother.', 'お母さん、おはよう。'));
+    // お母さん is also how you speak to your own mother, or of her within the family: no sentence
+    // says whose family is meant, whatever its shape.
+    it.each([
+        ['said to her, opening the sentence', 'Good morning, Mother.', 'お母さん、おはよう。'],
+        ['said to her, at its end', 'I\'m home, Mother.', 'ただいま、お母さん。'],
+        ['said to her, inside a quote', '"Mother, can I ask you something?" she said.', '「お母さん、質問してもいい？」と彼女は言った。'],
+        ['said of her within the family', 'Dad, when is Mother coming back?', 'お父さん、お母さんはいつ帰るのですか。'],
+        ['said of her to someone', 'Is your mother at home?', 'お母さんはいらっしゃいますか。'],
+    ])('claims no side, %s: no chip, no side line, and 母 a near miss said only for what it is', (_shape, en, original) => {
+        const { exercise, grade } = answer(okaasan, 'はは', sentence(en, original));
         expect(exercise.kind).toBe('production-cloze');
         expect(exercise.register).toBeUndefined();
+        // kenjougo is 母's own entry kind, the side of the pair it stands on, not the card's.
         expect(grade.slots[0].synonym).toMatchObject({ vocabId: 'haha', outcome: 'register', register: { type: 'pair', kind: 'kenjougo' } });
         expect(grade.message).toBe('母 is said of your own family or group.');
         expect(grade.message).not.toContain('This card asks');
     });
 
-    it('but a sentence about her still asks for someone else\'s', () => {
-        const { exercise, grade } = answer(okaasan, 'はは', opening('Is your mother at home?', 'お母さんはいらっしゃいますか。'));
+    it('while the gloss card, which no sentence frames, still asks for someone else\'s', () => {
+        const { exercise, grade } = answer(okaasan, 'はは');
         expect(exercise.register?.prompt).toEqual([{ type: 'pair', kind: 'sonkeigo', side: 'others' }]);
         expect(grade.message).toBe('母 is said of your own family or group, お母さん of someone else\'s. This card asks for someone else\'s.');
     });
