@@ -2466,12 +2466,12 @@ async function checkSourceCreditGap(tab: Tab, base: string, path: string, width:
  * The In keigo table (#315) where it is widest and tallest: いらっしゃる's set (いる, 行く and 来る,
  * so each stacked cell names its column on a phone, and cells cut with "+N more") and 母's pair, in
  * both apps and on the dictionary's Chinese pages. Measured at 320px and 375px like every page, its
- * links as the dictionary's tap targets; a dataset bump that drops a table or its "+N more" fails
+ * links as tap targets in both apps; a dataset bump that drops a table or its "+N more" fails
  * here, naming the word to replace.
  */
 const KEIGO_SET_WORD = '1000940';
 const KEIGO_PAIR_WORD = '1514990';
-const KEIGO_WORDS = [KEIGO_SET_WORD, KEIGO_PAIR_WORD];
+const KEIGO_LAYOUT_WORD_IDS = [KEIGO_SET_WORD, KEIGO_PAIR_WORD];
 async function checkKeigoTables(tab: Tab, app: string, dictionary: string, width: number): Promise<void> {
     const shape = (page: string, id: string, table: string, more: string, column: string) => tab.evaluate<{ table: boolean; more: boolean; columns: boolean }>(`(() => {
         const visible = el => el.getClientRects().length > 0;
@@ -2481,11 +2481,11 @@ async function checkKeigoTables(tab: Tab, app: string, dictionary: string, width
             columns: [...document.querySelectorAll(${JSON.stringify(column)})].some(visible),
         };
     })()`).then(found => {
-        if (!found.table) failures.push(`${width}px ${page}: no In keigo table drawn (KEIGO_WORDS: pick another word with one)`);
+        if (!found.table) failures.push(`${width}px ${page}: no In keigo table drawn (KEIGO_LAYOUT_WORD_IDS: pick another word with one)`);
         if (id === KEIGO_SET_WORD && !found.more) failures.push(`${width}px ${page}: no "+N more" in the keigo table (KEIGO_SET_WORD: pick a set with a cut cell)`);
         if (id === KEIGO_SET_WORD && !found.columns) failures.push(`${width}px ${page}: no stacked cell names its column (KEIGO_SET_WORD: pick a set of several plain words)`);
     });
-    for (const id of KEIGO_WORDS) {
+    for (const id of KEIGO_LAYOUT_WORD_IDS) {
         const page = `srs /vocab/${id}`;
         // The page opens on the tab last chosen this session (the Kanji tab, earlier in the run): Dict holds the table.
         await tab.goto(`${app}/vocab/${id}`, 'Dict');
@@ -2493,10 +2493,11 @@ async function checkKeigoTables(tab: Tab, app: string, dictionary: string, width
         await tab.until(`document.querySelector('table[role="table"]') !== null || document.body.innerText.includes('could not be loaded')`, `the keigo table on ${page}`, 10000);
         // "+N more" is the table's one block link in the app, its one link in a <small> in the dictionary (in any locale's words).
         await shape(page, id, 'table[role="table"]', 'table[role="table"] a.block', 'table[role="table"] td > span.sm\\:hidden');
-        await measure(tab, page, width);
+        // Its links are 44px tap targets on a phone, as the dictionary's.
+        await measure(tab, page, width, 'table[role="table"] a');
     }
     for (const path of DICTIONARY_PAGES.some(entry => entry.path.startsWith('/zh-hans/')) ? ['', '/zh-hans'] : ['']) {
-        for (const id of KEIGO_WORDS) {
+        for (const id of KEIGO_LAYOUT_WORD_IDS) {
             const page = `dictionary${path}/vocab/${id}/`;
             await tab.goto(`${dictionary}${path}/vocab/${id}/`, path ? '词义' : 'Meanings');
             await shape(page, id, '.keigo-table', '.keigo-table small a', '.keigo-table .keigo-column');

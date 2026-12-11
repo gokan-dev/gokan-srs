@@ -495,6 +495,13 @@ describe('a keigo word\'s cards (issue 316)', () => {
         expect(text).toContain('おる is the humble form of いる.');
     });
 
+    it('sets a right answer\'s message in the sans face, as every other feedback message', () => {
+        const { html } = textOf(oru, 'meaning', 'to be');
+        const message = /<p class="([^"]*)">Correct\.<\/p>/.exec(html)?.[1].split(' ');
+        expect(message).toContain('font-sans');
+        expect(message).not.toContain('font-gothic');
+    });
+
     it('draws a register miss as an accepted answer, its message naming both registers once', () => {
         const { html, text } = textOf(oru, 'production', 'いる');
         expect(text).toContain('The word being tested');

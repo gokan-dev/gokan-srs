@@ -6,6 +6,8 @@ import { vocabPath } from "../utils/navigation.utils";
 const ROW = 'border-b border-divider last:border-b-0 max-sm:block max-sm:py-3';
 const ROW_HEAD = 'py-3 pr-4 align-baseline font-medium text-primary max-sm:block max-sm:p-0';
 const CELL = 'py-3 pr-4 align-baseline max-sm:block max-sm:p-0 max-sm:mt-2 max-sm:ml-4';
+/** A link of the table: a 44px tap target on a phone, padded rather than set in a 44px line so a cell's words still wrap as text, as the dictionary's. */
+const TAP = 'max-sm:min-h-11 max-sm:py-[calc((2.75rem_-_1lh)/2)]';
 /** The Plain row's words sit side by side on a phone: each is one short word. */
 const PLAIN_CELL = 'py-3 pr-4 align-baseline max-sm:inline-block max-sm:p-0 max-sm:mt-1 max-sm:ml-4';
 
@@ -14,7 +16,7 @@ function TableWord({ word }: { word: KeigoTableWord }) {
     const headword = headwordOf(word.forms);
     if (word.current) return <strong className="inline-block font-semibold">{headword}</strong>;
     return (
-        <LookupLink to={vocabPath(word.id)} target={{ kind: 'word', vocabId: word.id }} className="inline-block text-accent hover:underline">
+        <LookupLink to={vocabPath(word.id)} target={{ kind: 'word', vocabId: word.id }} className={`inline-block text-accent hover:underline ${TAP}`}>
             {headword}
         </LookupLink>
     );
@@ -30,15 +32,16 @@ function CellWords({ cell, morePath }: { cell: KeigoCell; morePath?: string }) {
                 ))}
             </span>
             {cell.more > 0 && morePath && (
-                <LookupLink to={morePath} target={undefined} className="block font-sans text-sm text-accent hover:underline">{KEIGO_WORDS.more(cell.more)}</LookupLink>
+                <LookupLink to={morePath} target={undefined} className={`block font-sans text-sm text-accent hover:underline ${TAP}`}>{KEIGO_WORDS.more(cell.more)}</LookupLink>
             )}
         </>
     );
 }
 
-function RowHead({ name, use }: { name: string; use?: string }) {
+/** `fit`: the label column as wide as its words (a pair's two rows), not half the table, so a label reads with its words. */
+function RowHead({ name, use, fit = false }: { name: string; use?: string; fit?: boolean }) {
     return (
-        <th scope="row" role="rowheader" className={ROW_HEAD}>
+        <th scope="row" role="rowheader" className={fit ? `${ROW_HEAD} sm:w-px sm:whitespace-nowrap` : ROW_HEAD}>
             {name}
             {use && <span className="block font-normal text-tertiary whitespace-nowrap">{use}</span>}
         </th>
@@ -59,8 +62,8 @@ export function KeigoTable({ table }: { table: Table }) {
     if (table.type === 'pair') {
         body = (
             <>
-                <tr role="row" className={ROW}><RowHead name={KEIGO_WORDS.own} /><td role="cell" className={CELL}><CellWords cell={table.own} /></td></tr>
-                <tr role="row" className={ROW}><RowHead name={KEIGO_WORDS.others} /><td role="cell" className={CELL}><CellWords cell={table.others} /></td></tr>
+                <tr role="row" className={ROW}><RowHead name={KEIGO_WORDS.own} fit /><td role="cell" className={CELL}><CellWords cell={table.own} /></td></tr>
+                <tr role="row" className={ROW}><RowHead name={KEIGO_WORDS.others} fit /><td role="cell" className={CELL}><CellWords cell={table.others} /></td></tr>
             </>
         );
     } else {

@@ -69,21 +69,21 @@ describe('another keigo form of the same plain word (issue #316)', () => {
         const { grade } = answer(oru, 'いらっしゃる');
         expect(grade.overall).toBe('minor_error');
         expect(grade.slots[0].synonym).toMatchObject({ vocabId: 'irassharu', register: { type: 'form', kind: 'sonkeigo' } });
-        expect(grade.message).toBe('いらっしゃる is honorific, おる is humble. Humble: what you do.');
+        expect(grade.message).toBe('いらっしゃる is honorific, おる is humble (what you do).');
     });
 
     it('reaches every plain word of a word that stands for several (いらっしゃる for いる, 行く and 来る)', () => {
         expect(answer(irassharu, 'いく').grade.message).toBe('行く is the plain form. This card asks for the honorific one.');
         expect(answer(irassharu, '来る').grade.slots[0].synonym).toMatchObject({ vocabId: 'kuru', register: { type: 'plain' } });
-        expect(answer(irassharu, 'まいる').grade.message).toBe('参る is humble, いらっしゃる is honorific. Honorific: what others do.');
+        expect(answer(irassharu, 'まいる').grade.message).toBe('参る is humble, いらっしゃる is honorific (what others do).');
         expect(answer(irassharu, '伺う').grade.slots[0].synonym).toMatchObject({ vocabId: 'ukagau', outcome: 'register' });
     });
 
     it('says what any kind is for, from the words a keigo table says it with', () => {
         expect(registerNote({ type: 'form', kind: 'sonkeigo' }, 'いらっしゃいます', 'おります', { kind: 'teineigo', side: null }))
-            .toBe('いらっしゃいます is honorific, おります is polite. Polite: to the listener.');
+            .toBe('いらっしゃいます is honorific, おります is polite (to the listener).');
         expect(registerNote({ type: 'form', kind: 'sonkeigo' }, 'お召し', 'お着物', { kind: 'bikago', side: null }))
-            .toBe('お召し is honorific, お着物 is beautified. Beautified: said of anyone\'s.');
+            .toBe('お召し is honorific, お着物 is beautified (said of anyone\'s).');
     });
 
     it('says every plain word on the card', () => {

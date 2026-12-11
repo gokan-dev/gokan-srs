@@ -25,7 +25,7 @@ function LineText({ line, linked }: { line: Line; linked: boolean }) {
                     <Fragment key={word.id}>
                         {keigoListJoin(at, line.plain.length)}
                         {linked ? (
-                            <LookupLink to={vocabPath(word.id)} target={{ kind: 'word', vocabId: word.id }} lang="ja" className="font-mincho text-accent hover:underline">
+                            <LookupLink to={vocabPath(word.id)} target={{ kind: 'word', vocabId: word.id }} lang="ja" className="font-gothic text-accent hover:underline whitespace-nowrap">
                                 {headwordOf(word.forms)}
                             </LookupLink>
                         ) : (

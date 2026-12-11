@@ -267,8 +267,8 @@ export function SingleAnswerCard({
                                     <circle cx="10" cy="10" r="9" className="stroke-accent" strokeWidth="2" />
                                     <path d="M6 10L9 13L14 7" className="stroke-accent" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                                 </svg>
-                                <p className="text-center text-sm font-medium text-accent font-gothic">
-                                    {grade?.message}
+                                <p className="text-center text-sm font-medium text-accent font-sans">
+                                    <MixedText text={grade?.message ?? ""} unbroken />
                                 </p>
                             </div>
                             {grade && <RegisterNote exercise={turn.exercise} grade={grade} className="mt-2 text-center" />}

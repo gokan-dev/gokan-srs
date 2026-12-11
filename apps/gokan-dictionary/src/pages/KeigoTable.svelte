@@ -32,7 +32,7 @@
 
 <!-- The roles are explicit, as the Forms table's: a stacked row is display: block on a phone, which drops a table's implicit roles. -->
 <!-- svelte-ignore a11y_no_redundant_roles -->
-<table class="forms keigo-table" role="table">
+<table class="forms keigo-table" class:keigo-pair={table.type === 'pair'} role="table">
   {#if table.type === 'set'}
     <thead role="rowgroup">
       <tr role="row"><td role="cell"></td>{#each table.columns as column (column.plain.id)}<th scope="col" role="columnheader" lang="ja">{headwordOf(column.plain.forms)}</th>{/each}</tr>

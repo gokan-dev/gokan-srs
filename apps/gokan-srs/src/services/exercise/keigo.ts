@@ -180,7 +180,7 @@ export function slotRegister(vocab: QuizWord, cue: ProductionCue): SlotRegister 
 /**
  * A register miss's feedback, naming both words' registers:
  * - "いる is the plain form. This card asks for the humble one.";
- * - "いらっしゃる is honorific, おる is humble. Humble: what you do." (the kind's use, as a keigo table's row says it);
+ * - "いらっしゃる is honorific, おる is humble (what you do)." (the asked kind's use, as a keigo table's row says it);
  * - "母 is said of your own family or group, お母さん of someone else's. This card asks for someone else's."
  * On a card that asks no register (`kind` null), only what the typed word is: "いる is the plain form of おる."
  */
@@ -213,6 +213,6 @@ function unaskedNote(register: RegisterOf, typed: string, asked: string): string
 }
 
 function formNote(typedKind: KeigoKind, typed: string, asked: string, askedKind: KeigoKind): string {
-    const { name, use } = KEIGO_KIND_LABEL[askedKind];
-    return `${typed} is ${kindWord(typedKind)}, ${asked} is ${kindWord(askedKind)}. ${name}: ${use}.`;
+    const { use } = KEIGO_KIND_LABEL[askedKind];
+    return `${typed} is ${kindWord(typedKind)}, ${asked} is ${kindWord(askedKind)} (${use}).`;
 }

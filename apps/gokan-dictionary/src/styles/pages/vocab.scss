@@ -397,6 +397,12 @@ $pitch-button-room: $target + $space-half;
     white-space: nowrap;
   }
 
+  // A pair's label column as wide as its words, not half the table, so "Your own" reads with 母.
+  &.keigo-pair th[scope="row"] {
+    width: 1%;
+    white-space: nowrap;
+  }
+
   // A cell's plain word, named over its forms only once the table stacks (a phone).
   td > .keigo-column {
     display: none;
@@ -407,6 +413,12 @@ $pitch-button-room: $target + $space-half;
   @include narrow {
     td > .keigo-column {
       display: block;
+    }
+
+    // Stacked, the label is its own line again.
+    &.keigo-pair th[scope="row"] {
+      width: auto;
+      white-space: normal;
     }
 
     // Every word and "+N more" a 44px target on a phone, padded rather than set in a 44px line so
