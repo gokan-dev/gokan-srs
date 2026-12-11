@@ -51,8 +51,19 @@ type QuizWord = Pick<Vocabulary, 'id' | 'senses' | 'keigo'>;
  *   reading, claiming no register for the card (見える, whose first sense is plain, grades none);
  * - on the gloss card, the first, which it prints in full above the others' leading glosses.
  * 見える asked as "to be seen" is not the honorific "to come".
+ * A family word on a cloze that opens with it, set off by 、, ！ or 。 (お母さん、おはよう。, the
+ * cue's `address`), asks none of its senses: said to your own mother, お母さん is not of someone
+ * else's family, so the card claims no side, and 母 is graded with no register claimed.
  */
 function sensesOf(vocab: Pick<Vocabulary, 'senses' | 'keigo'>, cue: ProductionCue): { asked: number[]; graded: number[] } {
+    const senses = clozeSenses(vocab, cue);
+    // A family word said to someone (お母さん、おはよう。) is how you address your own mother: the
+    // card claims no side, and the other side's word is graded as on a card that asks none.
+    const pairs = (vocab.keigo ?? []).some(entry => (entry.pair ?? []).length > 0 && entry.senses.some(sense => senses.asked.includes(sense)));
+    return cue.address && pairs ? { asked: [], graded: senses.asked } : senses;
+}
+
+function clozeSenses(vocab: Pick<Vocabulary, 'senses' | 'keigo'>, cue: ProductionCue): { asked: number[]; graded: number[] } {
     const { sentence, reading } = cue;
     if (!sentence) return { asked: [0], graded: [0] };
     const classes = wordClassesOf(vocab);

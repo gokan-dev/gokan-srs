@@ -17,6 +17,12 @@ export interface ProductionCue {
      * まみえる is not asked by a sentence that says みえない.
      */
     reading?: string;
+    /**
+     * The cloze's blank opens its Japanese sentence, set off by 、, ！ or 。 (お母さん、おはよう。):
+     * the word is said to someone, so a family word there claims no side (you address your own mother
+     * as お母さん).
+     */
+    address?: boolean;
     /** The gloss card's printed glosses. */
     glosses?: string[];
 }
@@ -33,8 +39,22 @@ export function glossPromptLines(senses: Pick<Sense, 'glosses'>[]): string[][] {
     return [first?.glosses ?? [], ...rest.slice(0, 3).map(s => s.glosses.slice(0, 1))].filter(line => line.length > 0);
 }
 
+/** What sets a word said to someone off from the rest of its sentence. */
+const ADDRESS_MARK = /^[、，！!。]/u;
+
+/** True when the blank opens the Japanese sentence and a 、, ！ or 。 follows it: お母さん、おはよう。 */
+function opensAsAddress(cloze: ProductionCloze): boolean {
+    const { original } = cloze.sentence;
+    return original.slice(0, cloze.blankStart).trim() === '' && ADDRESS_MARK.test(original.slice(cloze.blankStart + cloze.blankLength));
+}
+
 export function productionCueOf(vocab: { senses: Pick<Sense, 'glosses'>[]; reading: Pick<Vocabulary['reading'], 'primary'> }, cloze: ProductionCloze | null): ProductionCue {
-    if (cloze) return { sentence: cloze.sentence.en[0]?.text ?? '', reading: cloze.blankReading ?? vocab.reading.primary };
+    if (cloze) {
+        return {
+            sentence: cloze.sentence.en[0]?.text ?? '', reading: cloze.blankReading ?? vocab.reading.primary,
+            ...(opensAsAddress(cloze) ? { address: true } : {}),
+        };
+    }
     return { glosses: glossPromptLines(vocab.senses).flat() };
 }
 

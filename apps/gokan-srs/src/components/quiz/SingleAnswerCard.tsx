@@ -246,8 +246,9 @@ export function SingleAnswerCard({
                                     </div>
                                 </div>
                             )}
-                            {/* After the answer, which the heading labels: the note is context. */}
-                            {grade && <RegisterNote exercise={turn.exercise} grade={grade} className="mt-2" />}
+                            {/* After the answer, which the heading labels, and only once it shows:
+                                the note is context, never alone under the heading. */}
+                            {showCorrectAnswer && grade && <RegisterNote exercise={turn.exercise} grade={grade} className="mt-2" />}
                             {lookUp}
                         </FeedbackNote>
                     )}

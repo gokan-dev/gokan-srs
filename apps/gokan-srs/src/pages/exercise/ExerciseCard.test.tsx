@@ -522,7 +522,7 @@ describe('a keigo word\'s cards (issue 316)', () => {
         expect(textOf(keigoWords().ocha, 'production', 'おちゃ').text).toContain('お茶 is the beautified form of 茶.');
     });
 
-    it('puts the note after the answer a missed card reveals, under the heading that labels it', () => {
+    it('puts the note after the answer a missed card reveals, and only once it shows', () => {
         vi.useFakeTimers();
         const container = document.createElement('div');
         document.body.appendChild(container);
@@ -532,6 +532,9 @@ describe('a keigo word\'s cards (issue 316)', () => {
             const exercise = vocabExercise(oru, { quizType: 'meaning', quizMode: 'base' }, { sentence: null, cloze: null });
             const turn = { ...newTurn(exercise), answers: ['to eat'], feedback: { grade: gradeExercise(exercise, ['to eat'], [0]), effects: [] } };
             act(() => root.render(<MemoryRouter><ExerciseCard api={apiOf(turn, true)} onVocabClick={() => undefined} /></MemoryRouter>));
+            // Before the answer shows, the note waits for it: never alone under the heading.
+            expect(container.textContent).toContain('Correct answer');
+            expect(container.textContent).not.toContain('おる is the humble form');
             act(() => { vi.advanceTimersByTime(CONSTANTS.quiz.incorrectAnswerRevealDelay); });
             // The feedback box alone: the card above it lists the word's glosses too.
             const text = container.textContent.slice(container.textContent.indexOf('Correct answer'));

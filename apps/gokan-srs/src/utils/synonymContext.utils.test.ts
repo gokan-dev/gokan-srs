@@ -25,6 +25,16 @@ describe('productionCueOf', () => {
         expect(productionCueOf(word([]), { ...cloze('Japan is a small country.'), blankReading: 'せまかった' }).reading).toBe('せまかった');
     });
 
+    it('marks a blank said to someone: it opens the sentence and a 、, ！ or 。 sets it off', () => {
+        const opening = (original: string, blankStart = 0): ProductionCloze => ({
+            sentence: { id: 's', original, en: [{ id: 'e', text: 'Good morning, Mother.' }], vocabIds: [] }, blankStart, blankLength: 4,
+        });
+        expect(productionCueOf(word([]), opening('お母さん、おはよう。')).address).toBe(true);
+        expect(productionCueOf(word([]), opening('お母さん！')).address).toBe(true);
+        expect(productionCueOf(word([]), opening('お母さんはいらっしゃいますか。')).address).toBeUndefined();
+        expect(productionCueOf(word([]), opening('私のお母さん、元気です。', 2)).address).toBeUndefined();
+    });
+
     it('uses exactly the glosses the gloss card prints', () => {
         const senses = [
             { glosses: ['narrow', 'confined', 'small'] },
