@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { DEFAULT_KANJI_COVERAGE_TARGET } from "@gokan/dataset-schema";
 import { VocabularyService } from "../../services/vocabulary.service";
 import { useQuiz } from "../../context/useQuiz";
 import { useAsyncData } from "../../hooks/useAsyncData";
@@ -54,7 +55,7 @@ export function useWordOrdering(): { context: WordOrderContext | null; learner: 
                     new Set(progress.learningQueue.map(item => item.vocabId)),
                     context,
                     order,
-                    settings.kanjiCoverageTarget || 1
+                    settings.kanjiCoverageTarget || DEFAULT_KANJI_COVERAGE_TARGET
                 )
                 : new Map(),
         };

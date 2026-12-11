@@ -1,14 +1,36 @@
-import { CONSTANTS } from '../commons/constants';
-
 /**
- * The kanji_coverage learning order's score, the one place it is computed:
- * SRSService.findCandidatesKanjiCoverage (the queue refill) and the listening
- * library's "Your learning order" sort both call it, so the two cannot drift.
+ * The kanji_coverage learning order (the app's recommended order): each new kanji in its most
+ * useful word, and otherwise the most common words the learner can read. One copy for both apps:
+ * gokan-srs's queue refill (SRSService.findCandidatesKanjiCoverage) and its listening library's
+ * "Your learning order" sort, and the dictionary's recommended deck of each kanji order (#321),
+ * so the app and the deck cannot drift.
  */
 
-const { wordsPerKanji, maxCreditedKanji, rankBoost, rankOffset } = CONSTANTS.srs.kanjiCoverage;
+/**
+ * The order's score. Swept on the compiled dataset (docs/MODIFICATION_LOG.md, issue #156): a
+ * larger boost or cap covers more kanji with rarer words, a smaller one drifts back to pure
+ * frequency.
+ */
+export const KANJI_COVERAGE = {
+    /** A kanji credits only one of its this many most frequent remaining words. */
+    wordsPerKanji: 3,
+    /** At most this many credited kanji count towards one word's score. */
+    maxCreditedKanji: 2,
+    /** Each credited kanji ranks a word as if this many times more frequent. */
+    rankBoost: 4,
+    /** Added to the rank before its log, so the very top ranks do not dominate. */
+    rankOffset: 200,
+} as const;
 
-/** A word the order could offer: learnable and not in the learner's queue. */
+/** How many words each kanji should appear in before it counts as covered: the app's default (UserSettings.kanjiCoverageTarget). */
+export const DEFAULT_KANJI_COVERAGE_TARGET = 1;
+
+/** New words one refill of the app's queue introduces (CONSTANTS.srs.newVocabBatchSize). */
+export const NEW_VOCAB_BATCH_SIZE = 3;
+
+const { wordsPerKanji, maxCreditedKanji, rankBoost, rankOffset } = KANJI_COVERAGE;
+
+/** A word the order could offer: learnable and not in the learner's queue (or the deck). */
 export interface CoverageCandidate {
     id: string;
     /** Frequency rank, 0 = most frequent. */
@@ -18,9 +40,10 @@ export interface CoverageCandidate {
 
 /**
  * The words the order could offer, in frequency order: the one place the
- * refill and the listening sort build the scorer's input. `ranked` is every
- * word in frequency order with its rank; `isLearnable` is the learner's rule
- * (isLearnableNow), passed in by both callers so it is written once.
+ * refill, the listening sort and the dictionary's deck build the scorer's
+ * input. `ranked` is every word in frequency order with its rank;
+ * `isLearnable` is the learner's rule (gokan-srs's isLearnableNow), passed in
+ * by each caller.
  */
 export function coverageCandidates(
     ranked: Iterable<readonly [string, number]>,
@@ -34,6 +57,30 @@ export function coverageCandidates(
         candidates.push({ id, rank, kanji: kanjiOf.get(id) ?? [] });
     }
     return candidates;
+}
+
+/**
+ * Known kanji that appear in fewer than `target` of the learner's words, each
+ * with how many more words it needs: the order favours words that cover them.
+ * The one place this is computed.
+ */
+export function computeUncoveredKanji(
+    activeIds: Iterable<string>,
+    knownKanji: ReadonlySet<string>,
+    kanjiOf: ReadonlyMap<string, readonly string[]>,
+    target: number
+): Map<string, number> {
+    const counts = new Map<string, number>();
+    for (const kanji of knownKanji) counts.set(kanji, 0);
+    for (const id of activeIds) {
+        for (const kanji of new Set(kanjiOf.get(id))) {
+            const count = counts.get(kanji);
+            if (count !== undefined) counts.set(kanji, count + 1);
+        }
+    }
+    const uncovered = new Map<string, number>();
+    for (const [kanji, count] of counts) if (count < target) uncovered.set(kanji, target - count);
+    return uncovered;
 }
 
 /**

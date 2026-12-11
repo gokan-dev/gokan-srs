@@ -1,5 +1,5 @@
 // src/services/srs.service.ts
-import { JLPT_LEVELS } from '@gokan/dataset-schema';
+import { computeUncoveredKanji, DEFAULT_KANJI_COVERAGE_TARGET, JLPT_LEVELS, pickKanjiCoverage } from '@gokan/dataset-schema';
 import type { Vocabulary } from '@gokan/dataset-schema';
 import type { ReviewLog, SRSEntry, VocabProgress } from '../models/vocabulary.model';
 import { CONSTANTS } from '../commons/constants';
@@ -10,8 +10,7 @@ import type { QuizMode, QuizType } from '../utils/srs.utils';
 import { collectJlptCandidates, countJlptCandidates } from './jlptWalk';
 import type { AnswerResult } from '../utils/answerMatching';
 import { orderIncludesUsuallyKana, usuallyKanaPacer, type UsuallyKanaPacer } from '../utils/usuallyKana.utils';
-import { pickKanjiCoverage } from '../utils/kanjiCoverageOrder.utils';
-import { buildWordOrderContext, computeUncoveredKanji, kanjiCoverageCandidatesFor } from '../utils/wordOrder.utils';
+import { buildWordOrderContext, kanjiCoverageCandidatesFor } from '../utils/wordOrder.utils';
 
 export type { AnswerResult } from '../utils/answerMatching';
 
@@ -584,7 +583,7 @@ export class SRSService {
                 return this.findCandidatesByKanjiStep(activeIds, kanjiKnowledge, maxToFind);
 
             case "kanji_coverage":
-                return this.findCandidatesKanjiCoverage(activeIds, kanjiKnowledge, maxToFind, settings.kanjiCoverageTarget || 1, ignoreKnownKanji);
+                return this.findCandidatesKanjiCoverage(activeIds, kanjiKnowledge, maxToFind, settings.kanjiCoverageTarget || DEFAULT_KANJI_COVERAGE_TARGET, ignoreKnownKanji);
 
             case "frequency": {
                 const pacer = usuallyKanaPacer(usuallyKanaBudgetLeft);

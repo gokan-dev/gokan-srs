@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { coverageCandidates, kanjiCoverageScore, kanjiCoverageScores, pickKanjiCoverage } from './kanjiCoverageOrder.utils';
-import type { CoverageCandidate } from './kanjiCoverageOrder.utils';
+import { computeUncoveredKanji, coverageCandidates, kanjiCoverageScore, kanjiCoverageScores, pickKanjiCoverage } from './kanjiCoverage';
+import type { CoverageCandidate } from './kanjiCoverage';
 
 /** Candidates in frequency order, ranked by position: [id, kanji]. */
 function candidates(...words: [string, string][]): CoverageCandidate[] {
@@ -76,5 +76,17 @@ describe('pickKanjiCoverage', () => {
 
     it('stops at the candidates it has', () => {
         expect(pickKanjiCoverage(candidates(['nichi', '日']), uncovered('日'), 3)).toEqual(['nichi']);
+    });
+});
+
+describe('computeUncoveredKanji', () => {
+    it('lists known kanji used by fewer of the learner\'s words than the target', () => {
+        const uncovered = computeUncoveredKanji(['a', 'c'], new Set(['日', '本', '月']), new Map([['a', ['日']], ['c', ['日', '本']]]), 2);
+        expect(uncovered).toEqual(new Map([['本', 1], ['月', 2]]));
+    });
+
+    it('counts a kanji written twice in one word once', () => {
+        const uncovered = computeUncoveredKanji(['jibunjishin'], new Set(['自']), new Map([['jibunjishin', ['自', '分', '自', '身']]]), 2);
+        expect(uncovered).toEqual(new Map([['自', 1]]));
     });
 });
