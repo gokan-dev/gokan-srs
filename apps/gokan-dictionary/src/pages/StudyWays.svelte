@@ -56,7 +56,7 @@
       <DownloadLine list={anki.all.list} label={words.allLink} holds={words.allHolds(anki.all.wordCount)} />
       <details class="disclosure download-help">
         <summary>{words.help}</summary>
-        <p>{#if anki.pace}{words.pace} {/if}<LinkedText parts={words.kana(urls.vocabIndexPath(), urls.vocabCommonPath())} /></p>
+        <p>{#if anki.pace}{`${words.pace} `}{/if}<LinkedText parts={words.kana(urls.vocabIndexPath(), urls.vocabCommonPath())} /></p>
         <ol>
           {#each messages.download.help.steps as step (step)}
             <li>{step}</li>
