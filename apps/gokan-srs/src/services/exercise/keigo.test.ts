@@ -134,12 +134,13 @@ describe('a word keigo in one sense only (見える, issue #316)', () => {
 describe('a cloze whose sentence uses none of the word\'s glosses (参る as "I give up", issue #316)', () => {
     const giveUp = () => clozeOf(mairu, 'I give up.');
 
-    it('asks no keigo: no chip, no line, no register grading', () => {
+    it('asks no keigo: no chip, no line, and a plain word graded with no register claimed', () => {
         const { exercise, grade } = answer(mairu, 'いく', giveUp());
         expect(exercise.kind).toBe('production-cloze');
         expect(exercise.register).toBeUndefined();
-        expect(exercise.slots[0].word?.register).toBeUndefined();
-        expect(grade.slots[0].synonym).toBeUndefined();
+        expect(exercise.slots[0].word?.register?.kind).toBeNull();
+        expect(grade.slots[0].synonym).toMatchObject({ vocabId: 'iku', outcome: 'register' });
+        expect(grade.message).toBe('行く is the plain form of 参る.');
     });
 
     it('while the gloss card, which prints the first sense, still asks its register', () => {
@@ -161,9 +162,32 @@ describe('a cloze whose sentence uses no gloss of a word keigo in every sense (�
         expect(answer(irassharu, 'いる', atHome()).grade.slots[0].synonym).toMatchObject({ vocabId: 'iru', outcome: 'register' });
     });
 
-    it('but not a word with a sense that is not keigo: おる as "to have the audacity" is not humble', () => {
-        const { exercise, grade } = answer(oru, 'いる', clozeOf(oru, 'I\'m looking forward to it.'));
+    it('but not a word with a sense that is not keigo: おる\'s fourth sense, "to (have the audacity to) do", is not humble', () => {
+        const { exercise } = answer(oru, 'いる', clozeOf(oru, 'I\'m looking forward to it.'));
         expect(exercise.register).toBeUndefined();
+    });
+});
+
+describe('a cloze that cannot tell a keigo sense from a plain one (おる\'s 楽しみにしております, issue #316)', () => {
+    const lookingForward = () => clozeOf(oru, 'I\'m looking forward to it.');
+
+    it('grades the plain word as another register, not a typo, and claims no register for the card', () => {
+        const { exercise, grade } = answer(oru, 'いる', lookingForward());
+        expect(exercise.register).toBeUndefined();
+        expect(grade.slots[0].synonym).toMatchObject({ vocabId: 'iru', outcome: 'register' });
+        expect(grade.message).toBe('いる is the plain form of おる.');
+        expect(answer(oru, 'いて', lookingForward()).grade.slots[0].synonym).toMatchObject({ vocabId: 'iru', outcome: 'register' });
+    });
+
+    it('and another keigo form of it by its kind alone', () => {
+        const { grade } = answer(oru, 'いらっしゃる', lookingForward());
+        expect(grade.slots[0].synonym).toMatchObject({ vocabId: 'irassharu', outcome: 'register' });
+        expect(grade.message).toBe('いらっしゃる is an honorific word.');
+    });
+
+    it('but a word whose first sense is plain grades none: 来る is no near miss of 見える\'s "I can\'t see"', () => {
+        const { exercise, grade } = answer(mieru, 'くる', clozeOf(mieru, 'I can\'t see either one.'));
+        expect(exercise.slots[0].word?.register).toBeUndefined();
         expect(grade.slots[0].synonym).toBeUndefined();
     });
 });

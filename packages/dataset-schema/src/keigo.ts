@@ -31,6 +31,12 @@ export const KEIGO_KIND_LABEL: Readonly<Record<KeigoKind, { name: string; use: s
 };
 
 /**
+ * "an" before a word said with a vowel first, from its spelling, so a renamed kind takes its article
+ * with it: a vowel letter, or a silent h ("an honorific"; a first letter alone would say "a honorific").
+ */
+const articleOf = (word: string) => /^(?:[aeiou]|hon(?:or|est)|hour|heir)/i.test(word) ? 'an' : 'a';
+
+/**
  * The English words of a keigo line and table, both apps' (the dictionary's English catalog reads
  * them too), so the two products say a line alike.
  */
@@ -39,8 +45,8 @@ export const KEIGO_WORDS = {
     formOf: (kind: KeigoKind) => `${KEIGO_KIND_LABEL[kind].name} form of `,
     /** A kind alone, for a word that stands for no plain word in use: "Beautified word". */
     word: (kind: KeigoKind) => `${KEIGO_KIND_LABEL[kind].name} word`,
-    /** The same inside a sentence, after "is": "an honorific word", "a humble word". */
-    aWord: (kind: KeigoKind) => `${kind === 'sonkeigo' ? 'an' : 'a'} ${KEIGO_KIND_LABEL[kind].name.toLowerCase()} word`,
+    /** The same inside a sentence, after "is": "an honorific word", "a humble word" (the article from the name). */
+    aWord: (kind: KeigoKind) => `${articleOf(KEIGO_KIND_LABEL[kind].name)} ${KEIGO_KIND_LABEL[kind].name.toLowerCase()} word`,
     /** A family word's line, by its side (`KeigoLine`'s `side`): whose family it is said of. */
     saidOf: { own: 'Said of your own family or group', others: 'Said of someone else\'s family or group' } satisfies Record<KeigoSide, string>,
     plain: 'Plain',

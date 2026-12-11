@@ -7,7 +7,7 @@
  * shares their `history` arrays between fixtures, so a test pushing a review log would
  * leak it into every other fixture built in the same file.
  */
-import type { AudioIndex, GrammarBrowseRow, GrammarExample, GrammarPoint, Kanji, Sense, Sentence, Vocabulary } from '@gokan/dataset-schema';
+import type { AudioIndex, GrammarBrowseRow, GrammarExample, GrammarPoint, Kanji, KeigoPlainLink, Sense, Sentence, Vocabulary } from '@gokan/dataset-schema';
 import { humbleOfIku, keigoKindLink, keigoLink } from '@gokan/dataset-schema/testing/keigo';
 import { DEFAULT_GRAMMAR_PROGRESS, type GrammarProgress } from '../models/grammar.model';
 import { DEFAULT_SETTINGS, type UserSettings } from '../models/user.model';
@@ -167,19 +167,31 @@ const keigoVocab = (id: string, kanji: string, reading: string, fields: Partial<
 
 /**
  * Keigo words as the dataset compiles them (gokan-dataset#69, #73), each with the plain links
- * and forms embedded: おる, いらっしゃる (several plain words, and a second line within the first),
+ * and forms embedded: おる (humble in three senses, not the fourth), いらっしゃる (several plain words, and a second line within the first),
  * 参る (keigo in its first sense only), お母さん (a family pair), 見える (keigo in one sense only; merged with
  * 謁える, a sense read まみえる only) and お茶 (beautified).
  */
 export function keigoWords() {
-    /** おる: humble of いる in its first two senses, not in "to have the audacity". いる's other forms are honorific. */
+    /**
+     * おる: humble of いる in "to be" and, as an auxiliary, in "to be ...-ing" and "to have ...-ed"
+     * (two entries, as compiled), not in "to have the audacity to do". いる's other forms are honorific.
+     */
+    const oruPlain = (senses: number[]): KeigoPlainLink => ({
+        ...keigoLink('iru', '居る', 'いる'), senses, u: true, pos: ['v1'],
+        others: [{ ...keigoKindLink('sonkeigo', 'irassharu', '居らっしゃる', 'いらっしゃる'), u: true, pos: ['v5aru'] }],
+    });
     const oru = keigoVocab('oru', '居る', 'おる', {
         usuallyKana: true,
-        senses: [keigoSense(['to be (animate)', 'to exist']), keigoSense(['to be doing']), keigoSense(['to have the audacity to do'])],
-        keigo: [{ senses: [0, 1], kind: 'kenjougo', plain: [{
-            ...keigoLink('iru', '居る', 'いる'), u: true, pos: ['v1'],
-            others: [{ ...keigoKindLink('sonkeigo', 'irassharu', '居らっしゃる', 'いらっしゃる'), u: true, pos: ['v5aru'] }],
-        }] }],
+        senses: [
+            keigoSense(['to be (animate)', 'to be', 'to exist']),
+            keigoSense(['to be ...-ing'], ['v5r', 'aux-v']),
+            keigoSense(['to have ...-ed', 'to be ...-ed'], ['v5r', 'aux-v']),
+            keigoSense(['to (have the audacity to) do']),
+        ],
+        keigo: [
+            { senses: [0], kind: 'kenjougo', plain: [oruPlain([0])] },
+            { senses: [1, 2], kind: 'kenjougo', plain: [oruPlain([2, 3])] },
+        ],
     });
 
     /** いらっしゃる: honorific of いる, 行く and 来る, and of いる alone as an auxiliary. 行く's humble forms come with its link. */

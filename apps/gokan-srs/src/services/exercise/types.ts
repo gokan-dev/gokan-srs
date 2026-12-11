@@ -79,8 +79,12 @@ export interface RegisterCandidate {
  * exercise is built (issue #316).
  */
 export interface SlotRegister {
-    /** The register the card asks for. */
-    kind: KeigoKind;
+    /**
+     * The register the card asks for, or null on a cloze whose sentence does not say which sense it
+     * asks (おる's 楽しみにしております): its keigo set's words are still another register, never a
+     * typo, but the card claims none.
+     */
+    kind: KeigoKind | null;
     /** Whose family a pair word is said of, or null for a word that is no pair's side. */
     side: KeigoSide | null;
     /** The words that answer it in another register, graded a near miss. */

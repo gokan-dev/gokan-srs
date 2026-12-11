@@ -36,33 +36,44 @@ export function wordKeigoTable(vocab: Vocabulary, rankOf: KeigoRank): KeigoTable
 type QuizWord = Pick<Vocabulary, 'id' | 'senses' | 'keigo'>;
 
 /**
- * The senses a production card asks, by their index:
+ * The senses a production card asks, by their index (`asked`), and those its register is graded
+ * against (`graded`):
  * - on a cloze, those whose glosses its English sentence uses. A sense that applies only to other
  *   readings than the one the cloze blanks is never asked: 見える's merged 謁える sense ("to see",
  *   read まみえる) is not the みえない of "I can't see either one". When the sentence uses no gloss
  *   ("Is your mother at home?" says no "to be"), every sense the blanked reading has, if each is
- *   keigo (いらっしゃる is honorific whichever it is); else none, since the sentence fixes a sense
- *   it does not name, and 参りました as "I give up" is not the humble "to go";
+ *   keigo (いらっしゃる is honorific whichever it is). Else the card asks none, since the sentence
+ *   fixes a sense it does not name: 参りました as "I give up" is not the humble "to go", and おる's
+ *   "I'm looking forward to it." (楽しみにしております) could be its humble "to be ...-ing" or its
+ *   fourth sense, the contemptuous "to (have the audacity to) do", which is not keigo. Such a card
+ *   still grades a keigo set's word as another register (いる for おる is no typo) when the first
+ *   sense the reading has, the one the gloss card asks, is keigo: through every keigo sense of the
+ *   reading, claiming no register for the card (見える, whose first sense is plain, grades none);
  * - on the gloss card, the first, which it prints in full above the others' leading glosses.
  * 見える asked as "to be seen" is not the honorific "to come".
  */
-function askedSenses(vocab: Pick<Vocabulary, 'senses' | 'keigo'>, cue: ProductionCue): number[] {
+function sensesOf(vocab: Pick<Vocabulary, 'senses' | 'keigo'>, cue: ProductionCue): { asked: number[]; graded: number[] } {
     const { sentence, reading } = cue;
-    if (!sentence) return [0];
+    if (!sentence) return { asked: [0], graded: [0] };
     const classes = wordClassesOf(vocab);
     const readAs = (sense: Sense) => !reading || !sense.appliesToReadings
         || readingMatchesWord(reading, { written: [], readings: sense.appliesToReadings, classes });
     const read = vocab.senses.flatMap((sense, index) => readAs(sense) ? [index] : []);
     const used = read.filter(index => vocab.senses[index].glosses.some(gloss => glossSpanIn(sentence, gloss) !== null));
-    if (used.length > 0) return used;
+    if (used.length > 0) return { asked: used, graded: used };
     const keigo = new Set((vocab.keigo ?? []).flatMap(entry => entry.senses));
-    return read.every(index => keigo.has(index)) ? read : [];
+    if (read.every(index => keigo.has(index))) return { asked: read, graded: read };
+    return { asked: [], graded: read.length > 0 && keigo.has(read[0]) ? read.filter(index => keigo.has(index)) : [] };
+}
+
+/** The keigo entries of these senses. */
+function entriesOf(vocab: QuizWord, senses: number[]): KeigoEntry[] {
+    return (vocab.keigo ?? []).filter(entry => entry.senses.some(sense => senses.includes(sense)));
 }
 
 /** The keigo entries of the senses a production card asks. */
 function askedEntries(vocab: QuizWord, cue: ProductionCue): KeigoEntry[] {
-    const senses = askedSenses(vocab, cue);
-    return (vocab.keigo ?? []).filter(entry => entry.senses.some(sense => senses.includes(sense)));
+    return entriesOf(vocab, sensesOf(vocab, cue).asked);
 }
 
 /** The lines of the senses a production card asks, each once. */
@@ -116,10 +127,12 @@ export function exerciseRegister(vocab: QuizWord & Pick<Vocabulary, 'writtenForm
  *   itself (茶 for お茶: bikago is optional in most speech) and accepted;
  * - each plain word's other keigo forms in another kind (いらっしゃる for おる);
  * - a family word's other side (母 for お母さん).
- * A word is listed once, by the first register that names it.
+ * A word is listed once, by the first register that names it. On a cloze that fixes no sense
+ * (sensesOf), its `kind` is null: the same words are graded, and no register is claimed.
  */
 export function slotRegister(vocab: QuizWord, cue: ProductionCue): SlotRegister | undefined {
-    const entries = askedEntries(vocab, cue);
+    const { asked, graded } = sensesOf(vocab, cue);
+    const entries = entriesOf(vocab, asked.length > 0 ? asked : graded);
     const [first] = entries;
     if (!first) return undefined;
     const kinds = new Set(entries.map(entry => entry.kind));
@@ -145,6 +158,7 @@ export function slotRegister(vocab: QuizWord, cue: ProductionCue): SlotRegister 
         if (!kinds.has(other.kind)) add(other, { type: 'form', kind: other.kind });
     }
     if (candidates.length === 0 && optional.length === 0) return undefined;
+    if (asked.length === 0) return { kind: null, side: null, candidates, optional };
     return { kind: first.kind, side: entries.some(entry => (entry.pair ?? []).length > 0) ? keigoSideOf(first.kind) : null, candidates, optional };
 }
 
@@ -153,8 +167,10 @@ export function slotRegister(vocab: QuizWord, cue: ProductionCue): SlotRegister 
  * - "いる is the plain form. This card asks for the humble one.";
  * - "いらっしゃる is honorific, おる is humble. Humble: what you do." (the kind's use, as a keigo table's row says it);
  * - "母 is said of your own family or group, お母さん of someone else's. This card asks for someone else's."
+ * On a card that asks no register (`kind` null), only what the typed word is: "いる is the plain form of おる."
  */
 export function registerNote(register: RegisterOf, typed: string, asked: string, slot: Pick<SlotRegister, 'kind' | 'side'>): string {
+    if (slot.kind === null) return unaskedNote(register, typed, asked);
     const askedKind = kindWord(slot.kind);
     switch (register.type) {
         case 'plain': return `${typed} is the plain form. This card asks for the ${askedKind} one.`;
@@ -166,6 +182,18 @@ export function registerNote(register: RegisterOf, typed: string, asked: string,
             return formNote(register.kind, typed, asked, slot.kind);
         }
         case 'form': return formNote(register.kind, typed, asked, slot.kind);
+    }
+}
+
+/** The typed word's register alone, for a card whose sentence does not say which sense it asks. */
+function unaskedNote(register: RegisterOf, typed: string, asked: string): string {
+    switch (register.type) {
+        case 'plain': return `${typed} is the plain form of ${asked}.`;
+        case 'pair': {
+            const side = keigoSideOf(register.kind);
+            return side ? `${typed} is ${inSentence(KEIGO_WORDS.saidOf[side])}.` : `${typed} is ${KEIGO_WORDS.aWord(register.kind)}.`;
+        }
+        case 'form': return `${typed} is ${KEIGO_WORDS.aWord(register.kind)}.`;
     }
 }
 

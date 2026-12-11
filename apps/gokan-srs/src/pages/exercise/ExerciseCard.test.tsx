@@ -521,4 +521,25 @@ describe('a keigo word\'s cards (issue 316)', () => {
     it('still says a beautified noun\'s line, which its production card hid', () => {
         expect(textOf(keigoWords().ocha, 'production', 'おちゃ').text).toContain('お茶 is the beautified form of 茶.');
     });
+
+    it('puts the note after the answer a missed card reveals, under the heading that labels it', () => {
+        vi.useFakeTimers();
+        const container = document.createElement('div');
+        document.body.appendChild(container);
+        const root = createRoot(container);
+        try {
+            currentVocab = oru;
+            const exercise = vocabExercise(oru, { quizType: 'meaning', quizMode: 'base' }, { sentence: null, cloze: null });
+            const turn = { ...newTurn(exercise), answers: ['to eat'], feedback: { grade: gradeExercise(exercise, ['to eat'], [0]), effects: [] } };
+            act(() => root.render(<MemoryRouter><ExerciseCard api={apiOf(turn, true)} onVocabClick={() => undefined} /></MemoryRouter>));
+            act(() => { vi.advanceTimersByTime(CONSTANTS.quiz.incorrectAnswerRevealDelay); });
+            // The feedback box alone: the card above it lists the word's glosses too.
+            const text = container.textContent.slice(container.textContent.indexOf('Correct answer'));
+            expect(text).toMatch(/^Correct answerto be \(animate\)おる is the humble form of いる\./);
+        } finally {
+            act(() => root.unmount());
+            container.remove();
+            vi.useRealTimers();
+        }
+    });
 });

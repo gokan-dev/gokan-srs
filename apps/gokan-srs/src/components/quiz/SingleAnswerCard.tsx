@@ -238,7 +238,6 @@ export function SingleAnswerCard({
                                     <MixedText text={grade?.message ?? ""} unbroken />
                                 </p>
                             )}
-                            {grade && <RegisterNote exercise={turn.exercise} grade={grade} className="mb-2" />}
 
                             {showCorrectAnswer && (
                                 <div className="transition-all duration-200 ease-in-out">
@@ -247,6 +246,8 @@ export function SingleAnswerCard({
                                     </div>
                                 </div>
                             )}
+                            {/* After the answer, which the heading labels: the note is context. */}
+                            {grade && <RegisterNote exercise={turn.exercise} grade={grade} className="mt-2" />}
                             {lookUp}
                         </FeedbackNote>
                     )}

@@ -112,7 +112,8 @@ function reconjugationGrade(input: string, { lead, word, form, tail, registerFre
  *    the card asks for no register (がある for があります), a near miss otherwise;
  * 5. another form of the slot's word, graded by its OtherFormGrade;
  * 6. short of correct, the word in another register when it is keigo (its plain word, another
- *    form of it, a family pair's other side): a near miss, named as such (issue #316);
+ *    form of it, a family pair's other side): a near miss, named as such (issue #316), also on a
+ *    cloze that asks no register because its sentence fixes no sense (SlotRegister.kind null);
  * 7. only for a genuine miss, the word's near-synonyms, judged against the cue;
  * 8. on a demonstrative's meaning answered short of correct, a sibling's meaning
  *    (それ answered "this"): still a miss, but a neutral one, and it outranks a
