@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Option C, KKLC order page: the app panel as it is, with Anki as one line inside it</title>
+
+<link rel="stylesheet" href="../dictionary.css">
+</head>
+<body>
+<!-- title: Option C, KKLC order page: the app panel as it is, with Anki as one line inside it -->
+<style>
+  /* Proposed for kanji-orders.scss: the Anki alternative inside the app panel, under a rule. */
+  .app-panel-alt { margin-top: 1rem; padding-top: 0.5rem; border-top: 1px solid var(--divider); }
+  .app-panel .app-panel-alt p { margin: 0; color: var(--secondary); font-size: 0.875rem; }
+  .app-panel-alt .list-download a { min-height: 2.75rem; }
+  .app-panel-alt .disclosure.download-help { margin-top: 0; }
+</style>
+<main id="content">
+  <div class="container container--wide">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="#">Dictionary</a><span class="breadcrumb-sep" aria-hidden="true">/</span><a href="#">Kanji</a><span class="breadcrumb-sep" aria-hidden="true">/</span><a href="#">Kanji orders</a><span class="breadcrumb-sep" aria-hidden="true">/</span><span aria-current="page">KKLC</span></nav>
+    <div class="page-intro">
+      <h1>KKLC vocabulary by kanji step</h1>
+      <p>
+        KKLC (Kodansha Kanji Learner's Course) has 2,300 kanji. Step 1 is its first. A word
+        comes in at the step of its last kanji, once you know every kanji in it, so each range below
+        lists the words you can read on reaching it: 34,187 words in all. Words
+        usually written in kana, and words with a kanji this order does not teach, are not listed.
+      </p>
+    </div>
+
+    <div class="app-panel">
+      <p>Study vocabulary with KKLC in Gokan SRS: words come as you learn each kanji, at your pace, you type each answer, and example sentences are read aloud.</p>
+      <a class="app-panel-action" href="#">Start with this order</a>
+      <div class="app-panel-alt">
+        <p class="list-download">Prefer Anki? <a href="#" download>Recommended deck</a> <span class="meta">6,912 words</span></p>
+        <p class="list-download">Or <a href="#" download>every word</a> <span class="meta">34,187, also for a spreadsheet</span></p>
+        <details class="disclosure download-help">
+          <summary>About the files, and importing</summary>
+          <p>The recommended deck gives each new kanji its most useful word, then the common words you can read. Import the range you are studying: the deck assumes you learn the kanji at the book's pace. Words usually written in kana (<span lang="ja">この</span>, <span lang="ja">ここ</span>) are not in it: the <a href="#">JLPT lists</a> and the <a href="#">most common words</a> have them. Every word opens in a spreadsheet too.</p>
+          <ol>
+            <li>In Anki (2.1.55 or later), choose File, then Import. In AnkiDroid (2.16 or later), open the menu on the deck list, then Import.</li>
+            <li>Pick the downloaded file. The separator and the deck are already set. Check that the note type is Basic.</li>
+            <li>Select Import. The deck appears under Gokan, each card with an entry on the front and its meaning on the back.</li>
+          </ol>
+        </details>
+      </div>
+    </div>
+
+    <ul class="range-list">
+      <li><a href="#"><span class="range-title">Steps 1 to 100</span><span class="range-preview" lang="ja">一二三四五六七八九十</span><span class="meta">100 kanji · 1,962 words</span></a></li>
+      <li><a href="#"><span class="range-title">Steps 101 to 200</span><span class="range-preview" lang="ja">黒赤青白色光明暗親新</span><span class="meta">100 kanji · 2,418 words</span></a></li>
+    </ul>
+  </div>
+</main>
+</body>
+</html>

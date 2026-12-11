@@ -1,0 +1,51 @@
+<!-- app: dictionary -->
+<!-- title: Option B, KKLC order page: one list of three choices, the app first, the two Anki files under it -->
+<style>
+  /* Proposed for kanji-orders.scss: the ways to study an order as rows, like the range list. */
+  .study-rows { margin: 0 0 2.5rem; }
+  .study-rows ul { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--divider); border-bottom: 1px solid var(--divider); }
+  .study-rows li + li { border-top: 1px solid var(--divider); }
+  .study-rows li > a { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 1rem; min-height: 2.75rem; padding: 0.5rem 0.25rem; color: var(--primary); }
+  .study-rows li > a:hover { background-color: var(--surface-hover); text-decoration: none; }
+  .study-row-name { min-width: 17rem; font-weight: 500; }
+  .study-row-app .study-row-name { color: var(--accent); }
+  .study-row-what { flex: 1 1 18rem; min-width: 0; color: var(--secondary); font-size: 0.875rem; }
+  .study-rows .meta { margin-left: auto; }
+</style>
+<main id="content">
+  <div class="container container--wide">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="#">Dictionary</a><span class="breadcrumb-sep" aria-hidden="true">/</span><a href="#">Kanji</a><span class="breadcrumb-sep" aria-hidden="true">/</span><a href="#">Kanji orders</a><span class="breadcrumb-sep" aria-hidden="true">/</span><span aria-current="page">KKLC</span></nav>
+    <div class="page-intro">
+      <h1>KKLC vocabulary by kanji step</h1>
+      <p>
+        KKLC (Kodansha Kanji Learner's Course) has 2,300 kanji. Step 1 is its first. A word
+        comes in at the step of its last kanji, once you know every kanji in it, so each range below
+        lists the words you can read on reaching it: 34,187 words in all. Words
+        usually written in kana, and words with a kanji this order does not teach, are not listed.
+      </p>
+    </div>
+
+    <section class="study-rows" aria-labelledby="study-rows-heading">
+      <h2 id="study-rows-heading">Study this order</h2>
+      <ul>
+        <li class="study-row-app"><a href="#"><span class="study-row-name">Start in Gokan SRS</span><span class="study-row-what">Words come as you learn each kanji, at your pace. You type each answer, and sentences are read aloud.</span></a></li>
+        <li><a href="#" download><span class="study-row-name">Anki: recommended deck</span><span class="study-row-what">Each new kanji with its most useful word, then common words you can read</span><span class="meta">6,912 words</span></a></li>
+        <li><a href="#" download><span class="study-row-name">Anki or spreadsheet: every word</span><span class="study-row-what">Step by step as the book unlocks them</span><span class="meta">34,187 words</span></a></li>
+      </ul>
+      <details class="disclosure download-help">
+        <summary>About the Anki files, and importing</summary>
+        <p>Import the range you are studying: the deck assumes you learn the kanji at the book's pace. Words usually written in kana (<span lang="ja">この</span>, <span lang="ja">ここ</span>) are not in it: the <a href="#">JLPT lists</a> and the <a href="#">most common words</a> have them.</p>
+        <ol>
+          <li>In Anki (2.1.55 or later), choose File, then Import. In AnkiDroid (2.16 or later), open the menu on the deck list, then Import.</li>
+          <li>Pick the downloaded file. The separator and the deck are already set. Check that the note type is Basic.</li>
+          <li>Select Import. The deck appears under Gokan, each card with an entry on the front and its meaning on the back.</li>
+        </ol>
+      </details>
+    </section>
+
+    <ul class="range-list">
+      <li><a href="#"><span class="range-title">Steps 1 to 100</span><span class="range-preview" lang="ja">一二三四五六七八九十</span><span class="meta">100 kanji · 1,962 words</span></a></li>
+      <li><a href="#"><span class="range-title">Steps 101 to 200</span><span class="range-preview" lang="ja">黒赤青白色光明暗親新</span><span class="meta">100 kanji · 2,418 words</span></a></li>
+    </ul>
+  </div>
+</main>

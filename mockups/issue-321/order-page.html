@@ -1,0 +1,67 @@
+<!-- app: dictionary -->
+<!-- title: Option A, KKLC order page: Gokan SRS and Anki as two cards side by side -->
+<style>
+  /* Proposed for kanji-orders.scss: the two ways to study an order, one card each. */
+  .study-ways { margin: 0 0 2.5rem; }
+  .study-ways-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 1rem; grid-template-columns: 1fr; }
+  @media (min-width: 40rem) { .study-ways-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .study-way { display: flex; flex-direction: column; gap: 0.5rem; background-color: var(--surface); border: 1px solid var(--divider); border-radius: 0.375rem; padding: 1rem; }
+  .study-way--app { border-left: 3px solid var(--accent); }
+  .study-way h3 { margin: 0; font-family: var(--font-serif); font-size: 1.125rem; font-weight: 600; }
+  .study-way p, .study-way ul { margin: 0; color: var(--secondary); font-size: 0.875rem; }
+  .study-way ul { padding-left: 1.25rem; }
+  .study-way .app-panel-action { align-self: flex-start; margin-top: auto; }
+  .study-way .list-download { flex-direction: column; align-items: flex-start; }
+  .study-way .list-download a { min-height: 2.75rem; }
+  .study-way .list-download .meta { margin-top: -0.5rem; }
+  .study-way .disclosure.download-help { margin-top: auto; }
+</style>
+<main id="content">
+  <div class="container container--wide">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="#">Dictionary</a><span class="breadcrumb-sep" aria-hidden="true">/</span><a href="#">Kanji</a><span class="breadcrumb-sep" aria-hidden="true">/</span><a href="#">Kanji orders</a><span class="breadcrumb-sep" aria-hidden="true">/</span><span aria-current="page">KKLC</span></nav>
+    <div class="page-intro">
+      <h1>KKLC vocabulary by kanji step</h1>
+      <p>
+        KKLC (Kodansha Kanji Learner's Course) has 2,300 kanji. Step 1 is its first. A word
+        comes in at the step of its last kanji, once you know every kanji in it, so each range below
+        lists the words you can read on reaching it: 34,187 words in all. Words
+        usually written in kana, and words with a kanji this order does not teach, are not listed.
+      </p>
+    </div>
+
+    <section class="study-ways" aria-labelledby="study-ways-heading">
+      <h2 id="study-ways-heading">Study this order</h2>
+      <ul class="study-ways-list">
+        <li class="study-way study-way--app">
+          <h3>In Gokan SRS</h3>
+          <ul>
+            <li>New words come as you learn each kanji, at your pace</li>
+            <li>You type the reading and the meaning, small typos forgiven</li>
+            <li>Example sentences read aloud, and grammar practice</li>
+          </ul>
+          <a class="app-panel-action" href="#">Start with this order</a>
+        </li>
+        <li class="study-way">
+          <h3>In Anki</h3>
+          <p>The same order as a fixed deck, with your own Anki settings.</p>
+          <p class="list-download"><a href="#" download>Recommended deck</a> <span class="meta">6,912 words: each new kanji with its most useful word</span></p>
+          <p class="list-download"><a href="#" download>Every word</a> <span class="meta">34,187 words, step by step, also for a spreadsheet</span></p>
+          <details class="disclosure download-help">
+            <summary>About the files, and importing</summary>
+            <p>Import the range you are studying: the deck assumes you learn the kanji at the book's pace. Words usually written in kana (<span lang="ja">この</span>, <span lang="ja">ここ</span>) are not in it: the <a href="#">JLPT lists</a> and the <a href="#">most common words</a> have them.</p>
+            <ol>
+              <li>In Anki (2.1.55 or later), choose File, then Import. In AnkiDroid (2.16 or later), open the menu on the deck list, then Import.</li>
+              <li>Pick the downloaded file. The separator and the deck are already set. Check that the note type is Basic.</li>
+              <li>Select Import. The deck appears under Gokan, each card with an entry on the front and its meaning on the back.</li>
+            </ol>
+          </details>
+        </li>
+      </ul>
+    </section>
+
+    <ul class="range-list">
+      <li><a href="#"><span class="range-title">Steps 1 to 100</span><span class="range-preview" lang="ja">一二三四五六七八九十</span><span class="meta">100 kanji · 1,962 words</span></a></li>
+      <li><a href="#"><span class="range-title">Steps 101 to 200</span><span class="range-preview" lang="ja">黒赤青白色光明暗親新</span><span class="meta">100 kanji · 2,418 words</span></a></li>
+    </ul>
+  </div>
+</main>
