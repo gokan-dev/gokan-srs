@@ -302,8 +302,16 @@ logo (enforced, `no-tracking-wide`); use `type-label` instead. Weights in use: 4
     `#related`, `#study`), replaced as a tab is chosen; the page opens on the hash's tab, else the
     tab last chosen this browser session, else Dict (`initialWordTab`).
   - Dict: Meanings (3 common senses, then "Show all N meanings" in place, rare ones under a
-    "Rare and archaic" label), a keigo line ("Humble form of いる", each plain word a link in the line's face, gothic; "Beautified word", the kind alone; a pair's side, "Said of your own family or group") said once atop Meanings when every sense carries it, otherwise under each sense it covers; In keigo, between Meanings and Common patterns: a set's table (a column per plain word, a Plain row, then a row per kind and when it is used, the page's word bold and unlinked) or the pair table (Your own / Someone else's, its label column as wide as its words); on a phone stacked by kind, each cell naming its plain word, the Plain row's words side by side, every link a 44px target, "+N more" linking the plain word's page (#315), Common patterns (the word's frequent forms, 不思議に思う, 年を取る,
-    up to 5 in a wrapping row, each an action in accent mincho with its sentence count in
+    "Rare and archaic" label), a keigo line ("Humble form of いる", each plain word a link in the
+    line's face, gothic; "Beautified word", the kind alone; a pair's side, "Said of your own family
+    or group") said once atop Meanings when every sense carries it, otherwise under each sense it
+    covers; In keigo, between Meanings and Common patterns: a set's table (a column per plain word,
+    a Plain row, then a row per kind and when it is used, the page's word bold and unlinked) or the
+    pair table (Your own / Someone else's, its label column as wide as its words); on a phone
+    stacked by kind, each cell naming its plain word, the Plain row's words side by side, every link
+    a 44px target, "+N more" linking the plain word's page, Common patterns (the word's frequent
+    forms, 不思議に思う, 年を取る, up to 5 in a wrapping row, each an action in accent mincho with its
+    sentence count in
     `type-meta`: it opens Sentences filtered on it), Examples (2 sentences, `pickWordExamples`;
     "All N sentences →" opens Sentences), Closest synonyms (up to 5 `WordTile`s from the first
     sense's section, "For meaning 1: ..." under them, "Compare all N →" opens Synonyms; when any
@@ -705,8 +713,16 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   `frequencyBand` and `frequencyTop` over `wordFrequencyRank`, shared with the app) and Textbooks
   (`textbookLessonsLabel`). No "Common word" chip: the band says it. Sections, in the app's names
   and order: **Dict** (Meanings, its first 3 and "Show all N meanings" in place, rare ones in their
-  own disclosure; a keigo line ("Humble form of いる", each plain word a link in the line's face, gothic; "Beautified word", the kind alone; a pair's side, "Said of your own family or group") said once atop Meanings when every sense carries it, otherwise under each sense it covers, replacing the register label it restates; In keigo, between Meanings and Common patterns: a set's table (a column per plain word, a Plain row, then a row per kind and when it is used, the page's word bold and unlinked) or the pair table (Your own / Someone else's, its label column as wide as its words); on a phone stacked by kind, each cell naming its plain word, the Plain row's words side by side, every link a 44px target, "+N more" linking the plain word's page; Common patterns, up to 5 in a wrapping row, each pattern in mincho with its
-  sentence count in the meta style, as text, since the dictionary has no filtered Sentences view;
+  own disclosure; a keigo line ("Humble form of いる", each plain word a link in the line's face,
+  gothic; "Beautified word", the kind alone; a pair's side, "Said of your own family or group") said
+  once atop Meanings when every sense carries it, otherwise under each sense it covers, replacing
+  the register label it restates; In keigo, between Meanings and Common patterns: a set's table (a
+  column per plain word, a Plain row, then a row per kind and when it is used, the page's word bold
+  and unlinked) or the pair table (Your own / Someone else's, its label column as wide as its
+  words); on a phone stacked by kind, each cell naming its plain word, the Plain row's words side by
+  side, every link a 44px target, "+N more" linking the plain word's page; Common patterns, up to 5
+  in a wrapping row, each pattern in mincho with its sentence count in the meta style, as text,
+  since the dictionary has no filtered Sentences view;
   the app panel; Examples, 2 sentences; Forms, the dictionary's own, a verb's or an
   adjective's table right under Examples, so how the word conjugates sits beside how it is used;
   the grid and the other forms are one table with two bodies, so one label column (auto layout, so

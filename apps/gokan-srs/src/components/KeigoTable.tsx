@@ -6,7 +6,7 @@ import { vocabPath } from "../utils/navigation.utils";
 const ROW = 'border-b border-divider last:border-b-0 max-sm:block max-sm:py-3';
 const ROW_HEAD = 'py-3 pr-4 align-baseline font-medium text-primary max-sm:block max-sm:p-0';
 const CELL = 'py-3 pr-4 align-baseline max-sm:block max-sm:p-0 max-sm:mt-2 max-sm:ml-4';
-/** A link of the table: a 44px tap target on a phone, padded rather than set in a 44px line so a cell's words still wrap as text, as the dictionary's. */
+/** A word of the table: a 44px tap target on a phone, padded rather than set in a 44px line so a cell's words still wrap as text, as the dictionary's. The page's own word is padded too, so a row's spacing does not depend on whether its word is a link. */
 const TAP = 'max-sm:min-h-11 max-sm:py-[calc((2.75rem_-_1lh)/2)]';
 /** The Plain row's words sit side by side on a phone: each is one short word. */
 const PLAIN_CELL = 'py-3 pr-4 align-baseline max-sm:inline-block max-sm:p-0 max-sm:mt-1 max-sm:ml-4';
@@ -14,7 +14,7 @@ const PLAIN_CELL = 'py-3 pr-4 align-baseline max-sm:inline-block max-sm:p-0 max-
 /** A word of the table: the page's own bold and unlinked, every other a link to its page. */
 function TableWord({ word }: { word: KeigoTableWord }) {
     const headword = headwordOf(word.forms);
-    if (word.current) return <strong className="inline-block font-semibold">{headword}</strong>;
+    if (word.current) return <strong className={`inline-block font-semibold ${TAP}`}>{headword}</strong>;
     return (
         <LookupLink to={vocabPath(word.id)} target={{ kind: 'word', vocabId: word.id }} className={`inline-block text-accent hover:underline ${TAP}`}>
             {headword}

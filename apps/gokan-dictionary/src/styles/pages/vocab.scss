@@ -422,8 +422,10 @@ $pitch-button-room: $target + $space-half;
     }
 
     // Every word and "+N more" a 44px target on a phone, padded rather than set in a 44px line so
-    // a cell's comma-separated words still wrap as text (check:layout's tap targets).
-    a {
+    // a cell's comma-separated words still wrap as text (check:layout's tap targets). The page's
+    // own word is padded too, so a row's spacing does not depend on whether its word is a link.
+    a,
+    strong {
       display: inline-block;
       min-height: $target;
       padding-block: calc((#{$target} - 1lh) / 2);
