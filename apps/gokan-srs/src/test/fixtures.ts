@@ -168,8 +168,8 @@ const keigoVocab = (id: string, kanji: string, reading: string, fields: Partial<
 /**
  * Keigo words as the dataset compiles them (gokan-dataset#69, #73), each with the plain links
  * and forms embedded: おる, いらっしゃる (several plain words, and a second line within the first),
- * 参る (keigo in its first sense only), お母さん (a family pair), 見える (keigo in one sense only) and
- * お茶 (beautified).
+ * 参る (keigo in its first sense only), お母さん (a family pair), 見える (keigo in one sense only; merged with
+ * 謁える, a sense read まみえる only) and お茶 (beautified).
  */
 export function keigoWords() {
     /** おる: humble of いる in its first two senses, not in "to have the audacity". いる's other forms are honorific. */
@@ -217,10 +217,17 @@ export function keigoWords() {
         keigo: [{ senses: [2], kind: 'sonkeigo', plain: [{ ...keigoLink('kuru', '来る', 'くる'), pos: ['vk'] }] }],
     });
 
+    /** 見える merged with 謁える (as the dataset merges them): its last sense, read まみえる only, is humble of 会う. */
+    const mieruMerged = keigoVocab('mieru', '見える', 'みえる', {
+        reading: { primary: 'みえる', alternatives: ['まみえる'] },
+        senses: [keigoSense(['to be seen', 'to be visible'], ['v1']), { ...keigoSense(['to have an audience', 'to meet', 'to see'], ['v1']), appliesToReadings: ['まみえる'] }],
+        keigo: [{ senses: [1], kind: 'kenjougo', plain: [{ ...keigoLink('au', '会う', 'あう'), pos: ['v5u'] }] }],
+    });
+
     /** お茶, the beautified form of 茶. */
     const ocha = keigoVocab('ocha', 'お茶', 'おちゃ', {
         senses: [keigoSense(['tea'], ['n'])],
         keigo: [{ senses: [0], kind: 'bikago', plain: [{ ...keigoLink('cha', '茶', 'ちゃ'), pos: ['n'] }] }],
     });
-    return { oru, irassharu, mairu, okaasan, mieru, ocha };
+    return { oru, irassharu, mairu, okaasan, mieru, mieruMerged, ocha };
 }

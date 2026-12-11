@@ -9,7 +9,7 @@ import { gradeExercise } from './grading';
 import { registerNote } from './keigo';
 import { OUTCOME_LOOK } from './wordRelation';
 
-const { oru, irassharu, mairu, okaasan, mieru, ocha } = keigoWords();
+const { oru, irassharu, mairu, okaasan, mieru, mieruMerged, ocha } = keigoWords();
 
 const exerciseOf = (vocab: Vocabulary, quizType: QuizType = 'production', cloze: ProductionCloze | null = null) =>
     vocabExercise(vocab, { quizType, quizMode: 'base' }, { sentence: null, cloze });
@@ -147,6 +147,26 @@ describe('a cloze whose sentence uses none of the word\'s glosses (参る as "I 
         expect(exercise.register?.prompt).toEqual([{ type: 'form', kind: 'kenjougo', plain: [expect.objectContaining({ id: 'iku' }), expect.objectContaining({ id: 'kuru' })] }]);
         expect(exerciseOf(mairu, 'meaning').register?.note).toBe('参る is the humble form of 行く and 来る.');
         expect(grade.slots[0].synonym).toMatchObject({ vocabId: 'iku', outcome: 'register' });
+    });
+});
+
+describe('a cloze that blanks a reading a keigo sense does not apply to (見える\'s まみえる sense, issue #316)', () => {
+    /** "I can't see either one.", the word blanked read `reading`. */
+    const cantSee = (reading: string): ProductionCloze => ({ ...clozeOf(mieruMerged, 'I can\'t see either one.'), blankReading: reading });
+
+    it('asks no keigo when the sentence reads the word みえる', () => {
+        const { exercise, grade } = answer(mieruMerged, 'あう', cantSee('みえない'));
+        expect(exercise.kind).toBe('production-cloze');
+        expect(exercise.register).toBeUndefined();
+        expect(exercise.slots[0].word?.register).toBeUndefined();
+        expect(grade.slots[0].synonym).toBeUndefined();
+        expect(answer(mieruMerged, 'あう', cantSee('みえる')).exercise.register).toBeUndefined();
+    });
+
+    it('still asks the humble register when the sentence reads it まみえる', () => {
+        const { exercise, grade } = answer(mieruMerged, 'あう', cantSee('まみえる'));
+        expect(exercise.register?.prompt).toEqual([{ type: 'form', kind: 'kenjougo', plain: [expect.objectContaining({ id: 'au' })] }]);
+        expect(grade.slots[0].synonym).toMatchObject({ vocabId: 'au', outcome: 'register' });
     });
 });
 

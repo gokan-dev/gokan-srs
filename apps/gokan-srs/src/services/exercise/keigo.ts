@@ -6,7 +6,8 @@
 // register and grading's register check (#316) all read it here, so a page and a quiz cannot
 // disagree on a word's kind.
 import { KEIGO_KIND_LABEL, KEIGO_WORDS, hasKeigoTable, headwordOf, keigoIntroLines, keigoLinesOf, keigoListJoin, keigoSideOf, keigoTableOf } from '@gokan/dataset-schema';
-import type { KeigoEntry, KeigoKind, KeigoLine, KeigoLines, KeigoRank, KeigoSide, KeigoTable, Vocabulary } from '@gokan/dataset-schema';
+import type { KeigoEntry, KeigoKind, KeigoLine, KeigoLines, KeigoRank, KeigoSide, KeigoTable, Sense, Vocabulary } from '@gokan/dataset-schema';
+import { readingMatchesWord, wordClassesOf } from '../../utils/inflection.utils';
 import { glossSpanIn } from '../../utils/synonymContext.utils';
 import type { ProductionCue } from '../../utils/synonymContext.utils';
 import { embeddedWordForms } from './wordRelation';
@@ -37,14 +38,20 @@ type QuizWord = Pick<Vocabulary, 'id' | 'senses' | 'keigo'>;
 /**
  * The senses a production card asks, by their index:
  * - on a cloze, those whose glosses its English sentence uses, else none: the sentence fixes the
- *   sense, and 参りました as "I give up" is not the humble "to go";
+ *   sense, and 参りました as "I give up" is not the humble "to go". A sense that applies only to
+ *   other readings than the one the cloze blanks is not asked either: 見える's merged 謁える sense
+ *   ("to see", read まみえる) is not the みえない of "I can't see either one";
  * - on the gloss card, the first, which it prints in full above the others' leading glosses.
  * 見える asked as "to be seen" is not the honorific "to come".
  */
 function askedSenses(vocab: Pick<Vocabulary, 'senses'>, cue: ProductionCue): number[] {
-    const { sentence } = cue;
-    if (sentence) return vocab.senses.flatMap((sense, index) => (sense.glosses.some(gloss => glossSpanIn(sentence, gloss) !== null) ? [index] : []));
-    return [0];
+    const { sentence, reading } = cue;
+    if (!sentence) return [0];
+    const classes = wordClassesOf(vocab);
+    const readAs = (sense: Sense) => !reading || !sense.appliesToReadings
+        || readingMatchesWord(reading, { written: [], readings: sense.appliesToReadings, classes });
+    return vocab.senses.flatMap((sense, index) =>
+        readAs(sense) && sense.glosses.some(gloss => glossSpanIn(sentence, gloss) !== null) ? [index] : []);
 }
 
 /** The keigo entries of the senses a production card asks. */

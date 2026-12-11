@@ -84,7 +84,7 @@ export function vocabExercise(vocab: Vocabulary, item: { quizType: QuizType; qui
             };
         }
         case 'production': {
-            const cue = productionCueOf(vocab.senses, cloze);
+            const cue = productionCueOf(vocab, cloze);
             const slotKeigo = slotRegister(vocab, cue);
             const slot = wordSlot(vocab, {
                 vocabId: vocab.id,
