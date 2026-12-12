@@ -2747,16 +2747,24 @@ async function checkKeigoTables(tab: Tab, app: string, dictionary: string, width
  * A word page states the step of a kanji order it comes in at among its header facts (#327, where
  * the app panel used to say it), as a link to that step on its range page, a 44px target (measured
  * with the dictionary's tap targets, `.entry-facts a`), in English and in Chinese, whose page links
- * English's. 蛇口: step 2297 of KKLC, a four-digit step, the widest the fact gets.
+ * English's. 蛇口: step 2297 of KKLC, a four-digit step, the widest the fact gets. Its words sit on
+ * the line of the facts beside it in its row: the 44px box overhangs its line evenly, so its middle
+ * is the middle of a plain fact's value (rc.5 centred the words in the box and put them 9px lower).
  */
 const ORDER_STEP_WORD = '1323370';
 const ORDER_STEP_PAGES = [`/vocab/${ORDER_STEP_WORD}/`, ...(DICTIONARY_PAGES.some(page => page.path.startsWith('/zh-hans/')) ? [`/zh-hans/vocab/${ORDER_STEP_WORD}/`] : [])];
 async function checkOrderStepFact(tab: Tab, page: string, width: number): Promise<void> {
-    const fact = await tab.evaluate<{ text: string; href: string; height: number; right: number; inPanel: boolean } | null>(`(() => {
+    const fact = await tab.evaluate<{ text: string; href: string; height: number; right: number; offLine: { fact: string; by: number }[] } | null>(`(() => {
         const link = document.querySelector('.entry-facts a[href*="/kanji/orders/"]');
         if (!link) return null;
         const box = link.getBoundingClientRect();
-        return { text: link.textContent.trim(), href: link.getAttribute('href'), height: box.height, right: box.right, inPanel: !!link.closest('[data-detail-panels]') };
+        const own = link.closest('.entry-facts > div');
+        const middle = element => { const { top, bottom } = element.getBoundingClientRect(); return (top + bottom) / 2; };
+        const offLine = [...document.querySelectorAll('.entry-facts > div')]
+            .filter(other => other !== own && Math.abs(other.getBoundingClientRect().top - own.getBoundingClientRect().top) < 1)
+            .map(other => ({ fact: other.querySelector('dt')?.textContent.trim() ?? '', by: middle(link) - middle(other.querySelector('dd') ?? link) }))
+            .filter(other => Math.abs(other.by) > 1);
+        return { text: link.textContent.trim(), href: link.getAttribute('href'), height: box.height, right: box.right, offLine };
     })()`);
     if (fact === null) {
         failures.push(`${width}px ${page}: no kanji order step among the header facts (.entry-facts a to a range page)`);
@@ -2766,6 +2774,7 @@ async function checkOrderStepFact(tab: Tab, page: string, width: number): Promis
     if (!/^\/dictionary\/kanji\/orders\/[^/]+\/\d+-\d+\/#step-\d+$/.test(fact.href)) failures.push(`${width}px ${page}: the kanji order fact links ${fact.href}, not a step on English's range page`);
     if (fact.height < 43.5) failures.push(`${width}px ${page}: the kanji order fact's link is ${Math.round(fact.height)}px tall, under a 44px target`);
     if (fact.right > width + 0.5) failures.push(`${width}px ${page}: the kanji order fact ends at ${Math.round(fact.right)}px, past the screen`);
+    for (const { fact: other, by } of fact.offLine) failures.push(`${width}px ${page}: the kanji order fact's words sit ${Math.round(by)}px ${by > 0 ? 'below' : 'above'} "${other}" beside it in the facts row`);
 }
 
 /** A kanji page's course steps, the links the kanji page keeps to the range pages. */
@@ -3902,6 +3911,11 @@ try {
         await checkEntryGlossColumn(desktop, `dictionary ${path}, its aside`, DESKTOP.width, true, '.entry-list--stacked');
     }
     for (const path of SOURCE_CREDIT_PAGES) await checkSourceCreditGap(desktop, `http://127.0.0.1:${dictionary.port}/dictionary`, path, DESKTOP.width, false);
+    // A word's kanji order fact on the line of its row at 1280px too, where every fact is on one row.
+    for (const path of ORDER_STEP_PAGES) {
+        await desktop.goto(`http://127.0.0.1:${dictionary.port}/dictionary${path}`, 'JLPT');
+        await checkOrderStepFact(desktop, `dictionary ${path}`, DESKTOP.width);
+    }
     for (const width of [DESKTOP.width, FULL_PAGE_WIDTH]) {
         await desktop.resize(width, DESKTOP.height);
         await checkDictionaryWordFullPage(desktop, `http://127.0.0.1:${dictionary.port}/dictionary`, width);

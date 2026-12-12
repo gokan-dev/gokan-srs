@@ -393,11 +393,14 @@ $motion: 150ms ease-in-out;
       margin: 0;
     }
 
-    // A fact that links (a word's kanji order step, #327): a 44px target, its label centred in it.
+    // A fact that links (a word's kanji order step, #327): a 44px target, its label centred in it,
+    // the box overhanging its line evenly, so the label stays on the row's line and the row keeps
+    // its height (check:layout, checkOrderStepFact).
     dd > a {
       display: inline-flex;
       align-items: center;
       min-height: $target;
+      margin-block: calc((1lh - #{$target}) / 2);
     }
   }
 
