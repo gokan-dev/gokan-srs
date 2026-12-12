@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The home page: the button ends the header row on desktop, and the hero's search row on a phone</title>
+
+<link rel="stylesheet" href="../dictionary.css">
+</head>
+<body>
+<!-- title: The home page: the button ends the header row on desktop, and the hero's search row on a phone -->
+<style>
+  /* What the build adds to app.scss: the button at the right of wherever the search field is. */
+  .theme-toggle { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 2.75rem; height: 2.75rem; padding: 0; color: var(--secondary); background: none; border: 0; border-radius: 0.375rem; cursor: pointer; }
+  .theme-toggle:hover { color: var(--accent); }
+  .theme-toggle svg { width: 1.25rem; height: 1.25rem; }
+  .theme-toggle .icon-sun { display: none; }
+  @media (prefers-color-scheme: dark) { .theme-toggle .icon-sun { display: block; } .theme-toggle .icon-moon { display: none; } }
+  .site-header-inner > .theme-toggle { margin-left: auto; }
+  .hero-tools { display: flex; align-items: center; gap: 0.25rem; }
+  .hero-tools > .search { flex: 1 1 auto; }
+  .hero-tools > .theme-toggle { display: none; }
+  @media (max-width: 39.99rem) {
+    .site-header-inner > .theme-toggle { display: none; }
+    .hero-tools > .theme-toggle { display: inline-flex; }
+  }
+</style>
+<header class="site-header">
+  <div class="container container--wide site-header-inner">
+    <a class="site-title" href="#"><span lang="ja">語感</span> <span class="site-title-word">Dictionary</span></a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="#">Vocabulary</a>
+      <a href="#">Kanji</a>
+      <a href="#">Grammar</a>
+    </nav>
+    <button class="theme-toggle" type="button" aria-label="Dark theme">
+      <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+      <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="content">
+  <div class="container">
+    <div class="home-hero">
+      <h1>Japanese dictionary</h1>
+      <p class="home-lede">Look up any word, kanji or grammar point, or see the words each step of your kanji book unlocks.</p>
+      <div class="hero-tools">
+        <form class="search search--hero" role="search" action="#">
+          <label class="visually-hidden" for="search-input">Search the dictionary</label>
+          <input id="search-input" class="search-input" type="search" name="q" placeholder="Search words, kanji and grammar" autocomplete="off">
+        </form>
+        <button class="theme-toggle" type="button" aria-label="Dark theme">
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+</main>
+</body>
+</html>

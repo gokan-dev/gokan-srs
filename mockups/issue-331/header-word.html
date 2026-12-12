@@ -1,0 +1,47 @@
+<!-- app: dictionary -->
+<!-- title: A word page's header with the theme button after the search field (a moon on light, a sun on dark) -->
+<style>
+  /* What the build adds to app.scss: the search and the button share one row, the button at its right. */
+  .site-tools { display: flex; align-items: center; gap: 0.25rem; flex: 1 1 16rem; min-width: 0; margin-left: auto; max-width: calc(24rem + 3rem); }
+  .site-tools > .search { margin: 0; max-width: none; flex: 1 1 auto; }
+  @media (max-width: 39.99rem) { .site-tools { flex-basis: 100%; max-width: none; margin: 0 0 0.5rem; } }
+  .theme-toggle { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 2.75rem; height: 2.75rem; padding: 0; color: var(--secondary); background: none; border: 0; border-radius: 0.375rem; cursor: pointer; }
+  .theme-toggle:hover { color: var(--accent); }
+  .theme-toggle svg { width: 1.25rem; height: 1.25rem; }
+  .theme-toggle .icon-sun { display: none; }
+  @media (prefers-color-scheme: dark) { .theme-toggle .icon-sun { display: block; } .theme-toggle .icon-moon { display: none; } }
+</style>
+<header class="site-header">
+  <div class="container container--wide site-header-inner">
+    <a class="site-title" href="#"><span lang="ja">語感</span> <span class="site-title-word">Dictionary</span></a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="#" aria-current="page">Vocabulary</a>
+      <a href="#">Kanji</a>
+      <a href="#">Grammar</a>
+    </nav>
+    <div class="site-tools">
+      <form class="search" role="search" action="#">
+        <label class="visually-hidden" for="search-input">Search the dictionary</label>
+        <input id="search-input" class="search-input" type="search" name="q" placeholder="Search words, kanji and grammar" autocomplete="off">
+      </form>
+      <button class="theme-toggle" type="button" aria-label="Dark theme">
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="content">
+  <div class="container container--wide">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="#">Dictionary</a><span class="breadcrumb-sep" aria-hidden="true">/</span><a href="#">Vocabulary</a><span class="breadcrumb-sep" aria-hidden="true">/</span><span aria-current="page" lang="ja">食べる</span></nav>
+    <header class="entry-head">
+      <div class="entry-line">
+        <h1 class="entry-word" lang="ja">食べる</h1>
+        <p class="entry-sub" lang="ja">たべる</p>
+        <p class="entry-sub entry-romaji" lang="ja-Latn">taberu</p>
+      </div>
+      <p class="entry-gloss">to eat</p>
+    </header>
+  </div>
+</main>
