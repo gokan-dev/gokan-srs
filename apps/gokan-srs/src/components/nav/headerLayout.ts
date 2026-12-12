@@ -1,9 +1,10 @@
 /**
  * Where something sticky under the header sticks (a detail page's tab row, the kanji grid's
- * toolbar): under the header from `md`, where it sticks and is `h-16`, at the top below it, where
- * it scrolls away.
+ * toolbar): under the header from `md`, where it sticks and is 65px tall (its `h-16` row and its
+ * 1px `border-b`), at the top below it, where it scrolls away. `index.css`'s `scroll-padding-top`
+ * is the same height.
  */
-export const BELOW_HEADER = 'top-0 md:top-16';
+export const BELOW_HEADER = 'top-0 md:top-[calc(4rem+1px)]';
 
 /**
  * The header's frame. From `md`, where it is one row, it stays at the top of the viewport (above

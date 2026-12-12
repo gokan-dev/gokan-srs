@@ -19,7 +19,7 @@ describe('headerClass', () => {
 });
 
 describe('BELOW_HEADER', () => {
-    it('sticks at the top below md and under the h-16 header from it', () => {
-        expect(classes(BELOW_HEADER)).toEqual(['top-0', 'md:top-16']);
+    it('sticks at the top below md and under the header from it, its h-16 row and its 1px border', () => {
+        expect(classes(BELOW_HEADER)).toEqual(['top-0', 'md:top-[calc(4rem+1px)]']);
     });
 });
