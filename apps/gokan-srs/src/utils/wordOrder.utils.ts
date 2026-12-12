@@ -113,7 +113,8 @@ export function isLearnableNow(vocabId: string, context: WordOrderContext, learn
     if (learner.order === 'kklc') return (context.kanjiStep.get(vocabId) ?? Infinity) <= learner.kanjiStep;
     if (learner.ignoreKnownKanji) return true;
     const kanji = context.kanjiOf.get(vocabId);
-    return kanji !== undefined && coverageReadable({ containedKanji: kanji, usuallyKana: context.usuallyKana.has(vocabId) }, k => learner.knownKanji.has(k));
+    // Kana words are decided above; the agreement test (`kono` under kanji_coverage) holds this and the deck to one answer.
+    return kanji !== undefined && coverageReadable({ containedKanji: kanji }, k => learner.knownKanji.has(k));
 }
 
 /** Lower sorts first. Words a key knows nothing about go last. */

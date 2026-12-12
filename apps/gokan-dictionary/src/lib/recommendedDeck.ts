@@ -44,14 +44,15 @@ export function recommendedDeck(frequency: FrequencyIndex, order: KanjiOrderList
     // The words each step makes readable, with their frequency rank, in frequency order. Knowing
     // more kanji never makes a word unreadable, so a word's step is its last kanji's: the word is
     // put there if the order's rule (coverageReadable) reads it then, and nowhere otherwise (a
-    // word learned in kana). A word with a kanji the order does not teach lands at step Infinity,
-    // which no step reaches.
+    // word learned in kana). A word with a kanji the order does not teach is left out before the
+    // rule is asked.
     const readableAt = new Map<number, [string, number][]>();
     const stepOf = (kanji: string) => positions.get(kanji) ?? Infinity;
     frequency.forEach((entry, rank) => {
         kanjiOf.set(entry.id, entry.containedKanji);
         let from = 1;
         for (const kanji of entry.containedKanji) from = Math.max(from, stepOf(kanji));
+        if (from === Infinity) return;
         if (!coverageReadable(entry, kanji => stepOf(kanji) <= from)) return;
         let words = readableAt.get(from);
         if (words === undefined) readableAt.set(from, words = []);
