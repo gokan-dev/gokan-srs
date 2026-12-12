@@ -1,0 +1,133 @@
+<!-- app: dictionary -->
+<!-- title: Home page: search, what is here, Study with Gokan SRS, About -->
+<style>
+  /* New rules for home.scss (the drawing's only new CSS). The page is on the wide measure (container--wide);
+     its running text keeps the reading width the download help and the intros use (36rem). */
+  .home-lede, .home-app-lead, .home-app-points, .home-about p { max-width: 36rem; }
+  .home-app-lead { color: var(--secondary); margin: 0 0 1rem; }
+  .home-app-points { margin: 0 0 1.5rem; padding-left: 1.25rem; color: var(--secondary); }
+  .home-app-points li + li { margin-top: 0.25rem; }
+  /* The hub large, the grammar library and the statistics smaller beside it; stacked on a phone. */
+  .home-app-shots { list-style: none; padding: 0; margin: 0 0 1.5rem; display: grid; gap: 1.5rem 1rem; grid-template-columns: minmax(0, 1fr); align-items: start; }
+  @media (min-width: 40rem) {
+    .home-app-shots { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+    .home-app-shots li:first-child { grid-row: span 2; }
+  }
+  .home-app-shots figure { margin: 0; }
+  .home-app-shots img { display: block; width: 100%; height: auto; border: 1px solid var(--divider); border-radius: 0.375rem; }
+  .home-app-shots figcaption { margin-top: 0.5rem; color: var(--tertiary); font-size: 0.875rem; }
+  /* Both stills are in the markup and the theme shows one. The build keys this on #331's theme control
+     (System, Light, Dark); the drawing stands in with the system scheme the renderer emulates. */
+  .home-shot-dark { display: none !important; }
+  @media (prefers-color-scheme: dark) {
+    .home-shot-light { display: none !important; }
+    .home-shot-dark { display: block !important; }
+  }
+  /* The one filled button (today's app-panel-action, renamed now that the mixin is gone). */
+  .home-app-action { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0.5rem 1rem; border-radius: 0.375rem; background-color: var(--accent); color: var(--accent-contrast); font-weight: 600; }
+  .home-app-action:hover { background-color: var(--accent-hover); color: var(--accent-contrast); text-decoration: none; }
+</style>
+<a class="skip-link" href="#content">Skip to content</a>
+<header class="site-header">
+  <div class="container container--wide site-header-inner">
+    <a class="site-title" href="#"><span lang="ja">語感</span> <span class="site-title-word">Dictionary</span></a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="#">Vocabulary</a>
+      <a href="#">Kanji</a>
+      <a href="#">Grammar</a>
+    </nav>
+  </div>
+</header>
+
+<main id="content" tabindex="-1">
+  <div class="container container--wide">
+    <nav class="locale-switch" aria-label="Languages"><a href="#" hreflang="zh-Hans" lang="zh-Hans">中文</a></nav>
+
+    <div class="home-hero">
+      <h1>Japanese dictionary</h1>
+      <p class="home-lede">Look up any word, kanji or grammar point, or see the words each step of your kanji book unlocks.</p>
+      <form class="search search--hero" role="search" action="#">
+        <label class="visually-hidden" for="search-input">Search the dictionary</label>
+        <input id="search-input" class="search-input" type="search" name="q" placeholder="Search words, kanji and grammar" autocomplete="off">
+      </form>
+    </div>
+
+    <section class="section">
+      <h2>Browse</h2>
+      <ul class="tiles" style="--tiles: 4">
+        <li><a class="tile" href="#"><span class="tile-title">Kanji learning orders</span><span class="tile-meta">KKLC, RTK and more</span><span class="tile-blurb">The words you can read at each step of your kanji book.</span></a></li>
+        <li><a class="tile" href="#"><span class="tile-title">Vocabulary</span><span class="tile-meta">By JLPT level</span><span class="tile-blurb">Readings, meanings, forms and example sentences.</span></a></li>
+        <li><a class="tile" href="#"><span class="tile-title">Kanji</span><span class="tile-meta">2,136 characters</span><span class="tile-blurb">The words that use each character.</span></a></li>
+        <li><a class="tile" href="#"><span class="tile-title">Grammar</span><span class="tile-meta">612 points</span><span class="tile-blurb">Patterns, explanations and worked examples.</span></a></li>
+      </ul>
+    </section>
+
+    <section class="section">
+      <h2>Study lists</h2>
+      <ul class="tiles" style="--tiles: 4">
+        <li><a class="tile" href="#"><span class="tile-title">JLPT vocabulary</span><span class="tile-meta">N5 to N1 · Anki decks</span><span class="tile-blurb">Every word of a level, in one list.</span></a></li>
+        <li><a class="tile" href="#"><span class="tile-title">JLPT kanji</span><span class="tile-meta">N5 to N1</span><span class="tile-blurb">Every kanji of a level, with its common words.</span></a></li>
+        <li><a class="tile" href="#"><span class="tile-title">JLPT grammar</span><span class="tile-meta">N5 to N1</span><span class="tile-blurb">Every pattern of a level, with an example.</span></a></li>
+        <li><a class="tile" href="#"><span class="tile-title">Most common words</span><span class="tile-meta">Top 100 to 10,000 · Anki decks</span><span class="tile-blurb">The words met most often, most frequent first.</span></a></li>
+      </ul>
+    </section>
+
+    <section class="section">
+      <h2>Common words</h2>
+      <ul class="entry-list">
+        <li><a href="#" lang="ja">学校<span>がっこう</span><span lang="en">school</span></a></li>
+        <li><a href="#" lang="ja">食べる<span>たべる</span><span lang="en">to eat</span></a></li>
+        <li><a href="#" lang="ja">時間<span>じかん</span><span lang="en">time, hours</span></a></li>
+        <li><a href="#" lang="ja">友達<span>ともだち</span><span lang="en">friend, companion</span></a></li>
+        <li><a href="#" lang="ja">分かる<span>わかる</span><span lang="en">to understand</span></a></li>
+      </ul>
+    </section>
+
+    <section class="section" aria-labelledby="home-app-heading">
+      <h2 id="home-app-heading">Study with Gokan SRS</h2>
+      <p class="home-app-lead">Tell Gokan your kanji book and how far you are, and it schedules the words you can read.</p>
+      <ul class="home-app-points">
+        <li>You type the reading and the meaning, small typos forgiven.</li>
+        <li>Example sentences read aloud, and grammar practice.</li>
+        <li>New words come in the order of the kanji you know.</li>
+      </ul>
+      <ul class="home-app-shots">
+        <li>
+          <figure>
+            <img class="home-shot-light" src="../../../ressources/gokan-srs-hub-light.png" width="2560" height="1920" alt="The Gokan SRS hub: reviews due today and new words waiting">
+            <img class="home-shot-dark" src="../../../ressources/gokan-srs-hub.png" width="2560" height="1920" alt="The Gokan SRS hub: reviews due today and new words waiting">
+            <figcaption>Today's reviews and new words.</figcaption>
+          </figure>
+        </li>
+        <li>
+          <figure>
+            <img class="home-shot-light" src="../../../ressources/gokan-srs-grammar-library-light.png" width="2560" height="1440" alt="The Gokan SRS grammar library: points grouped by family, each with its status">
+            <img class="home-shot-dark" src="../../../ressources/gokan-srs-grammar-library.png" width="2560" height="1440" alt="The Gokan SRS grammar library: points grouped by family, each with its status">
+            <figcaption>The grammar library, with your status on each point.</figcaption>
+          </figure>
+        </li>
+        <li>
+          <figure>
+            <img class="home-shot-light" src="../../../ressources/gokan-srs-statistics-light.png" width="2560" height="2000" alt="Gokan SRS statistics: knowledge growth over 90 days and JLPT coverage by level">
+            <img class="home-shot-dark" src="../../../ressources/gokan-srs-statistics.png" width="2560" height="2000" alt="Gokan SRS statistics: knowledge growth over 90 days and JLPT coverage by level">
+            <figcaption>Your statistics: growth and JLPT coverage.</figcaption>
+          </figure>
+        </li>
+      </ul>
+      <a class="home-app-action" href="#" data-umami-event="app_link" data-umami-event-placement="home">Try Gokan SRS</a>
+    </section>
+
+    <p class="meta home-counts">23,410 words · 2,136 kanji · 612 grammar points · 148,902 example sentences</p>
+
+    <section class="section home-about">
+      <h2>About</h2>
+      <p>Built on the open, CC BY-SA-licensed <a href="#">gokan-dataset</a>: JMdict definitions, Tatoeba sentences, JLPT levels, and pitch accents from Wiktionary and UniDic. To remember what you look up, learn it with spaced repetition in <a href="#">Gokan SRS</a>.</p>
+    </section>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="container container--wide">
+    <p>Data from the open, CC BY-SA-licensed <a href="#">gokan-dataset</a>. To learn these words with spaced repetition, try <a href="#">Gokan SRS</a>.</p>
+  </div>
+</footer>

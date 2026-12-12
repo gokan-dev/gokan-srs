@@ -1,0 +1,69 @@
+<!-- app: dictionary -->
+<!-- title: Word page: KKLC step in the header facts, no app panel after Meanings -->
+<header class="site-header">
+  <div class="container container--wide site-header-inner">
+    <a class="site-title" href="#"><span lang="ja">語感</span> <span class="site-title-word">Dictionary</span></a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="#" aria-current="page">Vocabulary</a>
+      <a href="#">Kanji</a>
+      <a href="#">Grammar</a>
+    </nav>
+    <form class="search" role="search" action="#">
+      <label class="visually-hidden" for="search-input">Search the dictionary</label>
+      <input id="search-input" class="search-input" type="search" name="q" placeholder="Search words, kanji and grammar" autocomplete="off">
+    </form>
+  </div>
+</header>
+
+<main id="content" tabindex="-1">
+  <div class="container container--wide">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="#">Dictionary</a><span class="breadcrumb-sep" aria-hidden="true">/</span><a href="#">Vocabulary</a><span class="breadcrumb-sep" aria-hidden="true">/</span><span aria-current="page" lang="ja">学校</span></nav>
+
+    <header class="entry-head">
+      <div class="entry-line">
+        <h1 class="entry-word" lang="ja">学校</h1>
+        <p class="entry-sub" lang="ja">がっこう</p>
+        <p class="entry-sub entry-romaji" lang="ja-Latn">gakkō</p>
+      </div>
+
+      <p class="entry-gloss">school</p>
+
+      <p class="chips"><a class="chip" href="#">JLPT N5</a></p>
+
+      <dl class="entry-facts">
+        <div>
+          <dt>How common</dt>
+          <dd><span class="frequency-meter" aria-hidden="true"><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span></span>Very common · <span class="meta">Top 500 words</span></dd>
+        </div>
+        <div>
+          <dt>Kanji order</dt>
+          <dd><a href="#">KKLC step 212</a></dd>
+        </div>
+        <div>
+          <dt>Textbooks</dt>
+          <dd>Genki L1</dd>
+        </div>
+      </dl>
+    </header>
+
+    <div class="entry-layout" data-detail-panels>
+      <div class="entry-main">
+        <div id="dict" class="detail-panel" data-default-panel>
+          <section class="section">
+            <h2>Meanings</h2>
+            <ol class="sense-list" start="1" lang="en">
+              <li><p class="sense-pos">Noun</p>school</li>
+            </ol>
+          </section>
+          <section class="section">
+            <div class="section-head"><h2>Examples</h2></div>
+            <ul class="sentence-list">
+              <li><p lang="ja">学校まで歩いて十分です。</p><p class="sentence-en">It is a ten-minute walk to school.</p></li>
+              <li><p lang="ja">明日は学校が休みだ。</p><p class="sentence-en">There is no school tomorrow.</p></li>
+            </ul>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
