@@ -853,6 +853,14 @@ export function pagesOf(source: DictionaryData, locale: ServedLocale) {
         return Promise.all(steps.flatMap(({ step, wordIds }) => wordIds.map(async id => ({ ...(await wordFacts(id)).row, step: stepLabel({ order, step }) }))));
     }
 
+    /** A range's list's order and range, by the steps it names: its every word and its part of the deck alike. */
+    async function rangeOfList(list: Extract<DownloadList, { type: 'kanjiRange' | 'kanjiRangeDeck' }>) {
+        const { order, ranges } = await rangesOf(list.order);
+        const range = ranges.find(candidate => candidate.first === list.range.first && candidate.last === list.range.last);
+        if (range === undefined) throw new PageNotFound(`no range ${kanjiRangeSlug(list.range)} in ${list.order}`);
+        return { order, range };
+    }
+
     /** A list's table and its name (its first page's heading), in the page's order; a list the locale does not have is a PageNotFound. */
     async function downloadTable(list: DownloadList, columns: Messages['download']['columns']): Promise<{ name: string; table: DownloadTable }> {
         switch (list.type) {
@@ -889,9 +897,7 @@ export function pagesOf(source: DictionaryData, locale: ServedLocale) {
                 return { name: messages.kanjiOrderHeading(order), table: wordTable(await stepRows(order, ranges.flatMap(range => range.steps)), columns) };
             }
             case 'kanjiRange': {
-                const { order, ranges } = await rangesOf(list.order);
-                const range = ranges.find(candidate => candidate.first === list.range.first && candidate.last === list.range.last);
-                if (range === undefined) throw new PageNotFound(`no range ${kanjiRangeSlug(list.range)} in ${list.order}`);
+                const { order, range } = await rangeOfList(list);
                 return { name: messages.kanjiRangeHeading(order, range), table: wordTable(await stepRows(order, range.steps), columns) };
             }
             // The recommended deck (#321): each word with the step that put it in the deck.
@@ -900,9 +906,7 @@ export function pagesOf(source: DictionaryData, locale: ServedLocale) {
                 return { name: messages.download.recommendedName(order), table: wordTable(await stepRows(order, await orderDeck(order.id)), columns) };
             }
             case 'kanjiRangeDeck': {
-                const { order, ranges } = await rangesOf(list.order);
-                const range = ranges.find(candidate => candidate.first === list.range.first && candidate.last === list.range.last);
-                if (range === undefined) throw new PageNotFound(`no range ${kanjiRangeSlug(list.range)} in ${list.order}`);
+                const { order, range } = await rangeOfList(list);
                 return { name: messages.download.recommendedRangeName(order, range), table: wordTable(await stepRows(order, deckRange(await orderDeck(order.id), range)), columns) };
             }
         }

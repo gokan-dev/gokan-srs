@@ -1,10 +1,10 @@
 <script lang="ts">
-  import { listPagePath, type DownloadList } from '../lib/listDownload';
-  import { absoluteUrl } from '../lib/urls';
+  import type { DownloadList } from '../lib/listDownload';
   import DownloadLine from './DownloadLine.svelte';
+  import PrintCredit from './PrintCredit.svelte';
   import { pageLocale } from './pageLocale';
 
-  const { urls, messages } = pageLocale();
+  const { messages } = pageLocale();
 
   /**
    * The end of a list page's intro (#295): the line linking the list's download, with what the
@@ -18,9 +18,6 @@
   }
 
   let { list, holds }: Props = $props();
-
-  /** The list's address as a printed page names it: no scheme. */
-  const site = $derived(absoluteUrl(listPagePath(urls, list)).replace(/^https?:\/\//, ''));
 </script>
 
 <DownloadLine {list} label={messages.download.link} {holds} />
@@ -34,4 +31,4 @@
   </ol>
   <p>{messages.download.help.spreadsheet}</p>
 </details>
-<p class="meta print-only">{messages.download.printCredit(site)}</p>
+<PrintCredit {list} />

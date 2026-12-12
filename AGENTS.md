@@ -412,7 +412,8 @@ gokan-dictionary:
   `columns`, `levels` for a row of the five JLPT levels, a tile's `hreflang`; enforced: `one-tile`),
   `pages/LevelLinks.svelte` (every row of sibling links led by a word, "Other levels:", "Jump to:";
   enforced: `one-level-nav`), `pages/DownloadLine.svelte` (every list download's line, the markup
-  check-build finds downloads by; enforced: `one-download-line`), `pages/StudyWays.svelte` (a kanji
+  check-build finds downloads by; enforced: `one-download-line`), `pages/PrintCredit.svelte` (the credit a printed list page
+  carries in its download's place), `pages/StudyWays.svelte` (a kanji
   order's and range's Study this order: the app and Anki as two cards), `pages/Chip.svelte` (neutral
   metadata), `pages/Pager.svelte`.
 - Sentences: `pages/SentenceText.svelte` renders runs from `lib/furigana.ts`

@@ -1,10 +1,10 @@
 <script lang="ts">
   import { APP_LINK_EVENT, type AppLink } from '../lib/appLinks';
   import type { PanelCopy } from '../lib/messages';
-  import { listPagePath, type DownloadList } from '../lib/listDownload';
-  import { absoluteUrl } from '../lib/urls';
+  import type { DownloadList } from '../lib/listDownload';
   import DownloadLine from './DownloadLine.svelte';
   import LinkedText from './LinkedText.svelte';
+  import PrintCredit from './PrintCredit.svelte';
   import { pageLocale } from './pageLocale';
 
   /**
@@ -16,7 +16,7 @@
    */
   interface Props {
     heading: string;
-    /** The app panel's link and copy for the page (appPanel.order, appPanel.range): its sentence leads the card's lines. */
+    /** The app panel's link and copy for the page (appPanel.order, appPanel.range): its sentence leads the card, above its two lines. */
     app: { link: AppLink; copy: PanelCopy };
     anki: {
       lead: string;
@@ -31,9 +31,6 @@
 
   const { urls, messages, linkLang } = pageLocale();
   const words = messages.studyWays;
-
-  /** The page's address as a printed page names it: no scheme. */
-  const site = $derived(absoluteUrl(listPagePath(urls, anki.all.list)).replace(/^https?:\/\//, ''));
 </script>
 
 <section class="study-ways" aria-labelledby="study-ways-heading">
@@ -41,8 +38,8 @@
   <ul class="study-ways-list">
     <li class="study-way study-way--app">
       <h3>{words.app}</h3>
+      <p><LinkedText parts={app.copy.text} /></p>
       <ul>
-        <li><LinkedText parts={app.copy.text} /></li>
         {#each words.appPoints as point (point)}
           <li>{point}</li>
         {/each}
@@ -66,4 +63,4 @@
     </li>
   </ul>
 </section>
-<p class="meta print-only">{messages.download.printCredit(site)}</p>
+<PrintCredit list={anki.all.list} />

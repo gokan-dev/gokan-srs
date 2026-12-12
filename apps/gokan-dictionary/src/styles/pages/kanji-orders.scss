@@ -67,6 +67,11 @@
     align-self: flex-start;
   }
 
+  // The help's paragraph and its import steps, apart by the card's gap between lines.
+  .download-help ol {
+    margin-top: $space-1;
+  }
+
   // Each file a line of its own: its link a full tap target tall, what it holds right under it.
   .list-download {
     flex-direction: column;
