@@ -2759,7 +2759,8 @@ async function checkKeigoTables(tab: Tab, app: string, dictionary: string, width
  */
 const ORDER_STEP_WORDS = [{ id: '1323370', order: 'kklc' }, { id: '1278350', order: 'frequency' }];
 const ORDER_STEP_LOCALES = DICTIONARY_PAGES.some(page => page.path.startsWith('/zh-hans/')) ? ['', '/zh-hans'] : [''];
-const ORDER_STEP_PAGES = ORDER_STEP_LOCALES.flatMap(locale => ORDER_STEP_WORDS.map(({ id, order }) => ({ path: `${locale}/vocab/${id}/`, order, chinese: locale !== '' })));
+// Ready on the fact's own label: 巷's page names no JLPT level.
+const ORDER_STEP_PAGES = ORDER_STEP_LOCALES.flatMap(locale => ORDER_STEP_WORDS.map(({ id, order }) => ({ path: `${locale}/vocab/${id}/`, order, chinese: locale !== '', ready: locale === '' ? 'Kanji order' : '汉字顺序' })));
 async function checkOrderStepFact(tab: Tab, { path, order, chinese }: (typeof ORDER_STEP_PAGES)[number], width: number): Promise<void> {
     const page = `dictionary ${path}`;
     const fact = await tab.evaluate<{ text: string; rendered: string; href: string; height: number; right: number; offLine: { fact: string; by: number }[]; overlaps: string[] } | null>(`(() => {
@@ -3930,7 +3931,7 @@ try {
     for (const path of SOURCE_CREDIT_PAGES) await checkSourceCreditGap(desktop, `http://127.0.0.1:${dictionary.port}/dictionary`, path, DESKTOP.width, false);
     // A word's kanji order fact on the line of its row at 1280px too, where every fact is on one row.
     for (const entry of ORDER_STEP_PAGES) {
-        await desktop.goto(`http://127.0.0.1:${dictionary.port}/dictionary${entry.path}`, 'JLPT');
+        await desktop.goto(`http://127.0.0.1:${dictionary.port}/dictionary${entry.path}`, entry.ready);
         await checkOrderStepFact(desktop, entry, DESKTOP.width);
     }
     for (const width of [DESKTOP.width, FULL_PAGE_WIDTH]) {
@@ -4190,7 +4191,7 @@ try {
             await checkLocaleSwitch(tab, `dictionary ${path}`, width);
         }
         for (const entry of ORDER_STEP_PAGES) {
-            await tab.goto(`http://127.0.0.1:${dictionary.port}/dictionary${entry.path}`, 'JLPT');
+            await tab.goto(`http://127.0.0.1:${dictionary.port}/dictionary${entry.path}`, entry.ready);
             await measure(tab, `dictionary ${entry.path}`, width, DICTIONARY_TAP_TARGETS);
             await checkOrderStepFact(tab, entry, width);
         }
