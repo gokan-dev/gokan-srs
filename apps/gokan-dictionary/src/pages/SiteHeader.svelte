@@ -26,7 +26,7 @@
   up is the purpose of this site, so it should never cost a trip back home. The container is
   the wide measure on every page, so the header lines up with the entry pages. The theme button
   is at the field's right (.site-tools); on the home page, whose hero is the field, it ends the
-  row here from 40rem and sits beside the hero's field on a phone (HomePage.svelte).
+  row here from 43rem (`$bp-header-row`) and sits beside the hero's field on a phone (HomePage.svelte).
 -->
 <header class="site-header">
   <div class="container container--wide site-header-inner">

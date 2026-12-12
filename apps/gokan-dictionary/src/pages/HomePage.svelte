@@ -27,7 +27,7 @@
 
 <!--
   The hero is the search field, so the header leaves its own out: one search field on screen. The
-  theme button is at its right on a phone; from 40rem it ends the header's row instead (home.scss).
+  theme button is at its right on a phone; from 43rem (`$bp-header-row`) it ends the header's row instead (home.scss).
 -->
 <PageLayout headerSearch={false}>
   <div class="home-hero">

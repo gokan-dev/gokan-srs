@@ -2,7 +2,7 @@ import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { compile } from 'sass';
 import { describe, expect, it } from 'vitest';
-import { storedThemeLine, switchTheme, THEME_KEY, themeOf } from './theme';
+import { applyStoredTheme, storedThemeLine, switchTheme, THEME_KEY, themeOf } from './theme';
 
 describe('switchTheme', () => {
     it('stores the other theme when it is not the system\'s', () => {
@@ -23,6 +23,21 @@ describe('themeOf', () => {
         expect(themeOf(null)).toBeNull();
         expect(themeOf(undefined)).toBeNull();
         expect(themeOf('system')).toBeNull();
+    });
+});
+
+describe('applyStoredTheme', () => {
+    it('applies the stored choice to a page that showed the other theme, and removes it when none is stored', () => {
+        const root: { dataset: Record<string, string | undefined> } = { dataset: { theme: 'light' } };
+        applyStoredTheme(root, 'dark');
+        expect(root.dataset.theme).toBe('dark');
+        applyStoredTheme(root, 'light');
+        expect(root.dataset.theme).toBe('light');
+        applyStoredTheme(root, null);
+        expect('theme' in root.dataset).toBe(false);
+        root.dataset.theme = 'dark';
+        applyStoredTheme(root, 'system');
+        expect('theme' in root.dataset).toBe(false);
     });
 });
 

@@ -34,3 +34,14 @@ export function switchTheme(shown: Theme, system: Theme): { theme: Theme; stored
 export function storedThemeLine(root: string): string {
     return `try{var t=localStorage.getItem('${THEME_KEY}');if(t)${root}.dataset.theme=t}catch(e){}`;
 }
+
+/**
+ * The stored choice applied to a page already shown: data-theme from `stored`, removed when no
+ * choice is stored. The rule of storedThemeLine, for a page the back/forward cache restores with
+ * the data-theme it had when the reader left it (a switch on a later page changed the choice since).
+ */
+export function applyStoredTheme(root: { dataset: Record<string, string | undefined> }, stored: string | null): void {
+    const theme = themeOf(stored);
+    if (theme) root.dataset.theme = theme;
+    else delete root.dataset.theme;
+}

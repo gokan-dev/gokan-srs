@@ -896,7 +896,9 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   compact, phones included: the logo shortened to 語感 (the word kept for screen readers), the nav
   in the small size, the items 8px apart, so the one-row header's search field keeps its whole
   placeholder beside the theme button (`check:layout` measures it at 688px and 864px; with the
-  button the row first fits at 43rem, not the phones' 40rem). Below 43rem (phones, and a little
+  button the row first fits at 43rem, not the phones' 40rem). On a phone the field shares its row
+  with the theme button too, and still shows its whole placeholder ("Search the dictionary",
+  short enough for the 320px row: `check:layout` measures it at 320px and 375px as well). Below 43rem (phones, and a little
   past them): at most two rows, the compact logo beside the nav, then the search field and the
   theme button, scrolling away with the page; a long list page ends with "Back to top"
   (`lib/backToTop.ts`: the server hook puts it where `PageLayout` marks, `data-back-to-top`, on a
@@ -1002,13 +1004,15 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   (`gokan-dictionary:theme`), or clears it when that is the system's own theme: a first visit,
   and a reader who switches back, follow the system, with no third state to pick. The head's
   pre-paint line sets `data-theme` on `<html>` from the stored choice before the stylesheet paints
-  (nothing when none is stored). The button holds both its names ("Dark theme", "Light theme",
+  (nothing when none is stored). The button holds both its names ("Use dark theme", "Use light theme",
   from the catalog), each drawn as its icon (a mask over the ink, the name pushed out of its box),
   the stylesheet showing the one for the theme shown, so the button is right before any script
   runs. Shown only under `@media (scripting: enabled)`: without JavaScript there is no button, and
   the page follows the system. An image with a light and a dark version is both `<img>`
   (`theme-image-light`, `theme-image-dark`, each `loading="lazy"`): the one for the theme shown is
-  displayed, so only it is fetched.
+  displayed, and browsers do not fetch a hidden lazy image (as Chromium and Firefox do), so in them
+  only it is fetched. A click elsewhere then Back shows the stored choice too: a page the
+  back/forward cache restores applies it again on `pageshow` (`applyStoredTheme`).
 - **Furigana toggle**: "Hide furigana" / "Show furigana", in the section header of every
   page with sentences. It sets `furigana-hidden` on `<html>` and remembers the choice in
   `localStorage` (read in a try/catch, shown by default). It lives in the search script

@@ -24,7 +24,7 @@ import { kanjiRowMainReadings, kanjiRowMeanings } from '@gokan/dataset-schema';
 import type { SearchGroup } from '@gokan/dataset-schema';
 import type { SearchIndexFile } from '../lib/types';
 import { searchIndexPaths } from '../lib/urls';
-import { switchTheme, THEME_KEY, themeOf, type Theme } from '../lib/theme';
+import { applyStoredTheme, switchTheme, THEME_KEY, themeOf, type Theme } from '../lib/theme';
 
 /**
  * Rows drawn at first, and added each time the list's end comes near (an IntersectionObserver on
@@ -459,6 +459,17 @@ function initThemeToggle(): void {
             }
         });
     }
+    // A page restored from the back/forward cache keeps the data-theme it had when the reader left
+    // it: after a switch on a later page, Back would show the old theme while the next page opens in
+    // the new one. The stored choice is applied again (the head's line runs only on a fresh load).
+    window.addEventListener('pageshow', event => {
+        if (!event.persisted) return;
+        try {
+            applyStoredTheme(root, localStorage.getItem(THEME_KEY));
+        } catch {
+            // Storage blocked: nothing was stored, the page keeps what it shows.
+        }
+    });
 }
 
 function init(): void {
