@@ -1,6 +1,6 @@
 // Every page's document: SvelteKit renders the page's body (app.html holds nothing else), and
 // this wraps it in the document its load chose (renderDocument), with the built assets' hrefs and
-// its alternates in the other locales, then refuses a page with Japanese text not marked
+// its alternates in the other locales, a long page's "Back to top" (lib/backToTop.ts), then refuses a page with Japanese text not marked
 // lang="ja" or a word row's English left under its lang="ja", and a page in another language
 // with English unmarked, English's chrome, its own words outside its lang, or a link leaving its
 // section unmarked, on every page however it is rendered. A page rendered on request also gets
@@ -16,6 +16,8 @@ import { catalogStrings, messagesFor } from '#lib/messages/index.ts';
 import { localeUrls } from '#lib/urls.ts';
 import { errorDocument } from '#lib/server/pages.ts';
 import { UMAMI_WEBSITE_ID } from '#lib/site.ts';
+import { withBackToTop } from '#lib/backToTop.ts';
+import { withoutBasePath } from '#lib/basePath.ts';
 
 /** Where app.html puts the body: everything before it is SvelteKit's head, which must stay empty. */
 const BODY_MARKER = '<!--gokan:body-->';
@@ -56,7 +58,8 @@ export function documentOf(rendered: string, locals: App.Locals, pathname: strin
         ...(player ? { playerScriptHref: playerScriptHref() } : {}),
         prePaintClasses: [...(script && PRE_PAINT_CLASS[script] ? [PRE_PAINT_CLASS[script]] : []), ...(player ? [PLAYER_PRE_PAINT_CLASS] : [])],
         // Stripped before trimming: SvelteKit's root component leaves a space beside its markers.
-        bodyHtml: stripHydrationMarkers(rendered.slice(at + BODY_MARKER.length)).trim(),
+        // A long page ends with "Back to top", where PageLayout marks (lib/backToTop.ts).
+        bodyHtml: withBackToTop(stripHydrationMarkers(rendered.slice(at + BODY_MARKER.length)).trim(), withoutBasePath(pathname), messagesFor(locale).chrome.backToTop),
         stylesheetHref: stylesheetHref(),
         ...(localeStylesheetHref(locale) ? { localeStylesheetHref: localeStylesheetHref(locale) } : {}),
         scriptHref: searchScriptHref(),

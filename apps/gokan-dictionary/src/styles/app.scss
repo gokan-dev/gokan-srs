@@ -71,6 +71,13 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+
+  // From 40rem the header stays at the top (.site-header): a jump to an anchor (a step, a
+  // section, #top) lands below it, not under it. A target's own scroll-margin-top is the room
+  // above its heading, on top of this.
+  @media (min-width: $bp-narrow) {
+    scroll-padding-top: $header-height;
+  }
 }
 
 body {
@@ -337,20 +344,33 @@ main {
 
 // -- Header and footer ------------------------------------------------------
 
+// From 40rem, where it is one row, the header stays at the top of the viewport, on the page
+// background, its bottom rule setting it off from the content scrolling under it: the next lookup
+// or section is always in reach. On a phone it is two rows, about a sixth of the screen, so it
+// scrolls away, and a long page ends with "Back to top" instead (.back-to-top).
 .site-header {
   border-bottom: 1px solid var(--divider);
   padding: $space-1 0;
+
+  @media (min-width: $bp-narrow) {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background-color: var(--background);
+  }
 }
 
-// One row on wide screens: logo, nav, search on the right. On phones the search field moves to
-// a second row of its own.
+// One row from 40rem: logo, nav, search on the right, the field taking what the others leave (so
+// the row never wraps and stays $header-height tall). On phones the search field moves to a
+// second row of its own.
 .site-header-inner {
   display: flex;
   align-items: center;
   gap: $space-1 $space-3;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
 
   @include narrow {
+    flex-wrap: wrap;
     gap: 0 $space-1;
   }
 }
@@ -399,6 +419,18 @@ main {
   }
 }
 
+// A long page's last line (lib/backToTop.ts): a plain link back up, a full tap target, the same on
+// every width.
+.back-to-top {
+  margin: $space-3 0 0;
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: $target;
+  }
+}
+
 .site-footer {
   border-top: 1px solid var(--divider);
   padding: $space-3 0;
@@ -410,7 +442,7 @@ main {
 
 .search {
   position: relative;
-  flex: 1 1 16rem;
+  flex: 1 1 0;
   min-width: 0;
   margin-left: auto;
   max-width: 24rem;
@@ -1004,6 +1036,7 @@ a.chip {
 
   .skip-link,
   .site-header,
+  .back-to-top,
   .site-footer,
   .locale-switch,
   .breadcrumb,

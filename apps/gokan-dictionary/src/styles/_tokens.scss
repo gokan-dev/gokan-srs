@@ -44,6 +44,10 @@ $radius: 0.375rem;
 $radius-pill: 999px;
 /// The smallest comfortable touch target.
 $target: 2.75rem;
+// The header's height from $bp-narrow, where it is one row and sticks (app.scss, .site-header): its
+// tallest item (a nav link, the search field: $target), its padding and its bottom rule. In-page
+// jumps land below it (scroll-padding-top).
+$header-height: calc(#{$target} + 2 * #{$space-1} + 1px);
 
 // -- Measure ----------------------------------------------------------------
 /// Reading measure for text-heavy pages.
