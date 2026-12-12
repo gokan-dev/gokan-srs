@@ -921,8 +921,9 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   page and each range's, after the intro, in place of the app panel and the download line: an h2
   ("Study this order", "Study these steps") over two cards, two ways to study the same order. Each
   card is the surface with a divider border, `rounded-md`, an h3 in the serif face: "In Gokan SRS"
-  carries the app panel's 3px accent edge, its sentence and two short lines on what the app adds as
-  a list, and its one button-styled link at the card's foot; "In Anki" says the deck is the same
+  carries the app panel's 3px accent edge, its sentence as a paragraph, then two short lines on what
+  the app adds as a list, and its one button-styled link at the card's foot (with the Anki help
+  open, the cards stop matching heights, so the link stays under its text: `checkStudyWays`); "In Anki" says the deck is the same
   order, fixed, then two download lines ("Recommended deck", "Every word"), each an underlined
   link a 44px tap target with its `.meta` note under it (the deck's word count and what it is,
   every word's and that a spreadsheet opens it), then one collapsed "About the files, and
