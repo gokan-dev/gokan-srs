@@ -187,6 +187,12 @@ const TILES_COMPONENT = 'apps/gokan-dictionary/src/pages/Tiles.svelte';
 const TILE_CLASS = /\bclass=(?:"[^"]*|\{[^}]*)(?<![\w-])tiles?(?![\w-])/;
 const LEVEL_LINKS_COMPONENT = 'apps/gokan-dictionary/src/pages/LevelLinks.svelte';
 const LEVEL_NAV_CLASS = /\bclass=(?:"[^"]*|\{[^}]*)(?<![\w-])level-nav(?![\w-])/;
+/**
+ * The app panel (#244), gone from every page (#327): the dictionary presents the app once, on its
+ * home page, never in a panel in the reading flow. Its component and its classes (`app-panel`,
+ * `app-panel-action`) are refused anywhere in the dictionary, so it does not come back by copy.
+ */
+const APP_PANEL = /\bAppPanel\b|(?<![\w-])app-panel(?![\w])/;
 // Every list download's line is DownloadLine.svelte's: check-build finds a page's downloads by its
 // exact markup (listDownload.ts, linkedDownloadsOf), so a line written by hand could hide one (#321 review).
 const DOWNLOAD_LINE_COMPONENT = 'apps/gokan-dictionary/src/pages/DownloadLine.svelte';
@@ -1012,6 +1018,11 @@ function check(files: string[]): Violation[] {
         if (/^apps\/gokan-dictionary\/src\/.*\.svelte$/.test(file) && file !== TILES_COMPONENT) {
             eachLine(text, l => TILE_CLASS.test(l), line =>
                 add({ file, line, rule: 'one-tile', message: 'Writes a tile by hand. Render the row with Tiles (pages/Tiles.svelte; `columns`, `levels`, a tile\'s `hreflang`), so every tile looks and links alike.' }));
+        }
+
+        if (/^apps\/gokan-dictionary\//.test(file)) {
+            eachLine(text, l => APP_PANEL.test(l), line =>
+                add({ file, line, rule: 'no-app-panel', message: 'The app panel is gone (#327): the dictionary presents the app on its home page only (Study with Gokan SRS), and a kanji order\'s "Study this order". A way into the app is the button `app-action`, never a panel in the reading flow.' }));
         }
 
         if (/^apps\/gokan-dictionary\/src\/.*\.svelte$/.test(file) && file !== LEVEL_LINKS_COMPONENT) {
