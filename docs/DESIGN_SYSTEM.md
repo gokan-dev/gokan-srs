@@ -676,8 +676,11 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
 (rules: AGENTS.md, Design rules; layout of the stylesheets: ARCHITECTURE.md).
 
 - **Tokens**: the same values as the table in section 2, written once in
-  `src/styles/app.scss` (`:root`, and a `prefers-color-scheme: dark` block: the dictionary
-  follows the system theme and has no toggle). Geometry and type stacks are Sass variables
+  `src/styles/app.scss` (`:root`, and the dark values in one `dark-theme` block, the
+  `_tokens.scss` mixin that emits it under the system's dark scheme unless the reader chose light,
+  `:root:not([data-theme="light"])`, and under the reader's dark choice always,
+  `:root[data-theme="dark"]`; screen only, so a printed page stays light). `color-scheme` follows
+  the colours. Geometry and type stacks are Sass variables
   in `_tokens.scss`, which emits no CSS; the font stacks reach the CSS once, as
   `--font-serif`/`--font-sans`/`--font-mincho`/`--font-gothic`.
 - **Colour language**: as section 2. Accent is a link, an action, focus or the current
@@ -896,7 +899,8 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   the search field, scrolling away with the page; a long list page ends with "Back to top"
   (`lib/backToTop.ts`: the server hook puts it where `PageLayout` marks, `data-back-to-top`, on a
   list page whose list is paged or has more rows than `FIRST_SCREEN_ROWS`); the home
-  page's hero is its search field, so the header leaves its own out. Nav links, pager
+  page's hero is its search field, so the header leaves its own out. The theme button ends the
+  search row (Theme button, below). Nav links, pager
   links, toggles, tiles, disclosure summaries and a link that is its row's one action (a
   kanji's book position, a range step's glyph) are at least 44px tall. On a phone a pager's
   links narrow to 36px wide with a 4px gap (still 44px tall), so a seven-page list's pager
@@ -987,6 +991,21 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   which draws the pitch accent. A reading the intro names (きねん or きんえん) never breaks across
   lines where it fits one, as in the app panel (the `whole-japanese` mixin, `check:layout` on
   `/romaji/kinen/`).
+- **Theme button** (issue 331): one icon button in the header, a moon on the light theme and a
+  sun on the dark one, secondary ink, accent on hover, no border or fill, 44px
+  (`pages/ThemeToggle.svelte`). It ends the search row: after the header's field from 40rem, after
+  it on a phone's second row (the field giving up its width); on the home page, whose field is the
+  hero, it ends the header's row from 40rem and the hero's search row on a phone. A click switches
+  light and dark and stores the theme it switches to in `localStorage`
+  (`gokan-dictionary:theme`), or clears it when that is the system's own theme: a first visit,
+  and a reader who switches back, follow the system, with no third state to pick. The head's
+  pre-paint line sets `data-theme` on `<html>` from the stored choice before the stylesheet paints
+  (nothing when none is stored), and both icons are in the markup, each with its name ("Dark theme",
+  "Light theme", from the catalog, visually hidden), the stylesheet showing the pair for the theme
+  shown, so the button is right before any script runs. Shown only under the head's `themeable`
+  class: without JavaScript there is no button, and the page follows the system. An image with a
+  light and a dark version is both `<img>` (`theme-image-light`, `theme-image-dark`, each
+  `loading="lazy"`): the one for the theme shown is displayed, so only it is fetched.
 - **Furigana toggle**: "Hide furigana" / "Show furigana", in the section header of every
   page with sentences. It sets `furigana-hidden` on `<html>` and remembers the choice in
   `localStorage` (read in a try/catch, shown by default). It lives in the search script

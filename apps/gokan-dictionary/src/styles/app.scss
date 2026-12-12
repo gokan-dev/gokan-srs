@@ -525,7 +525,22 @@ main {
   display: inline-flex;
 }
 
+// An image with a light and a dark version (the home page's screenshots of the app): both <img> are
+// in the markup, each `loading="lazy"`, and the one for the theme shown is displayed, so only it is
+// fetched and it follows the reader's choice, which a <picture> on prefers-color-scheme cannot.
+.theme-image-dark {
+  display: none;
+}
+
 @include dark-theme {
+  .theme-image-light {
+    display: none;
+  }
+
+  .theme-image-dark {
+    display: revert;
+  }
+
   .theme-toggle .to-dark {
     display: none;
   }
