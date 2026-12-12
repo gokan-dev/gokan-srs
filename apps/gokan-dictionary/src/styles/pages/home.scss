@@ -18,6 +18,28 @@ h2 + .app-panel {
   }
 }
 
+// The theme button (#331) at the right of the search field: beside the hero's on a phone, where the
+// header's first row has no room for it, ending the header's row from 40rem.
+.hero-tools {
+  display: flex;
+  align-items: center;
+  gap: $space-half;
+}
+
+.themeable .site-header-inner > .theme-toggle {
+  margin-left: auto;
+
+  @include narrow {
+    display: none;
+  }
+}
+
+.themeable .hero-tools > .theme-toggle {
+  @include not-narrow {
+    display: none;
+  }
+}
+
 .home-lede {
   color: var(--secondary);
   font-size: $text-lg;

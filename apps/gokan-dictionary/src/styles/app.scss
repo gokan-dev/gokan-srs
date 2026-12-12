@@ -40,6 +40,7 @@
 
 :root {
   @include light-colours;
+  color-scheme: light;
 
   // meta.inspect keeps the quotes: unquoted, Source Serif 4 is an invalid family name and
   // drops the whole stack.
@@ -49,20 +50,21 @@
   --font-gothic: #{meta.inspect($font-gothic-stack)};
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #12110F;
-    --surface: #1C1B18;
-    --surface-hover: #24221E;
-    --primary: #E8E4DC;
-    --secondary: #A8A29A;
-    --tertiary: #918B83;
-    --divider: #2C2A26;
-    --accent: #6B8FA8;
-    --accent-hover: #8AB4D4;
-    --accent-contrast: #12110F;
-    --error: #E0796D;
-  }
+// The dark theme's colours, under the system's dark scheme or the reader's choice (dark-theme,
+// _tokens.scss). color-scheme follows the colours, so scrollbars and form controls do too.
+@include dark-theme {
+  --background: #12110F;
+  --surface: #1C1B18;
+  --surface-hover: #24221E;
+  --primary: #E8E4DC;
+  --secondary: #A8A29A;
+  --tertiary: #918B83;
+  --divider: #2C2A26;
+  --accent: #6B8FA8;
+  --accent-hover: #8AB4D4;
+  --accent-contrast: #12110F;
+  --error: #E0796D;
+  color-scheme: dark;
 }
 
 * {
@@ -448,22 +450,88 @@ main {
 
 // -- Search -----------------------------------------------------------------
 
+// The header's search row: the field, then the theme button at its right (#331). It takes what the
+// logo and nav leave and keeps the field and the button to its right end; on a phone it is the
+// header's second row, the field giving up the button's width.
+.site-tools {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: $space-half;
+  flex: 1 1 0;
+  min-width: 0;
+
+  @include narrow {
+    flex-basis: 100%;
+    margin: 0 0 $space-1;
+  }
+}
+
 .search {
   position: relative;
   flex: 1 1 0;
   min-width: 0;
-  margin-left: auto;
   max-width: 24rem;
 
   @include narrow {
-    flex-basis: 100%;
     max-width: none;
-    margin: 0 0 $space-1;
   }
 
   &--hero {
     max-width: none;
-    margin: 0;
+  }
+}
+
+// The theme button (pages/ThemeToggle.svelte): a quiet icon in secondary ink, accent on hover like
+// the section links beside it, a 44px target. A moon on the light theme, a sun on the dark one, each
+// with its name: the stylesheet shows the pair for the theme shown, so the button is right before
+// any script runs. Shown only under the head's `themeable` class: without scripts it could do nothing.
+.theme-toggle {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: $target;
+  height: $target;
+  padding: 0;
+  color: var(--secondary);
+  background: none;
+  border: 0;
+  border-radius: $radius;
+  cursor: pointer;
+  transition: color $motion;
+  // Each icon with its name, the name visually hidden: kept inside the button.
+  position: relative;
+
+  &:hover {
+    color: var(--accent);
+  }
+
+  svg {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  .to-dark {
+    display: flex;
+  }
+
+  .to-light {
+    display: none;
+  }
+}
+
+.themeable .theme-toggle {
+  display: inline-flex;
+}
+
+@include dark-theme {
+  .theme-toggle .to-dark {
+    display: none;
+  }
+
+  .theme-toggle .to-light {
+    display: flex;
   }
 }
 

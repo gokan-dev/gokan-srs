@@ -11,8 +11,8 @@
 //     breakpoint has to be a Sass variable or it gets retyped in every file that responds to it.
 //
 //   - CSS custom properties (--accent, --surface, ...) for values that must change at RUNTIME.
-//     The dark theme swaps them under a prefers-color-scheme query, which build-time variables
-//     cannot express. They are declared once, in app.scss's :root, with the same values as
+//     The dark theme swaps them (dark-theme, below: the system's scheme or the reader's choice),
+//     which build-time variables cannot express. They are declared once, in app.scss's :root, with the same values as
 //     gokan-srs's index.css (docs/DESIGN_SYSTEM.md, Dictionary).
 //
 // So: colours are custom properties, geometry and type stacks are Sass variables, and nothing
@@ -89,6 +89,25 @@ $text-3xl: 1.875rem;
 $motion: 150ms ease-in-out;
 
 // -- Mixins -----------------------------------------------------------------
+
+/// Rules for the dark theme (#331), written once and emitted under both of its selectors: the
+/// system's dark scheme unless the reader chose light, and the reader's dark choice always
+/// (data-theme on <html>, set before the first paint: lib/theme.ts). At the top level, its content
+/// is :root's own declarations (the dark colours) or rules for elements in the page. Screen only: a
+/// printed page is always light (app.scss, Print).
+@mixin dark-theme {
+  @media screen and (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      @content;
+    }
+  }
+
+  @media screen {
+    :root[data-theme="dark"] {
+      @content;
+    }
+  }
+}
 
 /// A box that is an object (a tile, an entry in a grid of objects), not a page section.
 @mixin surface($padding: $space-2) {

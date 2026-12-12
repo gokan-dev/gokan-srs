@@ -1,6 +1,23 @@
+import { runInNewContext } from 'node:vm';
 import { describe, it, expect } from 'vitest';
 import { chineseWithoutLang, englishChromeOn, englishWithoutLang, escapeHtml, japaneseWithoutLang, latinInJapaneseRows, langOf, langOnChinesePage, linksLeavingSection, renderDocument, stripHydrationMarkers } from './documentShell';
 import { absoluteUrl, localeUrls } from './urls';
+import { THEME_KEY } from './theme';
+
+/** Runs the head's pre-paint line against a stub <html> and storage holding `stored` under the theme's key ('blocked': storage throws). */
+function runPrePaint(script: string, stored: string | null): { classes: string[]; theme: string | undefined } {
+    const classes: string[] = [];
+    const dataset: Record<string, string> = {};
+    const localStorage = {
+        getItem: (key: string) => {
+            if (stored === 'blocked') throw new Error('SecurityError');
+            return key === THEME_KEY ? stored : null;
+        },
+    };
+    const document = { documentElement: { classList: { add: (...names: string[]) => classes.push(...names) }, dataset } };
+    runInNewContext(script, { document, localStorage });
+    return { classes, theme: dataset.theme };
+}
 
 describe('escapeHtml', () => {
     it('escapes the five HTML-significant characters', () => {
@@ -34,17 +51,24 @@ describe('renderDocument', () => {
         expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
     });
 
-    it("sets a page script's class on <html> in the head, before the stylesheets and the body, and none without one", () => {
-        const html = renderDocument({ ...base, prePaintClasses: ['tabbed'] });
-        const at = html.indexOf("<script>document.documentElement.classList.add('tabbed')</script>");
+    it("sets the theme's and each page script's class on <html> in one call, in the head before the stylesheets and the body", () => {
+        const html = renderDocument({ ...base, prePaintClasses: ['tabbed', 'playable'] });
+        const at = html.indexOf("<script>var d=document.documentElement;d.classList.add('themeable', 'tabbed', 'playable');");
         expect(at).toBeGreaterThan(0);
         expect(at).toBeLessThan(html.indexOf('<link rel="stylesheet"'));
-        expect(renderDocument(base)).not.toContain('classList');
-        expect(renderDocument({ ...base, prePaintClasses: [] })).not.toContain('classList');
+        expect(renderDocument(base)).toContain("d.classList.add('themeable');");
+        expect(html.match(/<script>/g)).toHaveLength(1);
     });
 
-    it('sets every page script\'s class in one call: the tabs\' and the player\'s', () => {
-        expect(renderDocument({ ...base, prePaintClasses: ['tabbed', 'playable'] })).toContain("<script>document.documentElement.classList.add('tabbed', 'playable')</script>");
+    it("applies the stored theme in the head, before the stylesheet: data-theme only when a choice is stored", () => {
+        const html = renderDocument(base);
+        const script = /<script>([^<]*)<\/script>/.exec(html)?.[1] ?? '';
+        expect(html.indexOf(script)).toBeLessThan(html.indexOf('<link rel="stylesheet"'));
+        expect(runPrePaint(script, 'dark')).toEqual({ classes: ['themeable'], theme: 'dark' });
+        expect(runPrePaint(script, 'light')).toEqual({ classes: ['themeable'], theme: 'light' });
+        expect(runPrePaint(script, null)).toEqual({ classes: ['themeable'], theme: undefined });
+        expect(runPrePaint(script, 'sepia')).toEqual({ classes: ['themeable'], theme: undefined });
+        expect(runPrePaint(script, 'blocked')).toEqual({ classes: ['themeable'], theme: undefined });
     });
 
     it('names the page language on <html>', () => {

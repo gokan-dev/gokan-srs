@@ -97,6 +97,7 @@ export const zhHans: Messages = {
         search: { label: '搜索词典', placeholder: '搜索词汇、汉字和语法', results: '搜索结果' },
         hideFurigana: '隐藏注音',
         showFurigana: '显示注音',
+        theme: { dark: '深色主题', light: '浅色主题' },
         play: word => `播放${word}`,
         playSentence: '播放例句',
         voiceCredit: credit => ['语音：', { text: credit.text, lang: 'ja', href: credit.href }, '。'],

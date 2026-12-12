@@ -2,6 +2,7 @@
   import { pageLocale } from './pageLocale';
   import type { Section } from '../lib/types';
   import SearchBox from './SearchBox.svelte';
+  import ThemeToggle from './ThemeToggle.svelte';
 
   const { urls, messages, linkLang } = pageLocale();
 
@@ -23,7 +24,9 @@
 <!--
   The search field lives in the shared header rather than only on the home page: looking a word
   up is the purpose of this site, so it should never cost a trip back home. The container is
-  the wide measure on every page, so the header lines up with the entry pages.
+  the wide measure on every page, so the header lines up with the entry pages. The theme button
+  is at the field's right (.site-tools); on the home page, whose hero is the field, it ends the
+  row here from 40rem and sits beside the hero's field on a phone (HomePage.svelte).
 -->
 <header class="site-header">
   <div class="container container--wide site-header-inner">
@@ -33,6 +36,10 @@
         <a href={link.href} hreflang={linkLang(link.href)} aria-current={link.section === section ? 'page' : undefined}>{link.label}{#if linkLang(link.href)}<span class="lang-mark">{messages.chrome.inEnglish}</span>{/if}</a>
       {/each}
     </nav>
-    {#if search}<SearchBox />{/if}
+    {#if search}
+      <div class="site-tools"><SearchBox /><ThemeToggle /></div>
+    {:else}
+      <ThemeToggle />
+    {/if}
   </div>
 </header>

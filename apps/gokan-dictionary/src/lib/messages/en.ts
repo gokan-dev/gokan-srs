@@ -137,6 +137,7 @@ export const en: Messages = {
         search: { label: 'Search the dictionary', placeholder: 'Search words, kanji and grammar', results: 'Search results' },
         hideFurigana: 'Hide furigana',
         showFurigana: 'Show furigana',
+        theme: { dark: 'Dark theme', light: 'Light theme' },
         play: word => `Play ${word}`,
         playSentence: 'Play sentence',
         voiceCredit: credit => ['Audio: ', { text: credit.text, lang: 'ja', href: credit.href }, '.'],

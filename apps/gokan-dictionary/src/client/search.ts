@@ -1,6 +1,6 @@
 // The site's one page-wide script, plain DOM and TypeScript (no framework runtime on any page):
-// the search combobox in the header or the home hero, the /search/ results page, and the
-// furigana toggle. Both search views list one ranking across words, kanji and grammar points
+// the search combobox in the header or the home hero, the /search/ results page, the furigana
+// toggle and the theme button. Both search views list one ranking across words, kanji and grammar points
 // (rankedSearch, the order gokan-srs's header search lists), each row the app's two lines: the
 // thing itself, then its type chip and its gloss. Linked from every page; everything else on the site is static HTML.
 //
@@ -24,6 +24,7 @@ import { kanjiRowMainReadings, kanjiRowMeanings } from '@gokan/dataset-schema';
 import type { SearchGroup } from '@gokan/dataset-schema';
 import type { SearchIndexFile } from '../lib/types';
 import { searchIndexPaths } from '../lib/urls';
+import { switchTheme, THEME_KEY, themeOf, type Theme } from '../lib/theme';
 
 /**
  * Rows drawn at first, and added each time the list's end comes near (an IntersectionObserver on
@@ -426,8 +427,36 @@ function initFuriganaToggle(): void {
     apply();
 }
 
+// -- Theme button ---------------------------------------------------------------------
+
+/**
+ * The header's theme button (pages/ThemeToggle.svelte, #331): switches between light and dark,
+ * storing the choice, or clearing it when it is the system's own theme (switchTheme). The head's
+ * line applied the stored choice before the first paint, and the stylesheet draws the button for
+ * the theme shown, so only the click is wired here.
+ */
+function initThemeToggle(): void {
+    const root = document.documentElement;
+    const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
+    const system = (): Theme => (systemDark.matches ? 'dark' : 'light');
+    for (const button of document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]')) {
+        button.addEventListener('click', () => {
+            const { theme, stored } = switchTheme(themeOf(root.dataset.theme) ?? system(), system());
+            if (stored === null) delete root.dataset.theme;
+            else root.dataset.theme = theme;
+            try {
+                if (stored === null) localStorage.removeItem(THEME_KEY);
+                else localStorage.setItem(THEME_KEY, stored);
+            } catch {
+                // Not remembered, but still applied to this page.
+            }
+        });
+    }
+}
+
 function init(): void {
     initFuriganaToggle();
+    initThemeToggle();
     const form = document.querySelector<HTMLFormElement>('[data-search]');
     if (form) initCombobox(form);
     const resultsRoot = document.querySelector<HTMLElement>('[data-search-page]');

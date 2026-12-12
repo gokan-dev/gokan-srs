@@ -87,6 +87,8 @@ export interface Messages {
         /** The furigana toggle's two states (client/search.ts reads the second from the button). */
         hideFurigana: string;
         showFurigana: string;
+        /** The theme button's names, each the theme it switches to: "Dark theme" on the light theme. */
+        theme: { dark: string; light: string };
         /** A play button's accessible name: a word's, "Play 食べる"; a sentence's, `playSentence`. */
         play: (word: string) => string;
         playSentence: string;

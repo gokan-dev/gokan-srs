@@ -6,6 +6,7 @@
   import LinkedText from './LinkedText.svelte';
   import PageLayout from './PageLayout.svelte';
   import SearchBox from './SearchBox.svelte';
+  import ThemeToggle from './ThemeToggle.svelte';
   import Tiles from './Tiles.svelte';
   import VocabEntryList from './VocabEntryList.svelte';
 
@@ -24,12 +25,15 @@
   ]);
 </script>
 
-<!-- The hero is the search field, so the header leaves its own out: one search field on screen. -->
+<!--
+  The hero is the search field, so the header leaves its own out: one search field on screen. The
+  theme button is at its right on a phone; from 40rem it ends the header's row instead (home.scss).
+-->
 <PageLayout headerSearch={false}>
   <div class="home-hero">
     <h1>{home.heading}</h1>
     <p class="home-lede">{home.lede}</p>
-    <SearchBox hero />
+    <div class="hero-tools"><SearchBox hero /><ThemeToggle /></div>
   </div>
 
   <section class="section">
