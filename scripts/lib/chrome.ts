@@ -55,7 +55,8 @@ export interface Tab {
     /**
      * The whole page as a PNG, past the viewport's bottom too (the mockup stage's screenshots), with
      * fixed and sticky-bottom elements at the page's bottom as a reader scrolled to the end sees them,
-     * or with `viewportOnly` what the viewport shows (the README's shots and GIF frames).
+     * or with `viewportOnly` what the viewport shows (the README's shots and GIF frames). While a whole
+     * page is taken, viewport units (`vh`, `dvh`) and fixed overlays measure the whole page.
      */
     screenshot(viewportOnly?: boolean): Promise<Uint8Array>;
     /** Emulates `prefers-color-scheme` (the dictionary's dark theme follows it). */
