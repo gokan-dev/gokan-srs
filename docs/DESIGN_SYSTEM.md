@@ -291,7 +291,7 @@ logo (enforced, `no-tracking-wide`); use `type-label` instead. Weights in use: 4
   - The tab row: Dict, Sentences, Synonyms, Kanji, Related, Study, each only when it has
     content, no counts in the labels (each panel's result line gives them). `TabNav` in its
     page mode. Scrolled past its place the row sticks: under the app header between `md` and `lg`
-    (where the header sticks, `md:top-16`), at the viewport's top below `md` (where the header has
+    (where the header sticks, `md:top-[calc(4rem+1px)]`, its row and its border), at the viewport's top below `md` (where the header has
     scrolled away), on the page background with its `divider` line; a tab chosen while
     it is stuck brings its panel's top just under the row, one chosen while it is in place does
     not scroll, and the open tab tapped again while it is stuck goes back to its panel's top. On
@@ -405,16 +405,17 @@ logo (enforced, `no-tracking-wide`); use `type-label` instead. Weights in use: 4
   search field - just the logo (links to the hub), a search icon, and an "End session"
   ghost button. Its header does not stick.
 - **The header sticks on desktop, not on phones** (both apps, issue #328). Where the header is
-  one row, the app's from `md` (`h-16`) and the dictionary's from 40rem, it stays at the top of
+  one row, the app's from `md` (`h-16` and its border) and the dictionary's from 40rem, it stays at the top of
   the viewport (`sticky top-0`, on the page background, its `divider` line setting it off from the
   content scrolling under it), so the next lookup or section is in reach from the bottom of a long
   page. On a phone it scrolls away: the dictionary's is two rows there, about a sixth of a small
   screen, and the app's bottom tab bar already reaches every section from any scroll position.
-  Instead a long list ends with a plain "Back to top" link (no icon, a 44px target): in the app
-  under every paged list below `md`, drawn by `Pagination` itself; in the dictionary on every
+  Instead a long list ends with a plain "Back to top" (no icon, a 44px target): in the app
+  under every paged list below `md`, drawn by `Pagination` itself as a `TextButton` (a button, so
+  the URL's hash, a detail page's tab, is never touched); in the dictionary a link on every
   width, the page's last line after its level links, on any list page whose list is paged or runs
   past its first screen (`FIRST_SCREEN_ROWS`, section 8). What sticks under the header sticks under
-  it (`BELOW_HEADER`, `top-0 md:top-16`: a detail page's tab row, the kanji grid's toolbar), and
+  it (`BELOW_HEADER`, `top-0 md:top-[calc(4rem+1px)]`, the header's row and its border: a detail page's tab row, the kanji grid's toolbar), and
   in-page jumps land below it (`scroll-padding-top` on the root at its height, from the same
   width). Popovers, the search's results and sheets (`z-50`) stay above it (`z-30` in the app).
   Rejected: a floating back-to-top button (it only takes the reader up, floats over the content,
@@ -888,8 +889,11 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   inner container is the wide measure (960px) on every page, so it lines up with the entry
   pages. From 40rem: one row that never wraps (logo, nav, then the search field taking the rest,
   up to 24rem), sticky at the top (`$header-height`; section 5, The header sticks on desktop).
-  Phones (below 40rem): at most two rows, the logo shortened to 語感 beside the nav, then the
-  search field, scrolling away with the page; a long list page ends with "Back to top"
+  Up to 50rem (`$bp-header-compact`) the header is compact, phones included: the logo shortened
+  to 語感 (the word kept for screen readers), the nav in the small size, the items 8px apart, so
+  the one-row header's search field keeps its whole placeholder (`check:layout` measures it at
+  640px and 800px). Phones (below 40rem): at most two rows, the compact logo beside the nav, then
+  the search field, scrolling away with the page; a long list page ends with "Back to top"
   (`lib/backToTop.ts`: the server hook puts it where `PageLayout` marks, `data-back-to-top`, on a
   list page whose list is paged or has more rows than `FIRST_SCREEN_ROWS`); the home
   page's hero is its search field, so the header leaves its own out. Nav links, pager

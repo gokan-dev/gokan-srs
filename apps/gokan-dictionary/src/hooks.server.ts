@@ -2,10 +2,9 @@
 // this wraps it in the document its load chose (renderDocument), with the built assets' hrefs,
 // its alternates in the other locales and a long page's "Back to top" (lib/backToTop.ts), then
 // refuses a page with Japanese text not marked lang="ja" or a word row's English left under its
-// lang="ja", and a page in another language
-// with English unmarked, English's chrome, its own words outside its lang, or a link leaving its
-// section unmarked, on every page however it is rendered. A page rendered on request also gets
-// its Cache-Control here, by status.
+// lang="ja", and a page in another language with English unmarked, English's chrome, its own
+// words outside its lang, or a link leaving its section unmarked, on every page however it is
+// rendered. A page rendered on request also gets its Cache-Control here, by status.
 
 import { building } from '$app/env';
 import type { Handle, HandleServerError } from '@sveltejs/kit/hooks';
