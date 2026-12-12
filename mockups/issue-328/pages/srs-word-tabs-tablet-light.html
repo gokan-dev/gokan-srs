@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gokan SRS, the word 準備 scrolled into its Sentences: between md and lg (a 900px window, drawn in the desktop shot) the tab row sticks under the header, on a phone at the top</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@400;600&amp;family=Noto+Serif+JP:wght@400;600&amp;family=Inter:wght@400;500;600&amp;family=Noto+Sans+JP:wght@400;500&amp;display=swap" onload="this.onload=null;this.rel='stylesheet'" />
+<link rel="stylesheet" href="../srs.css">
+</head>
+<body class="bg-background text-primary font-sans">
+<!-- title: Gokan SRS, the word 準備 scrolled into its Sentences: between md and lg (a 900px window, drawn in the desktop shot) the tab row sticks under the header, on a phone at the top -->
+<!-- From md: a window 900px wide (between md and lg), drawn inside the desktop shot with the classes that width resolves to. -->
+<div class="hidden md:block py-8 px-6">
+  <p class="type-meta max-w-[900px] mx-auto mb-2">A window 900px wide, the page scrolled into Sentences</p>
+  <div class="max-w-[900px] mx-auto overflow-hidden border border-divider rounded-md bg-background">
+    <header class="sticky top-0 z-30 w-full border-b border-divider bg-background">
+      <div class="max-w-5xl mx-auto px-6 h-16 flex items-center gap-6">
+        <a href="#" class="shrink-0 rounded-md"><div class="flex items-center gap-3"><svg width="32" height="32" viewBox="0 0 100 100" fill="none" role="img" aria-label="Gokan SRS Logo"><circle cx="50" cy="50" r="46" class="stroke-primary" stroke-width="3" fill="none"/><text x="50" y="50" font-size="34" font-family="'Noto Serif JP', serif" text-anchor="middle" dominant-baseline="central" class="fill-primary" letter-spacing="2">語感</text></svg><span class="font-serif text-primary text-lg">Gokan SRS</span></div></a>
+        <nav aria-label="Main" class="flex items-center gap-5 h-full">
+          <a href="#" class="flex items-center h-full border-b-2 font-sans text-sm border-transparent text-secondary hover:text-primary">Study</a>
+          <a href="#" aria-current="page" class="flex items-center h-full border-b-2 font-sans text-sm border-accent text-primary">Vocabulary</a>
+          <a href="#" class="flex items-center h-full border-b-2 font-sans text-sm border-transparent text-secondary hover:text-primary">Grammar</a>
+          <a href="#" class="flex items-center h-full border-b-2 font-sans text-sm border-transparent text-secondary hover:text-primary">Listening</a>
+          <a href="#" class="flex items-center h-full border-b-2 font-sans text-sm border-transparent text-secondary hover:text-primary">Stats</a>
+          <a href="#" class="flex items-center h-full border-b-2 font-sans text-sm border-transparent text-secondary hover:text-primary">Kanji</a>
+        </nav>
+        <div class="flex-1"></div>
+        <div class="flex items-center gap-3 h-full">
+          <button type="button" aria-label="Search" class="flex items-center justify-center w-10 h-10 rounded-md text-secondary hover:text-primary hover:bg-surface-hover transition-colors cursor-pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></button>
+          <a href="#" aria-label="Settings" class="flex gap-2 items-center h-full border-b-2 font-sans text-sm border-transparent text-secondary hover:text-primary"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg></a>
+        </div>
+      </div>
+    </header>
+    <div class="w-full max-w-3xl mx-auto [--page-inset:1.5rem] px-(--page-inset) pb-6">
+      <!-- DetailBody's row: sticky md:top-16 between md and lg, right under the header. -->
+      <div data-detail-tabs class="sticky top-16 z-20 -mx-(--page-inset) bg-background">
+        <div role="tablist" aria-label="About this word" class="flex gap-6 overflow-x-auto [scrollbar-width:none] bg-[linear-gradient(var(--color-divider),var(--color-divider))] bg-no-repeat bg-bottom bg-size-[100%_1px] bg-origin-content bg-clip-content px-(--page-inset)">
+          <button type="button" role="tab" aria-selected="false" class="shrink-0 inline-flex items-center py-2 border-b-2 font-sans text-sm font-medium whitespace-nowrap border-transparent text-secondary">Dict</button>
+          <button type="button" role="tab" aria-selected="true" class="shrink-0 inline-flex items-center py-2 border-b-2 font-sans text-sm font-medium whitespace-nowrap border-accent text-primary">Sentences</button>
+          <button type="button" role="tab" aria-selected="false" class="shrink-0 inline-flex items-center py-2 border-b-2 font-sans text-sm font-medium whitespace-nowrap border-transparent text-secondary">Synonyms</button>
+          <button type="button" role="tab" aria-selected="false" class="shrink-0 inline-flex items-center py-2 border-b-2 font-sans text-sm font-medium whitespace-nowrap border-transparent text-secondary">Kanji</button>
+          <button type="button" role="tab" aria-selected="false" class="shrink-0 inline-flex items-center py-2 border-b-2 font-sans text-sm font-medium whitespace-nowrap border-transparent text-secondary">Related</button>
+          <button type="button" role="tab" aria-selected="false" class="shrink-0 inline-flex items-center py-2 border-b-2 font-sans text-sm font-medium whitespace-nowrap border-transparent text-secondary">Study</button>
+        </div>
+      </div>
+      <div role="tabpanel" class="pt-6 space-y-4">
+        <div data-play-row class="flex items-start gap-1"><div class="min-w-0 flex-1"><div class="text-xl text-primary"><span data-sentence lang="ja" class="font-mincho leading-relaxed break-words">旅行の<span class="text-accent font-semibold border-b-2 border-accent/30">準備</span>はもうできましたか。</span></div><p class="type-support mt-1">Have you finished getting ready for the trip?</p></div><button type="button" aria-label="Play sentence" class="shrink-0 inline-flex items-center justify-center min-h-8 min-w-8 rounded-md text-accent hover:bg-accent/10"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/></svg></button></div>
+        <div data-play-row class="flex items-start gap-1"><div class="min-w-0 flex-1"><div class="text-xl text-primary"><span data-sentence lang="ja" class="font-mincho leading-relaxed break-words">母は台所で夕食の<span class="text-accent font-semibold border-b-2 border-accent/30">準備</span>をしています。</span></div><p class="type-support mt-1">My mother is in the kitchen getting dinner ready.</p></div><button type="button" aria-label="Play sentence" class="shrink-0 inline-flex items-center justify-center min-h-8 min-w-8 rounded-md text-accent hover:bg-accent/10"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/></svg></button></div>
+        <div data-play-row class="flex items-start gap-1"><div class="min-w-0 flex-1"><div class="text-xl text-primary"><span data-sentence lang="ja" class="font-mincho leading-relaxed break-words">会議の<span class="text-accent font-semibold border-b-2 border-accent/30">準備</span>に時間がかかった。</span></div><p class="type-support mt-1">Preparing for the meeting took a long time.</p></div><button type="button" aria-label="Play sentence" class="shrink-0 inline-flex items-center justify-center min-h-8 min-w-8 rounded-md text-accent hover:bg-accent/10"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/></svg></button></div>
+        <div data-play-row class="flex items-start gap-1"><div class="min-w-0 flex-1"><div class="text-xl text-primary"><span data-sentence lang="ja" class="font-mincho leading-relaxed break-words"><span class="text-accent font-semibold border-b-2 border-accent/30">準備</span>ができたら、出発しましょう。</span></div><p class="type-support mt-1">Once we are ready, let's set off.</p></div><button type="button" aria-label="Play sentence" class="shrink-0 inline-flex items-center justify-center min-h-8 min-w-8 rounded-md text-accent hover:bg-accent/10"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/></svg></button></div>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- Below md: the header has scrolled away, so the row stays at top-0, as today. -->
+<div class="md:hidden flex flex-col min-h-dvh">
+  <div class="w-full [--page-inset:1rem] px-(--page-inset) pb-6">
+    <div data-detail-tabs class="sticky top-0 z-20 -mx-(--page-inset) bg-background">
+      <div role="tablist" aria-label="About this word" class="flex gap-4 overflow-x-auto [scrollbar-width:none] bg-[linear-gradient(var(--color-divider),var(--color-divider))] bg-no-repeat bg-bottom bg-size-[100%_1px] bg-origin-content bg-clip-content px-(--page-inset)">
+        <button type="button" role="tab" aria-selected="false" class="shrink-0 inline-flex items-center min-h-11 py-2 border-b-2 font-sans text-sm font-medium whitespace-nowrap border-transparent text-secondary">Dict</button>
+        <button type="button" role="tab" aria-selected="true" class="shrink-0 inline-flex items-center min-h-11 py-2 border-b-2 font-sans text-sm font-medium whitespace-nowrap border-accent text-primary">Sentences</button>
+        <button type="button" role="tab" aria-selected="false" class="shrink-0 inline-flex items-center min-h-11 py-2 border-b-2 font-sans text-sm font-medium whitespace-nowrap border-transparent text-secondary">Synonyms</button>
+        <button type="button" role="tab" aria-selected="false" class="shrink-0 inline-flex items-center min-h-11 py-2 border-b-2 font-sans text-sm font-medium whitespace-nowrap border-transparent text-secondary">Kanji</button>
+        <button type="button" role="tab" aria-selected="false" class="shrink-0 inline-flex items-center min-h-11 py-2 border-b-2 font-sans text-sm font-medium whitespace-nowrap border-transparent text-secondary">Related</button>
+        <button type="button" role="tab" aria-selected="false" class="shrink-0 inline-flex items-center min-h-11 py-2 border-b-2 font-sans text-sm font-medium whitespace-nowrap border-transparent text-secondary">Study</button>
+      </div>
+    </div>
+    <div role="tabpanel" class="pt-6 space-y-4">
+      <div data-play-row class="flex items-start gap-1"><div class="min-w-0 flex-1"><div class="text-xl text-primary"><span data-sentence lang="ja" class="font-mincho leading-loose break-words">旅行の<span class="text-accent font-semibold border-b-2 border-accent/30">準備</span>はもうできましたか。</span></div><p class="type-support mt-1">Have you finished getting ready for the trip?</p></div><button type="button" aria-label="Play sentence" class="shrink-0 -mb-2.5 inline-flex items-center justify-center min-h-11 min-w-11 rounded-md text-accent"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/></svg></button></div>
+      <div data-play-row class="flex items-start gap-1"><div class="min-w-0 flex-1"><div class="text-xl text-primary"><span data-sentence lang="ja" class="font-mincho leading-loose break-words">母は台所で夕食の<span class="text-accent font-semibold border-b-2 border-accent/30">準備</span>をしています。</span></div><p class="type-support mt-1">My mother is in the kitchen getting dinner ready.</p></div><button type="button" aria-label="Play sentence" class="shrink-0 -mb-2.5 inline-flex items-center justify-center min-h-11 min-w-11 rounded-md text-accent"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/></svg></button></div>
+      <div data-play-row class="flex items-start gap-1"><div class="min-w-0 flex-1"><div class="text-xl text-primary"><span data-sentence lang="ja" class="font-mincho leading-loose break-words">会議の<span class="text-accent font-semibold border-b-2 border-accent/30">準備</span>に時間がかかった。</span></div><p class="type-support mt-1">Preparing for the meeting took a long time.</p></div><button type="button" aria-label="Play sentence" class="shrink-0 -mb-2.5 inline-flex items-center justify-center min-h-11 min-w-11 rounded-md text-accent"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/></svg></button></div>
+    </div>
+  </div>
+  <!-- The phone tab bar: fixed in the app, drawn in flow as the last element so it lands at the bottom of the shot. -->
+  <nav aria-label="Main" class="mt-auto bg-surface border-t border-divider">
+    <div class="flex h-14">
+      <a href="#" class="flex-1 flex flex-col items-center justify-center gap-0.5 font-sans text-xs text-secondary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Study</a>
+      <a href="#" aria-current="page" class="flex-1 flex flex-col items-center justify-center gap-0.5 font-sans text-xs text-accent"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>Vocabulary</a>
+      <a href="#" class="flex-1 flex flex-col items-center justify-center gap-0.5 font-sans text-xs text-secondary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/></svg>Grammar</a>
+      <a href="#" class="flex-1 flex flex-col items-center justify-center gap-0.5 font-sans text-xs text-secondary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" x2="18" y1="20" y2="10"/><line x1="12" x2="12" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="14"/></svg>Stats</a>
+      <button type="button" class="flex-1 flex flex-col items-center justify-center gap-0.5 font-sans text-xs text-secondary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>More</button>
+    </div>
+  </nav>
+</div>
+</body>
+</html>

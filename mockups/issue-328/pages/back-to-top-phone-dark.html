@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The end of the JLPT N3 kanji list: its last rows, the pager, the other lists, then &quot;Back to top&quot;</title>
+
+<link rel="stylesheet" href="../dictionary.css">
+</head>
+<body>
+<!-- title: The end of the JLPT N3 kanji list: its last rows, the pager, the other lists, then "Back to top" -->
+<style>
+  /* The proposed rule: the link's own line after everything the page lists, a full 44px tap target. */
+  .back-to-top { margin: 1.5rem 0 0; }
+  .back-to-top a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+  /* The header is as the first mockup proposes: sticky from 40rem, scrolled away on a phone. */
+  @media (min-width: 40rem) {
+    .site-header { position: sticky; top: 0; z-index: 10; background-color: var(--background); }
+  }
+  @media (max-width: 39.99rem) {
+    .site-header { display: none; }
+  }
+</style>
+<header class="site-header">
+  <div class="container container--wide site-header-inner">
+    <a class="site-title" href="#"><span lang="ja">語感</span> <span class="site-title-word">Dictionary</span></a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="#">Vocabulary</a>
+      <a href="#" aria-current="page">Kanji</a>
+      <a href="#">Grammar</a>
+    </nav>
+    <form class="search" role="search" action="#">
+      <label class="visually-hidden" for="search-input">Search the dictionary</label>
+      <input id="search-input" class="search-input" type="search" name="q" placeholder="Search words, kanji and grammar" autocomplete="off">
+    </form>
+  </div>
+</header>
+<main id="content" tabindex="-1">
+  <div class="container container--wide">
+    <ul class="kanji-rows">
+      <li>
+        <a class="kanji-row-glyph" href="#" lang="ja">競</a>
+        <div class="kanji-row-body">
+          <p class="kanji-row-meaning">compete, contest, race</p>
+          <dl class="kanji-row-readings">
+            <div><dt>On</dt><dd lang="ja"><span class="kanji-reading">キョウ、</span><wbr><span class="kanji-reading">ケイ</span></dd></div>
+            <div><dt>Kun</dt><dd lang="ja"><span class="kanji-reading">きそ(う)、</span><wbr><span class="kanji-reading">せ(る)</span></dd></div>
+          </dl>
+        </div>
+        <div class="kanji-row-words"><ul class="entry-list entry-list--stacked">
+          <li><a href="#" lang="ja">競争<span>きょうそう</span><span lang="en">competition</span></a></li>
+          <li><a href="#" lang="ja">競技<span>きょうぎ</span><span lang="en">game, match, contest</span></a></li>
+        </ul></div>
+        <p class="kanji-row-books"><a href="#">KKLC 1404</a><a href="#">RTK 1354</a></p>
+      </li>
+      <li>
+        <a class="kanji-row-glyph" href="#" lang="ja">濃</a>
+        <div class="kanji-row-body">
+          <p class="kanji-row-meaning">concentrated, thick, dark, undiluted</p>
+          <dl class="kanji-row-readings">
+            <div><dt>On</dt><dd lang="ja"><span class="kanji-reading">ノウ</span></dd></div>
+            <div><dt>Kun</dt><dd lang="ja"><span class="kanji-reading">こ(い)</span></dd></div>
+          </dl>
+        </div>
+        <div class="kanji-row-words"><ul class="entry-list entry-list--stacked">
+          <li><a href="#" lang="ja">濃い<span>こい</span><span lang="en">deep, dark, strong</span></a></li>
+          <li><a href="#" lang="ja">濃度<span>のうど</span><span lang="en">concentration, density</span></a></li>
+        </ul></div>
+        <p class="kanji-row-books"><a href="#">KKLC 1795</a><a href="#">RTK 1709</a></p>
+      </li>
+    </ul>
+
+    <nav class="pager" aria-label="Pages">
+      <a href="#">1</a>
+      <a href="#">2</a>
+      <a href="#">3</a>
+      <a href="#" aria-current="page">4</a>
+    </nav>
+
+    <div class="kanji-level-links">
+      <nav class="level-nav" aria-label="Other kanji levels">
+        <span class="meta">Other levels:</span>
+        <a href="#">N5</a>
+        <a href="#">N4</a>
+        <a href="#">N2</a>
+        <a href="#">N1</a>
+      </nav>
+      <nav class="level-nav" aria-label="JLPT N3 vocabulary and grammar">
+        <span class="meta">Also at N3:</span>
+        <a href="#">Vocabulary</a>
+        <a href="#">Grammar</a>
+      </nav>
+    </div>
+
+    <p class="back-to-top"><a href="#top">Back to top</a></p>
+  </div>
+</main>
+<footer class="site-footer">
+  <div class="container container--wide">
+    <p>Data from the open, CC BY-SA-licensed <a href="#">gokan-dataset</a>.
+      To learn these words with spaced repetition, try <a href="#">Gokan SRS</a>.</p>
+  </div>
+</footer>
+</body>
+</html>

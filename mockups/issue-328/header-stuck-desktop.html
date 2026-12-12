@@ -1,0 +1,134 @@
+<!-- app: dictionary -->
+<!-- title: A JLPT N4 kanji list scrolled halfway: the header stays at the top from 40rem, and scrolls away on a phone -->
+<style>
+  /* The proposed app.scss rule: sticky from $bp-narrow (40rem), on the page background, above the content. */
+  @media (min-width: 40rem) {
+    .site-header { position: sticky; top: 0; z-index: 10; background-color: var(--background); }
+  }
+  /* The phone shots show the same scroll position, where the header has scrolled away. */
+  @media (max-width: 39.99rem) {
+    .site-header { display: none; }
+  }
+</style>
+<header class="site-header">
+  <div class="container container--wide site-header-inner">
+    <a class="site-title" href="#"><span lang="ja">語感</span> <span class="site-title-word">Dictionary</span></a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="#">Vocabulary</a>
+      <a href="#" aria-current="page">Kanji</a>
+      <a href="#">Grammar</a>
+    </nav>
+    <form class="search" role="search" action="#">
+      <label class="visually-hidden" for="search-input">Search the dictionary</label>
+      <input id="search-input" class="search-input" type="search" name="q" placeholder="Search words, kanji and grammar" autocomplete="off">
+    </form>
+  </div>
+</header>
+<main id="content" tabindex="-1">
+  <div class="container container--wide">
+    <ul class="kanji-rows">
+      <li>
+        <a class="kanji-row-glyph" href="#" lang="ja">運</a>
+        <div class="kanji-row-body">
+          <p class="kanji-row-meaning">carry, luck, destiny, transport</p>
+          <dl class="kanji-row-readings">
+            <div><dt>On</dt><dd lang="ja"><span class="kanji-reading">ウン</span></dd></div>
+            <div><dt>Kun</dt><dd lang="ja"><span class="kanji-reading">はこ(ぶ)</span></dd></div>
+          </dl>
+        </div>
+        <div class="kanji-row-words"><ul class="entry-list entry-list--stacked">
+          <li><a href="#" lang="ja">運動<span>うんどう</span><span lang="en">exercise</span></a></li>
+          <li><a href="#" lang="ja">運転<span>うんてん</span><span lang="en">driving</span></a></li>
+        </ul></div>
+        <p class="kanji-row-books"><a href="#">KKLC 437</a><a href="#">RTK 301</a></p>
+      </li>
+      <li>
+        <a class="kanji-row-glyph" href="#" lang="ja">映</a>
+        <div class="kanji-row-body">
+          <p class="kanji-row-meaning">reflect, reflection, projection</p>
+          <dl class="kanji-row-readings">
+            <div><dt>On</dt><dd lang="ja"><span class="kanji-reading">エイ</span></dd></div>
+            <div><dt>Kun</dt><dd lang="ja"><span class="kanji-reading">うつ(る)、</span><wbr><span class="kanji-reading">うつ(す)、</span><wbr><span class="kanji-reading">は(える)</span></dd></div>
+          </dl>
+        </div>
+        <div class="kanji-row-words"><ul class="entry-list entry-list--stacked">
+          <li><a href="#" lang="ja">映画<span>えいが</span><span lang="en">movie, film</span></a></li>
+          <li><a href="#" lang="ja">映画館<span>えいがかん</span><span lang="en">movie theater, cinema</span></a></li>
+        </ul></div>
+        <p class="kanji-row-books"><a href="#">KKLC 512</a><a href="#">RTK 1782</a></p>
+      </li>
+      <li>
+        <a class="kanji-row-glyph" href="#" lang="ja">英</a>
+        <div class="kanji-row-body">
+          <p class="kanji-row-meaning">England, English, hero, outstanding</p>
+          <dl class="kanji-row-readings">
+            <div><dt>On</dt><dd lang="ja"><span class="kanji-reading">エイ</span></dd></div>
+          </dl>
+        </div>
+        <div class="kanji-row-words"><ul class="entry-list entry-list--stacked">
+          <li><a href="#" lang="ja">英語<span>えいご</span><span lang="en">English (language)</span></a></li>
+          <li><a href="#" lang="ja">英会話<span>えいかいわ</span><span lang="en">English conversation</span></a></li>
+        </ul></div>
+        <p class="kanji-row-books"><a href="#">KKLC 820</a><a href="#">RTK 238</a></p>
+      </li>
+      <li>
+        <a class="kanji-row-glyph" href="#" lang="ja">院</a>
+        <div class="kanji-row-body">
+          <p class="kanji-row-meaning">institution, temple, mansion, school</p>
+          <dl class="kanji-row-readings">
+            <div><dt>On</dt><dd lang="ja"><span class="kanji-reading">イン</span></dd></div>
+          </dl>
+        </div>
+        <div class="kanji-row-words"><ul class="entry-list entry-list--stacked">
+          <li><a href="#" lang="ja">病院<span>びょういん</span><span lang="en">hospital</span></a></li>
+          <li><a href="#" lang="ja">入院<span>にゅういん</span><span lang="en">hospitalization</span></a></li>
+        </ul></div>
+        <p class="kanji-row-books"><a href="#">KKLC 579</a><a href="#">RTK 1342</a></p>
+      </li>
+      <li>
+        <a class="kanji-row-glyph" href="#" lang="ja">員</a>
+        <div class="kanji-row-body">
+          <p class="kanji-row-meaning">employee, member, number</p>
+          <dl class="kanji-row-readings">
+            <div><dt>On</dt><dd lang="ja"><span class="kanji-reading">イン</span></dd></div>
+          </dl>
+        </div>
+        <div class="kanji-row-words"><ul class="entry-list entry-list--stacked">
+          <li><a href="#" lang="ja">会社員<span>かいしゃいん</span><span lang="en">company employee</span></a></li>
+          <li><a href="#" lang="ja">店員<span>てんいん</span><span lang="en">shop assistant, clerk</span></a></li>
+        </ul></div>
+        <p class="kanji-row-books"><a href="#">KKLC 353</a><a href="#">RTK 55</a></p>
+      </li>
+      <li>
+        <a class="kanji-row-glyph" href="#" lang="ja">屋</a>
+        <div class="kanji-row-body">
+          <p class="kanji-row-meaning">roof, house, shop, dealer</p>
+          <dl class="kanji-row-readings">
+            <div><dt>On</dt><dd lang="ja"><span class="kanji-reading">オク</span></dd></div>
+            <div><dt>Kun</dt><dd lang="ja"><span class="kanji-reading">や</span></dd></div>
+          </dl>
+        </div>
+        <div class="kanji-row-words"><ul class="entry-list entry-list--stacked">
+          <li><a href="#" lang="ja">部屋<span>へや</span><span lang="en">room</span></a></li>
+          <li><a href="#" lang="ja">本屋<span>ほんや</span><span lang="en">bookstore</span></a></li>
+        </ul></div>
+        <p class="kanji-row-books"><a href="#">KKLC 680</a><a href="#">RTK 1023</a></p>
+      </li>
+      <li>
+        <a class="kanji-row-glyph" href="#" lang="ja">音</a>
+        <div class="kanji-row-body">
+          <p class="kanji-row-meaning">sound, noise</p>
+          <dl class="kanji-row-readings">
+            <div><dt>On</dt><dd lang="ja"><span class="kanji-reading">オン、</span><wbr><span class="kanji-reading">イン</span></dd></div>
+            <div><dt>Kun</dt><dd lang="ja"><span class="kanji-reading">おと、</span><wbr><span class="kanji-reading">ね</span></dd></div>
+          </dl>
+        </div>
+        <div class="kanji-row-words"><ul class="entry-list entry-list--stacked">
+          <li><a href="#" lang="ja">音楽<span>おんがく</span><span lang="en">music</span></a></li>
+          <li><a href="#" lang="ja">発音<span>はつおん</span><span lang="en">pronunciation</span></a></li>
+        </ul></div>
+        <p class="kanji-row-books"><a href="#">KKLC 272</a><a href="#">RTK 487</a></p>
+      </li>
+    </ul>
+  </div>
+</main>
