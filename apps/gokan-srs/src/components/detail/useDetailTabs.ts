@@ -46,7 +46,8 @@ export interface DetailTabs<T extends string> {
  * The tab state of a tabbed detail page (a word's, a kanji's, a grammar point's), below `lg` and
  * from it alike (DESIGN_SYSTEM section 5, Tabs on phones, one full page on desktop):
  * - the open tab: the one chosen on this page, else the hash's, the remembered one or the first;
- * - below `lg`, a tab chosen while the row is stuck brings its panel's top just under the row;
+ * - below `lg`, a tab chosen while the row is stuck (under the header from `md`, at the top below
+ *   it) brings its panel's top just under the row;
  * - on the full page, a tab chosen scrolls to its section and focuses its heading, a hash lands
  *   on its section once `settled` (held there while content above it loads), and the section in
  *   view is kept as the open tab;
@@ -76,7 +77,7 @@ export function useDetailTabs<T extends string>({ set, prefix, has, sections, se
     const scrollPanelToTop = () => {
         const row = rowRef.current;
         const panel = panelRef.current;
-        if (row && panel) window.scrollTo({ top: window.scrollY + panel.getBoundingClientRect().top - row.offsetHeight });
+        if (row && panel) window.scrollTo({ top: window.scrollY + panel.getBoundingClientRect().top - stuckAt(row) - row.offsetHeight });
     };
     useLayoutEffect(() => {
         if (!scrollToPanel.current) return;
@@ -102,8 +103,9 @@ export function useDetailTabs<T extends string>({ set, prefix, has, sections, se
             return;
         }
         const row = rowRef.current;
-        // Stuck: the row sits at the viewport's top while the page has scrolled past its place.
-        const stuck = row !== null && row.getBoundingClientRect().top <= 0 && window.scrollY > 0;
+        // Stuck: the row sits where it sticks (under the header from `md`) while the page has
+        // scrolled past its place.
+        const stuck = row !== null && row.getBoundingClientRect().top <= stuckAt(row) && window.scrollY > 0;
         if (tab === open) {
             if (stuck) scrollPanelToTop();
         } else {
@@ -165,6 +167,14 @@ export function useDetailTabs<T extends string>({ set, prefix, has, sections, se
     }, [full]);
 
     return { full, available, open, choose, rowRef, panelRef, tabId, panelId, sectionId };
+}
+
+/**
+ * How far below the viewport's top the row sticks: its own `top` (`BELOW_HEADER`), read rather than
+ * restated, so the offset is the one its class gives at this width (under the header from `md`).
+ */
+function stuckAt(row: HTMLElement): number {
+    return Number.parseFloat(getComputedStyle(row).top) || 0;
 }
 
 /**

@@ -290,8 +290,9 @@ logo (enforced, `no-tracking-wide`); use `type-label` instead. Weights in use: 4
     headword, reading, summary gloss and status line are on the first screen (`check:layout`).
   - The tab row: Dict, Sentences, Synonyms, Kanji, Related, Study, each only when it has
     content, no counts in the labels (each panel's result line gives them). `TabNav` in its
-    page mode. Once the header has scrolled away the row sticks at the viewport's top (the app
-    header does not stick), on the page background with its `divider` line; a tab chosen while
+    page mode. Scrolled past its place the row sticks: under the app header between `md` and `lg`
+    (where the header sticks, `md:top-16`), at the viewport's top below `md` (where the header has
+    scrolled away), on the page background with its `divider` line; a tab chosen while
     it is stuck brings its panel's top just under the row, one chosen while it is in place does
     not scroll, and the open tab tapped again while it is stuck goes back to its panel's top. On
     a phone the row scrolls sideways inside itself, the open tab kept in view; the page never
@@ -402,7 +403,25 @@ logo (enforced, `no-tracking-wide`); use `type-label` instead. Weights in use: 4
   tab bar (Study, Vocabulary, Grammar, Stats, More); `/about` before setup has no tab bar.
 - **Session focus mode** (`/quiz`, `/grammar`): no nav links, no bottom tab bar, no
   search field - just the logo (links to the hub), a search icon, and an "End session"
-  ghost button.
+  ghost button. Its header does not stick.
+- **The header sticks on desktop, not on phones** (both apps, issue #328). Where the header is
+  one row, the app's from `md` (`h-16`) and the dictionary's from 40rem, it stays at the top of
+  the viewport (`sticky top-0`, on the page background, its `divider` line setting it off from the
+  content scrolling under it), so the next lookup or section is in reach from the bottom of a long
+  page. On a phone it scrolls away: the dictionary's is two rows there, about a sixth of a small
+  screen, and the app's bottom tab bar already reaches every section from any scroll position.
+  Instead a long list ends with a plain "Back to top" link (no icon, a 44px target): in the app
+  under every paged list below `md`, drawn by `Pagination` itself; in the dictionary on every
+  width, the page's last line after its level links, on any list page whose list is paged or runs
+  past its first screen (`FIRST_SCREEN_ROWS`, section 8). What sticks under the header sticks under
+  it (`BELOW_HEADER`, `top-0 md:top-16`: a detail page's tab row, the kanji grid's toolbar), and
+  in-page jumps land below it (`scroll-padding-top` on the root at its height, from the same
+  width). Popovers, the search's results and sheets (`z-50`) stay above it (`z-30` in the app).
+  Rejected: a floating back-to-top button (it only takes the reader up, floats over the content,
+  and in the dictionary would need a script on every page), and a header that hides on scroll
+  down (a scroll listener on every page). `check:layout` holds the header at the top at 1280px
+  (and the dictionary's at 640px, still one row), gone at 320 and 375px, a jump landing below it,
+  and the links.
 - Footer ("About Gokan SRS", "Dictionary", "What's new", and the version in `type-meta` on
   the right) on every non-session page on desktop; its links are in the mobile More sheet,
   and the version is on About and What's new; `/about` before setup shows the footer at
@@ -867,8 +886,12 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   declarations) written in two page sheets.
 - **Frame**: "Skip to content" is the first focusable element of every page. The header's
   inner container is the wide measure (960px) on every page, so it lines up with the entry
-  pages. Wide screens: one row (logo, nav, search on the right). Phones (below 40rem): at
-  most two rows, the logo shortened to 語感 beside the nav, then the search field; the home
+  pages. From 40rem: one row that never wraps (logo, nav, then the search field taking the rest,
+  up to 24rem), sticky at the top (`$header-height`; section 5, The header sticks on desktop).
+  Phones (below 40rem): at most two rows, the logo shortened to 語感 beside the nav, then the
+  search field, scrolling away with the page; a long list page ends with "Back to top"
+  (`lib/backToTop.ts`: the server hook puts it where `PageLayout` marks, `data-back-to-top`, on a
+  list page whose list is paged or has more rows than `FIRST_SCREEN_ROWS`); the home
   page's hero is its search field, so the header leaves its own out. Nav links, pager
   links, toggles, tiles, disclosure summaries and a link that is its row's one action (a
   kanji's book position, a range step's glyph) are at least 44px tall. On a phone a pager's

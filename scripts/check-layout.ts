@@ -116,6 +116,7 @@ import { KANJI_CHARS, kanjiOrder, type KanjiOrderId } from '@gokan/dataset-schem
 import { buildMissing, dictionaryListShapes, dictionaryPages, listeningTitlesToMark, serve, serveProduction, srsFile, srsRoutes, srsVersion } from './lib/builtSite';
 import { launchChrome, type Chrome, type Tab } from './lib/chrome';
 import { FIRST_SCREEN_ROWS, firstScreenBudgetOf } from '../apps/gokan-dictionary/src/lib/budgets';
+import { isLongPage } from '../apps/gokan-dictionary/src/lib/backToTop';
 import { CONSTANTS } from '../apps/gokan-srs/src/commons/constants';
 import { ENDING_KEPT_WHOLE, stemChange } from '../apps/gokan-srs/src/utils/stemEnding.utils';
 
@@ -229,7 +230,7 @@ const MEASURE = (deviceWidth: number, tapTargets: string) => `(() => {
     return problems;
 })()`;
 
-const DICTIONARY_TAP_TARGETS = '.site-nav a, .pager a, .tile, .search-sections a, .detail-tabs a, summary, .kanji-tiles a, .range-list a, .kanji-courses a, .range-step h3 a, button.button, button.play, .section-head > a, .kanji-rows a, .keigo-table a';
+const DICTIONARY_TAP_TARGETS = '.site-nav a, .pager a, .tile, .search-sections a, .detail-tabs a, summary, .kanji-tiles a, .range-list a, .kanji-courses a, .range-step h3 a, button.button, button.play, .section-head > a, .kanji-rows a, .keigo-table a, .back-to-top a';
 
 const failures: string[] = [];
 let checked = 0;
@@ -900,24 +901,35 @@ async function checkTabRowBleed(tab: Tab, page: string, width: number): Promise<
 }
 
 /**
- * Scrolled past the header, the tab row sticks at the viewport's top, the page does not scroll
+ * Where the app header ends when it sticks (from md in the app, from 40rem in the dictionary,
+ * #328), else 0: what sticks under it (a detail page's tab row) and what a jump lands on sit below
+ * it. In the page.
+ */
+const HEADER_BOTTOM = `(() => {
+    const header = document.querySelector('body header');
+    return header && getComputedStyle(header).position === 'sticky' ? header.getBoundingClientRect().bottom : 0;
+})()`;
+
+/**
+ * Scrolled past the header, the tab row sticks at the viewport's top (under the header where it
+ * sticks: the app between md and lg), the page does not scroll
  * sideways (measured as scrolled), and the open tab sits inside the row's visible part. Tapping
  * the open tab again, then choosing another, each bring the panel's top just under the row.
  */
 async function checkStickyTabs(tab: Tab, page: string, width: number, next: string): Promise<void> {
     const ROW = `document.querySelector('[data-detail-tabs]')`;
-    const stuck = await tab.evaluate<number | null>(`(() => {
+    const stuck = await tab.evaluate<{ top: number; under: number } | null>(`(async () => {
         const row = ${ROW};
         if (!row) return null;
         window.scrollTo(0, row.getBoundingClientRect().top + window.scrollY + 600);
-        return row.getBoundingClientRect().top;
+        await new Promise(resolve => setTimeout(resolve, 200));
+        return { top: row.getBoundingClientRect().top, under: ${HEADER_BOTTOM} };
     })()`);
-    await new Promise(resolve => setTimeout(resolve, 200));
     if (stuck === null) {
         failures.push(`${width}px ${page}: no tab row`);
         return;
     }
-    if (Math.abs(stuck) > 1) failures.push(`${width}px ${page}: scrolled past the header, the tab row's top is at ${Math.round(stuck)}px, not stuck at 0`);
+    if (Math.abs(stuck.top - stuck.under) > 1) failures.push(`${width}px ${page}: scrolled past the header, the tab row's top is at ${Math.round(stuck.top)}px, not stuck at ${Math.round(stuck.under)}px (${stuck.under > 0 ? 'right under the sticky header' : 'the top, the header scrolled away'})`);
     await measure(tab, `${page}, scrolled, tab row stuck`, width);
     const hidden = await tab.evaluate<boolean | null>(`(() => {
         const list = ${ROW}?.querySelector('[role=tablist]');
@@ -946,6 +958,118 @@ async function checkStickyTabs(tab: Tab, page: string, width: number, next: stri
     const gap = await tab.evaluate<number | null>(PANEL_GAP);
     if (gap === null) failures.push(`${width}px ${page}: no open panel after choosing ${next}`);
     else if (Math.abs(gap) > 2) failures.push(`${width}px ${page}: choosing ${next} with the tab row stuck leaves its panel's top ${Math.round(gap)}px from the row's bottom, not under it`);
+}
+
+/**
+ * The header, in both apps (#328): from the width where it is one row (md in the app, 40rem in the
+ * dictionary) it stays at the top of the viewport once a long page is scrolled, and jumps land
+ * below it (the root's scroll-padding-top is its height, so a wrapped header taller than that
+ * fails too); below it, it scrolls away with the page and nothing pads the root.
+ */
+async function checkHeaderSticks(tab: Tab, page: string, width: number, sticks: boolean): Promise<void> {
+    const found = await tab.evaluate<{ top: number; bottom: number; height: number; padding: number; scrolled: number } | null>(`(async () => {
+        const header = document.querySelector('body header');
+        if (!header) return null;
+        window.scrollTo(0, Math.min(1500, document.documentElement.scrollHeight - innerHeight));
+        await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 100)));
+        const r = header.getBoundingClientRect();
+        const found = { top: r.top, bottom: r.bottom, height: r.height, padding: parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0, scrolled: window.scrollY };
+        window.scrollTo(0, 0);
+        return found;
+    })()`);
+    if (found === null) {
+        failures.push(`${width}px ${page}: no header`);
+        return;
+    }
+    if (found.scrolled <= found.height) {
+        failures.push(`${width}px ${page}: scrolls only ${Math.round(found.scrolled)}px, too short to tell whether its header sticks`);
+        return;
+    }
+    if (sticks) {
+        if (Math.abs(found.top) > 1) failures.push(`${width}px ${page}: scrolled ${Math.round(found.scrolled)}px down, the header's top is at ${Math.round(found.top)}px: it does not stay at the top`);
+        if (Math.abs(found.padding - found.height) > 1) failures.push(`${width}px ${page}: the header is ${Math.round(found.height)}px tall but jumps land ${Math.round(found.padding)}px down (scroll-padding-top): ${found.height > found.padding ? 'under it (has its row wrapped?)' : 'with a gap under it'}`);
+    } else {
+        if (found.bottom > 0.5) failures.push(`${width}px ${page}: scrolled ${Math.round(found.scrolled)}px down, the header is still in view (its bottom at ${Math.round(found.bottom)}px): on a phone it scrolls away`);
+        if (found.padding > 0) failures.push(`${width}px ${page}: jumps land ${Math.round(found.padding)}px down (scroll-padding-top) where the header scrolls away`);
+    }
+}
+
+/**
+ * A jump to an anchor (a range page's step) lands its target fully below the sticky header, near
+ * it: its top under the header's bottom, within LANDING_MAX of it.
+ */
+async function checkAnchorBelowHeader(tab: Tab, url: string, page: string, width: number, anchor: string, ready: string): Promise<void> {
+    await tab.goto(`${url}#${anchor}`, ready);
+    const found = await tab.evaluate<{ top: number; under: number } | null>(`(async () => {
+        await new Promise(resolve => setTimeout(resolve, 300));
+        const target = document.getElementById(${JSON.stringify(anchor)});
+        return target ? { top: target.getBoundingClientRect().top, under: ${HEADER_BOTTOM} } : null;
+    })()`);
+    if (found === null) failures.push(`${width}px ${page}: no #${anchor} to jump to`);
+    else if (found.under <= 0) failures.push(`${width}px ${page}: the header does not stick`);
+    else if (found.top < found.under - 0.5) failures.push(`${width}px ${page}: #${anchor} lands at ${Math.round(found.top)}px, under the header (its bottom at ${Math.round(found.under)}px)`);
+    else if (found.top - found.under > LANDING_MAX) failures.push(`${width}px ${page}: #${anchor} lands ${Math.round(found.top - found.under)}px below the header, not right under it`);
+}
+
+/**
+ * "Back to top" (#328, lib/backToTop.ts): a long dictionary page, by the rule applied to the page
+ * as served, ends with it, its content's last line; following it brings the page to its top. Any
+ * other page has none.
+ */
+async function checkDictionaryBackToTop(tab: Tab, page: string, path: string, width: number): Promise<void> {
+    const served = await tab.evaluate<string>(`fetch(location.href).then(response => response.text())`);
+    const found = await tab.evaluate<{ count: number; last: boolean }>(`(() => {
+        const links = document.querySelectorAll('.back-to-top');
+        const container = document.querySelector('main > .container');
+        return { count: links.length, last: links.length === 1 && container !== null && container.lastElementChild === links[0] };
+    })()`);
+    if (!isLongPage(served, path)) {
+        if (found.count > 0) failures.push(`${width}px ${page}: "Back to top" on a page that is not long (lib/backToTop.ts)`);
+        return;
+    }
+    if (found.count !== 1) {
+        failures.push(`${width}px ${page}: a long page (lib/backToTop.ts) not ending with one "Back to top" (${found.count} found)`);
+        return;
+    }
+    if (!found.last) failures.push(`${width}px ${page}: "Back to top" is not the content's last line`);
+    const top = await tab.evaluate<number>(`(async () => {
+        window.scrollTo(0, document.documentElement.scrollHeight);
+        await new Promise(resolve => setTimeout(resolve, 50));
+        document.querySelector('.back-to-top a').click();
+        await new Promise(resolve => setTimeout(resolve, 200));
+        return window.scrollY;
+    })()`);
+    if (top > 1) failures.push(`${width}px ${page}: following "Back to top" leaves the page ${Math.round(top)}px down`);
+}
+
+/**
+ * The app's paged list (`Pagination`, #328): below md it ends with "Back to top", which scrolls to
+ * the top and leaves the URL's hash alone (a detail page reads its hash as a tab); from md, where
+ * the header stays in view, it is not shown.
+ */
+async function checkAppBackToTop(tab: Tab, page: string, width: number, shown: boolean): Promise<void> {
+    const found = await tab.evaluate<{ visible: boolean; top: number; hash: string } | null>(`(async () => {
+        const link = [...document.querySelectorAll('a[href="#top"]')].find(el => el.textContent.trim() === 'Back to top');
+        if (!link) return null;
+        window.scrollTo(0, document.documentElement.scrollHeight);
+        await new Promise(resolve => setTimeout(resolve, 50));
+        const r = link.getBoundingClientRect();
+        const visible = r.width > 0 && r.height > 0;
+        if (visible) link.click();
+        await new Promise(resolve => setTimeout(resolve, 200));
+        return { visible, top: window.scrollY, hash: location.hash };
+    })()`);
+    if (found === null) {
+        failures.push(`${width}px ${page}: no "Back to top" under its paged list`);
+        return;
+    }
+    if (!shown) {
+        if (found.visible) failures.push(`${width}px ${page}: "Back to top" shown from md, where the header stays in view`);
+        return;
+    }
+    if (!found.visible) failures.push(`${width}px ${page}: no visible "Back to top" under its paged list on a phone`);
+    else if (found.top > 1) failures.push(`${width}px ${page}: following "Back to top" leaves the page ${Math.round(found.top)}px down`);
+    else if (found.hash !== '') failures.push(`${width}px ${page}: following "Back to top" put ${found.hash} in the URL`);
 }
 
 /** Where a studied item's due date is stored, as compact and readable keys (progressCompaction's KEY_CODES). */
@@ -1861,7 +1985,7 @@ const FULL_PAGE_SECTIONS = ['dict', 'sentence', 'synonym', 'kanji', 'related'];
  * line, and fails long before a section shows all its rows (Synonyms' four groups add ~550px).
  */
 const FULL_PAGE_MAX_HEIGHT = 3200;
-/** How far under the viewport's top a hash lands its section's heading (`scroll-mt-6`, 24px). */
+/** How far under the viewport's top (under the header, where it sticks) a hash lands its section's heading (`scroll-mt-6`, 24px). */
 const LANDING_MAX = 48;
 
 /**
@@ -1973,8 +2097,10 @@ const LANDED = (section: string, prefix: string) => `(() => {
     const el = document.getElementById('${prefix}-section-${section}');
     if (!el) return false;
     const r = el.getBoundingClientRect();
-    if (r.top < 0) return false;
-    if (r.top <= ${LANDING_MAX}) return true;
+    // Under the header from md, where it sticks (#328): a heading hidden behind it has not landed.
+    const under = ${HEADER_BOTTOM};
+    if (r.top < under - 0.5) return false;
+    if (r.top - under <= ${LANDING_MAX}) return true;
     const atEnd = scrollY + innerHeight >= document.documentElement.scrollHeight - 1;
     return atEnd && r.bottom <= innerHeight + 1;
 })()`;
@@ -2383,6 +2509,17 @@ async function checkLookupKeepsHover(tab: Tab, page: string, width: number): Pro
     else if (log.lost > 0 || log.covered > 0) failures.push(`${where}: the word lost its hover for ${log.lost} frame(s) as the card opened, the card over it for ${log.covered}`);
     await tab.mouseMove(1, 1);
 }
+
+/** The dictionary header's narrowest sticky width, 40rem ($bp-narrow), where it must still be one row (#328). */
+const DICTIONARY_HEADER_ROW_WIDTH = 640;
+/** A long list page the dictionary header is checked on (#328). */
+const HEADER_LIST_PAGE = '/vocab/jlpt-n5/';
+/** A jump to an anchor at 1280px and 640px (#328): a step half way down the heaviest range page. */
+const ANCHOR_PAGE = { path: '/kanji/orders/jlpt/301-400/', anchor: 'step-350', ready: 'Words by step' };
+/** A paged list in the app (`Pagination`'s "Page 1 of N"), the listening library's: long at every width (#328). */
+const PAGED_LIST = `/Page \\d+ of \\d+/.test(document.body.innerText)`;
+/** Between the app's md (768px), where its header starts to stick, and lg (1024px), where a detail page is one full page. */
+const TABLET_WIDTH = 900;
 
 /**
  * A word list's gloss is in its column (docs/DESIGN_SYSTEM.md section 8, Lists), whatever its
@@ -3710,6 +3847,11 @@ try {
     // A studied word's header at 1280px, where the narrow page leaves the header its one column.
     await desktop.click('Start learning');
     await checkIntroDesktop(desktop, `http://127.0.0.1:${srs.port}`);
+    // The listening library: a paged list long enough to scroll at any width (#328).
+    await desktop.goto(`http://127.0.0.1:${srs.port}/listening`, 'Listening');
+    await desktop.until(PAGED_LIST, 'the listening library over pages');
+    await checkHeaderSticks(desktop, 'srs /listening', DESKTOP.width, true);
+    await checkAppBackToTop(desktop, 'srs /listening', DESKTOP.width, false);
     await desktop.goto(`http://127.0.0.1:${srs.port}/vocab`, 'Vocabulary');
     await checkGrammarTitlesOneLine(desktop, 'srs /vocab', DESKTOP.width);
     await checkAppSearchRows(desktop, 'srs /vocab', DESKTOP.width);
@@ -3719,7 +3861,17 @@ try {
         await desktop.goto(`http://127.0.0.1:${dictionary.port}/dictionary${path}`, 'N5');
         await checkEntryGlossColumn(desktop, `dictionary ${path}`, DESKTOP.width, false);
         await checkDownloadHelp(desktop, `dictionary ${path}`, DESKTOP.width);
+        await checkHeaderSticks(desktop, `dictionary ${path}`, DESKTOP.width, true);
     }
+    // From 40rem, the narrowest width it sticks at, the header is still one row, and a jump to a
+    // range page's step lands below it there and at 1280px (#328).
+    for (const width of [DICTIONARY_HEADER_ROW_WIDTH, DESKTOP.width]) {
+        await desktop.resize(width, DESKTOP.height);
+        await desktop.goto(`http://127.0.0.1:${dictionary.port}/dictionary${HEADER_LIST_PAGE}`, 'N5');
+        await checkHeaderSticks(desktop, `dictionary ${HEADER_LIST_PAGE}`, width, true);
+        await checkAnchorBelowHeader(desktop, `http://127.0.0.1:${dictionary.port}/dictionary${ANCHOR_PAGE.path}`, `dictionary ${ANCHOR_PAGE.path}#${ANCHOR_PAGE.anchor}`, width, ANCHOR_PAGE.anchor, ANCHOR_PAGE.ready);
+    }
+    await desktop.resize(DESKTOP.width, DESKTOP.height);
     for (const path of ASIDE_LIST_PAGES) {
         await desktop.goto(`http://127.0.0.1:${dictionary.port}/dictionary${path}`, 'JLPT');
         await checkEntryGlossColumn(desktop, `dictionary ${path}, its aside`, DESKTOP.width, true, '.entry-list--stacked');
@@ -3782,6 +3934,15 @@ try {
     await checkDrillWalk(desktop, `http://127.0.0.1:${srs.port}`, DESKTOP.width);
     await checkChapterDrillGap(desktop, `http://127.0.0.1:${srs.port}`, DESKTOP.width);
     await checkPointDrillInHeader(desktop, `http://127.0.0.1:${srs.port}`, DESKTOP.width);
+    // Between md and lg (#328): the header sticks and the word page's tab row sticks right under it.
+    await desktop.resize(TABLET_WIDTH, DESKTOP.height);
+    await desktop.goto(`http://127.0.0.1:${srs.port}/vocab/${LONG_SYNONYMS_WORD}`, 'Meanings');
+    await checkHeaderSticks(desktop, `srs /vocab/${LONG_SYNONYMS_WORD}`, TABLET_WIDTH, true);
+    await openWordTab(desktop, `srs /vocab/${LONG_SYNONYMS_WORD}`, TABLET_WIDTH, 'Synonyms');
+    await desktop.until(SYNONYMS_OPEN, 'the Synonyms tab');
+    await desktop.evaluate<number>(EXPAND_SYNONYMS);
+    await checkStickyTabs(desktop, `srs /vocab/${LONG_SYNONYMS_WORD}`, TABLET_WIDTH, 'Related');
+    await openWordTab(desktop, `srs /vocab/${LONG_SYNONYMS_WORD}`, TABLET_WIDTH, 'Dict');
     await desktop.close();
     await checkWelcomeDesktop(chrome, `http://127.0.0.1:${srs.port}`);
     for (const { width, height } of SETUP_LINK_SCREENS) await checkSetupLinkCount(chrome, `http://127.0.0.1:${srs.port}`, width, height);
@@ -3839,6 +4000,9 @@ try {
         await tab.goto(`${app}/listening`, 'Watching ·');
         await tab.until(`document.body.innerText.includes('Completed')`, 'a completed title in the library');
         await measure(tab, 'srs /listening, watching and completed titles', width);
+        await tab.until(PAGED_LIST, 'the listening library over pages');
+        await checkHeaderSticks(tab, 'srs /listening', width, false);
+        await checkAppBackToTop(tab, 'srs /listening', width, true);
         // After the library: skipping intro cards marks words known, which reorders it.
         await checkIntroOpensAtTop(tab, app, width, height);
         await checkIntroCard(tab, app, width, height);
@@ -3950,6 +4114,8 @@ try {
             if (LEVEL_TILE_PAGES.includes(page.path)) await checkLevelTiles(tab, `dictionary ${page.path}`, width);
             if (LEVEL_NAV_PAGES.includes(page.path)) await checkLevelNavRows(tab, `dictionary ${page.path}`, width);
             await checkListFirstScreen(tab, `dictionary ${page.path}`, page.path, width);
+            if (DICTIONARY_LIST_PAGES.includes(page.path)) await checkHeaderSticks(tab, `dictionary ${page.path}`, width, false);
+            await checkDictionaryBackToTop(tab, `dictionary ${page.path}`, page.path, width);
         }
         if (width === LIST_FIRST_SCREEN.width) {
             for (const page of DICTIONARY_LIST_SHAPES) {
