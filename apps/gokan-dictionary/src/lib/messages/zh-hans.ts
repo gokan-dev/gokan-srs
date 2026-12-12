@@ -94,7 +94,7 @@ export const zhHans: Messages = {
             { text: 'Gokan SRS', ...links.srs },
             `${AFTER_LINK}。`,
         ],
-        search: { label: '搜索词典', placeholder: '搜索词汇、汉字和语法', results: '搜索结果' },
+        search: { label: '搜索词典', placeholder: '搜索词汇、汉字和语法' },
         hideFurigana: '隐藏注音',
         showFurigana: '显示注音',
         theme: { dark: '深色主题', light: '浅色主题' },

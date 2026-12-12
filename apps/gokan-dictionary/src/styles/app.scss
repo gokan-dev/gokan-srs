@@ -483,9 +483,11 @@ main {
 }
 
 // The theme button (pages/ThemeToggle.svelte): a quiet icon in secondary ink, accent on hover like
-// the section links beside it, a 44px target. A moon on the light theme, a sun on the dark one, each
-// with its name: the stylesheet shows the pair for the theme shown, so the button is right before
-// any script runs. Shown only under the head's `themeable` class: without scripts it could do nothing.
+// the section links beside it, a 44px target. It holds both names, each drawn as its icon (a mask
+// over the ink, as the play button's; the name pushed out of its box, still the button's name): a
+// moon on the light theme, a sun on the dark one, the stylesheet showing the one for the theme
+// shown, so the button is right before any script runs. Shown only where scripts run: without them
+// it could do nothing.
 .theme-toggle {
   display: none;
   align-items: center;
@@ -500,29 +502,35 @@ main {
   border-radius: $radius;
   cursor: pointer;
   transition: color $motion;
-  // Each icon with its name, the name visually hidden: kept inside the button.
-  position: relative;
+
+  @media (scripting: enabled) {
+    display: inline-flex;
+  }
 
   &:hover {
     color: var(--accent);
   }
 
-  svg {
+  > span {
     width: 1.25rem;
     height: 1.25rem;
+    overflow: hidden;
+    white-space: nowrap;
+    text-indent: 100%;
+    background-color: currentColor;
+    -webkit-mask: var(--theme-icon) center / contain no-repeat;
+    mask: var(--theme-icon) center / contain no-repeat;
   }
 
   .to-dark {
-    display: flex;
+    --theme-icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z'/></svg>");
   }
 
   .to-light {
+    --theme-icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='4'/><path d='M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41'/></svg>");
+
     display: none;
   }
-}
-
-.themeable .theme-toggle {
-  display: inline-flex;
 }
 
 // An image with a light and a dark version (the home page's screenshots of the app): both <img> are
@@ -546,7 +554,7 @@ main {
   }
 
   .theme-toggle .to-light {
-    display: flex;
+    display: block;
   }
 }
 

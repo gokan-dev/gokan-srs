@@ -1027,7 +1027,7 @@ const themePages = () => [{ path: '/', ready: 'Dictionary' }, { path: `/vocab/${
 /** The button's names, each the theme it switches to. */
 const THEME_NAMES = messagesFor('en').chrome.theme;
 const THEME_STATE = `(() => {
-    const shown = [...document.querySelectorAll('[data-theme-toggle]')].filter(el => el.getBoundingClientRect().width > 0);
+    const shown = [...document.querySelectorAll('.theme-toggle')].filter(el => el.getBoundingClientRect().width > 0);
     const name = el => [...el.querySelectorAll(':scope > span')].find(span => getComputedStyle(span).display !== 'none')?.textContent.trim() ?? '';
     return { shown: shown.length, name: shown[0] ? name(shown[0]) : '', theme: document.documentElement.dataset.theme ?? null, stored: localStorage.getItem(${JSON.stringify(THEME_KEY)}), background: getComputedStyle(document.documentElement).getPropertyValue('--background').trim() };
 })()`;
@@ -1041,7 +1041,7 @@ async function checkThemeButton(tab: Tab, base: string, width: number, measureDa
         await tab.evaluate<void>(`localStorage.removeItem(${JSON.stringify(THEME_KEY)})`);
         await tab.reload(ready);
         const place = await tab.evaluate<{ button: { left: number; right: number; top: number; bottom: number; width: number; height: number }; field: { right: number; top: number; bottom: number } | null; rowEnd: number; inHeader: boolean } | null>(`(() => {
-            const button = [...document.querySelectorAll('[data-theme-toggle]')].find(el => el.getBoundingClientRect().width > 0);
+            const button = [...document.querySelectorAll('.theme-toggle')].find(el => el.getBoundingClientRect().width > 0);
             if (!button) return null;
             const box = button.getBoundingClientRect();
             const field = [...document.querySelectorAll('.search-input')].map(el => el.getBoundingClientRect()).find(r => r.width > 0 && r.bottom > box.top && r.top < box.bottom);
@@ -1062,7 +1062,7 @@ async function checkThemeButton(tab: Tab, base: string, width: number, measureDa
         const light = await tab.evaluate<ThemeState>(THEME_STATE);
         if (light.shown !== 1) failures.push(`${width}px ${page}: ${light.shown} theme buttons shown, not one`);
         if (light.theme !== null || light.stored !== null) failures.push(`${width}px ${page}: with no choice stored, the page has data-theme="${light.theme}" (stored: ${light.stored})`);
-        await tab.evaluate<void>(`[...document.querySelectorAll('[data-theme-toggle]')].find(el => el.getBoundingClientRect().width > 0).click()`);
+        await tab.evaluate<void>(`[...document.querySelectorAll('.theme-toggle')].find(el => el.getBoundingClientRect().width > 0).click()`);
         const dark = await tab.evaluate<ThemeState>(THEME_STATE);
         if (dark.theme !== 'dark' || dark.stored !== 'dark') failures.push(`${width}px ${page}: a click on the light theme left data-theme="${dark.theme}", stored "${dark.stored}", not dark`);
         if (dark.background === light.background) failures.push(`${width}px ${page}: a click on the theme button left the background ${dark.background}`);
@@ -1073,7 +1073,7 @@ async function checkThemeButton(tab: Tab, base: string, width: number, measureDa
         await tab.goto(`${base}${next.path}`, next.ready);
         const kept = await tab.evaluate<ThemeState>(THEME_STATE);
         if (kept.theme !== 'dark' || kept.background !== dark.background) failures.push(`${width}px dictionary ${next.path}: opened after the dark theme was chosen, it has data-theme="${kept.theme}" and the background ${kept.background}`);
-        await tab.evaluate<void>(`[...document.querySelectorAll('[data-theme-toggle]')].find(el => el.getBoundingClientRect().width > 0).click()`);
+        await tab.evaluate<void>(`[...document.querySelectorAll('.theme-toggle')].find(el => el.getBoundingClientRect().width > 0).click()`);
         const back = await tab.evaluate<ThemeState>(THEME_STATE);
         if (back.theme !== null || back.stored !== null || back.background !== light.background) failures.push(`${width}px dictionary ${next.path}: switched back to the system's light theme, the page has data-theme="${back.theme}", stored "${back.stored}", the background ${back.background}: the choice is not cleared`);
     }
@@ -1082,10 +1082,10 @@ async function checkThemeButton(tab: Tab, base: string, width: number, measureDa
     const { path, ready } = pages[1];
     await tab.goto(`${base}${path}`, ready);
     const system = await tab.evaluate<ThemeState>(THEME_STATE);
-    await tab.evaluate<void>(`[...document.querySelectorAll('[data-theme-toggle]')].find(el => el.getBoundingClientRect().width > 0).click()`);
+    await tab.evaluate<void>(`[...document.querySelectorAll('.theme-toggle')].find(el => el.getBoundingClientRect().width > 0).click()`);
     const chosen = await tab.evaluate<ThemeState>(THEME_STATE);
     if (system.name !== THEME_NAMES.light || chosen.theme !== 'light' || chosen.stored !== 'light' || chosen.background === system.background) failures.push(`${width}px dictionary ${path}: on a dark system the button is named "${system.name}" and a click leaves data-theme="${chosen.theme}", stored "${chosen.stored}", not light`);
-    await tab.evaluate<void>(`[...document.querySelectorAll('[data-theme-toggle]')].find(el => el.getBoundingClientRect().width > 0).click()`);
+    await tab.evaluate<void>(`[...document.querySelectorAll('.theme-toggle')].find(el => el.getBoundingClientRect().width > 0).click()`);
     const cleared = await tab.evaluate<ThemeState>(THEME_STATE);
     if (cleared.theme !== null || cleared.stored !== null) failures.push(`${width}px dictionary ${path}: back to the dark system's own theme, data-theme="${cleared.theme}", stored "${cleared.stored}": the choice is not cleared`);
     await tab.colorScheme('light');

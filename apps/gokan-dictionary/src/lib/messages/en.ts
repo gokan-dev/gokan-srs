@@ -134,7 +134,7 @@ export const en: Messages = {
             { text: 'Gokan SRS', ...links.srs },
             '.',
         ],
-        search: { label: 'Search the dictionary', placeholder: 'Search words, kanji and grammar', results: 'Search results' },
+        search: { label: 'Search the dictionary', placeholder: 'Search words, kanji and grammar' },
         hideFurigana: 'Hide furigana',
         showFurigana: 'Show furigana',
         theme: { dark: 'Dark theme', light: 'Light theme' },

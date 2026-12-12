@@ -5,7 +5,7 @@
 // every page's head byte for byte what it was under the static generator this replaced.
 
 import { analyticsScriptTag } from '@gokan/analytics';
-import { storedThemeLine, THEME_PRE_PAINT_CLASS } from './theme';
+import { storedThemeLine } from './theme';
 import { absoluteUrl, faviconPath } from './urls';
 
 export interface DocumentShellOptions {
@@ -40,7 +40,7 @@ export interface DocumentShellOptions {
      * Classes set on <html> by a few inline bytes in the head, before the body paints: each says a
      * page script is there, so the stylesheet lays the page out as the script will (a detail page's
      * tab row; its play buttons, shown only when the player can run them) and nothing shifts when it runs.
-     * Every page's line also sets the theme's class and applies the reader's stored theme (lib/theme.ts).
+     * Every page's line also applies the reader's stored theme (lib/theme.ts).
      */
     prePaintClasses?: readonly string[];
     /** Keep the page out of search engines (the /search/ results page). */
@@ -287,12 +287,12 @@ export function linksLeavingSection(html: string, sectionRoot: string): string[]
 }
 
 /**
- * The head's one inline script, before the stylesheets: the page scripts' classes and the theme's
- * on <html>, then the reader's stored theme (lib/theme.ts), so the first paint is the page as its
- * scripts and the reader's choice will leave it.
+ * The head's one inline script, before the stylesheets: the page scripts' classes on <html>, then
+ * the reader's stored theme (lib/theme.ts), so the first paint is the page as its scripts and the
+ * reader's choice will leave it.
  */
 export function prePaintScript(classes: readonly string[]): string {
-    return `<script>var d=document.documentElement;d.classList.add(${[THEME_PRE_PAINT_CLASS, ...classes].map(name => `'${name}'`).join(', ')});${storedThemeLine('d')}</script>`;
+    return `<script>var d=document.documentElement;${classes.length > 0 ? `d.classList.add(${classes.map(name => `'${name}'`).join(', ')});` : ''}${storedThemeLine('d')}</script>`;
 }
 
 export function renderDocument(options: DocumentShellOptions): string {

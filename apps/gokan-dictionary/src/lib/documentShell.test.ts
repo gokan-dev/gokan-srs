@@ -51,24 +51,26 @@ describe('renderDocument', () => {
         expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
     });
 
-    it("sets the theme's and each page script's class on <html> in one call, in the head before the stylesheets and the body", () => {
+    it("sets each page script's class on <html> in one call, in the head's one script before the stylesheets and the body", () => {
         const html = renderDocument({ ...base, prePaintClasses: ['tabbed', 'playable'] });
-        const at = html.indexOf("<script>var d=document.documentElement;d.classList.add('themeable', 'tabbed', 'playable');");
+        const at = html.indexOf("<script>var d=document.documentElement;d.classList.add('tabbed', 'playable');try{");
         expect(at).toBeGreaterThan(0);
         expect(at).toBeLessThan(html.indexOf('<link rel="stylesheet"'));
-        expect(renderDocument(base)).toContain("d.classList.add('themeable');");
         expect(html.match(/<script>/g)).toHaveLength(1);
+        expect(renderDocument(base)).not.toContain('classList');
+        expect(renderDocument({ ...base, prePaintClasses: [] })).not.toContain('classList');
     });
 
     it("applies the stored theme in the head, before the stylesheet: data-theme only when a choice is stored", () => {
-        const html = renderDocument(base);
-        const script = /<script>([^<]*)<\/script>/.exec(html)?.[1] ?? '';
-        expect(html.indexOf(script)).toBeLessThan(html.indexOf('<link rel="stylesheet"'));
-        expect(runPrePaint(script, 'dark')).toEqual({ classes: ['themeable'], theme: 'dark' });
-        expect(runPrePaint(script, 'light')).toEqual({ classes: ['themeable'], theme: 'light' });
-        expect(runPrePaint(script, null)).toEqual({ classes: ['themeable'], theme: undefined });
-        expect(runPrePaint(script, 'sepia')).toEqual({ classes: ['themeable'], theme: undefined });
-        expect(runPrePaint(script, 'blocked')).toEqual({ classes: ['themeable'], theme: undefined });
+        for (const prePaintClasses of [[], ['tabbed']]) {
+            const html = renderDocument({ ...base, prePaintClasses });
+            const script = /<script>([^<]*)<\/script>/.exec(html)?.[1] ?? '';
+            expect(html.indexOf(script)).toBeLessThan(html.indexOf('<link rel="stylesheet"'));
+            expect(runPrePaint(script, 'dark')).toEqual({ classes: prePaintClasses, theme: 'dark' });
+            expect(runPrePaint(script, 'light')).toEqual({ classes: prePaintClasses, theme: 'light' });
+            expect(runPrePaint(script, null)).toEqual({ classes: prePaintClasses, theme: undefined });
+            expect(runPrePaint(script, 'blocked')).toEqual({ classes: prePaintClasses, theme: undefined });
+        }
     });
 
     it('names the page language on <html>', () => {

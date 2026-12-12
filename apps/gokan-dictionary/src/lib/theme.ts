@@ -9,12 +9,6 @@ export type Theme = 'light' | 'dark';
 /** The dictionary's own key, beside the furigana toggle's. */
 export const THEME_KEY = 'gokan-dictionary:theme';
 
-/**
- * The pre-paint class the head's inline line sets on <html> (as the player's `playable`): the theme
- * button shows only under it, so a page without scripts shows no button that does nothing.
- */
-export const THEME_PRE_PAINT_CLASS = 'themeable';
-
 /** A stored value as a theme: anything else (nothing stored, a value from an older build) is no choice. */
 export function themeOf(value: string | null | undefined): Theme | null {
     return value === 'light' || value === 'dark' ? value : null;
@@ -32,9 +26,11 @@ export function switchTheme(shown: Theme, system: Theme): { theme: Theme; stored
 
 /**
  * The head's line that applies the stored choice before the stylesheet paints, on `root` (the
- * script's name for <html>): data-theme from storage, nothing when no choice is stored. Storage may
+ * script's name for <html>): data-theme from storage, nothing when no choice is stored. The key
+ * holds only what the button writes, and the stylesheet reads only "light" and "dark", so the line
+ * does not check the value: it is on every page, the heaviest kanji page at its budget. Storage may
  * be blocked (a private window, a policy): the page then follows the system.
  */
 export function storedThemeLine(root: string): string {
-    return `try{var t=localStorage.getItem('${THEME_KEY}');if(t==='light'||t==='dark')${root}.dataset.theme=t}catch(e){}`;
+    return `try{var t=localStorage.getItem('${THEME_KEY}');if(t)${root}.dataset.theme=t}catch(e){}`;
 }

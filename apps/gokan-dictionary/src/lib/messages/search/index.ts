@@ -18,6 +18,8 @@ export interface SearchMessages {
     loading: string;
     /** When they could not be loaded. */
     unavailable: string;
+    /** The header's list of results, its accessible name (the script draws the list). */
+    results: string;
     /** On the results page before the index has answered. */
     searching: string;
     /** On the results page with no query. */

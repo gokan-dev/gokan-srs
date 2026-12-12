@@ -26,7 +26,7 @@ h2 + .app-panel {
   gap: $space-half;
 }
 
-.themeable .site-header-inner > .theme-toggle {
+.site-header-inner > .theme-toggle {
   margin-left: auto;
 
   @include narrow {
@@ -34,7 +34,7 @@ h2 + .app-panel {
   }
 }
 
-.themeable .hero-tools > .theme-toggle {
+.hero-tools > .theme-toggle {
   @include not-narrow {
     display: none;
   }

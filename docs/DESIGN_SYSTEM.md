@@ -1000,12 +1000,13 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   (`gokan-dictionary:theme`), or clears it when that is the system's own theme: a first visit,
   and a reader who switches back, follow the system, with no third state to pick. The head's
   pre-paint line sets `data-theme` on `<html>` from the stored choice before the stylesheet paints
-  (nothing when none is stored), and both icons are in the markup, each with its name ("Dark theme",
-  "Light theme", from the catalog, visually hidden), the stylesheet showing the pair for the theme
-  shown, so the button is right before any script runs. Shown only under the head's `themeable`
-  class: without JavaScript there is no button, and the page follows the system. An image with a
-  light and a dark version is both `<img>` (`theme-image-light`, `theme-image-dark`, each
-  `loading="lazy"`): the one for the theme shown is displayed, so only it is fetched.
+  (nothing when none is stored). The button holds both its names ("Dark theme", "Light theme",
+  from the catalog), each drawn as its icon (a mask over the ink, the name pushed out of its box),
+  the stylesheet showing the one for the theme shown, so the button is right before any script
+  runs. Shown only under `@media (scripting: enabled)`: without JavaScript there is no button, and
+  the page follows the system. An image with a light and a dark version is both `<img>`
+  (`theme-image-light`, `theme-image-dark`, each `loading="lazy"`): the one for the theme shown is
+  displayed, so only it is fetched.
 - **Furigana toggle**: "Hide furigana" / "Show furigana", in the section header of every
   page with sentences. It sets `furigana-hidden` on `<html>` and remembers the choice in
   `localStorage` (read in a try/catch, shown by default). It lives in the search script

@@ -5,6 +5,7 @@ import type { SearchMessages } from './index';
 export const enSearch: SearchMessages = {
     loading: 'Loading the dictionary…',
     unavailable: 'Search is unavailable right now.',
+    results: 'Search results',
     searching: 'Searching…',
     emptyQuery: 'Type a word, a kanji or a grammar point in the search field.',
     groups: { words: 'Words', kanji: 'Kanji', grammar: 'Grammar' },
