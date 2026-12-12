@@ -240,7 +240,8 @@
     <dl class="entry-facts">
       <HowCommon label={words.howCommon.label} bars={band.bars} band={words.howCommon.bands[band.name]} reference={words.howCommon.reference(band.ranked && rank ? frequencyTop(rank) : null)} />
       {#if orderStep && orderStepHref}
-        <div><dt>{words.kanjiOrder.label}</dt><dd><a href={orderStepHref} hreflang={linkLang(orderStepHref)}><LinkedText parts={words.kanjiOrder.step(orderStep.order, orderStep.step)} /></a></dd></div>
+        <!-- The words in one span: the link is a flex box, where a run after a marked order name would be its own item and lose its leading space. -->
+        <div><dt>{words.kanjiOrder.label}</dt><dd><a href={orderStepHref} hreflang={linkLang(orderStepHref)}><span><LinkedText parts={words.kanjiOrder.step(orderStep.order, orderStep.step)} /></span></a></dd></div>
       {/if}
       {#if vocab.textbooks?.length}
         <!-- A textbook's name is English's (Genki L3), marked so on a page in another language. -->
