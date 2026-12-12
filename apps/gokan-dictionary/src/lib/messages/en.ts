@@ -168,42 +168,29 @@ export const en: Messages = {
             { text: 'Gokan SRS', ...links.srs },
             '.',
         ],
-        appHeading: 'Learn with Gokan SRS',
-    },
-    appPanel: {
-        word: (word, { order, step }) => ({
-            text: sentence('You can read ', [{ text: word, lang: 'ja' }], ` after step ${step} of `, orderInProse(order), '. Gokan teaches words in the order of the kanji you know.'),
-            action: `Start after step ${step}`,
-        }),
-        kanji: (character, { order, step }, unlocked) => ({
-            text: sentence([{ text: character, lang: 'ja' }], ` is step ${step} of `, orderInProse(order), `. Know this far? Gokan starts you with the ${count(unlocked, 'word')} those kanji unlock.`),
-            action: `Start after step ${step}`,
-        }),
-        range: ({ order, step }) => ({
-            text: sentence('Know ', orderInProse(order), ` up to step ${step}? Gokan starts you with the words those kanji unlock.`),
-            action: `Start after step ${step}`,
-        }),
-        order: order => ({
-            text: sentence('Study vocabulary with ', orderInProse(order), ': Gokan teaches each word once you know its kanji.'),
-            action: 'Start with this order',
-        }),
-        grammar: {
-            text: ['Practice this pattern as fill-in-the-blank on real sentences, on its own review schedule.'],
-            action: 'Try Gokan SRS',
+        studyLists: 'Study lists',
+        listTiles: {
+            vocabJlpt: { title: 'JLPT vocabulary', meta: 'N5 to N1 · Anki decks', blurb: 'Every word of a level, in one list.' },
+            kanjiJlpt: { title: 'JLPT kanji', meta: 'N5 to N1', blurb: 'Every kanji of a level, with its common words.' },
+            grammarJlpt: { title: 'JLPT grammar', meta: 'N5 to N1', blurb: 'Every pattern of a level, with an example.' },
+            frequency: { title: 'Most common words', meta: 'Top 1,000 to 10,000 · Anki decks', blurb: 'The words met most often, most frequent first.' },
         },
-        grammarLevel: {
-            text: ['Practice these patterns as fill-in-the-blank on real sentences, in this order, each on its own review schedule.'],
-            action: 'Try Gokan SRS',
-        },
-        home: {
-            text: ['Tell Gokan your kanji book and how far you are, and it schedules the words you can read, with example sentences and grammar practice.'],
-            action: 'Try Gokan SRS',
-        },
-        general: {
-            text: ['Gokan teaches Japanese vocabulary in the order of the kanji you know, with spaced repetition.'],
+        app: {
+            heading: 'Study with Gokan SRS',
+            lead: 'Tell Gokan your kanji book and how far you are, and it schedules the words you can read.',
+            shots: {
+                'gokan-srs-hub': { alt: 'The Gokan SRS hub: reviews due today and new words waiting', caption: "Today's reviews and new words." },
+                'gokan-srs-grammar-library': { alt: 'The Gokan SRS grammar library: points grouped by family, each with its status', caption: 'The grammar library, with your status on each point.' },
+                'gokan-srs-statistics': { alt: 'Gokan SRS statistics: knowledge growth over 90 days and JLPT coverage by level', caption: 'Your statistics: growth and JLPT coverage.' },
+            },
             action: 'Try Gokan SRS',
         },
     },
+    appPoints: [
+        'You type the reading and the meaning, small typos forgiven.',
+        'Example sentences read aloud, and grammar practice.',
+        'New words come in the order of the kanji you know.',
+    ],
     vocabIndex: {
         intro: wordCount => `${wordCount.toLocaleString('en')} words with readings, meanings and example sentences. Browse the JLPT lists or the most common words, or search for any word.`,
         levelBlurbs: {
@@ -279,10 +266,14 @@ export const en: Messages = {
         orderHeading: 'Study this order',
         rangeHeading: 'Study these steps',
         app: 'In Gokan SRS',
-        appPoints: [
-            'You type the reading and the meaning, small typos forgiven.',
-            'Example sentences read aloud, and grammar practice.',
-        ],
+        appOrder: order => ({
+            text: sentence('Study vocabulary with ', orderInProse(order), ': Gokan teaches each word once you know its kanji.'),
+            action: 'Start with this order',
+        }),
+        appRange: ({ order, step }) => ({
+            text: sentence('Know ', orderInProse(order), ` up to step ${step}? Gokan starts you with the words those kanji unlock.`),
+            action: `Start after step ${step}`,
+        }),
         anki: 'In Anki',
         ankiOrder: 'The same order as a fixed deck, with your own Anki settings.',
         ankiRange: ({ first, last }, next) => `Steps ${first} to ${last} as a fixed deck.${next ? ` The file for steps ${next.first} to ${next.last} continues it, with no word twice.` : ''}`,
@@ -359,6 +350,7 @@ export const en: Messages = {
         synonymsNotListed: n => `${count(n, 'synonym')} more, less close, not listed here.`,
         // The app's own words (CLOSENESS_LABEL), so the two products label a pair alike.
         closeness: { interchangeable: CLOSENESS_LABEL.interchangeable.label, close: CLOSENESS_LABEL.close.label, distinct: CLOSENESS_LABEL.distinct.label },
+        kanjiOrder: { label: 'Kanji order', step: (order, step) => `${order.label} step ${step}` },
         howCommon: {
             label: 'How common',
             bands: { 'Very common': 'Very common', Common: 'Common', 'Less common': 'Less common', Rare: 'Rare' },

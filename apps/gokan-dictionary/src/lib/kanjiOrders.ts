@@ -75,7 +75,7 @@ export interface PositionedOrder {
     positions: ReadonlyMap<string, number>;
 }
 
-/** Where a word or a kanji sits in an order: the step it comes in at. */
+/** Where a word sits in an order: the step it comes in at. */
 export interface OrderStep {
     order: KanjiOrder;
     step: number;
@@ -92,23 +92,4 @@ export function wordOrderStep(word: UnlockableWord, orders: readonly PositionedO
         if (step !== undefined) return { order, step };
     }
     return null;
-}
-
-/** A kanji's step in the first of `orders` that teaches it, as `wordOrderStep`; none when no order does. */
-export function kanjiOrderStep(character: string, orders: readonly PositionedOrder[]): OrderStep | null {
-    for (const { order, positions } of orders) {
-        const step = positions.get(character);
-        if (step !== undefined) return { order, step };
-    }
-    return null;
-}
-
-/**
- * How many words a learner can read on reaching each step: entry N counts the words steps 1 to N
- * unlock (entry 0 is none), so a kanji page says how many words knowing the order that far gives.
- */
-export function unlockedThrough(unlocked: KanjiStepIndex, orderLength: number): number[] {
-    const totals = [0];
-    for (let step = 1; step <= orderLength; step++) totals.push(totals[step - 1] + (unlocked[step]?.length ?? 0));
-    return totals;
 }

@@ -13,11 +13,10 @@ import { buildChapterIndexRows, buildChapterLocatorIndex } from '../grammarChapt
 import { conjugationTables } from '../grammarConjugations';
 import { buildFamilyPages } from '../grammarFamilies';
 import { grammarSummaryOf, groupByLevel, inTeachingOrder } from '../grammarBrowse';
-import { groupByChapter, levelExampleOf, levelPointsInOrder, panelAfterGroup, type GrammarExampleRow } from '../grammarLevels';
+import { groupByChapter, levelExampleOf, levelPointsInOrder, type GrammarExampleRow } from '../grammarLevels';
 import { buildVariantSiblings } from '../grammarVariants';
 import { kanjiByLevel, kanjiLevelRow } from '../kanjiLevels';
-import { kanjiOrderStep, kanjiRanges, unlockedThrough, wordOrderStep, WORDS_PER_KANJI, type KanjiRange, type OrderStep } from '../kanjiOrders';
-import { FIRST_SCREEN_ROWS } from '../budgets';
+import { kanjiRanges, rangeOfStep, wordOrderStep, WORDS_PER_KANJI, type KanjiRange, type OrderStep, type StepRange } from '../kanjiOrders';
 import { ankiListOf, ankiText, grammarTable, kanjiTable, listIdOf, listPagePath, wordTable, type DownloadList, type DownloadTable, type GrammarDownloadRow, type WordDownloadRow } from '../listDownload';
 import { deckRange, deckSize, recommendedDeck, type DeckStep } from '../recommendedDeck';
 import { listDownloadFileName } from '../listDownloadFiles';
@@ -156,19 +155,13 @@ function pagesInEnglishOnly(locale: ServedLocale) {
     };
 }
 
-/**
- * How many words a learner reads on knowing an order up to a step (`unlockedThrough`). Every order
- * has its steps (both are built from KANJI_ORDERS), so a missing one is a broken build, never "0 words".
- */
-function unlockedAt(steps: ReadonlyMap<KanjiOrderId, { through: readonly number[] }>, { order, step }: OrderStep): number {
-    const through = steps.get(order.id)?.through[step];
-    if (through === undefined) throw new Error(`no step ${step} in the ${order.id} order's word counts`);
-    return through;
-}
-
-/** A kanji's step for the app panel, with what it unlocks; none when it unlocks no word yet, so the panel never says "the 0 words". */
-function withUnlocked(orderStep: OrderStep, unlocked: number): (OrderStep & { unlocked: number }) | null {
-    return unlocked > 0 ? { ...orderStep, unlocked } : null;
+/** A word's step with the range page that lists it there, from its order's length. */
+function withRange(orderStep: OrderStep | null, orders: readonly { order: { id: KanjiOrderId }; list: readonly unknown[] }[]): (OrderStep & { range: StepRange }) | null {
+    if (orderStep === null) return null;
+    const length = orders.find(({ order }) => order.id === orderStep.order.id)?.list.length;
+    // The step was found in that order's positions, so the order is there: a missing one is a broken build.
+    if (length === undefined) throw new Error(`[pages] no ${orderStep.order.id} order for a word's step`);
+    return { ...orderStep, range: rangeOfStep(orderStep.step, length) };
 }
 
 /** The indexes an entity page reads, each built on first use and kept for the source. */
@@ -192,15 +185,12 @@ function entityIndexesOf(source: EntityData) {
         keigoRanks: kept(async () => frequencyRanks(await frequencyIndex())),
         kanjiOrderLists,
         positionedOrders,
-        /**
-         * Each order's words by step (kanjiStepIndex: the rule the app's kanji-driven order follows),
-         * and how many words each step brings a learner to in all (unlockedThrough), by order id.
-         */
+        /** Each order's words by step (kanjiStepIndex: the rule the app's kanji-driven order follows), by order id. */
         orderSteps: kept(async () => {
             const frequency = await frequencyIndex();
             return new Map((await kanjiOrderLists()).map(({ order, list }) => {
                 const unlocked = kanjiStepIndex(frequency, list);
-                return [order.id, { order, list, unlocked, through: unlockedThrough(unlocked, list.length) }];
+                return [order.id, { order, list, unlocked }];
             }));
         }),
         audioIndex: kept(async () => source.audioIndex()),
@@ -224,7 +214,7 @@ export type EntityPages = ReturnType<typeof entityPagesOf>;
  * every file: a page rendered on request reads its own entity's files and those indexes only.
  */
 export function entityPagesOf(source: EntityData, locale: ServedLocale, indexes: EntityIndexes = entityIndexesOf(source)) {
-    const { summaries, grammarSummaries, kanjiByCharacter, kanjiVocabIndex, positionedOrders, orderSteps, grammarIndexes, audioIndex, romaji, keigoRanks } = indexes;
+    const { summaries, grammarSummaries, kanjiByCharacter, kanjiVocabIndex, positionedOrders, grammarIndexes, audioIndex, romaji, keigoRanks } = indexes;
 
     /** The voice of a page whose items are `items`: none when no item has a clip (PageVoice). */
     async function voiceOf(items: readonly { audio?: AudioRef }[]): Promise<PageVoice> {
@@ -289,7 +279,7 @@ export function entityPagesOf(source: EntityData, locale: ServedLocale, indexes:
         return {
             props: {
                 vocab,
-                orderStep: wordOrderStep({ containedKanji: vocab.writtenForm.containedKanji, usuallyKana: vocab.usuallyKana }, orders),
+                orderStep: withRange(wordOrderStep({ containedKanji: vocab.writtenForm.containedKanji, usuallyKana: vocab.usuallyKana }, orders), orders),
                 components: await inLanguageOf(linkable(components), text),
                 parents: await inLanguageOf(linkable(parents), text),
                 sentences,
@@ -328,12 +318,11 @@ export function entityPagesOf(source: EntityData, locale: ServedLocale, indexes:
     const englishOnly = pagesInEnglishOnly(locale);
 
     async function kanjiPage(character: string): Promise<Rendered<KanjiPageProps>> {
-        const [byCharacter, kanjiVocab, summaryById, orders, steps] = await Promise.all([
-            kanjiByCharacter(), kanjiVocabIndex(), summaries(), positionedOrders(), orderSteps(),
+        const [byCharacter, kanjiVocab, summaryById, orders] = await Promise.all([
+            kanjiByCharacter(), kanjiVocabIndex(), summaries(), positionedOrders(),
         ]);
         const kanji = byCharacter.get(character);
         if (kanji === undefined) throw new PageNotFound(`no kanji ${character}`);
-        const orderStep = kanjiOrderStep(kanji.character, orders);
         // Every word, most frequent first (the index's order); the page collapses all but the first.
         const words = resolveSummaries(kanjiVocab[kanji.character] ?? [], summaryById);
         return {
@@ -343,7 +332,6 @@ export function entityPagesOf(source: EntityData, locale: ServedLocale, indexes:
                 kanjiWithPages: new Set(byCharacter.keys()),
                 // A kanji page links each book position to its range page, which needs the order's length.
                 orderLengths: new Map(orders.map(({ order, list: orderList }) => [order.id, orderList.length])),
-                orderStep: orderStep && withUnlocked(orderStep, unlockedAt(steps, orderStep)),
             },
             document: documentOf(urls.kanjiPath(kanji.character), meta.kanji(kanji, words.length), { style: 'kanji', script: 'detailTabs' }),
         };
@@ -536,7 +524,6 @@ export function pagesOf(source: DictionaryData, locale: ServedLocale) {
             props: {
                 level,
                 groups,
-                panelAfter: panelAfterGroup(groups, FIRST_SCREEN_ROWS.grammarJlptPage),
                 total: points.length,
                 page,
                 pageCount: pages.length,

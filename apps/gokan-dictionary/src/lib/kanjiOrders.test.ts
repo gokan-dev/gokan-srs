@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { kanjiOrder, orderPositions } from '@gokan/dataset-schema';
-import { anyStepCapped, kanjiOrderStep, kanjiRanges, orderNameLang, rangeOfStep, unlockedThrough, wordOrderStep } from './kanjiOrders';
+import { anyStepCapped, kanjiRanges, orderNameLang, rangeOfStep, wordOrderStep } from './kanjiOrders';
 
 describe('orderNameLang', () => {
     it('reads Maniette\'s title as French, every other order\'s name as English', () => {
@@ -51,7 +51,7 @@ describe('anyStepCapped', () => {
     });
 });
 
-describe('wordOrderStep and kanjiOrderStep', () => {
+describe('wordOrderStep', () => {
     const kklc = { order: kanjiOrder('kklc'), positions: orderPositions(['一', '日', '学', '生']) };
     const rtk = { order: kanjiOrder('rtk'), positions: orderPositions(['海', '一', '日']) };
     const orders = [kklc, rtk];
@@ -59,20 +59,12 @@ describe('wordOrderStep and kanjiOrderStep', () => {
     it('names the first order that teaches it, at the step of its last kanji', () => {
         expect(wordOrderStep({ containedKanji: ['学', '生'] }, orders)).toEqual({ order: kklc.order, step: 4 });
         expect(wordOrderStep({ containedKanji: ['海', '日'] }, orders)).toEqual({ order: rtk.order, step: 3 });
-        expect(kanjiOrderStep('学', orders)).toEqual({ order: kklc.order, step: 3 });
-        expect(kanjiOrderStep('海', orders)).toEqual({ order: rtk.order, step: 1 });
     });
 
     it('is none when no order unlocks it', () => {
         expect(wordOrderStep({ containedKanji: [] }, orders)).toBeNull();
         expect(wordOrderStep({ containedKanji: ['日'], usuallyKana: true }, orders)).toBeNull();
         expect(wordOrderStep({ containedKanji: ['海', '学'] }, orders)).toBeNull();
-        expect(kanjiOrderStep('空', orders)).toBeNull();
     });
 });
 
-describe('unlockedThrough', () => {
-    it('counts the words every step up to each one unlocks', () => {
-        expect(unlockedThrough({ 2: ['ichinichi', 'nichi'], 4: ['gakusei'] }, 5)).toEqual([0, 0, 2, 2, 3, 3]);
-    });
-});

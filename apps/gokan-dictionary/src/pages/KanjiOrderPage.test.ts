@@ -3,6 +3,7 @@ import { kanjiOrder } from '@gokan/dataset-schema';
 import { describe, expect, it } from 'vitest';
 import type { KanjiOrderPageProps, KanjiRangePageProps } from '../lib/pageProps';
 import { localeUrls } from '../lib/urls';
+import { appLinkPlacements } from '../test/fixtures';
 import Localized from '../test/Localized.svelte';
 import KanjiOrderPage from './KanjiOrderPage.svelte';
 import KanjiRangePage from './KanjiRangePage.svelte';
@@ -37,7 +38,7 @@ describe('Study this order (#321)', () => {
     it("offers the app and Anki as two cards on an order's page, the recommended deck first", () => {
         const body = orderHtml();
         expect(body.match(/class="study-way[ "]/g)).toHaveLength(2);
-        expect(body).not.toContain('class="app-panel"');
+        expect(appLinkPlacements(body)).toEqual(['order', 'footer']);
         expect(downloads(body)).toEqual([`${urls.kanjiOrderPath('kklc')}gokan-kklc-recommended-vocabulary.txt`, `${urls.kanjiOrderPath('kklc')}gokan-kklc-vocabulary.txt`]);
         const words = text(body);
         expect(words).toContain('Recommended deck 600 words, in the order Gokan teaches them');

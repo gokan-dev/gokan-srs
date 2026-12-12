@@ -9,6 +9,7 @@
 import type { Closeness, FormLabel, FrequencyBandName, GrammarChapter, GrammarPoint, KeigoKind, KeigoSide, Kanji, KanjiOrder, Vocabulary } from '@gokan/dataset-schema';
 import type { DictionaryPlacement } from '@gokan/analytics';
 import type { AppLink } from '../appLinks';
+import type { AppShotName } from '../appShots';
 import type { FrequencyTierTop } from '../frequencyLists';
 import type { DownloadColumns } from '../listDownload';
 import type { OrderStep } from '../kanjiOrders';
@@ -34,8 +35,8 @@ export type CountedNoun = 'word' | 'stroke' | 'grammar point' | 'point' | 'chara
  */
 export type LinkedText = readonly (string | { text: string; lang?: string; href?: string; placement?: DictionaryPlacement })[];
 
-/** What the app panel (pages/AppPanel.svelte) says on a page: one sentence, and its one action. */
-export interface PanelCopy {
+/** What a way into the app says (#321's "In Gokan SRS" card, pages/StudyWays.svelte): one sentence, and its one action. */
+export interface AppCopy {
     text: LinkedText;
     action: string;
 }
@@ -116,28 +117,25 @@ export interface Messages {
         counts: (counts: SiteCounts) => string;
         about: string;
         aboutText: (links: { dataset: string; srs: AppLink }) => LinkedText;
-        /** The home page's section on the app, above its panel. */
-        appHeading: string;
+        /** The study lists' tiles (#327): the JLPT lists of words, kanji and grammar, the most common words lists. */
+        studyLists: string;
+        listTiles: { vocabJlpt: Tile; kanjiJlpt: Tile; grammarJlpt: Tile; frequency: Tile };
+        /**
+         * The home page's section on the app (#327), the one place the dictionary presents it: its
+         * heading, its sentence (above `appPoints`), its screenshots' alt text and captions, its button.
+         */
+        app: {
+            heading: string;
+            lead: string;
+            shots: Record<AppShotName, { alt: string; caption: string }>;
+            action: string;
+        };
     };
     /**
-     * The app panel's copy per page type: each sentence uses what only Gokan knows about the page
-     * (the step of a kanji order at which a word becomes readable), `general` where no order does.
+     * What the app adds over a dictionary or a fixed deck, in three short lines: one entry, read by
+     * the home page's app section and by #321's "In Gokan SRS" card (pages/StudyWays.svelte).
      */
-    appPanel: {
-        word: (word: string, at: OrderStep) => PanelCopy;
-        kanji: (character: string, at: OrderStep, unlocked: number) => PanelCopy;
-        /**
-         * A range page: knowing the order up to the range's last step. No word count: the page's
-         * intro has just given it.
-         */
-        range: (through: OrderStep) => PanelCopy;
-        order: (order: KanjiOrder) => PanelCopy;
-        grammar: PanelCopy;
-        /** A JLPT grammar list page (#293): its points, in the order it lists them. */
-        grammarLevel: PanelCopy;
-        home: PanelCopy;
-        general: PanelCopy;
-    };
+    appPoints: readonly string[];
     vocabIndex: {
         intro: (wordCount: number) => string;
         /** What each JLPT level's words are, by level. */
@@ -216,8 +214,13 @@ export interface Messages {
         orderHeading: string;
         rangeHeading: string;
         app: string;
-        /** What else the app adds over a fixed deck, under the app panel's sentence (appPanel.order, appPanel.range): two short lines. */
-        appPoints: readonly string[];
+        /** The "In Gokan SRS" card's sentence, above `appPoints`, and its button: an order page's. */
+        appOrder: (order: KanjiOrder) => AppCopy;
+        /**
+         * A range page's: knowing the order up to the range's last step. No word count: the page's
+         * intro has just given it.
+         */
+        appRange: (through: OrderStep) => AppCopy;
         anki: string;
         /** The Anki card's first line: on a range page, which steps its files hold, and the next range's (`next`) continuing the deck. */
         ankiOrder: string;
@@ -340,7 +343,11 @@ export interface Messages {
         synonymsNotListed: (n: number) => string;
         /** A synonym's label, beside its sign (= ≈ ≠): how close it is in the meaning it is listed under. */
         closeness: Record<Closeness, string>;
-        /** The header's facts: how common the word is (the band's name and its round top), its textbook lessons. */
+        /**
+         * The header's facts: how common the word is (the band's name and its round top), the step
+         * of a kanji order it comes in at (#327, linking that step on its range page), its textbook lessons.
+         */
+        kanjiOrder: { label: string; step: (order: KanjiOrder, step: number) => string };
         howCommon: { label: string; bands: Record<FrequencyBandName, string>; reference: (top: { top: number; beyond: boolean } | null) => string };
         textbooks: string;
         /**

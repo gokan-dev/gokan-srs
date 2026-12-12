@@ -1,7 +1,7 @@
 import type { GrammarPoint, GrammarTeachingOrder } from '@gokan/dataset-schema';
 import { describe, expect, it } from 'vitest';
 import { grammarExample, grammarPoint } from '../test/fixtures';
-import { groupByChapter, levelExampleOf, levelPointsInOrder, panelAfterGroup, type ChapterRef } from './grammarLevels';
+import { groupByChapter, levelExampleOf, levelPointsInOrder, type ChapterRef } from './grammarLevels';
 
 const point = (id: string, jlptLevel: number): GrammarPoint => grammarPoint({ id, jlptLevel, title: id });
 
@@ -62,19 +62,6 @@ describe('groupByChapter', () => {
         expect(groupByChapter([{ chapter: one, item: 'a' }, { chapter: two, item: 'b' }], one).map(group => group.continued)).toEqual([true, false]);
         expect(groupByChapter([{ chapter: two, item: 'a' }], one)[0].continued).toBe(false);
         expect(groupByChapter([{ chapter: null, item: 'a' }], null)[0].continued).toBe(false);
-    });
-});
-
-describe('panelAfterGroup', () => {
-    const groups = (...sizes: number[]) => sizes.map(size => ({ items: Array.from({ length: size }, (_, i) => i) }));
-
-    it('follows the first group that reaches the first screen', () => {
-        expect(panelAfterGroup(groups(2, 2, 3, 10), 5)).toBe(2);
-        expect(panelAfterGroup(groups(7, 3), 5)).toBe(0);
-    });
-
-    it('follows the last group on a page shorter than the first screen', () => {
-        expect(panelAfterGroup(groups(1, 2), 5)).toBe(1);
     });
 });
 

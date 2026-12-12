@@ -4,8 +4,6 @@
   import type { KanjiBook } from '@gokan/dataset-schema';
   import { rangeOfStep } from '../lib/kanjiOrders';
   import { pageLocale } from './pageLocale';
-  import { appUrl } from '../lib/appLinks';
-  import AppPanel from './AppPanel.svelte';
   import PageLayout from './PageLayout.svelte';
   import Chip from './Chip.svelte';
   import DetailTabs from './DetailTabs.svelte';
@@ -16,7 +14,7 @@
 
   const { urls, messages } = pageLocale();
 
-  let { kanji, words, kanjiWithPages, orderLengths, orderStep }: Props = $props();
+  let { kanji, words, kanjiWithPages, orderLengths }: Props = $props();
 
   /** This kanji's step on its range page, with the words it unlocks; none for a book that is not an order (Essential Kanji). */
   function rangeHref(book: KanjiBook, position: number): string | undefined {
@@ -77,11 +75,6 @@
 
   <div data-detail-panels>
     <div id="kanji" class="detail-panel" data-default-panel>
-      <AppPanel
-        link={appUrl({ placement: 'kanji', order: orderStep?.order.id, known: orderStep?.step })}
-        copy={orderStep ? messages.appPanel.kanji(kanji.character, orderStep, orderStep.unlocked) : messages.appPanel.general}
-      />
-
       {#if kanji.components.length > 0}
         <section class="section">
           <h2>Components</h2>

@@ -1,8 +1,6 @@
 <script lang="ts">
-  import { appUrl } from '../lib/appLinks';
   import { langOf } from '../lib/documentShell';
   import type { GrammarJlptPageProps as Props } from '../lib/pageProps';
-  import AppPanel from './AppPanel.svelte';
   import GrammarList from './GrammarList.svelte';
   import LevelLinks from './LevelLinks.svelte';
   import LinkedText from './LinkedText.svelte';
@@ -14,7 +12,7 @@
   const { urls, messages } = pageLocale();
   const copy = messages.grammarJlpt;
 
-  let { level, groups, panelAfter, total, page, pageCount, first, last, allLevels }: Props = $props();
+  let { level, groups, total, page, pageCount, first, last, allLevels }: Props = $props();
 </script>
 
 <PageLayout trail={[{ label: messages.chrome.sections.grammar, href: urls.grammarIndexPath() }, { label: messages.jlptLabel(level), href: page > 1 ? urls.grammarJlptPath(level) : undefined }, ...(page > 1 ? [{ label: messages.chrome.pageCrumb(page) }] : [])]} section="grammar">
@@ -31,7 +29,7 @@
 
   <Pager count={pageCount} current={page} hrefOf={(p: number) => urls.grammarJlptPath(level, p)} label={messages.chrome.pages} />
 
-  {#each groups as group, index (`${group.chapter?.id ?? 'variants'}`)}
+  {#each groups as group (`${group.chapter?.id ?? 'variants'}`)}
     <section class="section">
       <div class="section-head">
         {#if group.chapter}
@@ -46,9 +44,6 @@
       {#if !group.chapter}<p class="meta">{copy.variantsNote}</p>{/if}
       <GrammarList points={group.items} />
     </section>
-    {#if index === panelAfter}
-      <AppPanel link={appUrl({ placement: 'level' })} copy={messages.appPanel.grammarLevel} />
-    {/if}
   {/each}
 
   <Pager count={pageCount} current={page} hrefOf={(p: number) => urls.grammarJlptPath(level, p)} label={messages.chrome.pages} />

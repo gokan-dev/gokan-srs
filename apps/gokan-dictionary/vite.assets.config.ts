@@ -1,5 +1,7 @@
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
+import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { APP_SHOTS_DIR, APP_SHOTS_SOURCE, appShotFiles } from './src/lib/appShots.ts'
 import { deprecations, type Deprecations } from 'sass'
 
 // Every deprecation Sass currently warns about. `Deprecations` has no index signature, so
@@ -17,7 +19,24 @@ const activeDeprecations = Object.keys(deprecations)
 // client script fails the build instead of shipping one to the browser.
 const entry = (path: string) => fileURLToPath(new URL(path, import.meta.url))
 
+/**
+ * The home page's screenshots of the app (#327, src/lib/appShots.ts): the README's stills, copied
+ * byte for byte from the repository's ressources/ into dist/app-shots/, under their own names, so
+ * the README and the site show the same files and an unchanged still is not uploaded again.
+ */
+function appShots(): Plugin {
+  return {
+    name: 'gokan-app-shots',
+    generateBundle() {
+      for (const file of appShotFiles()) {
+        this.emitFile({ type: 'asset', fileName: `${APP_SHOTS_DIR}/${file}`, source: readFileSync(entry(`../../${APP_SHOTS_SOURCE}/${file}`)) })
+      }
+    },
+  }
+}
+
 export default defineConfig({
+  plugins: [appShots()],
   // Relative asset URLs inside the CSS (the web font) and between scripts, so the build works
   // under any BASE_PATH (/dictionary on the shared host, '' on a subdomain).
   base: './',

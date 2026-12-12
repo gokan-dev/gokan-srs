@@ -3,11 +3,10 @@
 
 @use '../tokens' as *;
 
-@include app-panel;
+@include app-action;
 
 // "Study this order" (#321, StudyWays.svelte): the app and Anki as two cards, two ways to study the
-// same order, side by side from $bp-narrow and stacked on a phone. A section's gap below, as the
-// app panel it takes the place of.
+// same order, side by side from $bp-narrow and stacked on a phone. A section's gap below.
 .study-ways {
   margin: 0 0 $space-5;
 }
@@ -58,12 +57,12 @@
   }
 
   // The card's last line, at its foot: the app's button, the Anki card's help.
-  .app-panel-action,
+  .app-action,
   .disclosure.download-help {
     margin-top: auto;
   }
 
-  .app-panel-action {
+  .app-action {
     align-self: flex-start;
   }
 

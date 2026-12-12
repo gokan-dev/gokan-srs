@@ -1,6 +1,6 @@
 <script lang="ts">
   import { APP_LINK_EVENT, type AppLink } from '../lib/appLinks';
-  import type { PanelCopy } from '../lib/messages';
+  import type { AppCopy } from '../lib/messages';
   import type { DownloadList } from '../lib/listDownload';
   import DownloadLine from './DownloadLine.svelte';
   import LinkedText from './LinkedText.svelte';
@@ -10,14 +10,14 @@
   /**
    * A kanji order's and range's "Study this order" (#321): two ways to study the same order, as two
    * cards, side by side on a wide screen and stacked on a phone. "In Gokan SRS" says what the app
-   * adds over a fixed deck and links into its setup (this page's app panel: the one place it
-   * presents the app); "In Anki" links the recommended deck and every word, with one collapsed note
+   * adds over a fixed deck (the home page's app section's lines, `appPoints`) and links into its
+   * setup; "In Anki" links the recommended deck and every word, with one collapsed note
    * on the files and how to import them. Static HTML: Umami counts the clicks from their attributes.
    */
   interface Props {
     heading: string;
-    /** The app panel's link and copy for the page (appPanel.order, appPanel.range): its sentence leads the card, above its two lines. */
-    app: { link: AppLink; copy: PanelCopy };
+    /** The card's link into the app and its copy (studyWays.appOrder, studyWays.appRange): its sentence leads the card, above `appPoints`. */
+    app: { link: AppLink; copy: AppCopy };
     anki: {
       lead: string;
       deck: { list: DownloadList; wordCount: number };
@@ -40,11 +40,11 @@
       <h3>{words.app}</h3>
       <p><LinkedText parts={app.copy.text} /></p>
       <ul>
-        {#each words.appPoints as point (point)}
+        {#each messages.appPoints as point (point)}
           <li>{point}</li>
         {/each}
       </ul>
-      <a class="app-panel-action" href={app.link.href} hreflang={linkLang(app.link.href)} data-umami-event={APP_LINK_EVENT} data-umami-event-placement={app.link.placement}>{app.copy.action}</a>
+      <a class="app-action" href={app.link.href} hreflang={linkLang(app.link.href)} data-umami-event={APP_LINK_EVENT} data-umami-event-placement={app.link.placement}>{app.copy.action}</a>
     </li>
     <li class="study-way">
       <h3>{words.anki}</h3>

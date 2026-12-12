@@ -153,23 +153,15 @@ describe('pagesOf: entity pages', () => {
         });
     });
 
-    it('gives a word page and a kanji page their step of an order, for the app panel', async () => {
+    it("gives a word page its step of an order, with the range page that lists it there (#327)", async () => {
         // Every order of the memory source is its kanji list: 学 then 生, so KKLC (the first order) names the step.
         const sei = kanji({ character: '生' });
         const gakusei = vocabulary({ id: '1206900', writtenForm: { kanji: '学生', alternatives: [], containedKanji: ['学', '生'] } });
-        const gaku = vocabulary({ id: '1206960', writtenForm: { kanji: '学', alternatives: [], containedKanji: ['学'] } });
-        const pages = pagesOf(memorySource({ words: [gakusei, gaku, kangaeru], kanji: [kanji(), sei] }).source, 'en');
-        expect((await pages.vocabPage('1206900')).props.orderStep).toMatchObject({ order: { id: 'kklc' }, step: 2 });
-        // 考 is in no order: the panel falls back to its general sentence.
+        const pages = pagesOf(memorySource({ words: [gakusei, kangaeru], kanji: [kanji(), sei] }).source, 'en');
+        expect((await pages.vocabPage('1206900')).props.orderStep).toMatchObject({ order: { id: 'kklc' }, step: 2, range: { first: 1, last: 2 } });
+        // 考 is in no order: the page states no step.
         expect((await pages.vocabPage('1281390')).props.orderStep).toBeNull();
-        expect((await pages.kanjiPage('学')).props.orderStep).toMatchObject({ order: { id: 'kklc' }, step: 1, unlocked: 1 });
-        expect((await pages.kanjiPage('生')).props.orderStep).toMatchObject({ step: 2, unlocked: 2 });
-    });
-
-    it('gives a kanji whose step unlocks no word yet no step, so its panel says the general sentence, never "0 words"', async () => {
-        // 学 is step 1 of every order, and no word of the world is made of it alone.
-        const pages = pagesOf(memorySource({ words: [kangaeru], kanji: [kanji()] }).source, 'en');
-        expect((await pages.kanjiPage('学')).props.orderStep).toBeNull();
+        expect(Object.keys((await pages.kanjiPage('学')).props)).not.toContain('orderStep');
     });
 
     it('builds a word page from its source, its related words resolved and an id with no word left out', async () => {
@@ -276,11 +268,10 @@ describe('pagesOf: the JLPT grammar lists (#293)', () => {
         expect(rows.find(row => row.id === form.id)?.example?.en).toBe('Mined.');
     });
 
-    it('pages a level, a chapter cut by the break continued, the panel below the first screen, no page past the last', async () => {
+    it('pages a level, a chapter cut by the break continued, no page past the last', async () => {
         const first = await pages().grammarJlptPage(3, 1);
         expect(first.props).toMatchObject({ total: 66, page: 1, pageCount: 2, first: 1, last: GRAMMAR_JLPT_PAGE_SIZE, allLevels: [4, 3] });
         expect(first.props.groups.map(group => [group.chapter?.id, group.continued, group.items.length])).toEqual([['c1', false, 40], ['c2', false, 20]]);
-        expect(first.props.panelAfter).toBe(0);
         const second = await pages().grammarJlptPage(3, 2);
         expect(second.props).toMatchObject({ first: 61, last: 66 });
         expect(second.props.groups.map(group => [group.chapter?.id ?? null, group.continued, group.items.length])).toEqual([['c2', true, 5], [null, false, 1]]);
