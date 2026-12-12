@@ -117,6 +117,8 @@ import { buildMissing, dictionaryListShapes, dictionaryPages, listeningTitlesToM
 import { launchChrome, type Chrome, type Tab } from './lib/chrome';
 import { FIRST_SCREEN_ROWS, firstScreenBudgetOf } from '../apps/gokan-dictionary/src/lib/budgets';
 import { isLongPage } from '../apps/gokan-dictionary/src/lib/backToTop';
+import { messagesFor } from '../apps/gokan-dictionary/src/lib/messages/index';
+import { THEME_KEY } from '../apps/gokan-dictionary/src/lib/theme';
 import { CONSTANTS } from '../apps/gokan-srs/src/commons/constants';
 import { ENDING_KEPT_WHOLE, stemChange } from '../apps/gokan-srs/src/utils/stemEnding.utils';
 
@@ -230,7 +232,7 @@ const MEASURE = (deviceWidth: number, tapTargets: string) => `(() => {
     return problems;
 })()`;
 
-const DICTIONARY_TAP_TARGETS = '.site-nav a, .pager a, .tile, .search-sections a, .detail-tabs a, summary, .kanji-tiles a, .range-list a, .kanji-courses a, .range-step h3 a, button.button, button.play, .section-head > a, .kanji-rows a, .keigo-table a, .back-to-top a';
+const DICTIONARY_TAP_TARGETS = '.site-nav a, .pager a, .tile, .search-sections a, .detail-tabs a, summary, .kanji-tiles a, .range-list a, .kanji-courses a, .range-step h3 a, button.button, button.play, .theme-toggle, .section-head > a, .kanji-rows a, .keigo-table a, .back-to-top a';
 
 const failures: string[] = [];
 let checked = 0;
@@ -1011,6 +1013,82 @@ async function checkSearchPlaceholderFits(tab: Tab, page: string, width: number)
     })()`);
     if (found === null) failures.push(`${width}px ${page}: no search field in the header`);
     else if (found.text > found.room + 0.5) failures.push(`${width}px ${page}: the header's search field has ${Math.round(found.room)}px for its placeholder "${found.placeholder}", which needs ${Math.round(found.text)}px: it is cut off`);
+}
+
+/**
+ * The dictionary's theme button (#331), on the home page and a word page: one shown, a 44px target
+ * inside the screen, at the right of the search field on its row (the header's, or on a phone the
+ * home hero's), or ending the header's row on the home page from 40rem, where the header has no
+ * field. A click on the light system's page turns it dark (the sun shown, the choice stored), the
+ * page is measured in dark, the next page opens dark from the head's line, and a click back clears
+ * the choice: the page follows the system again.
+ */
+const themePages = () => [{ path: '/', ready: 'Dictionary' }, { path: `/vocab/${SOURCE_CREDIT_WORD}/`, ready: 'JLPT' }];
+/** The button's names, each the theme it switches to. */
+const THEME_NAMES = messagesFor('en').chrome.theme;
+const THEME_STATE = `(() => {
+    const shown = [...document.querySelectorAll('[data-theme-toggle]')].filter(el => el.getBoundingClientRect().width > 0);
+    const name = el => [...el.querySelectorAll(':scope > span')].find(span => getComputedStyle(span).display !== 'none')?.textContent.trim() ?? '';
+    return { shown: shown.length, name: shown[0] ? name(shown[0]) : '', theme: document.documentElement.dataset.theme ?? null, stored: localStorage.getItem(${JSON.stringify(THEME_KEY)}), background: getComputedStyle(document.documentElement).getPropertyValue('--background').trim() };
+})()`;
+interface ThemeState { shown: number; name: string; theme: string | null; stored: string | null; background: string }
+async function checkThemeButton(tab: Tab, base: string, width: number, measureDark: boolean): Promise<void> {
+    const pages = themePages();
+    await tab.colorScheme('light');
+    for (const [index, { path, ready }] of pages.entries()) {
+        const page = `dictionary ${path}`;
+        await tab.goto(`${base}${path}`, ready);
+        await tab.evaluate<void>(`localStorage.removeItem(${JSON.stringify(THEME_KEY)})`);
+        await tab.reload(ready);
+        const place = await tab.evaluate<{ button: { left: number; right: number; top: number; bottom: number; width: number; height: number }; field: { right: number; top: number; bottom: number } | null; rowEnd: number; inHeader: boolean } | null>(`(() => {
+            const button = [...document.querySelectorAll('[data-theme-toggle]')].find(el => el.getBoundingClientRect().width > 0);
+            if (!button) return null;
+            const box = button.getBoundingClientRect();
+            const field = [...document.querySelectorAll('.search-input')].map(el => el.getBoundingClientRect()).find(r => r.width > 0 && r.bottom > box.top && r.top < box.bottom);
+            const inner = document.querySelector('.site-header-inner');
+            return { button: { left: box.left, right: box.right, top: box.top, bottom: box.bottom, width: box.width, height: box.height }, field: field ? { right: field.right, top: field.top, bottom: field.bottom } : null, rowEnd: inner.getBoundingClientRect().right - parseFloat(getComputedStyle(inner).paddingRight), inHeader: inner.contains(button) };
+        })()`);
+        if (place === null) {
+            failures.push(`${width}px ${page}: no theme button shown`);
+            continue;
+        }
+        if (place.button.width < 43.5 || place.button.height < 43.5) failures.push(`${width}px ${page}: the theme button is ${Math.round(place.button.width)}x${Math.round(place.button.height)}px, under a 44px target`);
+        if (place.button.right > width + 0.5) failures.push(`${width}px ${page}: the theme button ends at ${Math.round(place.button.right)}px, past the screen`);
+        const headerOnly = path === '/' && width >= DICTIONARY_HEADER_ROW_WIDTH;
+        if (headerOnly) {
+            if (!place.inHeader || Math.abs(place.button.right - place.rowEnd) > 1) failures.push(`${width}px ${page}: the theme button does not end the header's row (its right at ${Math.round(place.button.right)}px, the row's at ${Math.round(place.rowEnd)}px)`);
+        } else if (place.field === null) failures.push(`${width}px ${page}: the theme button is not on the search field's row`);
+        else if (place.button.left < place.field.right - 0.5) failures.push(`${width}px ${page}: the theme button is not at the search field's right (it starts at ${Math.round(place.button.left)}px, the field ends at ${Math.round(place.field.right)}px)`);
+        const light = await tab.evaluate<ThemeState>(THEME_STATE);
+        if (light.shown !== 1) failures.push(`${width}px ${page}: ${light.shown} theme buttons shown, not one`);
+        if (light.theme !== null || light.stored !== null) failures.push(`${width}px ${page}: with no choice stored, the page has data-theme="${light.theme}" (stored: ${light.stored})`);
+        await tab.evaluate<void>(`[...document.querySelectorAll('[data-theme-toggle]')].find(el => el.getBoundingClientRect().width > 0).click()`);
+        const dark = await tab.evaluate<ThemeState>(THEME_STATE);
+        if (dark.theme !== 'dark' || dark.stored !== 'dark') failures.push(`${width}px ${page}: a click on the light theme left data-theme="${dark.theme}", stored "${dark.stored}", not dark`);
+        if (dark.background === light.background) failures.push(`${width}px ${page}: a click on the theme button left the background ${dark.background}`);
+        if (dark.name !== THEME_NAMES.light || light.name !== THEME_NAMES.dark) failures.push(`${width}px ${page}: the theme button is named "${light.name}" on the light theme and "${dark.name}" on the dark one, not "${THEME_NAMES.dark}" and "${THEME_NAMES.light}"`);
+        if (measureDark) await measure(tab, `${page}, dark theme set by the button`, width, DICTIONARY_TAP_TARGETS);
+        // The next page opens dark from the head's line, before any script.
+        const next = pages[(index + 1) % pages.length];
+        await tab.goto(`${base}${next.path}`, next.ready);
+        const kept = await tab.evaluate<ThemeState>(THEME_STATE);
+        if (kept.theme !== 'dark' || kept.background !== dark.background) failures.push(`${width}px dictionary ${next.path}: opened after the dark theme was chosen, it has data-theme="${kept.theme}" and the background ${kept.background}`);
+        await tab.evaluate<void>(`[...document.querySelectorAll('[data-theme-toggle]')].find(el => el.getBoundingClientRect().width > 0).click()`);
+        const back = await tab.evaluate<ThemeState>(THEME_STATE);
+        if (back.theme !== null || back.stored !== null || back.background !== light.background) failures.push(`${width}px dictionary ${next.path}: switched back to the system's light theme, the page has data-theme="${back.theme}", stored "${back.stored}", the background ${back.background}: the choice is not cleared`);
+    }
+    // On a dark system the button offers light, stores it, and clears it on the way back.
+    await tab.colorScheme('dark');
+    const { path, ready } = pages[1];
+    await tab.goto(`${base}${path}`, ready);
+    const system = await tab.evaluate<ThemeState>(THEME_STATE);
+    await tab.evaluate<void>(`[...document.querySelectorAll('[data-theme-toggle]')].find(el => el.getBoundingClientRect().width > 0).click()`);
+    const chosen = await tab.evaluate<ThemeState>(THEME_STATE);
+    if (system.name !== THEME_NAMES.light || chosen.theme !== 'light' || chosen.stored !== 'light' || chosen.background === system.background) failures.push(`${width}px dictionary ${path}: on a dark system the button is named "${system.name}" and a click leaves data-theme="${chosen.theme}", stored "${chosen.stored}", not light`);
+    await tab.evaluate<void>(`[...document.querySelectorAll('[data-theme-toggle]')].find(el => el.getBoundingClientRect().width > 0).click()`);
+    const cleared = await tab.evaluate<ThemeState>(THEME_STATE);
+    if (cleared.theme !== null || cleared.stored !== null) failures.push(`${width}px dictionary ${path}: back to the dark system's own theme, data-theme="${cleared.theme}", stored "${cleared.stored}": the choice is not cleared`);
+    await tab.colorScheme('light');
 }
 
 /**
@@ -3892,6 +3970,7 @@ try {
         await desktop.goto(`http://127.0.0.1:${dictionary.port}/dictionary${HEADER_LIST_PAGE}`, 'N5');
         await checkHeaderSticks(desktop, `dictionary ${HEADER_LIST_PAGE}`, width, true);
         await checkSearchPlaceholderFits(desktop, `dictionary ${HEADER_LIST_PAGE}`, width);
+        await checkThemeButton(desktop, `http://127.0.0.1:${dictionary.port}/dictionary`, width, false);
         await checkAnchorBelowHeader(desktop, `http://127.0.0.1:${dictionary.port}/dictionary${ANCHOR_PAGE.path}`, `dictionary ${ANCHOR_PAGE.path}#${ANCHOR_PAGE.anchor}`, width, ANCHOR_PAGE.anchor, ANCHOR_PAGE.ready);
     }
     await desktop.resize(DESKTOP.width, DESKTOP.height);
@@ -4126,6 +4205,7 @@ try {
             await checkHeaderSearch(tab, `dictionary ${path}`, width, 'dictionary');
         }
         await checkSearchPage(tab, `http://127.0.0.1:${dictionary.port}/dictionary`, width);
+        await checkThemeButton(tab, `http://127.0.0.1:${dictionary.port}/dictionary`, width, true);
         for (const page of DICTIONARY_PAGES) {
             await tab.goto(`http://127.0.0.1:${dictionary.port}/dictionary${page.path}`, page.ready);
             await measure(tab, `dictionary ${page.path}`, width, DICTIONARY_TAP_TARGETS);
