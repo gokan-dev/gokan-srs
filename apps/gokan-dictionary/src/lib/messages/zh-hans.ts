@@ -79,6 +79,7 @@ export const zhHans: Messages = {
     jlptLevel,
     chrome: {
         skipLink: '跳到正文',
+        backToTop: '回到顶部',
         siteTitleWord: '日语词典',
         mainNav: '主导航',
         sections: { vocab: '词汇', kanji: '汉字', grammar: '语法' },

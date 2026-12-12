@@ -1,6 +1,7 @@
 import type { ReactNode, Ref } from "react";
 import { useFullDetailPage } from "./useFullDetailPage";
 import { PAGE_BLEED } from "../Page";
+import { BELOW_HEADER } from "../nav/headerLayout";
 
 type DetailBodyProps =
     | {
@@ -13,8 +14,9 @@ type DetailBodyProps =
     }
     | {
         /**
-         * One column at every width under a row of tabs (a word's page): the row, which sticks to
-         * the viewport's top once the header has scrolled away, then the tab panels. The row spans
+         * One column at every width under a row of tabs (a word's page): the row, which sticks under
+         * the header between `md` and `lg` (where the header sticks) and at the viewport's top below
+         * `md` once the header has scrolled away (`BELOW_HEADER`), then the tab panels. The row spans
          * the page's padding (its background covers the content scrolling under it), so the tabs
          * put the padding back themselves (`PAGE_BLEED_INSET`), scrolling under the screen's edge.
          */
@@ -33,7 +35,7 @@ type DetailBodyProps =
  * The body of a vocab, kanji or grammar page, under its DetailHeader. Either from `lg` the same
  * 12-column grid (8 for the content, 4 for the side, gap-10), so the side column starts where the
  * header's actions do, and below it one column in reading order; or one column of tabs, the row
- * on the page background (the app header does not stick, so the row sticks at the top) and one
+ * on the page background (sticking under the header from `md`, at the top below it) and one
  * panel under it, which from `lg` may be one full page instead (`full`: the same panels as
  * sections, on the grid). Sections are spaced, not boxed.
  */
@@ -44,7 +46,7 @@ export function DetailBody(props: DetailBodyProps) {
         if (full && fullPage) return <div className="border-t border-divider pt-8"><Grid main={full.main} side={full.side} /></div>;
         return (
             <>
-                <div ref={tabsRef} data-detail-tabs className={`sticky top-0 z-20 ${PAGE_BLEED} bg-background`}>{tabs}</div>
+                <div ref={tabsRef} data-detail-tabs className={`sticky ${BELOW_HEADER} z-20 ${PAGE_BLEED} bg-background`}>{tabs}</div>
                 {panels}
             </>
         );

@@ -68,6 +68,8 @@ export interface Messages {
     /** What every page has around its content. */
     chrome: {
         skipLink: string;
+        /** The link a long page ends with (lib/backToTop.ts): on a phone the header has scrolled away. */
+        backToTop: string;
         /** The word after 語感 in the site title. */
         siteTitleWord: string;
         /** The main navigation's accessible name. */

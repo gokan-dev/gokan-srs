@@ -116,6 +116,7 @@ export const en: Messages = {
     jlptLevel,
     chrome: {
         skipLink: 'Skip to content',
+        backToTop: 'Back to top',
         siteTitleWord: 'Dictionary',
         mainNav: 'Main',
         sections: { vocab: 'Vocabulary', kanji: 'Kanji', grammar: 'Grammar' },
