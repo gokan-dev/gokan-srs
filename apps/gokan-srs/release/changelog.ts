@@ -18,7 +18,7 @@ import type { ChangelogEntry } from '../src/models/release.model';
 export const CHANGELOG: readonly ChangelogEntry[] = [
     {
         version: '1.80.0',
-        date: '2026-12-11',
+        date: '2026-12-12',
         summary: 'Each kanji book\'s page in the dictionary offers a recommended Anki deck in the order Gokan teaches, each new kanji with its most useful word, beside the full word list and the app.',
         issue: 321,
     },
