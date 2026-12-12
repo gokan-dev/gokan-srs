@@ -285,7 +285,7 @@ export const en: Messages = {
         ankiOrder: 'The same order as a fixed deck, with your own Anki settings.',
         ankiRange: ({ first, last }, next) => `Steps ${first} to ${last} as a fixed deck.${next ? ` The file for steps ${next.first} to ${next.last} continues it, with no word twice.` : ''}`,
         deckLink: 'Recommended deck',
-        deckHolds: wordCount => `${count(wordCount, 'word')}: each new kanji with its most useful word`,
+        deckHolds: wordCount => `${count(wordCount, 'word')}, in the order Gokan teaches them`,
         allLink: 'Every word',
         allHolds: wordCount => `${count(wordCount, 'word')}, step by step, also for a spreadsheet`,
         help: 'About the files, and importing',

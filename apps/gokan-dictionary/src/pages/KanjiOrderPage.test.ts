@@ -40,7 +40,7 @@ describe('Study this order (#321)', () => {
         expect(body).not.toContain('class="app-panel"');
         expect(downloads(body)).toEqual([`${urls.kanjiOrderPath('kklc')}gokan-kklc-recommended-vocabulary.txt`, `${urls.kanjiOrderPath('kklc')}gokan-kklc-vocabulary.txt`]);
         const words = text(body);
-        expect(words).toContain('Recommended deck 600 words: each new kanji with its most useful word');
+        expect(words).toContain('Recommended deck 600 words, in the order Gokan teaches them');
         expect(words).toContain('Every word 4,390 words, step by step, also for a spreadsheet');
         expect(words).toContain("the deck assumes you learn the kanji at the book's pace. Words usually written in kana (この, ここ) are not in the deck");
         expect(words).toContain('Start with this order');

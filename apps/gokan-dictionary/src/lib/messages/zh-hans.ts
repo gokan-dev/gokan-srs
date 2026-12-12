@@ -247,7 +247,7 @@ export const zhHans: Messages = {
         ankiOrder: '同样的顺序，做成固定的牌组，使用你自己的 Anki 设置。',
         ankiRange: ({ first, last }, next) => `第 ${first} 至 ${last} 步，做成固定的牌组。${next ? `第 ${next.first} 至 ${next.last} 步的文件接着它，没有重复的词。` : ''}`,
         deckLink: '推荐牌组',
-        deckHolds: wordCount => `${count(wordCount, 'word')}：每个新汉字配上它最有用的词`,
+        deckHolds: wordCount => `${count(wordCount, 'word')}，按 Gokan 教它们的顺序排列`,
         allLink: '所有词',
         allHolds: wordCount => `${count(wordCount, 'word')}，逐步排列，也可用于电子表格`,
         help: '关于文件和导入',

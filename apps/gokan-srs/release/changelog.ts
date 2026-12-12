@@ -19,7 +19,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     {
         version: '1.80.0',
         date: '2026-12-12',
-        summary: 'Each kanji book\'s page in the dictionary offers a recommended Anki deck in the order Gokan teaches, each new kanji with its most useful word, beside the full word list and the app.',
+        summary: 'Each kanji order\'s page in the dictionary offers a recommended Anki deck, its words in the order Gokan teaches them, beside the full word list and the app.',
         issue: 321,
     },
     {
