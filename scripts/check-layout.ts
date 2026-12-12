@@ -2690,6 +2690,29 @@ async function checkStudyWays(tab: Tab, page: string, width: number): Promise<vo
 }
 
 /**
+ * "Study this order" at 1280px with the Anki help open (rc.1 review): the cards side by side, the
+ * app's action still follows its text, within a section's 40px of its last line, rather than at
+ * the foot of a card stretched to the open help's height.
+ */
+async function checkStudyWaysHelpOpen(tab: Tab, page: string, restoreWidth: number, restoreHeight: number): Promise<void> {
+    await tab.resize(DESKTOP.width, DESKTOP.height);
+    const gap = await tab.evaluate<number | null>(`(() => {
+        const card = document.querySelector('.study-way--app');
+        const help = document.querySelector('.study-ways .download-help');
+        const action = card?.querySelector('.app-panel-action');
+        const text = action?.previousElementSibling;
+        if (!help || !action || !text) return null;
+        help.open = true;
+        const between = action.getBoundingClientRect().top - text.getBoundingClientRect().bottom;
+        help.open = false;
+        return between;
+    })()`);
+    if (gap === null) failures.push(`${DESKTOP.width}px ${page}: no app action, its text or the Anki help to measure`);
+    else if (gap > 40.5) failures.push(`${DESKTOP.width}px ${page}: with the Anki help open, the app's action stands ${gap.toFixed(1)}px below its text, more than a section's 40px`);
+    await tab.resize(restoreWidth, restoreHeight);
+}
+
+/**
  * A dictionary word page as the app's (issue 168): below 1024px a row of tabs named and ordered as
  * the app's, one section shown at a time, the first Dict, a hash (#sentences, #synonyms, ...)
  * opening its own on load, each laid out within the screen with its tabs 44px tall; from 1024px
@@ -3958,6 +3981,7 @@ try {
         for (const { path, ready } of STUDY_WAYS_PAGES) {
             await tab.goto(`http://127.0.0.1:${dictionary.port}/dictionary${path}`, ready);
             await checkStudyWays(tab, `dictionary ${path}`, width);
+            if (width === VIEWPORTS[0].width) await checkStudyWaysHelpOpen(tab, `dictionary ${path}`, width, height);
         }
         for (const home of PANEL_HOME_PAGES) {
             await tab.goto(`http://127.0.0.1:${dictionary.port}/dictionary${home.path}`, home.ready);

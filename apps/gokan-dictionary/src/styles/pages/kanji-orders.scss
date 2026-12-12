@@ -21,6 +21,12 @@
   @include not-narrow {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  // With the Anki help open, each card keeps its own height: stretched to the open card's, the
+  // app's button would stand far below its text (rc.1 review).
+  &:has(.download-help[open]) {
+    align-items: start;
+  }
 }
 
 .study-way {
