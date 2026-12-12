@@ -53,8 +53,10 @@ export interface Tab {
     /** Types text into the focused element as an IME commits it: one input event, no key events. */
     insertText(text: string): Promise<void>;
     /**
-     * The whole page as a PNG, past the viewport's bottom too (the mockup stage's screenshots), or
-     * with `viewportOnly` what the viewport shows (the README's shots and GIF frames).
+     * The whole page as a PNG, past the viewport's bottom too (the mockup stage's screenshots), with
+     * fixed and sticky-bottom elements at the page's bottom as a reader scrolled to the end sees them,
+     * or with `viewportOnly` what the viewport shows (the README's shots and GIF frames). While a whole
+     * page is taken, viewport units (`vh`, `dvh`) and fixed overlays measure the whole page.
      */
     screenshot(viewportOnly?: boolean): Promise<Uint8Array>;
     /** Emulates `prefers-color-scheme` (the dictionary's dark theme follows it). */
@@ -192,8 +194,12 @@ export async function launchChrome(): Promise<Chrome> {
             if (!clicked) throw new Error(`nothing to click named "${text}"`);
             await sleep(400);
         };
+        // The viewport `resize` last set, which a whole-page screenshot puts back once it is taken.
+        const viewport = { width, height };
         const resize = async (w: number, h: number): Promise<void> => {
             await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, ...metrics }, sessionId);
+            viewport.width = w;
+            viewport.height = h;
             await sleep(300);
         };
         const mouseMove = async (x: number, y: number): Promise<void> => {
@@ -209,9 +215,24 @@ export async function launchChrome(): Promise<Chrome> {
         const insertText = async (text: string): Promise<void> => {
             await send('Input.insertText', { text }, sessionId);
         };
-        const screenshot = async (viewportOnly = false): Promise<Uint8Array> => {
-            const { data } = await send<{ data: string }>('Page.captureScreenshot', { format: 'png', captureBeyondViewport: !viewportOnly }, sessionId);
+        const capture = async (): Promise<Uint8Array> => {
+            const { data } = await send<{ data: string }>('Page.captureScreenshot', { format: 'png' }, sessionId);
             return Uint8Array.from(Buffer.from(data, 'base64'));
+        };
+        const screenshot = async (viewportOnly = false): Promise<Uint8Array> => {
+            const pageHeight = viewportOnly ? 0 : await evaluate<number>('document.documentElement.scrollHeight');
+            if (pageHeight <= viewport.height) return capture();
+            // The viewport is made as tall as the page, then put back. A capture past the viewport
+            // (`captureBeyondViewport`) keeps it one screen tall, so a fixed or sticky-bottom element
+            // (the app's phone tab bar) was drawn where the first screen ends, in the middle of a long
+            // mockup, never at its bottom (#328).
+            await send('Emulation.setDeviceMetricsOverride', { width: viewport.width, height: pageHeight, ...metrics }, sessionId);
+            try {
+                await evaluate<boolean>('new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))');
+                return await capture();
+            } finally {
+                await send('Emulation.setDeviceMetricsOverride', { width: viewport.width, height: viewport.height, ...metrics }, sessionId);
+            }
         };
         const colorScheme = async (scheme: 'light' | 'dark'): Promise<void> => {
             await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }] }, sessionId);
