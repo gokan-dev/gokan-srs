@@ -1,5 +1,5 @@
-import type { MouseEvent } from "react";
 import { Button } from "./Button";
+import { TextButton } from "./TextButton";
 
 interface PaginationProps {
     page: number;
@@ -9,8 +9,9 @@ interface PaginationProps {
 
 /**
  * Previous / "Page n of m" / Next, then, below `md`, "Back to top": a phone's header scrolls away
- * (from `md` it stays in view), so a long list ends with the way back up. Renders nothing for a
- * single page.
+ * (from `md` it stays in view), so a long list ends with the way back up. It is a button, not a
+ * `#top` link: the router would take `#top` as the page's hash, which a detail page reads as its
+ * tab. Renders nothing for a single page.
  */
 export function Pagination({ page, totalPages, onPageChange }: PaginationProps) {
     if (totalPages <= 1) return null;
@@ -28,19 +29,10 @@ export function Pagination({ page, totalPages, onPageChange }: PaginationProps) 
                 </Button>
             </div>
             <div className="flex justify-center mt-2 md:hidden">
-                <a href="#top" onClick={backToTop} className="inline-flex items-center min-h-11 px-3 font-sans text-sm text-accent hover:text-accent-hover">
+                <TextButton onClick={() => window.scrollTo({ top: 0 })} className="min-h-11 px-3">
                     Back to top
-                </a>
+                </TextButton>
             </div>
         </>
     );
-}
-
-/**
- * Scrolls up without following the link: the router would take `#top` as the page's hash, which a
- * detail page reads as its tab.
- */
-function backToTop(event: MouseEvent<HTMLAnchorElement>) {
-    event.preventDefault();
-    window.scrollTo({ top: 0 });
 }

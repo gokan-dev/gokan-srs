@@ -13,7 +13,7 @@ describe('Pagination', () => {
     it('ends a paged list with "Back to top" below md only, where the header scrolls away', () => {
         const html = renderToStaticMarkup(<Pagination page={2} totalPages={3} onPageChange={noop} />);
         expect(html).toContain('Page 2 of 3');
-        const link = /<div class="([^"]*)"><a href="#top"[^>]*>Back to top<\/a><\/div>/.exec(html);
+        const link = /<div class="([^"]*)"><button type="button"[^>]*>Back to top<\/button><\/div>/.exec(html);
         expect(link?.[1].split(' ')).toContain('md:hidden');
         // After the pager: the list's last line.
         expect(html.indexOf('Back to top')).toBeGreaterThan(html.indexOf('Next'));
@@ -30,10 +30,13 @@ describe('Pagination', () => {
         document.body.appendChild(container);
         const root = createRoot(container);
         act(() => root.render(<Pagination page={3} totalPages={3} onPageChange={noop} />));
-        const link = container.querySelector<HTMLAnchorElement>('a[href="#top"]');
-        act(() => link?.click());
+        const button = [...container.querySelectorAll('button')].find(element => element.textContent === 'Back to top');
+        expect(button).toBeDefined();
+        expect(container.querySelector('a')).toBeNull();
+        const hashBefore = window.location.hash;
+        act(() => button?.click());
         expect(scrollTo).toHaveBeenCalledWith({ top: 0 });
-        expect(window.location.hash).toBe('');
+        expect(window.location.hash).toBe(hashBefore);
         act(() => root.unmount());
         container.remove();
     });
