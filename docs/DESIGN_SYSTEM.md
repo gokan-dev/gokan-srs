@@ -746,7 +746,7 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   side, every link a 44px target, "+N more" linking the plain word's page; Common patterns, up to 5
   in a wrapping row, each pattern in mincho with its sentence count in the meta style, as text,
   since the dictionary has no filtered Sentences view;
-  the app panel; Examples, 2 sentences; Forms, the dictionary's own, a verb's or an
+  Examples, 2 sentences; Forms, the dictionary's own, a verb's or an
   adjective's table right under Examples, so how the word conjugates sits beside how it is used;
   the grid and the other forms are one table with two bodies, so one label column (auto layout, so
   the longest form keeps its width and the other forms start under Plain) and a row's gap between them; below 40rem every row stacks, its
@@ -823,7 +823,7 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   the JLPT lists" in its place when it has no level), then the facts row (`.entry-facts`, the
   `entry-facts` mixin, shared with the word page): How common (the four-bar meter and the band on
   the kanji scale, "Top 100 kanji", as the app's), School grade, Strokes, Radical. Sections, in the
-  app's names and order: **Kanji** (the app panel; Components; Common words, the 5 most common and
+  app's names and order: **Kanji** (Components; Common words, the 5 most common and
   "All N words →" to Words, in tabs only; In kanji courses: each book, its step under it reading
   "Step 212" on every row, linked to the range page of that order holding it when the book has
   one, a linked step underlined at rest so it is not told from a plain one by colour alone
@@ -840,7 +840,7 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
 - **Grammar page** (`pages/GrammarPage.svelte`, #257): the app grammar page's sections in its
   order. Header as before: the title, its romaji, the JLPT and formality chips, the chapter.
   **Point** (Formation, the one boxed block; the short explanation as the lead, the long one in
-  place under it, "Read the full explanation"; the app panel; When to use; 2 examples, curated
+  place under it, "Read the full explanation"; When to use; 2 examples, curated
   first, then the corpus's for a point with none curated, and "All N examples →" to Examples, in
   tabs only; N counts every corpus example, as "Corpus examples (N)" does, not only the 25 shipped), **Examples** (`#examples`: every curated example, then the
   corpus's in "Corpus examples (N)", searchable when there are more than 5 or any from the corpus),
@@ -863,29 +863,30 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   the page's language. A page with buttons credits the voice in its footer, one line, the credit in
   Japanese linked to the voice's terms. Rules: the `play-buttons` mixin, in the word and grammar
   sheets (`check:layout`: named, 44px, at the first line, at 320, 375 and 1280px).
-- **App panel** (`pages/AppPanel.svelte`, #244): once per page, after what the reader came
-  for, never above it: right after the header where the header holds it (a kanji's meanings and
-  readings); on a word page after the Meanings section, so the definition comes first, on a
-  phone most of all (`check:layout`); on the home page, a short section under the hero; on a
-  grammar page after the Formation block and its lead line, so two accent-edged boxes never stack
-  and Formation stays first. On the surface with a divider border and a
-  3px accent left edge, the accent marking the action. One sentence in body text, then one
-  button-styled link (accent fill, `accent-contrast` text, 44px tall), its label short enough
-  for one line at 320px with a four-digit step ("Start after step 99"; `check:layout` measures
-  it on an English and a Chinese word page). On a Chinese page a step's action carries no
-  （英文）: its sentence says it, right after "Gokan" (Gokan（英文页面）). A Japanese word in the
-  sentence never breaks across lines where it fits one, and one wider than the line wraps inside
-  the panel rather than scrolling the page (an `inline-block` at `max-width: 100%`, never
-  `nowrap`; `check:layout`, with a long headword). The panel stands 40px (`$space-5`) above what
-  follows it on every page type, a section's gap, and on a word page 40px under Meanings too
-  (`.entry-main > .app-panel`; elsewhere the header's own margin sets the gap above;
-  `check:layout`, a word, kanji, order, range and grammar page). Never a popup, a dismiss
-  button or a carousel. Its rules are the `app-panel` mixin (`_tokens.scss`), included by each
-  page sheet that shows it: in `app.scss` they took the shared stylesheet past its budget of the time (10 KB raw).
+- **Where the app is presented** (#327): in one place, the home page, and nowhere in the reading
+  flow. No word, kanji, grammar or list page carries a panel, a banner or a filled button for the
+  app: #244's app panel (a surface with an accent edge and the page's only filled button, after
+  Meanings or under the header) weighed as much as what the reader came for and read as an ad, and
+  `check:conventions` refuses it (`no-app-panel`). The home page's **Study with Gokan SRS** is a
+  plain section (no surface, no accent edge) after what is here: an h2, one sentence and three
+  short lines on what the app adds (a bulleted list), in the secondary ink at the reading width
+  (36rem), then three screenshots of the app (the hub large on the left, the grammar library and
+  the statistics smaller, one above the other at its right; stacked on a phone), each with a
+  divider border, `rounded-md` and a tertiary caption under it, then one button-styled link
+  (`app-action`: accent fill, `accent-contrast` text, 44px tall, `rounded-md`) to the app's root.
+  Each screenshot is its light and dark still, both in the markup, lazy, with their sizes: the
+  theme shown displays one (`theme-image-light`, `theme-image-dark`, below). A kanji order's and
+  range's "Study this order" (below) keeps its "In Gokan SRS" card, with the same three lines and
+  the same button: there studying the order is the page's subject. Otherwise only the footer's line
+  and the home page's About line link the app; the header has none. A word page keeps the fact
+  the panel stated, as one of its header facts: "Kanji order: KKLC step 212", an accent text link
+  (a 44px target, `check:layout`) to that step on its range page, between How common and Textbooks.
+  The `app-action` mixin (`_tokens.scss`) is included by the two sheets that show the button
+  (home, kanji orders): in `app.scss` it would weigh on every page.
 - **Shared between page sheets**: a rule two page types use goes in `app.scss`, unless most
   pages would carry it for nothing (every page downloads `app.scss`, and it counts in every page's
   blocking stylesheets' budget); then it is a mixin in `_tokens.scss` (`glyph-tiles`, `entry-gloss`,
-  `stacked-entries`, `app-panel`, `play-buttons`, `kanji-reading-list`) included by each page sheet, so the
+  `stacked-entries`, `app-action`, `play-buttons`, `kanji-reading-list`) included by each page sheet, so the
   source stays one copy. Enforced: `check:conventions` (`one-page-rule`) fails on a rule (same selector, same
   declarations) written in two page sheets.
 - **Frame**: "Skip to content" is the first focusable element of every page. The header's
@@ -939,9 +940,9 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   holds that no link of it sits alone on its line at 320 and 375px.
 - **A list's download** (#295, `pages/ListDownload.svelte`, `.list-download` in `app.scss`): on
   every list page (each page of a JLPT vocabulary, kanji or grammar list or a most common words
-  list; a kanji order and its ranges have theirs in "Study this order", below), one line at the end of the intro, before the pager
-  or the app panel: "Download for Anki or a spreadsheet", an underlined text link like any link in
-  running text (never a button: the page's one button-styled link stays the app panel's), its row a
+  list; a kanji order and its ranges have theirs in "Study this order", below), one line at the end of the intro, before the pager:
+  "Download for Anki or a spreadsheet", an underlined text link like any link in running text
+  (never a button: a button-styled link is only ever a way into the app, `app-action`), its row a
   44px tap target, and a `.meta` note beside it saying the file is the whole list, not the page
   ("All 684 words, in this order"; on an order's pages "All 214 words, step by step as the book
   unlocks them"). The note sits beside the link and wraps under it when it does not fit: on a
@@ -953,11 +954,11 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   shows that it opens: closed, it would read as a second link under the download link (only this
   disclosure has one: the others follow the rows they hide). Print hides it with the line.
 - **Study this order** (#321, `pages/StudyWays.svelte`, `kanji-orders.scss`): on a kanji order's
-  page and each range's, after the intro, in place of the app panel and the download line: an h2
+  page and each range's, after the intro, in place of the download line: an h2
   ("Study this order", "Study these steps") over two cards, two ways to study the same order. Each
   card is the surface with a divider border, `rounded-md`, an h3 in the serif face: "In Gokan SRS"
-  carries the app panel's 3px accent edge, its sentence as a paragraph, then two short lines on what
-  the app adds as a list, and its one button-styled link at the card's foot (with the Anki help
+  carries a 3px accent left edge, the accent marking its action, its sentence as a paragraph, then
+  the three short lines on what the app adds as a list (the home page's), and its one button-styled link (`app-action`) at the card's foot (with the Anki help
   open, the cards stop matching heights, so the link stays under its text: `checkStudyWays`); "In Anki" says the deck is the same
   order, fixed, then two download lines ("Recommended deck", "Every word"), each an underlined
   link a 44px tap target with its `.meta` note under it (the deck's word count and what it is,
@@ -969,7 +970,7 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   section and keeps the page's credit line.
 - **Print** (#295, the `@media print` block at the end of `app.scss`): a printed page is its
   heading, its intro and its rows. The header, footer, language switcher, breadcrumb, pager,
-  download line, app panel and the links to other lists are hidden; the colours are the light
+  download line, the app's button and the home page's screenshots, and the links to other lists are hidden; the colours are the light
   theme's on white in any system theme, and a link prints in the ink of the text around it
   (`color: inherit`, so a link in a secondary intro is not darker than its sentence), not underlined. Under the intro a printed list carries one `.meta` line a screen never shows
   (`.print-only`): "Gokan dictionary, gokan-srs.com/dictionary/vocab/jlpt-n5/ · CC BY-SA 4.0", the
@@ -993,7 +994,7 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   (level, frequency band, the pitch in words) inside the gloss's cell, the headword and reading
   centred on the two (`noteInGloss`, `.entry-list--note-in-gloss`); it links the word page's stylesheet,
   which draws the pitch accent. A reading the intro names (きねん or きんえん) never breaks across
-  lines where it fits one, as in the app panel (the `whole-japanese` mixin, `check:layout` on
+  lines where it fits one, as in a study card's sentence (the `whole-japanese` mixin, `check:layout` on
   `/romaji/kinen/`).
 - **Theme button** (issue 331): one icon button in the header, a moon on the light theme and a
   sun on the dark one, secondary ink, accent on hover, no border or fill, 44px
@@ -1008,7 +1009,7 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   from the catalog), each drawn as its icon (a mask over the ink, the name pushed out of its box),
   the stylesheet showing the one for the theme shown, so the button is right before any script
   runs. Shown only under `@media (scripting: enabled)`: without JavaScript there is no button, and
-  the page follows the system. An image with a light and a dark version is both `<img>`
+  the page follows the system. An image with a light and a dark version (the home page's screenshots of the app) is both `<img>`
   (`theme-image-light`, `theme-image-dark`, each `loading="lazy"`): the one for the theme shown is
   displayed, and browsers do not fetch a hidden lazy image (as Chromium and Firefox do), so in them
   only it is fetched. A click elsewhere then Back shows the stored choice too: a page the
