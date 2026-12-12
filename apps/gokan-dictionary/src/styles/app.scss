@@ -74,10 +74,10 @@
 html {
   -webkit-text-size-adjust: 100%;
 
-  // From 40rem the header stays at the top (.site-header): a jump to an anchor (a step, a
+  // From 43rem the header stays at the top (.site-header): a jump to an anchor (a step, a
   // section, #top) lands below it, not under it. A target's own scroll-margin-top is the room
   // above its heading, on top of this.
-  @media (min-width: $bp-narrow) {
+  @include header-row {
     scroll-padding-top: $header-height;
   }
 }
@@ -346,15 +346,15 @@ main {
 
 // -- Header and footer ------------------------------------------------------
 
-// From 40rem, where it is one row, the header stays at the top of the viewport, on the page
-// background, its bottom rule setting it off from the content scrolling under it: the next lookup
+// From 43rem ($bp-header-row), where it is one row, the header stays at the top of the viewport, on
+// the page background, its bottom rule setting it off from the content scrolling under it: the next lookup
 // or section is always in reach. On a phone it is two rows, about a sixth of the screen, so it
 // scrolls away, and a long page ends with "Back to top" instead (.back-to-top).
 .site-header {
   border-bottom: 1px solid var(--divider);
   padding: $space-1 0;
 
-  @media (min-width: $bp-narrow) {
+  @include header-row {
     position: sticky;
     top: 0;
     z-index: 10;
@@ -362,11 +362,11 @@ main {
   }
 }
 
-// One row from 40rem: logo, nav, search on the right, the field taking what the others leave (so
-// the row never wraps and stays $header-height tall). Up to $bp-header-compact the header is
-// compact (the logo 語感 alone, the nav small, the items closer), so the field keeps its whole
-// placeholder: without it the field had about 150px at 640px. On phones the search field moves to
-// a second row of its own.
+// One row from 43rem ($bp-header-row): logo, nav, then the search field and the theme button on the
+// right, the field taking what the others leave (so the row never wraps and stays $header-height
+// tall). Up to $bp-header-compact the header is compact (the logo 語感 alone, the nav small, the
+// items closer), so the field keeps its whole placeholder: without it the field had about 150px at
+// 640px. Below 43rem the search field and the button move to a second row of their own.
 .site-header-inner {
   display: flex;
   align-items: center;
@@ -377,7 +377,7 @@ main {
     column-gap: $space-1;
   }
 
-  @include narrow {
+  @include header-stacked {
     flex-wrap: wrap;
     gap: 0 $space-1;
   }
@@ -461,7 +461,7 @@ main {
   flex: 1 1 0;
   min-width: 0;
 
-  @include narrow {
+  @include header-stacked {
     flex-basis: 100%;
     margin: 0 0 $space-1;
   }
@@ -473,7 +473,7 @@ main {
   min-width: 0;
   max-width: 24rem;
 
-  @include narrow {
+  @include header-stacked {
     max-width: none;
   }
 

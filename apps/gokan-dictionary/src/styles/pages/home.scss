@@ -18,8 +18,8 @@ h2 + .app-panel {
   }
 }
 
-// The theme button (#331) at the right of the search field: beside the hero's on a phone, where the
-// header's first row has no room for it, ending the header's row from 40rem.
+// The theme button (#331) at the right of the search field: beside the hero's while the header is
+// two rows (a phone), where its first row has no room for it, ending the header's row from 43rem.
 .hero-tools {
   display: flex;
   align-items: center;
@@ -29,13 +29,13 @@ h2 + .app-panel {
 .site-header-inner > .theme-toggle {
   margin-left: auto;
 
-  @include narrow {
+  @include header-stacked {
     display: none;
   }
 }
 
 .hero-tools > .theme-toggle {
-  @include not-narrow {
+  @include header-row {
     display: none;
   }
 }

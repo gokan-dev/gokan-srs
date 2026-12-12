@@ -218,12 +218,13 @@ function initCombobox(form: HTMLFormElement): void {
     // The page holds the plain form (pages/SearchBox.svelte): the combobox's roles, its live
     // region and its panel (the message, the listbox, the sentinel after it) are added here.
     for (const [name, value] of Object.entries({ role: 'combobox', 'aria-expanded': 'false', 'aria-controls': 'search-listbox', 'aria-autocomplete': 'list' })) input.setAttribute(name, value);
-    const status = el('p', { class: 'visually-hidden', role: 'status' });
-    const message = el('p', { class: 'search-message' });
-    const listbox = el('div', { id: 'search-listbox', role: 'listbox', 'aria-label': words.results });
-    const sentinel = el('div', { class: 'search-more', 'aria-hidden': 'true' });
+    // Each keeps its data-search-* name, which check:layout finds it by.
+    const status = el('p', { class: 'visually-hidden', role: 'status', 'data-search-status': '' });
+    const message = el('p', { class: 'search-message', 'data-search-message': '' });
+    const listbox = el('div', { id: 'search-listbox', role: 'listbox', 'aria-label': words.results, 'data-search-results': '' });
+    const sentinel = el('div', { class: 'search-more', 'aria-hidden': 'true', 'data-search-more': '' });
     sentinel.hidden = true;
-    const panel = el('div', { class: 'search-panel' }, message, listbox, sentinel);
+    const panel = el('div', { class: 'search-panel', 'data-search-panel': '' }, message, listbox, sentinel);
     panel.hidden = true;
     form.append(status, panel);
 

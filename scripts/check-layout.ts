@@ -1018,7 +1018,7 @@ async function checkSearchPlaceholderFits(tab: Tab, page: string, width: number)
 /**
  * The dictionary's theme button (#331), on the home page and a word page: one shown, a 44px target
  * inside the screen, at the right of the search field on its row (the header's, or on a phone the
- * home hero's), or ending the header's row on the home page from 40rem, where the header has no
+ * home hero's), or ending the header's row on the home page from 43rem, where the header has no
  * field. A click on the light system's page turns it dark (the sun shown, the choice stored), the
  * page is measured in dark, the next page opens dark from the head's line, and a click back clears
  * the choice: the page follows the system again.
@@ -2607,10 +2607,10 @@ async function checkLookupKeepsHover(tab: Tab, page: string, width: number): Pro
     await tab.mouseMove(1, 1);
 }
 
-/** The dictionary header's narrowest sticky width, 40rem ($bp-narrow), where it must still be one row (#328). */
-const DICTIONARY_HEADER_ROW_WIDTH = 640;
-/** Where the dictionary header stops being compact, 50rem ($bp-header-compact): the full logo and nav, the field's least room. */
-const DICTIONARY_HEADER_FULL_WIDTH = 800;
+/** The dictionary header's narrowest sticky width, 43rem ($bp-header-row), where it must still be one row (#328, #331). */
+const DICTIONARY_HEADER_ROW_WIDTH = 688;
+/** Where the dictionary header stops being compact, 54rem ($bp-header-compact): the full logo and nav, the field's least room. */
+const DICTIONARY_HEADER_FULL_WIDTH = 864;
 /** A long list page the dictionary header is checked on (#328). */
 const HEADER_LIST_PAGE = '/vocab/jlpt-n5/';
 /** A jump to an anchor at 1280px and 640px (#328): a step half way down the heaviest range page. */
@@ -3962,7 +3962,7 @@ try {
         await checkDownloadHelp(desktop, `dictionary ${path}`, DESKTOP.width);
         await checkHeaderSticks(desktop, `dictionary ${path}`, DESKTOP.width, true);
     }
-    // From 40rem, the narrowest width it sticks at, the header is still one row, and a jump to a
+    // From 43rem, the narrowest width it sticks at, the header is still one row, and a jump to a
     // range page's step lands below it there and at 1280px (#328). Its search field keeps its
     // whole placeholder there and where the compact header ends, where it has the least room.
     for (const width of [DICTIONARY_HEADER_ROW_WIDTH, DICTIONARY_HEADER_FULL_WIDTH, DESKTOP.width]) {
