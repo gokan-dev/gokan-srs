@@ -30,6 +30,11 @@ $space-6: 3rem;
 // -- Breakpoints ------------------------------------------------------------
 /// Phones end here: below it the header takes two rows and the search panel the whole screen.
 $bp-narrow: 40rem;
+/// Up to here the header is the phone's compact one (app.scss, .site-header-inner): the logo 語感
+/// alone, the nav in the small size, the items a small gap apart. From $bp-narrow the header is one
+/// row whose search field takes what the logo and nav leave, so the full header waits until the
+/// field keeps its whole placeholder beside it (measured by check:layout at both ends).
+$bp-header-compact: 50rem;
 /// Point at which a wide page's lists split into columns.
 $bp-wide: 56rem;
 /// Every detail page's switch (a word's, a kanji's and a grammar point's): below it a row
@@ -503,6 +508,13 @@ $motion: 150ms ease-in-out;
 
 @mixin narrow {
   @media (max-width: #{$bp-narrow - 0.01rem}) {
+    @content;
+  }
+}
+
+/// The compact header, phones included ($bp-header-compact).
+@mixin compact-header {
+  @media (max-width: #{$bp-header-compact - 0.01rem}) {
     @content;
   }
 }

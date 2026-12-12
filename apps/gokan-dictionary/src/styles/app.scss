@@ -361,13 +361,19 @@ main {
 }
 
 // One row from 40rem: logo, nav, search on the right, the field taking what the others leave (so
-// the row never wraps and stays $header-height tall). On phones the search field moves to a
-// second row of its own.
+// the row never wraps and stays $header-height tall). Up to $bp-header-compact the header is
+// compact (the logo 語感 alone, the nav small, the items closer), so the field keeps its whole
+// placeholder: without it the field had about 150px at 640px. On phones the search field moves to
+// a second row of its own.
 .site-header-inner {
   display: flex;
   align-items: center;
   gap: $space-1 $space-3;
   flex-wrap: nowrap;
+
+  @include compact-header {
+    column-gap: $space-1;
+  }
 
   @include narrow {
     flex-wrap: wrap;
@@ -388,10 +394,11 @@ main {
   }
 }
 
-// On a phone the logo is 語感 alone, so logo and nav share the first row; the word stays for
-// screen readers.
+// In the compact header the logo is 語感 alone: on a phone so logo and nav share the first row,
+// from 40rem so the one-row header leaves the search field room. The word stays for screen
+// readers.
 .site-title-word {
-  @include narrow {
+  @include compact-header {
     @include visually-hidden;
   }
 }
@@ -400,8 +407,9 @@ main {
   display: flex;
   flex-wrap: wrap;
 
-  // Logo and nav share the first row even at 320px.
-  @include narrow {
+  // The compact header's: logo and nav share the first row even at 320px, and leave the one-row
+  // header's search field its room.
+  @include compact-header {
     font-size: $text-sm;
   }
 
