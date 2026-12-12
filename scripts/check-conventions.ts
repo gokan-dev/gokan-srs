@@ -187,6 +187,10 @@ const TILES_COMPONENT = 'apps/gokan-dictionary/src/pages/Tiles.svelte';
 const TILE_CLASS = /\bclass=(?:"[^"]*|\{[^}]*)(?<![\w-])tiles?(?![\w-])/;
 const LEVEL_LINKS_COMPONENT = 'apps/gokan-dictionary/src/pages/LevelLinks.svelte';
 const LEVEL_NAV_CLASS = /\bclass=(?:"[^"]*|\{[^}]*)(?<![\w-])level-nav(?![\w-])/;
+// Every list download's line is DownloadLine.svelte's: check-build finds a page's downloads by its
+// exact markup (listDownload.ts, linkedDownloadsOf), so a line written by hand could hide one (#321 review).
+const DOWNLOAD_LINE_COMPONENT = 'apps/gokan-dictionary/src/pages/DownloadLine.svelte';
+const DOWNLOAD_LINE_CLASS = /\bclass=(?:"[^"]*|\{[^}]*)(?<![\w-])list-download(?![\w-])/;
 // A page sheet's rule another page sheet repeats (same selector, same declarations) is one rule
 // two page types use: app.scss, or a _tokens.scss mixin each includes (DESIGN_SYSTEM.md section 8,
 // "Shared between page sheets"). Two copies drift, as `.kanji-reading` was about to (#294 review).
@@ -1013,6 +1017,11 @@ function check(files: string[]): Violation[] {
         if (/^apps\/gokan-dictionary\/src\/.*\.svelte$/.test(file) && file !== LEVEL_LINKS_COMPONENT) {
             eachLine(text, l => LEVEL_NAV_CLASS.test(l), line =>
                 add({ file, line, rule: 'one-level-nav', message: 'Writes a row of sibling links (.level-nav) by hand. Use LevelLinks (pages/LevelLinks.svelte: its label, lead and links), so every such row stays alike.' }));
+        }
+
+        if (/^apps\/gokan-dictionary\/src\/.*\.svelte$/.test(file) && file !== DOWNLOAD_LINE_COMPONENT) {
+            eachLine(text, l => DOWNLOAD_LINE_CLASS.test(l), line =>
+                add({ file, line, rule: 'one-download-line', message: 'Writes a list download\'s line (.list-download) by hand. Use DownloadLine (pages/DownloadLine.svelte), the markup check-build finds every download by (linkedDownloadsOf).' }));
         }
 
         if (DICTIONARY_PAGE_COMPONENT.test(file) && file !== WORD_LIST_COMPONENT) {
