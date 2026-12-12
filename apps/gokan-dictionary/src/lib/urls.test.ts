@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { absoluteUrl, assetPath, localeUrls, searchIndexPaths } from './urls';
+import { absoluteUrl, appShotPath, assetPath, localeUrls, searchIndexPaths } from './urls';
 import { BASE_PATH, SITE_ORIGIN } from './site';
 
 const urls = localeUrls('en');
@@ -74,6 +74,10 @@ describe('path builders', () => {
     it('builds asset hrefs under the base path without doubling the slash', () => {
         expect(assetPath('assets/styles-BMo4ay5S.css')).toBe(`${BASE_PATH}/assets/styles-BMo4ay5S.css`);
         expect(assetPath('/assets/styles-BMo4ay5S.css')).toBe(`${BASE_PATH}/assets/styles-BMo4ay5S.css`);
+    });
+
+    it('serves a screenshot of the app from its own directory, the same in every locale (#327)', () => {
+        expect(appShotPath('gokan-srs-hub-light.png')).toBe(`${BASE_PATH}/app-shots/gokan-srs-hub-light.png`);
     });
 });
 
