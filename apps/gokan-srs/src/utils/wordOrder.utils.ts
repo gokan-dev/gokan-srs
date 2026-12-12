@@ -1,4 +1,4 @@
-import { computeUncoveredKanji, coverageCandidates, kanjiCoverageScore, kanjiCoverageScores } from '@gokan/dataset-schema';
+import { computeUncoveredKanji, coverageCandidates, coverageReadable, kanjiCoverageScore, kanjiCoverageScores } from '@gokan/dataset-schema';
 import type { CoverageCandidate, FrequencyIndex, JlptIndex, KanjiStepIndex, MediaWordCount } from '@gokan/dataset-schema';
 import type { LearningOrder } from '../models/user.model';
 import { numericEntries } from './records';
@@ -113,7 +113,7 @@ export function isLearnableNow(vocabId: string, context: WordOrderContext, learn
     if (learner.order === 'kklc') return (context.kanjiStep.get(vocabId) ?? Infinity) <= learner.kanjiStep;
     if (learner.ignoreKnownKanji) return true;
     const kanji = context.kanjiOf.get(vocabId);
-    return kanji !== undefined && kanji.every(k => learner.knownKanji.has(k));
+    return kanji !== undefined && coverageReadable({ containedKanji: kanji, usuallyKana: context.usuallyKana.has(vocabId) }, k => learner.knownKanji.has(k));
 }
 
 /** Lower sorts first. Words a key knows nothing about go last. */

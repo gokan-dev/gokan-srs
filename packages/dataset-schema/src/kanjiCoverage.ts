@@ -37,6 +37,17 @@ const { wordsPerKanji, maxCreditedKanji, rankBoost, rankOffset } = KANJI_COVERAG
  */
 const firstAppearance = (kanji: readonly string[], index: number) => kanji.indexOf(kanji[index]) === index;
 
+/**
+ * Whether the order can teach a word once the kanji `isKnown` accepts are known: never a word
+ * learned in kana (the kanji-driven orders leave those out), otherwise every kanji in it known (a
+ * word with none is readable from the start). The one copy of the rule: gokan-srs's isLearnableNow
+ * asks it for every order but kklc (keeping its own ignoreKnownKanji and the kana pacing of the
+ * orders that include such words), and the dictionary's recommended deck sorts words into steps by it.
+ */
+export function coverageReadable(entry: { containedKanji: readonly string[]; usuallyKana?: boolean }, isKnown: (kanji: string) => boolean): boolean {
+    return !entry.usuallyKana && entry.containedKanji.every(isKnown);
+}
+
 /** A word the order could offer: learnable and not in the learner's queue (or the deck). */
 export interface CoverageCandidate {
     id: string;

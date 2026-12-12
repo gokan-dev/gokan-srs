@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { buildWordOrderContext, isLearnableNow, kanjiCoverageScoresFor, sortWords } from './wordOrder.utils';
 import type { LearnerOrder } from './wordOrder.utils';
-import type { MediaWordCount } from '@gokan/dataset-schema';
+import { coverageReadable, type MediaWordCount, type VocabIndexEntry } from '@gokan/dataset-schema';
 
 // Frequency order: a (most frequent), b, c, d.
 const context = buildWordOrderContext(
@@ -100,5 +100,19 @@ describe('isLearnableNow', () => {
         expect(isLearnableNow('kono', withKana, learner({ order: 'jlpt' }))).toBe(true);
         expect(isLearnableNow('kono', withKana, learner({ order: 'kanji_coverage' }))).toBe(false);
         expect(isLearnableNow('kono', withKana, learner({ order: 'kklc', kanjiStep: 9999 }))).toBe(false);
+    });
+
+    it("agrees with the kanji coverage order's one rule (coverageReadable), which the dictionary's deck follows", () => {
+        const entries: VocabIndexEntry[] = [
+            { id: 'kono', containedKanji: [], usuallyKana: true },
+            { id: 'sore', containedKanji: [] },
+            { id: 'nihon', containedKanji: ['日', '本'] },
+            { id: 'umi', containedKanji: ['海'] },
+        ];
+        const knownKanji = new Set(['日', '本']);
+        const order = learner({ order: 'kanji_coverage', knownKanji });
+        const indexed = buildWordOrderContext(entries, {}, {});
+        expect(entries.map(entry => isLearnableNow(entry.id, indexed, order))).toEqual([false, true, true, false]);
+        expect(entries.map(entry => coverageReadable(entry, kanji => knownKanji.has(kanji)))).toEqual([false, true, true, false]);
     });
 });

@@ -6,6 +6,7 @@
 import {
     computeUncoveredKanji,
     coverageCandidates,
+    coverageReadable,
     DEFAULT_KANJI_COVERAGE_TARGET,
     NEW_VOCAB_BATCH_SIZE,
     orderPositions,
@@ -32,23 +33,26 @@ export interface DeckStep {
 
 /**
  * The deck, step by step through the whole order. At each step its kanji becomes known; the
- * candidates are every word not yet in the deck whose kanji are all known, never a word learned in
- * kana, in frequency order (the refill's rule, isLearnableNow); `pickKanjiCoverage` takes the next
+ * candidates are every word not yet in the deck the order can read (coverageReadable, the rule
+ * the app's refill asks through isLearnableNow), in frequency order; `pickKanjiCoverage` takes the next
  * batch against the kanji still below the coverage target. A range's file is its steps of this one
  * deck, so consecutive ranges never give a word twice.
  */
 export function recommendedDeck(frequency: FrequencyIndex, order: KanjiOrderList, preset: DeckPreset = RECOMMENDED_DECK): DeckStep[] {
     const positions = orderPositions(order);
     const kanjiOf = new Map<string, readonly string[]>();
-    // The words each step makes readable: those whose last kanji it is (none with a kanji the
-    // order does not teach, nor learned in kana), with their frequency rank, in frequency order.
+    // The words each step makes readable, with their frequency rank, in frequency order. Knowing
+    // more kanji never makes a word unreadable, so a word's step is its last kanji's: the word is
+    // put there if the order's rule (coverageReadable) reads it then, and nowhere otherwise (a
+    // word learned in kana). A word with a kanji the order does not teach lands at step Infinity,
+    // which no step reaches.
     const readableAt = new Map<number, [string, number][]>();
+    const stepOf = (kanji: string) => positions.get(kanji) ?? Infinity;
     frequency.forEach((entry, rank) => {
         kanjiOf.set(entry.id, entry.containedKanji);
-        if (entry.usuallyKana) return;
         let from = 1;
-        for (const kanji of entry.containedKanji) from = Math.max(from, positions.get(kanji) ?? Infinity);
-        if (from === Infinity) return;
+        for (const kanji of entry.containedKanji) from = Math.max(from, stepOf(kanji));
+        if (!coverageReadable(entry, kanji => stepOf(kanji) <= from)) return;
         let words = readableAt.get(from);
         if (words === undefined) readableAt.set(from, words = []);
         words.push([entry.id, rank]);

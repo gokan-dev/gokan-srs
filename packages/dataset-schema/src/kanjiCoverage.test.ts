@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { computeUncoveredKanji, coverageCandidates, kanjiCoverageScore, kanjiCoverageScores, pickKanjiCoverage } from './kanjiCoverage';
+import { computeUncoveredKanji, coverageCandidates, coverageReadable, kanjiCoverageScore, kanjiCoverageScores, pickKanjiCoverage } from './kanjiCoverage';
 import type { CoverageCandidate } from './kanjiCoverage';
 
 /** Candidates in frequency order, ranked by position: [id, kanji]. */
@@ -8,6 +8,24 @@ function candidates(...words: [string, string][]): CoverageCandidate[] {
 }
 
 const uncovered = (kanji: string, needed = 1) => new Map([...kanji].map(k => [k, needed]));
+
+/** A kana word, a word with no kanji, one with every kanji known, one with a kanji not known. */
+const READABLE_FIXTURES = {
+    known: ['日', '本'],
+    words: [
+        { id: 'kono', containedKanji: [], usuallyKana: true, readable: false },
+        { id: 'sore', containedKanji: [], readable: true },
+        { id: 'nihon', containedKanji: ['日', '本'], readable: true },
+        { id: 'umi', containedKanji: ['海'], readable: false },
+    ],
+} as const;
+
+describe('coverageReadable', () => {
+    it('reads a word with every kanji known or none, never one learned in kana or with a kanji not known', () => {
+        const known = new Set<string>(READABLE_FIXTURES.known);
+        for (const { readable, ...word } of READABLE_FIXTURES.words) expect(coverageReadable(word, kanji => known.has(kanji)), word.id).toBe(readable);
+    });
+});
 
 describe('coverageCandidates', () => {
     it('keeps the learnable words not in the queue, in frequency order with their ranks', () => {
