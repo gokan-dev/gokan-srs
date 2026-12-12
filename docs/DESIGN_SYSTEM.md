@@ -924,7 +924,9 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   cell; a word with no level has none.
 - **Tiles** (`pages/Tiles.svelte`, `.tiles` in `app.scss`, the only tile: `one-tile`): a list's or a
   section's name, a line of figures and, on a hub, a line on what it is for. One column on a phone,
-  `--tiles` columns from 40rem. A row of the five JLPT levels (`levels`: the grammar and kanji
+  `--tiles` columns from 40rem; a row of four or more (`tiles--wide`) two to a row from 40rem and
+  `--tiles` from the wide measure (56rem), since a quarter of a tablet's width breaks a title word
+  by word. A page sheet places a row (its margin) but never restyles it (`shared-component-style`). A row of the five JLPT levels (`levels`: the grammar and kanji
   indexes, above an N5 to N1 filter or jump row of their own) is two to a row on a phone, so the
   two rows of levels do not fill the first screen (three do not fit "1,232 kanji" on one line at
   320px); `check:layout` holds its rows and one-line figures.

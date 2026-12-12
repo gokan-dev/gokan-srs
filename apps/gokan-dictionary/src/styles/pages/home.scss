@@ -13,18 +13,6 @@
   max-width: 36rem;
 }
 
-// Four tiles to a row on the wide measure, two from a phone up to it: a quarter of a tablet's
-// width breaks "Kanji learning orders" word by word.
-.tiles {
-  @include not-narrow {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  @include wide {
-    grid-template-columns: repeat(var(--tiles), minmax(0, 1fr));
-  }
-}
-
 .home-hero {
   padding: $space-3 0 $space-2;
 

@@ -750,8 +750,8 @@ const APP_SOURCE = /^apps\/(gokan-srs|gokan-dictionary)\/(src|scripts)\/.*\.(tsx
  * and its declarations, with the line its block opens on. Comments and `#{...}` interpolation are
  * skipped, so a brace inside either opens no block.
  */
-function leafRules(scss: string): { key: string; line: number }[] {
-    const rules: { key: string; line: number }[] = [];
+function leafRules(scss: string): { key: string; line: number; path: string[]; declarations: string[] }[] {
+    const rules: { key: string; line: number; path: string[]; declarations: string[] }[] = [];
     const stack: { selector: string; line: number; hasChild: boolean; body: string }[] = [];
     let buffer = '';
     let line = 1;
@@ -792,8 +792,8 @@ function leafRules(scss: string): { key: string; line: number }[] {
             const declarations = block.body.split(';').map(d => d.trim().replace(/\s+/g, ' ')).filter(Boolean);
             // A block of mixin includes only is how DESIGN_SYSTEM section 8 shares a rule: one copy, in the mixin.
             if (!block.hasChild && declarations.some(d => !d.startsWith('@include '))) {
-                const path = [...stack.map(b => b.selector), block.selector].join(' ');
-                rules.push({ key: `${path} { ${declarations.join('; ')} }`, line: block.line });
+                const path = [...stack.map(b => b.selector), block.selector];
+                rules.push({ key: `${path.join(' ')} { ${declarations.join('; ')} }`, line: block.line, path, declarations });
             }
         } else {
             buffer += c;
@@ -811,6 +811,28 @@ function repeatedPageRuleViolations(): Violation[] {
             const first = seen.get(key);
             if (first === undefined) seen.set(key, file);
             else if (first !== file) violations.push({ file, line, rule: 'one-page-rule', message: `Repeats ${first}'s rule \`${key}\`. A rule two page types use goes in app.scss, or a _tokens.scss mixin each sheet includes (DESIGN_SYSTEM.md section 8, "Shared between page sheets").` });
+        }
+    }
+    return violations;
+}
+
+/**
+ * The shared components' own classes (pages/Tiles.svelte, Chip.svelte, Pager.svelte), styled in
+ * app.scss only. A page sheet places one (its margin) but never restyles it: a page's own grid for
+ * `.tiles` (#327's home page) forks the piece, and every other page keeps the bug it worked around.
+ */
+const SHARED_COMPONENT_CLASS = /\.(?:tiles|tile|tile-title|tile-meta|tile-blurb|chip|pager)(?![\w-])/;
+
+function sharedComponentRuleViolations(): Violation[] {
+    const violations: Violation[] = [];
+    for (const name of readdirSync(PAGE_SHEETS_DIR).filter(n => n.endsWith('.scss')).sort()) {
+        const file = `${PAGE_SHEETS_DIR}/${name}`;
+        for (const { path, declarations, line } of leafRules(readFileSync(file, 'utf8'))) {
+            const shared = path.filter(selector => !selector.startsWith('@')).map(selector => SHARED_COMPONENT_CLASS.exec(selector)?.[0]).find(Boolean);
+            const restyled = declarations.filter(d => !d.startsWith('@include ') && !/^margin(?:-[\w-]+)?\s*:/.test(d));
+            if (shared !== undefined && restyled.length > 0) {
+                violations.push({ file, line, rule: 'shared-component-style', message: `Restyles the shared component class \`${shared}\` from a page sheet (${restyled.join('; ')}). Give the component a parameter (a prop, a modifier class) and style it in app.scss, so every page gets it; a page sheet only places it (its margin).` });
+            }
         }
     }
     return violations;
@@ -1326,6 +1348,7 @@ function check(files: string[]): Violation[] {
     }
     if (files.some(f => PAGE_SHEET.test(f))) {
         for (const v of repeatedPageRuleViolations()) add(v);
+        for (const v of sharedComponentRuleViolations()) add(v);
     }
     if (files.some(f => GITHUB_DIR_FILE.test(f))) {
         for (const v of dispatchedWorkflowRunViolations()) add(v);
