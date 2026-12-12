@@ -2,7 +2,7 @@ import { runInNewContext } from 'node:vm';
 import { describe, it, expect } from 'vitest';
 import { chineseWithoutLang, englishChromeOn, englishWithoutLang, escapeHtml, japaneseWithoutLang, latinInJapaneseRows, langOf, langOnChinesePage, linksLeavingSection, renderDocument, stripHydrationMarkers } from './documentShell';
 import { absoluteUrl, localeUrls } from './urls';
-import { THEME_KEY } from './theme';
+import { THEME_KEY, applyStoredTheme, storedThemeLine } from './theme';
 
 /** Runs the head's pre-paint line against a stub <html> and storage holding `stored` under the theme's key ('blocked': storage throws). */
 function runPrePaint(script: string, stored: string | null): { classes: string[]; theme: string | undefined } {
@@ -70,6 +70,16 @@ describe('renderDocument', () => {
             expect(runPrePaint(script, 'light')).toEqual({ classes: prePaintClasses, theme: 'light' });
             expect(runPrePaint(script, null)).toEqual({ classes: prePaintClasses, theme: undefined });
             expect(runPrePaint(script, 'blocked')).toEqual({ classes: prePaintClasses, theme: undefined });
+        }
+    });
+
+    it('applies the same rule as applyStoredTheme, the one a page the back/forward cache restores runs', () => {
+        // Only the values the button writes, and nothing stored: the head's line does not check the
+        // value (applyStoredTheme does, through themeOf), to save bytes on every page.
+        for (const stored of ['dark', 'light', null]) {
+            const root: { dataset: Record<string, string | undefined> } = { dataset: {} };
+            applyStoredTheme(root, stored);
+            expect(runPrePaint(`var d=document.documentElement;${storedThemeLine('d')}`, stored).theme).toBe(root.dataset.theme);
         }
     });
 

@@ -1024,7 +1024,7 @@ async function checkSearchPlaceholderFits(tab: Tab, page: string, width: number)
  * the choice: the page follows the system again.
  */
 const themePages = () => [{ path: '/', ready: 'Dictionary' }, { path: `/vocab/${SOURCE_CREDIT_WORD}/`, ready: 'JLPT' }];
-/** The button's names, each the theme it switches to. */
+/** The button's names, each what a click does: "Use dark theme" on the light theme. */
 const THEME_NAMES = messagesFor('en').chrome.theme;
 const THEME_STATE = `(() => {
     const shown = [...document.querySelectorAll('.theme-toggle')].filter(el => el.getBoundingClientRect().width > 0);
