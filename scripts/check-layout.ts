@@ -2516,6 +2516,8 @@ const DICTIONARY_HEADER_ROW_WIDTH = 640;
 const HEADER_LIST_PAGE = '/vocab/jlpt-n5/';
 /** A jump to an anchor at 1280px and 640px (#328): a step half way down the heaviest range page. */
 const ANCHOR_PAGE = { path: '/kanji/orders/jlpt/301-400/', anchor: 'step-350', ready: 'Words by step' };
+/** A paged list in the app (`Pagination`'s "Page 1 of N"), the listening library's: long at every width (#328). */
+const PAGED_LIST = `/Page \\d+ of \\d+/.test(document.body.innerText)`;
 /** Between the app's md (768px), where its header starts to stick, and lg (1024px), where a detail page is one full page. */
 const TABLET_WIDTH = 900;
 
@@ -3845,9 +3847,12 @@ try {
     // A studied word's header at 1280px, where the narrow page leaves the header its one column.
     await desktop.click('Start learning');
     await checkIntroDesktop(desktop, `http://127.0.0.1:${srs.port}`);
+    // The listening library: a paged list long enough to scroll at any width (#328).
+    await desktop.goto(`http://127.0.0.1:${srs.port}/listening`, 'Listening');
+    await desktop.until(PAGED_LIST, 'the listening library over pages');
+    await checkHeaderSticks(desktop, 'srs /listening', DESKTOP.width, true);
+    await checkAppBackToTop(desktop, 'srs /listening', DESKTOP.width, false);
     await desktop.goto(`http://127.0.0.1:${srs.port}/vocab`, 'Vocabulary');
-    await checkHeaderSticks(desktop, 'srs /vocab', DESKTOP.width, true);
-    await checkAppBackToTop(desktop, 'srs /vocab', DESKTOP.width, false);
     await checkGrammarTitlesOneLine(desktop, 'srs /vocab', DESKTOP.width);
     await checkAppSearchRows(desktop, 'srs /vocab', DESKTOP.width);
     await checkSearchPanelReach(desktop, 'srs /vocab', DESKTOP.width);
@@ -3995,6 +4000,9 @@ try {
         await tab.goto(`${app}/listening`, 'Watching ·');
         await tab.until(`document.body.innerText.includes('Completed')`, 'a completed title in the library');
         await measure(tab, 'srs /listening, watching and completed titles', width);
+        await tab.until(PAGED_LIST, 'the listening library over pages');
+        await checkHeaderSticks(tab, 'srs /listening', width, false);
+        await checkAppBackToTop(tab, 'srs /listening', width, true);
         // After the library: skipping intro cards marks words known, which reorders it.
         await checkIntroOpensAtTop(tab, app, width, height);
         await checkIntroCard(tab, app, width, height);
@@ -4084,8 +4092,6 @@ try {
         await checkDetailTabPages(tab, app, width);
         await checkGrammarDueOnce(tab, app, width);
         await tab.goto(`${app}/vocab`, 'Vocabulary');
-        await checkHeaderSticks(tab, 'srs /vocab', width, false);
-        await checkAppBackToTop(tab, 'srs /vocab', width, true);
         await checkHeaderSearch(tab, 'srs /vocab', width, 'srs');
         await checkGrammarTitlesOneLine(tab, 'srs /vocab', width);
         await checkAppSearchRows(tab, 'srs /vocab', width);
