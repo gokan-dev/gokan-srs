@@ -101,6 +101,17 @@ body {
 }
 
 /*
+  From md the app header sticks at the top (h-16, AppHeader), so anything scrolled into view (a
+  hash, a full detail page's section, scrollIntoView) lands below it rather than under it. Only
+  where it sticks: a session's header and onboarding (no header) scroll as they did.
+*/
+@media (width >= 48rem) {
+  html:has([data-sticky-header]) {
+    scroll-padding-top: 4rem;
+  }
+}
+
+/*
   A link in running text (inside a paragraph) is underlined, so it is never told apart from
   the text around it by colour alone, as in the dictionary (#128). Rows, cards, tabs and
   buttons are links by their shape and do not sit in a <p>. In the base layer, so a utility

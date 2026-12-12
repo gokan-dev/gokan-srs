@@ -6,6 +6,7 @@ import type { KanjiLearningMethod } from "../models/user.model";
 import { findKanjiMatch } from "../utils/kanjiSearch.utils";
 import { followsCountChange } from "../utils/kanjiGrid.utils";
 import { useResponsive } from "../context/Responsive/useResponsive";
+import { BELOW_HEADER } from "./nav/headerLayout";
 
 /**
  * Ten per row is the desktop layout. On a phone it left each tile around 20px
@@ -32,6 +33,8 @@ interface KanjiKnowledgeGridProps {
      * carry the page away from the field being typed in.
      */
     followCount?: boolean;
+    /** The page has the app header (the profile page, not setup): the toolbar sticks under it from `md`. */
+    underHeader?: boolean;
 }
 
 /** How much of one order's list is known: the known set reaches across orders, this counts only the list's share. */
@@ -48,7 +51,7 @@ export function KnownInOrder({ allKanji, method }: { allKanji: string[]; method:
  * toolbar that stays at the top while the grid scrolls by. Click a tile to mark
  * it known or not known.
  */
-export function KanjiKnowledgeGrid({ allKanji, method, toolbar, followCount = false }: KanjiKnowledgeGridProps) {
+export function KanjiKnowledgeGrid({ allKanji, method, toolbar, followCount = false, underHeader = false }: KanjiKnowledgeGridProps) {
     const { state, toggleKanji } = useKanjiForm();
     const { isMobile } = useResponsive();
     const [query, setQuery] = useState('');
@@ -97,7 +100,7 @@ export function KanjiKnowledgeGrid({ allKanji, method, toolbar, followCount = fa
 
     return (
         <div className="w-full">
-            <div className="sticky top-0 z-10 bg-background py-3 space-y-3 border-b border-divider">
+            <div className={`sticky ${underHeader ? BELOW_HEADER : 'top-0'} z-10 bg-background py-3 space-y-3 border-b border-divider`}>
             {toolbar}
             <div className="relative">
                 <Search
