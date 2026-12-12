@@ -17,6 +17,12 @@ import type { ChangelogEntry } from '../src/models/release.model';
  */
 export const CHANGELOG: readonly ChangelogEntry[] = [
     {
+        version: '1.80.0',
+        date: '2026-12-12',
+        summary: 'Each kanji order\'s page in the dictionary offers a recommended Anki deck, its words in the order Gokan teaches them, beside the full word list and the app.',
+        issue: 321,
+    },
+    {
         version: '1.79.0',
         date: '2026-12-11',
         summary: 'Keigo on word pages and in the quiz',

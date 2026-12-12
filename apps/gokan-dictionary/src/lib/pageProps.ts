@@ -185,6 +185,8 @@ export interface KanjiOrderPageProps {
   ranges: KanjiRange[];
   kanjiCount: number;
   wordCount: number;
+  /** How many words its recommended deck holds (#321, lib/recommendedDeck.ts). */
+  deckWordCount: number;
 }
 
 /** KanjiRangePage.svelte */
@@ -195,6 +197,8 @@ export interface KanjiRangePageProps {
   steps: { step: number; character: string; words: VocabSummary[]; total: number }[];
   /** Every word the range unlocks, listed or not. */
   wordCount: number;
+  /** How many words the range's steps of the recommended deck hold (#321). */
+  deckWordCount: number;
   /** Every range of the order, for the pager. */
   ranges: StepRange[];
 }

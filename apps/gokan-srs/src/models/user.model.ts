@@ -1,4 +1,4 @@
-import type { KanjiOrderId } from "@gokan/dataset-schema";
+import { DEFAULT_KANJI_COVERAGE_TARGET, type KanjiOrderId } from "@gokan/dataset-schema";
 import type { VocabProgress } from "./vocabulary.model";
 import type { GrammarProgress } from "./grammar.model";
 import type { WatchedEpisode } from "./media.model";
@@ -238,7 +238,7 @@ export interface UserSettings {
 
 export const DEFAULT_SETTINGS: UserSettings = {
     preferredLearningOrder: 'frequency',
-    kanjiCoverageTarget: 1,
+    kanjiCoverageTarget: DEFAULT_KANJI_COVERAGE_TARGET,
     enableMeaningQuiz: true,
     enableProductionQuiz: true,
     intervalModifier: CONSTANTS.srs.intervalModifier.default,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { messagesFor } from './messages';
-import { ankiText, BYTE_ORDER_MARK, cellText, downloadPath, downloadTags, grammarTable, isListPageFile, kanjiTable, linkedDownloadOf, listIdOf, wordTable, type DownloadList } from './listDownload';
+import { ankiListOf, ankiText, BYTE_ORDER_MARK, cellText, downloadPath, downloadTags, expectedDownloadCount, grammarTable, isListPageFile, kanjiTable, linkedDownloadsOf, listIdOf, wordTable, type DownloadList } from './listDownload';
 import { isListDownloadFile } from './listDownloadFiles';
 import { BASE_PATH } from './site';
 import { localeUrls } from './urls';
@@ -15,6 +15,8 @@ describe('listDownload', () => {
         { type: 'grammarJlpt', level: 2 },
         { type: 'kanjiOrder', order: 'kanjiInContext' },
         { type: 'kanjiRange', order: 'rtk', range: { first: 1, last: 100 } },
+        { type: 'kanjiOrderDeck', order: 'kklc' },
+        { type: 'kanjiRangeDeck', order: 'kklc', range: { first: 101, last: 200 } },
     ];
 
     it('puts each list\'s file in its list\'s directory, named after the list', () => {
@@ -26,6 +28,8 @@ describe('listDownload', () => {
             `${BASE_PATH}/grammar/jlpt-n2/gokan-jlpt-n2-grammar.txt`,
             `${BASE_PATH}/kanji/orders/kanji-in-context/gokan-kanji-in-context-vocabulary.txt`,
             `${BASE_PATH}/kanji/orders/rtk/1-100/gokan-rtk-1-100-vocabulary.txt`,
+            `${BASE_PATH}/kanji/orders/kklc/gokan-kklc-recommended-vocabulary.txt`,
+            `${BASE_PATH}/kanji/orders/kklc/101-200/gokan-kklc-101-200-recommended-vocabulary.txt`,
         ]);
         expect(downloadPath(localeUrls('zh-hans'), lists[0])).toBe(`${BASE_PATH}/zh-hans/vocab/jlpt-n5/gokan-jlpt-n5-vocabulary.txt`);
         // Every name is one the routes' matcher accepts, and no two lists share one.
@@ -93,7 +97,20 @@ describe('listDownload', () => {
             'grammar/index.html', 'grammar/n5-001/index.html', 'vocab/jlpt-n5/gokan-jlpt-n5-vocabulary.txt'];
         expect(lists.filter(isListPageFile)).toEqual(lists);
         expect(others.filter(isListPageFile)).toEqual([]);
-        expect(linkedDownloadOf('<p>5 words.</p><p class="list-download"><a href="/dictionary/vocab/jlpt-n5/gokan-jlpt-n5-vocabulary.txt" download>Download</a></p>')).toBe('/dictionary/vocab/jlpt-n5/gokan-jlpt-n5-vocabulary.txt');
-        expect(linkedDownloadOf('<p>5 words.</p>')).toBeNull();
+        expect(linkedDownloadsOf('<p>5 words.</p><p class="list-download"><a href="/dictionary/vocab/jlpt-n5/gokan-jlpt-n5-vocabulary.txt" download>Download</a></p>')).toEqual(['/dictionary/vocab/jlpt-n5/gokan-jlpt-n5-vocabulary.txt']);
+        expect(linkedDownloadsOf('<p class="list-download"><a href="/a.txt" download>A</a></p><p class="list-download"><a href="/b.txt" download>B</a></p>')).toEqual(['/a.txt', '/b.txt']);
+        expect(linkedDownloadsOf('<p>5 words.</p>')).toEqual([]);
+        // A kanji order and each range link their recommended deck and every word (#321), any other list page its list.
+        expect(lists.map(expectedDownloadCount)).toEqual([1, 1, 1, 1, 1, 1, 1, 2, 2]);
+    });
+
+    it("files a range of the recommended deck in its order's deck, with its tag, and every other list in its own (#321)", () => {
+        const range: DownloadList = { type: 'kanjiRangeDeck', order: 'kklc', range: { first: 101, last: 200 } };
+        expect(ankiListOf(range)).toEqual({ type: 'kanjiOrderDeck', order: 'kklc' });
+        expect(downloadTags(range)).toBe('gokan kklc-recommended-vocabulary');
+        expect(downloadTags({ type: 'kanjiOrderDeck', order: 'kklc' })).toBe('gokan kklc-recommended-vocabulary');
+        const everyWord: DownloadList = { type: 'kanjiRange', order: 'kklc', range: { first: 101, last: 200 } };
+        expect(ankiListOf(everyWord)).toBe(everyWord);
+        expect(downloadTags(everyWord)).toBe('gokan kklc-101-200-vocabulary');
     });
 });

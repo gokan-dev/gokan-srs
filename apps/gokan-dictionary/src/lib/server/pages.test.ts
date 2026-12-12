@@ -772,9 +772,12 @@ describe('pagesOf: the lists\' downloads (#295)', () => {
         await expect(download({ type: 'vocabJlpt', level: 4 })).rejects.toBeInstanceOf(PageNotFound);
         await expect(download({ type: 'kanjiRange', order: 'kklc', range: { first: 101, last: 200 } })).rejects.toBeInstanceOf(PageNotFound);
         await expect(pages().listDownload({ type: 'vocabJlpt', level: 5 }, 'gokan-jlpt-n4-vocabulary.txt')).rejects.toBeInstanceOf(PageNotFound);
-        expect(() => pages().kanjiOrderList('no-such-order')).toThrow(PageNotFound);
-        await expect(pages().kanjiRangeList('kklc', '101-200')).rejects.toBeInstanceOf(PageNotFound);
-        expect(await pages().kanjiRangeList('kklc', '1-3')).toEqual({ type: 'kanjiRange', order: 'kklc', range: { first: 1, last: 3 } });
+        expect(() => pages().kanjiOrderList('no-such-order', 'gokan-kklc-vocabulary.txt')).toThrow(PageNotFound);
+        await expect(pages().kanjiRangeList('kklc', '101-200', 'gokan-kklc-101-200-vocabulary.txt')).rejects.toBeInstanceOf(PageNotFound);
+        expect(await pages().kanjiRangeList('kklc', '1-3', 'gokan-kklc-1-3-vocabulary.txt')).toEqual({ type: 'kanjiRange', order: 'kklc', range: { first: 1, last: 3 } });
+        // A range's or an order's recommended deck, by its file's name (#321).
+        expect(await pages().kanjiRangeList('kklc', '1-3', 'gokan-kklc-1-3-recommended-vocabulary.txt')).toEqual({ type: 'kanjiRangeDeck', order: 'kklc', range: { first: 1, last: 3 } });
+        expect(pages().kanjiOrderList('kklc', 'gokan-kklc-recommended-vocabulary.txt')).toEqual({ type: 'kanjiOrderDeck', order: 'kklc' });
     });
 
     it('lists each list\'s file in the entries, beside its first page', async () => {
@@ -785,6 +788,32 @@ describe('pagesOf: the lists\' downloads (#295)', () => {
         expect(await pageEntries.grammarJlptDownload()).toEqual([{ level: '5', file: 'gokan-jlpt-n5-grammar.txt' }]);
         expect(await pageEntries.kanjiOrderDownload()).toContainEqual({ order: 'kklc', file: 'gokan-kklc-vocabulary.txt' });
         expect(await pageEntries.kanjiRangeDownload()).toContainEqual({ order: 'kanji-in-context', range: '1-3', file: 'gokan-kanji-in-context-1-3-vocabulary.txt' });
+        expect(await pageEntries.kanjiOrderDownload()).toContainEqual({ order: 'kklc', file: 'gokan-kklc-recommended-vocabulary.txt' });
+        expect(await pageEntries.kanjiRangeDownload()).toContainEqual({ order: 'kanji-in-context', range: '1-3', file: 'gokan-kanji-in-context-1-3-recommended-vocabulary.txt' });
+    });
+
+    it("writes an order's recommended deck in the deck's order, each word with the step that put it in, and a range's as its steps of it, in the order's deck (#321)", async () => {
+        const orderPage = (await pages().kanjiOrderPage('kklc')).props;
+        const [range] = orderPage.ranges;
+        const rangePage = (await pages().kanjiRangePage('kklc', kanjiRangeSlug(range))).props;
+        const whole = await download({ type: 'kanjiOrderDeck', order: 'kklc' });
+        const part = await download({ type: 'kanjiRangeDeck', order: 'kklc', range: rangePage.range });
+        const lines = (file: string) => file.slice(BYTE_ORDER_MARK.length).split('\n');
+        // Every range fills the one deck, with the one tag, so importing range after range builds it.
+        for (const file of [whole, part]) {
+            expect(lines(file)[2]).toBe('#deck:Gokan::KKLC recommended vocabulary');
+            expect(rowsOf(file).every(row => row.at(-1) === 'gokan kklc-recommended-vocabulary')).toBe(true);
+        }
+        expect(lines(part)[4]).toBe(`# KKLC recommended vocabulary, steps ${range.first} to ${range.last}, from the Gokan dictionary: ${absoluteUrl(urls.kanjiRangePath('kklc', range))}`);
+        expect(rowsOf(whole).length).toBe(orderPage.deckWordCount);
+        expect(rowsOf(part).length).toBe(rangePage.deckWordCount);
+        // The order has one range here, so the range's file is the whole deck.
+        expect(firstCells(part)).toEqual(firstCells(whole));
+        expect(new Set(firstCells(whole)).size).toBe(rowsOf(whole).length);
+        // 学 is step 1: its most common word comes first, at step 1.
+        expect(rowsOf(whole)[0].slice(0, 1)).toEqual(['学0']);
+        expect(rowsOf(whole)[0][5]).toBe('KKLC 1');
+        expect(rowsOf(whole).length).toBeLessThanOrEqual(3 * range.steps.length);
     });
 
     it('lists in another locale its words with a page there, each with its gloss in it, and no kanji or grammar file', async () => {

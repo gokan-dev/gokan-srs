@@ -251,7 +251,11 @@ drawn from `pitchPaths`, with the sizes it gives, by gokan-srs's `components/Pit
 dictionary's `pages/PitchAccent.svelte`), and a word's keigo (`keigo.ts`: its lines, `keigoLinesOf`, and
 its set's table, `keigoTableOf`, the only reader of `keigo` and `keigoForms`, gokan-srs's through
 `services/exercise/keigo.ts`, enforced; drawn by gokan-srs's `components/KeigoLine.tsx` and
-`KeigoTable.tsx` and the dictionary's `pages/KeigoTable.svelte`).
+`KeigoTable.tsx` and the dictionary's `pages/KeigoTable.svelte`), and the kanji coverage order
+(`kanjiCoverage.ts`: its readability rule `coverageReadable`, `coverageCandidates`,
+`computeUncoveredKanji`, `pickKanjiCoverage`, `KANJI_COVERAGE`, `NEW_VOCAB_BATCH_SIZE`,
+`DEFAULT_KANJI_COVERAGE_TARGET`; gokan-srs's queue refill and listening sort, and the dictionary's
+recommended deck, `lib/recommendedDeck.ts`).
 
 gokan-srs, quizzes. **Every quiz is an exercise, and every exercise runs on one engine
 (`services/exercise/`, see the Exercise engine section of docs/ARCHITECTURE.md).** An activity
@@ -407,7 +411,11 @@ gokan-dictionary:
   list of words over pages: a JLPT level's, a most common words list), `pages/Tiles.svelte` (every tile:
   `columns`, `levels` for a row of the five JLPT levels, a tile's `hreflang`; enforced: `one-tile`),
   `pages/LevelLinks.svelte` (every row of sibling links led by a word, "Other levels:", "Jump to:";
-  enforced: `one-level-nav`), `pages/Chip.svelte` (neutral metadata), `pages/Pager.svelte`.
+  enforced: `one-level-nav`), `pages/DownloadLine.svelte` (every list download's line, the markup
+  check-build finds downloads by; enforced: `one-download-line`), `pages/PrintCredit.svelte` (the credit a printed list page
+  carries in its download's place), `pages/StudyWays.svelte` (a kanji
+  order's and range's Study this order: the app and Anki as two cards), `pages/Chip.svelte` (neutral
+  metadata), `pages/Pager.svelte`.
 - Sentences: `pages/SentenceText.svelte` renders runs from `lib/furigana.ts`
   (`sentenceRuns`, over the shared `rubyParts`); `pages/GrammarExamples.svelte` for grammar examples;
   `pages/FuriganaToggle.svelte`; the order a word's sentences show in, `lib/sentenceOrder.ts`.

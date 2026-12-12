@@ -904,7 +904,7 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   holds that no link of it sits alone on its line at 320 and 375px.
 - **A list's download** (#295, `pages/ListDownload.svelte`, `.list-download` in `app.scss`): on
   every list page (each page of a JLPT vocabulary, kanji or grammar list or a most common words
-  list, a kanji order and each of its ranges), one line at the end of the intro, before the pager
+  list; a kanji order and its ranges have theirs in "Study this order", below), one line at the end of the intro, before the pager
   or the app panel: "Download for Anki or a spreadsheet", an underlined text link like any link in
   running text (never a button: the page's one button-styled link stays the app panel's), its row a
   44px tap target, and a `.meta` note beside it saying the file is the whole list, not the page
@@ -917,6 +917,21 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   paragraphs (36rem). A small chevron before its summary, in its accent and turned down when open,
   shows that it opens: closed, it would read as a second link under the download link (only this
   disclosure has one: the others follow the rows they hide). Print hides it with the line.
+- **Study this order** (#321, `pages/StudyWays.svelte`, `kanji-orders.scss`): on a kanji order's
+  page and each range's, after the intro, in place of the app panel and the download line: an h2
+  ("Study this order", "Study these steps") over two cards, two ways to study the same order. Each
+  card is the surface with a divider border, `rounded-md`, an h3 in the serif face: "In Gokan SRS"
+  carries the app panel's 3px accent edge, its sentence as a paragraph, then two short lines on what
+  the app adds as a list, and its one button-styled link at the card's foot (with the Anki help
+  open, the cards stop matching heights, so the link stays under its text: `checkStudyWays`); "In Anki" says the deck is the same
+  order, fixed, then two download lines ("Recommended deck", "Every word"), each an underlined
+  link a 44px tap target with its `.meta` note under it (the deck's word count and what it is,
+  every word's and that a spreadsheet opens it), then one collapsed "About the files, and
+  importing" (the download help's chevron and ink: on an order's page the advice to import the
+  range you study, the words usually written in kana with links to the lists that have them, the
+  import steps). Side by side from 40rem, stacked on a phone, the app's first; a section's 40px
+  below (`check:layout`). The deck is named as Gokan's order, never as "the best". Print hides the
+  section and keeps the page's credit line.
 - **Print** (#295, the `@media print` block at the end of `app.scss`): a printed page is its
   heading, its intro and its rows. The header, footer, language switcher, breadcrumb, pager,
   download line, app panel and the links to other lists are hidden; the colours are the light

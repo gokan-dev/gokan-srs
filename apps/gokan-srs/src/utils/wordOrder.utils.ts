@@ -1,7 +1,6 @@
-import type { FrequencyIndex, JlptIndex, KanjiStepIndex, MediaWordCount } from '@gokan/dataset-schema';
+import { computeUncoveredKanji, coverageCandidates, coverageReadable, kanjiCoverageScore, kanjiCoverageScores } from '@gokan/dataset-schema';
+import type { CoverageCandidate, FrequencyIndex, JlptIndex, KanjiStepIndex, MediaWordCount } from '@gokan/dataset-schema';
 import type { LearningOrder } from '../models/user.model';
-import { coverageCandidates, kanjiCoverageScore, kanjiCoverageScores } from './kanjiCoverageOrder.utils';
-import type { CoverageCandidate } from './kanjiCoverageOrder.utils';
 import { numericEntries } from './records';
 import { orderIncludesUsuallyKana } from './usuallyKana.utils';
 
@@ -69,31 +68,6 @@ export interface LearnerOrder {
 }
 
 /**
- * Known kanji that appear in fewer than `target` of the learner's words, each
- * with how many more words it needs: the kanji_coverage order favours words
- * that cover them. The one place this is computed, for the queue refill
- * (SRSService.findCandidatesKanjiCoverage) and the listening library alike.
- */
-export function computeUncoveredKanji(
-    activeIds: Iterable<string>,
-    knownKanji: ReadonlySet<string>,
-    kanjiOf: ReadonlyMap<string, readonly string[]>,
-    target: number
-): Map<string, number> {
-    const counts = new Map<string, number>();
-    for (const kanji of knownKanji) counts.set(kanji, 0);
-    for (const id of activeIds) {
-        for (const kanji of new Set(kanjiOf.get(id))) {
-            const count = counts.get(kanji);
-            if (count !== undefined) counts.set(kanji, count + 1);
-        }
-    }
-    const uncovered = new Map<string, number>();
-    for (const [kanji, count] of counts) if (count < target) uncovered.set(kanji, target - count);
-    return uncovered;
-}
-
-/**
  * The words the kanji_coverage order could offer now, in frequency order:
  * built the same way for the queue refill (SRSService.findCandidatesKanjiCoverage)
  * and the listening sort.
@@ -139,7 +113,8 @@ export function isLearnableNow(vocabId: string, context: WordOrderContext, learn
     if (learner.order === 'kklc') return (context.kanjiStep.get(vocabId) ?? Infinity) <= learner.kanjiStep;
     if (learner.ignoreKnownKanji) return true;
     const kanji = context.kanjiOf.get(vocabId);
-    return kanji !== undefined && kanji.every(k => learner.knownKanji.has(k));
+    // Kana words are decided above; the agreement test (`kono` under kanji_coverage) holds this and the deck to one answer.
+    return kanji !== undefined && coverageReadable({ containedKanji: kanji }, k => learner.knownKanji.has(k));
 }
 
 /** Lower sorts first. Words a key knows nothing about go last. */

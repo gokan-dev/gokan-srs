@@ -232,6 +232,30 @@ export const zhHans: Messages = {
             ],
             spreadsheet: '电子表格软件（Excel、LibreOffice）可以直接打开该文件，每行一个词条。',
         },
+        recommendedName: order => `${order.label} 推荐词汇`,
+        recommendedRangeName: (order, { first, last }) => `${order.label} 推荐词汇，第 ${first} 至 ${last} 步`,
+    },
+    studyWays: {
+        orderHeading: '学习这个顺序',
+        rangeHeading: '学习这些步骤',
+        app: '在 Gokan SRS 中',
+        appPoints: [
+            '输入读音和释义，小的拼写错误可以容忍。',
+            '例句朗读，以及语法练习。',
+        ],
+        anki: '在 Anki 中',
+        ankiOrder: '同样的顺序，做成固定的牌组，使用你自己的 Anki 设置。',
+        ankiRange: ({ first, last }, next) => `第 ${first} 至 ${last} 步，做成固定的牌组。${next ? `第 ${next.first} 至 ${next.last} 步的文件接着它，没有重复的词。` : ''}`,
+        deckLink: '推荐牌组',
+        deckHolds: wordCount => `${count(wordCount, 'word')}，按 Gokan 教它们的顺序排列`,
+        allLink: '所有词',
+        allHolds: wordCount => `${count(wordCount, 'word')}，逐步排列，也可用于电子表格`,
+        help: '关于文件和导入',
+        pace: '请导入你正在学习的范围：这个牌组假设你按书的进度学习汉字。',
+        kana: (jlpt, common) => [
+            '通常用假名书写的词（', { text: 'この', lang: 'ja' }, '、', { text: 'ここ', lang: 'ja' }, '）不在牌组中：',
+            { text: 'JLPT 词汇表', href: jlpt }, '和', { text: '最常用词汇', href: common }, '里有它们。',
+        ],
     },
     // The kanji and grammar pages are served in English only for now (#170): their words are ready for when they are.
     grammarJlpt: {

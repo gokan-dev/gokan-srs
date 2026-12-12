@@ -2627,8 +2627,6 @@ const GRAMMAR_SAMPLE_PAGE = DICTIONARY_PAGES.find(page => /^\/grammar\/n\d-[^/]+
 const PANEL_GAP_PAGES: { path: string; ready: string; above?: boolean }[] = [
     { path: '/vocab/1206730/', ready: 'Meanings', above: true },
     { path: `/kanji/${encodeURIComponent('学')}/`, ready: 'In kanji courses' },
-    { path: '/kanji/orders/kklc/', ready: 'Steps 1 to 100' },
-    { path: '/kanji/orders/kklc/1-100/', ready: 'Words by step' },
     ...(GRAMMAR_SAMPLE_PAGE ? [GRAMMAR_SAMPLE_PAGE] : []),
 ];
 async function checkAppPanelGaps(tab: Tab, page: string, width: number, above: boolean): Promise<void> {
@@ -2652,6 +2650,66 @@ async function checkAppPanelGaps(tab: Tab, page: string, width: number, above: b
     if (!above) return;
     if (gaps.above === null) failures.push(`${width}px ${page}: nothing before the app panel`);
     else if (Math.abs(gaps.above - 40) > 0.5) failures.push(`${width}px ${page}: the app panel sits ${gaps.above.toFixed(1)}px under what comes before it, not a section's 40px`);
+}
+
+/**
+ * A kanji order's and range's "Study this order" (#321, StudyWays.svelte), where the app panel was:
+ * two cards, the app's first, stacked in one column on a phone, the app's with its action and the
+ * Anki card linking two files (the recommended deck, every word); the section stands a section's
+ * 40px above what follows it, as the panel did.
+ */
+const STUDY_WAYS_PAGES = [
+    { path: '/kanji/orders/kklc/', ready: 'Steps 1 to 100' },
+    { path: '/kanji/orders/kklc/1-100/', ready: 'Words by step' },
+];
+async function checkStudyWays(tab: Tab, page: string, width: number): Promise<void> {
+    const found = await tab.evaluate<{ cards: { top: number; bottom: number; left: number }[]; action: boolean; downloads: number; below: number | null } | null>(`(() => {
+        const section = document.querySelector('.study-ways');
+        if (!section) return null;
+        const cards = [...section.querySelectorAll('.study-way')].map(card => { const box = card.getBoundingClientRect(); return { top: box.top, bottom: box.bottom, left: box.left }; });
+        let next = section.nextElementSibling;
+        while (next && next.getClientRects().length === 0) next = next.nextElementSibling;
+        return {
+            cards,
+            action: !!section.querySelector('.study-way--app .app-panel-action'),
+            downloads: section.querySelectorAll('.study-way .list-download a[download]').length,
+            below: next ? next.getBoundingClientRect().top - section.getBoundingClientRect().bottom : null,
+        };
+    })()`);
+    if (found === null) {
+        failures.push(`${width}px ${page}: no "Study this order" section (.study-ways)`);
+        return;
+    }
+    const [app, anki] = found.cards;
+    if (found.cards.length !== 2 || app === undefined || anki === undefined) failures.push(`${width}px ${page}: ${found.cards.length} study cards, not the app's and Anki's`);
+    else if (anki.top < app.bottom || Math.abs(anki.left - app.left) > 0.5) failures.push(`${width}px ${page}: the study cards sit side by side on a phone, not stacked`);
+    if (!found.action) failures.push(`${width}px ${page}: the Gokan SRS card has no action (.app-panel-action)`);
+    if (found.downloads !== 2) failures.push(`${width}px ${page}: the Anki card links ${found.downloads} files, not the recommended deck and every word`);
+    if (found.below === null) failures.push(`${width}px ${page}: nothing after "Study this order"`);
+    else if (Math.abs(found.below - 40) > 0.5) failures.push(`${width}px ${page}: "Study this order" sits ${found.below.toFixed(1)}px above what follows it, not a section's 40px`);
+}
+
+/**
+ * "Study this order" at 1280px with the Anki help open (rc.1 review): the cards side by side, the
+ * app's action still follows its text, within a section's 40px of its last line, rather than at
+ * the foot of a card stretched to the open help's height.
+ */
+async function checkStudyWaysHelpOpen(tab: Tab, page: string, restoreWidth: number, restoreHeight: number): Promise<void> {
+    await tab.resize(DESKTOP.width, DESKTOP.height);
+    const gap = await tab.evaluate<number | null>(`(() => {
+        const card = document.querySelector('.study-way--app');
+        const help = document.querySelector('.study-ways .download-help');
+        const action = card?.querySelector('.app-panel-action');
+        const text = action?.previousElementSibling;
+        if (!help || !action || !text) return null;
+        help.open = true;
+        const between = action.getBoundingClientRect().top - text.getBoundingClientRect().bottom;
+        help.open = false;
+        return between;
+    })()`);
+    if (gap === null) failures.push(`${DESKTOP.width}px ${page}: no app action, its text or the Anki help to measure`);
+    else if (gap > 40.5) failures.push(`${DESKTOP.width}px ${page}: with the Anki help open, the app's action stands ${gap.toFixed(1)}px below its text, more than a section's 40px`);
+    await tab.resize(restoreWidth, restoreHeight);
 }
 
 /**
@@ -3918,7 +3976,12 @@ try {
         for (const { path, ready, above = false } of PANEL_GAP_PAGES) {
             await tab.goto(`http://127.0.0.1:${dictionary.port}/dictionary${path}`, ready);
             await checkAppPanelGaps(tab, `dictionary ${path}`, width, above);
-            if (path.startsWith('/kanji/') && !path.startsWith('/kanji/orders/')) await checkCourseStepLinks(tab, `dictionary ${path}`, width);
+            if (path.startsWith('/kanji/')) await checkCourseStepLinks(tab, `dictionary ${path}`, width);
+        }
+        for (const { path, ready } of STUDY_WAYS_PAGES) {
+            await tab.goto(`http://127.0.0.1:${dictionary.port}/dictionary${path}`, ready);
+            await checkStudyWays(tab, `dictionary ${path}`, width);
+            if (width === VIEWPORTS[0].width) await checkStudyWaysHelpOpen(tab, `dictionary ${path}`, width, height);
         }
         for (const home of PANEL_HOME_PAGES) {
             await tab.goto(`http://127.0.0.1:${dictionary.port}/dictionary${home.path}`, home.ready);

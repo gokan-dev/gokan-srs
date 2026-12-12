@@ -8,6 +8,7 @@
 export * from './vocabulary';
 export * from './kanji';
 export * from './kanjiSteps';
+export * from './kanjiCoverage';
 export * from './sentence';
 export * from './audio';
 export * from './clipPlayer';

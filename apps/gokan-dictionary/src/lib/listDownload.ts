@@ -15,7 +15,10 @@ export type DownloadList =
     | { type: 'kanjiJlpt'; level: number }
     | { type: 'grammarJlpt'; level: number }
     | { type: 'kanjiOrder'; order: KanjiOrderId }
-    | { type: 'kanjiRange'; order: KanjiOrderId; range: { first: number; last: number } };
+    | { type: 'kanjiRange'; order: KanjiOrderId; range: { first: number; last: number } }
+    /** An order's recommended deck (#321, lib/recommendedDeck.ts), and a range's steps of it. */
+    | { type: 'kanjiOrderDeck'; order: KanjiOrderId }
+    | { type: 'kanjiRangeDeck'; order: KanjiOrderId; range: { first: number; last: number } };
 
 /** The Umami event a download link carries (`data-umami-event`), the list's type beside it, so the funnel shows which lists are taken. */
 export const LIST_DOWNLOAD_EVENT = 'list_download';
@@ -29,7 +32,18 @@ export function listIdOf(list: DownloadList): string {
         case 'grammarJlpt': return `jlpt-n${list.level}-grammar`;
         case 'kanjiOrder': return `${kanjiOrderSlug(list.order)}-vocabulary`;
         case 'kanjiRange': return `${kanjiOrderSlug(list.order)}-${kanjiRangeSlug(list.range)}-vocabulary`;
+        case 'kanjiOrderDeck': return `${kanjiOrderSlug(list.order)}-recommended-vocabulary`;
+        case 'kanjiRangeDeck': return `${kanjiOrderSlug(list.order)}-${kanjiRangeSlug(list.range)}-recommended-vocabulary`;
     }
+}
+
+/**
+ * The list a file's notes belong to in Anki, its deck and its tag: the list itself, but for a range
+ * of the recommended deck, which is the order's deck: importing one range after another fills one
+ * deck, as the deck was built to be studied.
+ */
+export function ankiListOf(list: DownloadList): DownloadList {
+    return list.type === 'kanjiRangeDeck' ? { type: 'kanjiOrderDeck', order: list.order } : list;
 }
 
 /** The list's page (its first, for a list split over pages): what the file credits, and where the file sits. */
@@ -39,8 +53,8 @@ export function listPagePath(urls: LocaleUrls, list: DownloadList): string {
         case 'vocabFrequency': return urls.vocabFrequencyPath(list.top);
         case 'kanjiJlpt': return urls.kanjiJlptPath(list.level);
         case 'grammarJlpt': return urls.grammarJlptPath(list.level);
-        case 'kanjiOrder': return urls.kanjiOrderPath(list.order);
-        case 'kanjiRange': return urls.kanjiRangePath(list.order, list.range);
+        case 'kanjiOrder': case 'kanjiOrderDeck': return urls.kanjiOrderPath(list.order);
+        case 'kanjiRange': case 'kanjiRangeDeck': return urls.kanjiRangePath(list.order, list.range);
     }
 }
 
@@ -49,9 +63,9 @@ export function downloadPath(urls: LocaleUrls, list: DownloadList): string {
     return `${listPagePath(urls, list)}${listDownloadFileName(listIdOf(list))}`;
 }
 
-/** The tags every note of a list carries: the dataset's, and the list's id. */
+/** The tags every note of a list carries: the dataset's, and its Anki list's id (ankiListOf). */
 export function downloadTags(list: DownloadList): string {
-    return `gokan ${listIdOf(list)}`;
+    return `gokan ${listIdOf(ankiListOf(list))}`;
 }
 
 /** An example sentence and its translation, as a row carries them. */
@@ -214,7 +228,12 @@ export function isListPageFile(file: string): boolean {
         || /^\/kanji\/orders\/[a-z-]+\/(\d+-\d+\/)?$/.test(pagePath);
 }
 
-/** The download a built list page links (ListDownload.svelte's line), or null for a page with none. */
-export function linkedDownloadOf(html: string): string | null {
-    return /<p class="list-download"><a href="([^"]+)"/.exec(html)?.[1] ?? null;
+/** The downloads a built list page links (ListDownload.svelte's lines), in the page's order. */
+export function linkedDownloadsOf(html: string): string[] {
+    return [...html.matchAll(/<p class="list-download"><a href="([^"]+)"/g)].map(match => match[1]);
+}
+
+/** How many downloads a built list page links: a kanji order and each range, its recommended deck and every word (#321); any other list, its list. */
+export function expectedDownloadCount(file: string): number {
+    return /(^|\/)kanji\/orders\//.test(file) ? 2 : 1;
 }

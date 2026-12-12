@@ -1,3 +1,5 @@
+import { NEW_VOCAB_BATCH_SIZE } from '@gokan/dataset-schema';
+
 export const CONSTANTS = {
     setup: {
         defaultKanjiCount: "10",
@@ -21,7 +23,8 @@ export const CONSTANTS = {
     srs: {
         /** Maximum number of new vocab introduced per day (Limit removed) */
         dailyNewLimit: 999999,
-        newVocabBatchSize: 3,
+        /** New words one refill introduces: shared with the dictionary's recommended deck (#321), which takes one refill per kanji. */
+        newVocabBatchSize: NEW_VOCAB_BATCH_SIZE,
         /**
          * New words learned in kana (Vocabulary.usuallyKana: この, ほど, もらう) one
          * session introduces at most, in the frequency and JLPT orders. They are mostly
@@ -30,23 +33,6 @@ export const CONSTANTS = {
          * nothing else can be offered they still come (usuallyKanaPacer).
          */
         newUsuallyKanaPerSession: 2,
-
-        /**
-         * The kanji_coverage order's score (utils/kanjiCoverageOrder.utils.ts). Swept on
-         * the compiled dataset (docs/MODIFICATION_LOG.md, issue #156): a larger
-         * boost or cap covers more kanji with rarer words, a smaller one drifts
-         * back to pure frequency.
-         */
-        kanjiCoverage: {
-            /** A kanji credits only one of its this many most frequent remaining words. */
-            wordsPerKanji: 3,
-            /** At most this many credited kanji count towards one word's score. */
-            maxCreditedKanji: 2,
-            /** Each credited kanji ranks a word as if this many times more frequent. */
-            rankBoost: 4,
-            /** Added to the rank before its log, so the very top ranks do not dominate. */
-            rankOffset: 200,
-        },
 
         /** Maximum number of reviews per day (Limit removed) */
         maxReviewsPerDay: 999999,

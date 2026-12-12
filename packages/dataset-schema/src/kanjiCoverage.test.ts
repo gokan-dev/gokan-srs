@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { coverageCandidates, kanjiCoverageScore, kanjiCoverageScores, pickKanjiCoverage } from './kanjiCoverageOrder.utils';
-import type { CoverageCandidate } from './kanjiCoverageOrder.utils';
+import { computeUncoveredKanji, coverageCandidates, coverageReadable, kanjiCoverageScore, kanjiCoverageScores, pickKanjiCoverage } from './kanjiCoverage';
+import type { CoverageCandidate } from './kanjiCoverage';
 
 /** Candidates in frequency order, ranked by position: [id, kanji]. */
 function candidates(...words: [string, string][]): CoverageCandidate[] {
@@ -8,6 +8,24 @@ function candidates(...words: [string, string][]): CoverageCandidate[] {
 }
 
 const uncovered = (kanji: string, needed = 1) => new Map([...kanji].map(k => [k, needed]));
+
+/** A kana word, a word with no kanji, one with every kanji known, one with a kanji not known. */
+const READABLE_FIXTURES = {
+    known: ['日', '本'],
+    words: [
+        { id: 'kono', containedKanji: [], usuallyKana: true, readable: false },
+        { id: 'sore', containedKanji: [], readable: true },
+        { id: 'nihon', containedKanji: ['日', '本'], readable: true },
+        { id: 'umi', containedKanji: ['海'], readable: false },
+    ],
+} as const;
+
+describe('coverageReadable', () => {
+    it('reads a word with every kanji known or none, never one learned in kana or with a kanji not known', () => {
+        const known = new Set<string>(READABLE_FIXTURES.known);
+        for (const { readable, ...word } of READABLE_FIXTURES.words) expect(coverageReadable(word, kanji => known.has(kanji)), word.id).toBe(readable);
+    });
+});
 
 describe('coverageCandidates', () => {
     it('keeps the learnable words not in the queue, in frequency order with their ranks', () => {
@@ -74,7 +92,26 @@ describe('pickKanjiCoverage', () => {
         expect(pickKanjiCoverage(words, new Map(), 3)).toEqual(['nichi', 'nihon', 'tsuki']);
     });
 
+    it('still finds a credited word far down the list, and never one too rare to win', () => {
+        const common = Array.from({ length: 700 }, (_, index): [string, string] => [`w${index}`, '日']);
+        // One credited kanji ranks a word as if 4 times more frequent, +200: rank 500 beats rank 0, rank 700 does not.
+        expect(pickKanjiCoverage(candidates(...common.slice(0, 500), ['umi', '海']), uncovered('海'), 1)).toEqual(['umi']);
+        expect(pickKanjiCoverage(candidates(...common, ['umi', '海']), uncovered('海'), 1)).toEqual(['w0']);
+    });
+
     it('stops at the candidates it has', () => {
         expect(pickKanjiCoverage(candidates(['nichi', '日']), uncovered('日'), 3)).toEqual(['nichi']);
+    });
+});
+
+describe('computeUncoveredKanji', () => {
+    it('lists known kanji used by fewer of the learner\'s words than the target', () => {
+        const uncovered = computeUncoveredKanji(['a', 'c'], new Set(['日', '本', '月']), new Map([['a', ['日']], ['c', ['日', '本']]]), 2);
+        expect(uncovered).toEqual(new Map([['本', 1], ['月', 2]]));
+    });
+
+    it('counts a kanji written twice in one word once', () => {
+        const uncovered = computeUncoveredKanji(['jibunjishin'], new Set(['自']), new Map([['jibunjishin', ['自', '分', '自', '身']]]), 2);
+        expect(uncovered).toEqual(new Map([['自', 1]]));
     });
 });
