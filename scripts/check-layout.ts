@@ -117,6 +117,8 @@ import { buildMissing, dictionaryListShapes, dictionaryPages, listeningTitlesToM
 import { launchChrome, type Chrome, type Tab } from './lib/chrome';
 import { FIRST_SCREEN_ROWS, firstScreenBudgetOf } from '../apps/gokan-dictionary/src/lib/budgets';
 import { isLongPage } from '../apps/gokan-dictionary/src/lib/backToTop';
+import { messagesFor } from '../apps/gokan-dictionary/src/lib/messages/index';
+import { THEME_KEY } from '../apps/gokan-dictionary/src/lib/theme';
 import { CONSTANTS } from '../apps/gokan-srs/src/commons/constants';
 import { ENDING_KEPT_WHOLE, stemChange } from '../apps/gokan-srs/src/utils/stemEnding.utils';
 
@@ -230,7 +232,7 @@ const MEASURE = (deviceWidth: number, tapTargets: string) => `(() => {
     return problems;
 })()`;
 
-const DICTIONARY_TAP_TARGETS = '.site-nav a, .pager a, .tile, .search-sections a, .detail-tabs a, summary, .kanji-tiles a, .range-list a, .kanji-courses a, .range-step h3 a, button.button, button.play, .section-head > a, .kanji-rows a, .keigo-table a, .back-to-top a';
+const DICTIONARY_TAP_TARGETS = '.site-nav a, .pager a, .tile, .search-sections a, .detail-tabs a, summary, .kanji-tiles a, .range-list a, .kanji-courses a, .range-step h3 a, button.button, button.play, .theme-toggle, .section-head > a, .kanji-rows a, .keigo-table a, .back-to-top a';
 
 const failures: string[] = [];
 let checked = 0;
@@ -996,9 +998,9 @@ async function checkHeaderSticks(tab: Tab, page: string, width: number, sticks: 
 
 /**
  * The dictionary header's search field shows its whole placeholder (#328): the one-row header gives
- * the field what the logo and nav leave, and a placeholder cut off ("Search words, ka") is not
- * reported by scrollWidth, so its text is measured in the field's own font against the field's
- * inner width.
+ * the field what the logo and nav leave, a phone's search row what the theme button leaves (#331),
+ * and a placeholder cut off ("Search words, ka") is not reported by scrollWidth, so its text is
+ * measured in the field's own font against the field's inner width.
  */
 async function checkSearchPlaceholderFits(tab: Tab, page: string, width: number): Promise<void> {
     const found = await tab.evaluate<{ text: number; room: number; placeholder: string } | null>(`(() => {
@@ -1011,6 +1013,82 @@ async function checkSearchPlaceholderFits(tab: Tab, page: string, width: number)
     })()`);
     if (found === null) failures.push(`${width}px ${page}: no search field in the header`);
     else if (found.text > found.room + 0.5) failures.push(`${width}px ${page}: the header's search field has ${Math.round(found.room)}px for its placeholder "${found.placeholder}", which needs ${Math.round(found.text)}px: it is cut off`);
+}
+
+/**
+ * The dictionary's theme button (#331), on the home page and a word page: one shown, a 44px target
+ * inside the screen, at the right of the search field on its row (the header's, or on a phone the
+ * home hero's), or ending the header's row on the home page from 43rem, where the header has no
+ * field. A click on the light system's page turns it dark (the sun shown, the choice stored), the
+ * page is measured in dark, the next page opens dark from the head's line, and a click back clears
+ * the choice: the page follows the system again.
+ */
+const themePages = () => [{ path: '/', ready: 'Dictionary' }, { path: `/vocab/${SOURCE_CREDIT_WORD}/`, ready: 'JLPT' }];
+/** The button's names, each what a click does: "Use dark theme" on the light theme. */
+const THEME_NAMES = messagesFor('en').chrome.theme;
+const THEME_STATE = `(() => {
+    const shown = [...document.querySelectorAll('.theme-toggle')].filter(el => el.getBoundingClientRect().width > 0);
+    const name = el => [...el.querySelectorAll(':scope > span')].find(span => getComputedStyle(span).display !== 'none')?.textContent.trim() ?? '';
+    return { shown: shown.length, name: shown[0] ? name(shown[0]) : '', theme: document.documentElement.dataset.theme ?? null, stored: localStorage.getItem(${JSON.stringify(THEME_KEY)}), background: getComputedStyle(document.documentElement).getPropertyValue('--background').trim() };
+})()`;
+interface ThemeState { shown: number; name: string; theme: string | null; stored: string | null; background: string }
+async function checkThemeButton(tab: Tab, base: string, width: number, measureDark: boolean): Promise<void> {
+    const pages = themePages();
+    await tab.colorScheme('light');
+    for (const [index, { path, ready }] of pages.entries()) {
+        const page = `dictionary ${path}`;
+        await tab.goto(`${base}${path}`, ready);
+        await tab.evaluate<void>(`localStorage.removeItem(${JSON.stringify(THEME_KEY)})`);
+        await tab.reload(ready);
+        const place = await tab.evaluate<{ button: { left: number; right: number; top: number; bottom: number; width: number; height: number }; field: { right: number; top: number; bottom: number } | null; rowEnd: number; inHeader: boolean } | null>(`(() => {
+            const button = [...document.querySelectorAll('.theme-toggle')].find(el => el.getBoundingClientRect().width > 0);
+            if (!button) return null;
+            const box = button.getBoundingClientRect();
+            const field = [...document.querySelectorAll('.search-input')].map(el => el.getBoundingClientRect()).find(r => r.width > 0 && r.bottom > box.top && r.top < box.bottom);
+            const inner = document.querySelector('.site-header-inner');
+            return { button: { left: box.left, right: box.right, top: box.top, bottom: box.bottom, width: box.width, height: box.height }, field: field ? { right: field.right, top: field.top, bottom: field.bottom } : null, rowEnd: inner.getBoundingClientRect().right - parseFloat(getComputedStyle(inner).paddingRight), inHeader: inner.contains(button) };
+        })()`);
+        if (place === null) {
+            failures.push(`${width}px ${page}: no theme button shown`);
+            continue;
+        }
+        if (place.button.width < 43.5 || place.button.height < 43.5) failures.push(`${width}px ${page}: the theme button is ${Math.round(place.button.width)}x${Math.round(place.button.height)}px, under a 44px target`);
+        if (place.button.right > width + 0.5) failures.push(`${width}px ${page}: the theme button ends at ${Math.round(place.button.right)}px, past the screen`);
+        const headerOnly = path === '/' && width >= DICTIONARY_HEADER_ROW_WIDTH;
+        if (headerOnly) {
+            if (!place.inHeader || Math.abs(place.button.right - place.rowEnd) > 1) failures.push(`${width}px ${page}: the theme button does not end the header's row (its right at ${Math.round(place.button.right)}px, the row's at ${Math.round(place.rowEnd)}px)`);
+        } else if (place.field === null) failures.push(`${width}px ${page}: the theme button is not on the search field's row`);
+        else if (place.button.left < place.field.right - 0.5) failures.push(`${width}px ${page}: the theme button is not at the search field's right (it starts at ${Math.round(place.button.left)}px, the field ends at ${Math.round(place.field.right)}px)`);
+        const light = await tab.evaluate<ThemeState>(THEME_STATE);
+        if (light.shown !== 1) failures.push(`${width}px ${page}: ${light.shown} theme buttons shown, not one`);
+        if (light.theme !== null || light.stored !== null) failures.push(`${width}px ${page}: with no choice stored, the page has data-theme="${light.theme}" (stored: ${light.stored})`);
+        await tab.evaluate<void>(`[...document.querySelectorAll('.theme-toggle')].find(el => el.getBoundingClientRect().width > 0).click()`);
+        const dark = await tab.evaluate<ThemeState>(THEME_STATE);
+        if (dark.theme !== 'dark' || dark.stored !== 'dark') failures.push(`${width}px ${page}: a click on the light theme left data-theme="${dark.theme}", stored "${dark.stored}", not dark`);
+        if (dark.background === light.background) failures.push(`${width}px ${page}: a click on the theme button left the background ${dark.background}`);
+        if (dark.name !== THEME_NAMES.light || light.name !== THEME_NAMES.dark) failures.push(`${width}px ${page}: the theme button is named "${light.name}" on the light theme and "${dark.name}" on the dark one, not "${THEME_NAMES.dark}" and "${THEME_NAMES.light}"`);
+        if (measureDark) await measure(tab, `${page}, dark theme set by the button`, width, DICTIONARY_TAP_TARGETS);
+        // The next page opens dark from the head's line, before any script.
+        const next = pages[(index + 1) % pages.length];
+        await tab.goto(`${base}${next.path}`, next.ready);
+        const kept = await tab.evaluate<ThemeState>(THEME_STATE);
+        if (kept.theme !== 'dark' || kept.background !== dark.background) failures.push(`${width}px dictionary ${next.path}: opened after the dark theme was chosen, it has data-theme="${kept.theme}" and the background ${kept.background}`);
+        await tab.evaluate<void>(`[...document.querySelectorAll('.theme-toggle')].find(el => el.getBoundingClientRect().width > 0).click()`);
+        const back = await tab.evaluate<ThemeState>(THEME_STATE);
+        if (back.theme !== null || back.stored !== null || back.background !== light.background) failures.push(`${width}px dictionary ${next.path}: switched back to the system's light theme, the page has data-theme="${back.theme}", stored "${back.stored}", the background ${back.background}: the choice is not cleared`);
+    }
+    // On a dark system the button offers light, stores it, and clears it on the way back.
+    await tab.colorScheme('dark');
+    const { path, ready } = pages[1];
+    await tab.goto(`${base}${path}`, ready);
+    const system = await tab.evaluate<ThemeState>(THEME_STATE);
+    await tab.evaluate<void>(`[...document.querySelectorAll('.theme-toggle')].find(el => el.getBoundingClientRect().width > 0).click()`);
+    const chosen = await tab.evaluate<ThemeState>(THEME_STATE);
+    if (system.name !== THEME_NAMES.light || chosen.theme !== 'light' || chosen.stored !== 'light' || chosen.background === system.background) failures.push(`${width}px dictionary ${path}: on a dark system the button is named "${system.name}" and a click leaves data-theme="${chosen.theme}", stored "${chosen.stored}", not light`);
+    await tab.evaluate<void>(`[...document.querySelectorAll('.theme-toggle')].find(el => el.getBoundingClientRect().width > 0).click()`);
+    const cleared = await tab.evaluate<ThemeState>(THEME_STATE);
+    if (cleared.theme !== null || cleared.stored !== null) failures.push(`${width}px dictionary ${path}: back to the dark system's own theme, data-theme="${cleared.theme}", stored "${cleared.stored}": the choice is not cleared`);
+    await tab.colorScheme('light');
 }
 
 /**
@@ -2529,10 +2607,10 @@ async function checkLookupKeepsHover(tab: Tab, page: string, width: number): Pro
     await tab.mouseMove(1, 1);
 }
 
-/** The dictionary header's narrowest sticky width, 40rem ($bp-narrow), where it must still be one row (#328). */
-const DICTIONARY_HEADER_ROW_WIDTH = 640;
-/** Where the dictionary header stops being compact, 50rem ($bp-header-compact): the full logo and nav, the field's least room. */
-const DICTIONARY_HEADER_FULL_WIDTH = 800;
+/** The dictionary header's narrowest sticky width, 43rem ($bp-header-row), where it must still be one row (#328, #331). */
+const DICTIONARY_HEADER_ROW_WIDTH = 688;
+/** Where the dictionary header stops being compact, 54rem ($bp-header-compact): the full logo and nav, the field's least room. */
+const DICTIONARY_HEADER_FULL_WIDTH = 864;
 /** A long list page the dictionary header is checked on (#328). */
 const HEADER_LIST_PAGE = '/vocab/jlpt-n5/';
 /** A jump to an anchor at 1280px and 640px (#328): a step half way down the heaviest range page. */
@@ -3884,7 +3962,7 @@ try {
         await checkDownloadHelp(desktop, `dictionary ${path}`, DESKTOP.width);
         await checkHeaderSticks(desktop, `dictionary ${path}`, DESKTOP.width, true);
     }
-    // From 40rem, the narrowest width it sticks at, the header is still one row, and a jump to a
+    // From 43rem, the narrowest width it sticks at, the header is still one row, and a jump to a
     // range page's step lands below it there and at 1280px (#328). Its search field keeps its
     // whole placeholder there and where the compact header ends, where it has the least room.
     for (const width of [DICTIONARY_HEADER_ROW_WIDTH, DICTIONARY_HEADER_FULL_WIDTH, DESKTOP.width]) {
@@ -3892,6 +3970,7 @@ try {
         await desktop.goto(`http://127.0.0.1:${dictionary.port}/dictionary${HEADER_LIST_PAGE}`, 'N5');
         await checkHeaderSticks(desktop, `dictionary ${HEADER_LIST_PAGE}`, width, true);
         await checkSearchPlaceholderFits(desktop, `dictionary ${HEADER_LIST_PAGE}`, width);
+        await checkThemeButton(desktop, `http://127.0.0.1:${dictionary.port}/dictionary`, width, false);
         await checkAnchorBelowHeader(desktop, `http://127.0.0.1:${dictionary.port}/dictionary${ANCHOR_PAGE.path}`, `dictionary ${ANCHOR_PAGE.path}#${ANCHOR_PAGE.anchor}`, width, ANCHOR_PAGE.anchor, ANCHOR_PAGE.ready);
     }
     await desktop.resize(DESKTOP.width, DESKTOP.height);
@@ -4125,7 +4204,11 @@ try {
             await tab.goto(`http://127.0.0.1:${dictionary.port}/dictionary${path}`, 'JLPT');
             await checkHeaderSearch(tab, `dictionary ${path}`, width, 'dictionary');
         }
+        // On a phone the theme button shares the header's search row with the field (#331).
+        await tab.goto(`http://127.0.0.1:${dictionary.port}/dictionary${HEADER_SEARCH_PAGES[0]}`, 'JLPT');
+        await checkSearchPlaceholderFits(tab, `dictionary ${HEADER_SEARCH_PAGES[0]}`, width);
         await checkSearchPage(tab, `http://127.0.0.1:${dictionary.port}/dictionary`, width);
+        await checkThemeButton(tab, `http://127.0.0.1:${dictionary.port}/dictionary`, width, true);
         for (const page of DICTIONARY_PAGES) {
             await tab.goto(`http://127.0.0.1:${dictionary.port}/dictionary${page.path}`, page.ready);
             await measure(tab, `dictionary ${page.path}`, width, DICTIONARY_TAP_TARGETS);
@@ -4201,4 +4284,4 @@ if (failures.length) {
     for (const failure of failures) console.error(`[check-layout] ${failure}`);
     fail(`${failures.length} layout problem(s) in ${checked} pages. See docs/DESIGN_SYSTEM.md; fix the page, never the check.`);
 }
-console.log(`[check-layout] ${checked} pages at ${VIEWPORTS.map(v => `${v.width}px`).join(' and ')}: no sideways scroll, nothing under 12px, inputs 16px, tap targets 44px, a kanji's course steps 44px linked or not, sentence words not underlined or spaced apart (margin or padding), example sentences not ruled, a word page's tabs 44px, the dictionary's word page tabbed as the app's on a phone (each hash landing on its section alone, at the page top, a reload keeping its scroll, its synonym search reading meanings, not labels) and one full page at 1280px, the kanji and grammar pages tabbed on a phone and one capped full page from 1024px, in the app and in the dictionary (its Words and Examples searched by their English, every section search's placeholder whole at 320px, a Sentences query holding as the page crosses into tabs), furigana over kanji, on one line and apart, Japanese in list rows and word readings unbroken, a closest synonym's heading on one line in the dictionary, a word list's gloss in its column (1280px) or on its own line across the row (phones, a word page's aside), a section's source credit set off from what comes before it, the language switcher small and neutral, the app panel's action on one line with a four-digit step, its Japanese words unbroken where they fit and wrapped inside it where they do not, 40px above what follows it on every page type (and under Meanings on a word page) and on the home page 16px under its heading, a kanji's linked course steps underlined, a kanji's readings each on one line, the update banner's controls 44px, setup's decisions above the kanji grid and a way back to them from its end, setup opened from a dictionary link with its order and count on a 568 or 667px phone's screen, a word page's essentials on a small phone's first screen, a list page's first screen within the rows its budget counts, a new word's intro with its example sentence, its words out of the Tab order, its reading's play button undimmed, its sentence centred on its translation with its button right after it (and at 1280px on the headword), a word learned in kana's intro, a long headword's intro on one line inside its card, and Skip and Learn on the first screen at 720 and 812 tall, opening at its top on a smaller phone, play buttons at the first line of what they play (in the dictionary too, named, 44px, with its player, none on a kanji page, a clip stopped when a tab or a closed disclosure hides its button), its tab row running to the screen's edge with a tab cut there when it scrolls (at either end and after choosing any tab), stuck once scrolled to and the open tab in its view, a tab chosen there (or the open one tapped again) opening at its top, Your study's phone grid on a studied word, its header status on one line at 1280px, no Review now on a due word, a due grammar point saying Due now once, a #synonyms link opening the Synonyms tab, its rows' shared senses wrapped, not cut off, a sentence word keeping its hover as its lookup card opens, a sentence word's lookup sheet in the viewport with a 44px Close and 44px links, review pacing's end tooltips on screen, its slider stepped twice by the keyboard, five key steps written as one history entry, a step saved on Tab away and on a reload straight after it, and a plain change saved.`);
+console.log(`[check-layout] ${checked} pages at ${VIEWPORTS.map(v => `${v.width}px`).join(' and ')}: no sideways scroll, nothing under 12px, inputs 16px, tap targets 44px, a kanji's course steps 44px linked or not, sentence words not underlined or spaced apart (margin or padding), example sentences not ruled, a word page's tabs 44px, the dictionary's word page tabbed as the app's on a phone (each hash landing on its section alone, at the page top, a reload keeping its scroll, its synonym search reading meanings, not labels) and one full page at 1280px, the kanji and grammar pages tabbed on a phone and one capped full page from 1024px, in the app and in the dictionary (its Words and Examples searched by their English, every section search's placeholder whole at 320px, the header's search placeholder whole on a phone beside the theme button, a Sentences query holding as the page crosses into tabs), furigana over kanji, on one line and apart, Japanese in list rows and word readings unbroken, a closest synonym's heading on one line in the dictionary, a word list's gloss in its column (1280px) or on its own line across the row (phones, a word page's aside), a section's source credit set off from what comes before it, the language switcher small and neutral, the app panel's action on one line with a four-digit step, its Japanese words unbroken where they fit and wrapped inside it where they do not, 40px above what follows it on every page type (and under Meanings on a word page) and on the home page 16px under its heading, a kanji's linked course steps underlined, a kanji's readings each on one line, the update banner's controls 44px, setup's decisions above the kanji grid and a way back to them from its end, setup opened from a dictionary link with its order and count on a 568 or 667px phone's screen, a word page's essentials on a small phone's first screen, a list page's first screen within the rows its budget counts, a new word's intro with its example sentence, its words out of the Tab order, its reading's play button undimmed, its sentence centred on its translation with its button right after it (and at 1280px on the headword), a word learned in kana's intro, a long headword's intro on one line inside its card, and Skip and Learn on the first screen at 720 and 812 tall, opening at its top on a smaller phone, play buttons at the first line of what they play (in the dictionary too, named, 44px, with its player, none on a kanji page, a clip stopped when a tab or a closed disclosure hides its button), its tab row running to the screen's edge with a tab cut there when it scrolls (at either end and after choosing any tab), stuck once scrolled to and the open tab in its view, a tab chosen there (or the open one tapped again) opening at its top, Your study's phone grid on a studied word, its header status on one line at 1280px, no Review now on a due word, a due grammar point saying Due now once, a #synonyms link opening the Synonyms tab, its rows' shared senses wrapped, not cut off, a sentence word keeping its hover as its lookup card opens, a sentence word's lookup sheet in the viewport with a 44px Close and 44px links, review pacing's end tooltips on screen, its slider stepped twice by the keyboard, five key steps written as one history entry, a step saved on Tab away and on a reload straight after it, and a plain change saved.`);

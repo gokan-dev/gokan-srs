@@ -83,10 +83,12 @@ export interface Messages {
         /** Breadcrumb steps no section or grammar tab names. */
         crumbs: { kanjiOrders: string; search: string };
         footer: (links: { dataset: string; srs: AppLink }) => LinkedText;
-        search: { label: string; placeholder: string; results: string };
+        search: { label: string; placeholder: string };
         /** The furigana toggle's two states (client/search.ts reads the second from the button). */
         hideFurigana: string;
         showFurigana: string;
+        /** The theme button's names, each what a click does: "Use dark theme" on the light theme. */
+        theme: { dark: string; light: string };
         /** A play button's accessible name: a word's, "Play 食べる"; a sentence's, `playSentence`. */
         play: (word: string) => string;
         playSentence: string;

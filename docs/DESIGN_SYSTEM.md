@@ -421,7 +421,7 @@ logo (enforced, `no-tracking-wide`); use `type-label` instead. Weights in use: 4
   results and sheets (`z-50`) stay above it (`z-30` in the app). Rejected: a floating back-to-top
   button (it only takes the reader up, floats over the content, and in the dictionary would need a
   script on every page), and a header that hides on scroll down (a scroll listener on every page).
-  `check:layout` holds the header at the top at 1280px (and the dictionary's at 640px, still one
+  `check:layout` holds the header at the top at 1280px (and the dictionary's at 688px, 43rem, still one
   row), gone at 320 and 375px, a jump landing below it, and the links.
 - Footer ("About Gokan SRS", "Dictionary", "What's new", and the version in `type-meta` on
   the right) on every non-session page on desktop; its links are in the mobile More sheet,
@@ -676,8 +676,11 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
 (rules: AGENTS.md, Design rules; layout of the stylesheets: ARCHITECTURE.md).
 
 - **Tokens**: the same values as the table in section 2, written once in
-  `src/styles/app.scss` (`:root`, and a `prefers-color-scheme: dark` block: the dictionary
-  follows the system theme and has no toggle). Geometry and type stacks are Sass variables
+  `src/styles/app.scss` (`:root`, and the dark values in one `dark-theme` block, the
+  `_tokens.scss` mixin that emits it under the system's dark scheme unless the reader chose light,
+  `:root:not([data-theme="light"])`, and under the reader's dark choice always,
+  `:root[data-theme="dark"]`; screen only, so a printed page stays light). `color-scheme` follows
+  the colours. Geometry and type stacks are Sass variables
   in `_tokens.scss`, which emits no CSS; the font stacks reach the CSS once, as
   `--font-serif`/`--font-sans`/`--font-mincho`/`--font-gothic`.
 - **Colour language**: as section 2. Accent is a link, an action, focus or the current
@@ -887,16 +890,21 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   declarations) written in two page sheets.
 - **Frame**: "Skip to content" is the first focusable element of every page. The header's
   inner container is the wide measure (960px) on every page, so it lines up with the entry
-  pages. From 40rem: one row that never wraps (logo, nav, then the search field taking the rest,
-  up to 24rem), sticky at the top (`$header-height`; section 5, The header sticks on desktop).
-  Up to 50rem (`$bp-header-compact`) the header is compact, phones included: the logo shortened
-  to 語感 (the word kept for screen readers), the nav in the small size, the items 8px apart, so
-  the one-row header's search field keeps its whole placeholder (`check:layout` measures it at
-  640px and 800px). Phones (below 40rem): at most two rows, the compact logo beside the nav, then
-  the search field, scrolling away with the page; a long list page ends with "Back to top"
+  pages. From 43rem (`$bp-header-row`): one row that never wraps (logo, nav, then the search field
+  taking the rest, up to 24rem, and the theme button), sticky at the top (`$header-height`;
+  section 5, The header sticks on desktop). Up to 54rem (`$bp-header-compact`) the header is
+  compact, phones included: the logo shortened to 語感 (the word kept for screen readers), the nav
+  in the small size, the items 8px apart, so the one-row header's search field keeps its whole
+  placeholder beside the theme button (`check:layout` measures it at 688px and 864px; with the
+  button the row first fits at 43rem, not the phones' 40rem). On a phone the field shares its row
+  with the theme button too, and still shows its whole placeholder ("Search the dictionary",
+  short enough for the 320px row: `check:layout` measures it at 320px and 375px as well). Below 43rem (phones, and a little
+  past them): at most two rows, the compact logo beside the nav, then the search field and the
+  theme button, scrolling away with the page; a long list page ends with "Back to top"
   (`lib/backToTop.ts`: the server hook puts it where `PageLayout` marks, `data-back-to-top`, on a
   list page whose list is paged or has more rows than `FIRST_SCREEN_ROWS`); the home
-  page's hero is its search field, so the header leaves its own out. Nav links, pager
+  page's hero is its search field, so the header leaves its own out. The theme button ends the
+  search row (Theme button, below). Nav links, pager
   links, toggles, tiles, disclosure summaries and a link that is its row's one action (a
   kanji's book position, a range step's glyph) are at least 44px tall. On a phone a pager's
   links narrow to 36px wide with a 4px gap (still 44px tall), so a seven-page list's pager
@@ -987,6 +995,24 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   which draws the pitch accent. A reading the intro names (きねん or きんえん) never breaks across
   lines where it fits one, as in the app panel (the `whole-japanese` mixin, `check:layout` on
   `/romaji/kinen/`).
+- **Theme button** (issue 331): one icon button in the header, a moon on the light theme and a
+  sun on the dark one, secondary ink, accent on hover, no border or fill, 44px
+  (`pages/ThemeToggle.svelte`). It ends the search row: after the header's field from 43rem, after
+  it on a phone's second row (the field giving up its width); on the home page, whose field is the
+  hero, it ends the header's row from 43rem and the hero's search row below it. A click switches
+  light and dark and stores the theme it switches to in `localStorage`
+  (`gokan-dictionary:theme`), or clears it when that is the system's own theme: a first visit,
+  and a reader who switches back, follow the system, with no third state to pick. The head's
+  pre-paint line sets `data-theme` on `<html>` from the stored choice before the stylesheet paints
+  (nothing when none is stored). The button holds both its names ("Use dark theme", "Use light theme",
+  from the catalog), each drawn as its icon (a mask over the ink, the name pushed out of its box),
+  the stylesheet showing the one for the theme shown, so the button is right before any script
+  runs. Shown only under `@media (scripting: enabled)`: without JavaScript there is no button, and
+  the page follows the system. An image with a light and a dark version is both `<img>`
+  (`theme-image-light`, `theme-image-dark`, each `loading="lazy"`): the one for the theme shown is
+  displayed, and browsers do not fetch a hidden lazy image (as Chromium and Firefox do), so in them
+  only it is fetched. A click elsewhere then Back shows the stored choice too: a page the
+  back/forward cache restores applies it again on `pageshow` (`applyStoredTheme`).
 - **Furigana toggle**: "Hide furigana" / "Show furigana", in the section header of every
   page with sentences. It sets `furigana-hidden` on `<html>` and remembers the choice in
   `localStorage` (read in a try/catch, shown by default). It lives in the search script
