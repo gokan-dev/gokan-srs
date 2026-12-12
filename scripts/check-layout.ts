@@ -929,7 +929,7 @@ async function checkStickyTabs(tab: Tab, page: string, width: number, next: stri
         failures.push(`${width}px ${page}: no tab row`);
         return;
     }
-    if (Math.abs(stuck.top - stuck.under) > 1) failures.push(`${width}px ${page}: scrolled past the header, the tab row's top is at ${Math.round(stuck.top)}px, not stuck at ${Math.round(stuck.under)}px (${stuck.under > 0 ? 'right under the sticky header' : 'the top, the header scrolled away'})`);
+    if (Math.abs(stuck.top - stuck.under) > 0.5) failures.push(`${width}px ${page}: scrolled past the header, the tab row's top is at ${Math.round(stuck.top)}px, not stuck at ${Math.round(stuck.under)}px (${stuck.under > 0 ? 'right under the sticky header' : 'the top, the header scrolled away'})`);
     await measure(tab, `${page}, scrolled, tab row stuck`, width);
     const hidden = await tab.evaluate<boolean | null>(`(() => {
         const list = ${ROW}?.querySelector('[role=tablist]');
@@ -987,11 +987,30 @@ async function checkHeaderSticks(tab: Tab, page: string, width: number, sticks: 
     }
     if (sticks) {
         if (Math.abs(found.top) > 1) failures.push(`${width}px ${page}: scrolled ${Math.round(found.scrolled)}px down, the header's top is at ${Math.round(found.top)}px: it does not stay at the top`);
-        if (Math.abs(found.padding - found.height) > 1) failures.push(`${width}px ${page}: the header is ${Math.round(found.height)}px tall but jumps land ${Math.round(found.padding)}px down (scroll-padding-top): ${found.height > found.padding ? 'under it (has its row wrapped?)' : 'with a gap under it'}`);
+        if (Math.abs(found.padding - found.height) > 0.5) failures.push(`${width}px ${page}: the header is ${Math.round(found.height)}px tall but jumps land ${Math.round(found.padding)}px down (scroll-padding-top): ${found.height > found.padding ? 'under it (has its row wrapped?)' : 'with a gap under it'}`);
     } else {
         if (found.bottom > 0.5) failures.push(`${width}px ${page}: scrolled ${Math.round(found.scrolled)}px down, the header is still in view (its bottom at ${Math.round(found.bottom)}px): on a phone it scrolls away`);
         if (found.padding > 0) failures.push(`${width}px ${page}: jumps land ${Math.round(found.padding)}px down (scroll-padding-top) where the header scrolls away`);
     }
+}
+
+/**
+ * The dictionary header's search field shows its whole placeholder (#328): the one-row header gives
+ * the field what the logo and nav leave, and a placeholder cut off ("Search words, ka") is not
+ * reported by scrollWidth, so its text is measured in the field's own font against the field's
+ * inner width.
+ */
+async function checkSearchPlaceholderFits(tab: Tab, page: string, width: number): Promise<void> {
+    const found = await tab.evaluate<{ text: number; room: number; placeholder: string } | null>(`(() => {
+        const input = document.querySelector('.site-header .search-input');
+        if (!input) return null;
+        const style = getComputedStyle(input);
+        const context = document.createElement('canvas').getContext('2d');
+        context.font = style.fontWeight + ' ' + style.fontSize + ' ' + style.fontFamily;
+        return { text: context.measureText(input.placeholder).width, room: input.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight), placeholder: input.placeholder };
+    })()`);
+    if (found === null) failures.push(`${width}px ${page}: no search field in the header`);
+    else if (found.text > found.room + 0.5) failures.push(`${width}px ${page}: the header's search field has ${Math.round(found.room)}px for its placeholder "${found.placeholder}", which needs ${Math.round(found.text)}px: it is cut off`);
 }
 
 /**
@@ -1049,7 +1068,7 @@ async function checkDictionaryBackToTop(tab: Tab, page: string, path: string, wi
  */
 async function checkAppBackToTop(tab: Tab, page: string, width: number, shown: boolean): Promise<void> {
     const found = await tab.evaluate<{ visible: boolean; top: number; hash: string } | null>(`(async () => {
-        const link = [...document.querySelectorAll('a[href="#top"]')].find(el => el.textContent.trim() === 'Back to top');
+        const link = [...document.querySelectorAll('button')].find(el => el.textContent.trim() === 'Back to top');
         if (!link) return null;
         window.scrollTo(0, document.documentElement.scrollHeight);
         await new Promise(resolve => setTimeout(resolve, 50));
@@ -2512,6 +2531,8 @@ async function checkLookupKeepsHover(tab: Tab, page: string, width: number): Pro
 
 /** The dictionary header's narrowest sticky width, 40rem ($bp-narrow), where it must still be one row (#328). */
 const DICTIONARY_HEADER_ROW_WIDTH = 640;
+/** Where the dictionary header stops being compact, 50rem ($bp-header-compact): the full logo and nav, the field's least room. */
+const DICTIONARY_HEADER_FULL_WIDTH = 800;
 /** A long list page the dictionary header is checked on (#328). */
 const HEADER_LIST_PAGE = '/vocab/jlpt-n5/';
 /** A jump to an anchor at 1280px and 640px (#328): a step half way down the heaviest range page. */
@@ -3864,11 +3885,13 @@ try {
         await checkHeaderSticks(desktop, `dictionary ${path}`, DESKTOP.width, true);
     }
     // From 40rem, the narrowest width it sticks at, the header is still one row, and a jump to a
-    // range page's step lands below it there and at 1280px (#328).
-    for (const width of [DICTIONARY_HEADER_ROW_WIDTH, DESKTOP.width]) {
+    // range page's step lands below it there and at 1280px (#328). Its search field keeps its
+    // whole placeholder there and where the compact header ends, where it has the least room.
+    for (const width of [DICTIONARY_HEADER_ROW_WIDTH, DICTIONARY_HEADER_FULL_WIDTH, DESKTOP.width]) {
         await desktop.resize(width, DESKTOP.height);
         await desktop.goto(`http://127.0.0.1:${dictionary.port}/dictionary${HEADER_LIST_PAGE}`, 'N5');
         await checkHeaderSticks(desktop, `dictionary ${HEADER_LIST_PAGE}`, width, true);
+        await checkSearchPlaceholderFits(desktop, `dictionary ${HEADER_LIST_PAGE}`, width);
         await checkAnchorBelowHeader(desktop, `http://127.0.0.1:${dictionary.port}/dictionary${ANCHOR_PAGE.path}`, `dictionary ${ANCHOR_PAGE.path}#${ANCHOR_PAGE.anchor}`, width, ANCHOR_PAGE.anchor, ANCHOR_PAGE.ready);
     }
     await desktop.resize(DESKTOP.width, DESKTOP.height);
