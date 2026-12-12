@@ -294,9 +294,12 @@ describe('appPoints', () => {
 });
 
 describe("a word's kanji order fact (#327)", () => {
-    it("names the order by its label and the step, as the kanji pages' book positions", () => {
-        expect(en.vocab.kanjiOrder.step(kanjiOrder('kklc'), 212)).toBe('KKLC step 212');
-        expect(zhHans.vocab.kanjiOrder.step(kanjiOrder('kklc'), 212)).toBe('KKLC 第 212 步');
+    it('names the order by its search name and the step, the name marked in its language', () => {
+        expect(en.vocab.kanjiOrder.step(kanjiOrder('kklc'), 212)).toEqual(['KKLC step 212']);
+        expect(en.vocab.kanjiOrder.step(kanjiOrder('frequency'), 1873)).toEqual(['Kanji frequency order step 1873']);
+        expect(en.vocab.kanjiOrder.step(kanjiOrder('maniette'), 12)).toEqual([{ text: 'Les Kanjis dans la tête', lang: 'fr' }, ' step 12']);
+        // Chinese: the English name marked, and the link's English page said (英文).
+        expect(zhHans.vocab.kanjiOrder.step(kanjiOrder('kklc'), 212)).toEqual([{ text: 'KKLC', lang: 'en' }, ' 第 212 步（英文）']);
     });
 });
 

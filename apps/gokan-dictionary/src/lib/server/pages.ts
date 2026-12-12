@@ -16,7 +16,7 @@ import { grammarSummaryOf, groupByLevel, inTeachingOrder } from '../grammarBrows
 import { groupByChapter, levelExampleOf, levelPointsInOrder, type GrammarExampleRow } from '../grammarLevels';
 import { buildVariantSiblings } from '../grammarVariants';
 import { kanjiByLevel, kanjiLevelRow } from '../kanjiLevels';
-import { kanjiRanges, rangeOfStep, wordOrderStep, WORDS_PER_KANJI, type KanjiRange, type OrderStep, type StepRange } from '../kanjiOrders';
+import { kanjiRanges, wordOrderStep, WORDS_PER_KANJI, type KanjiRange, type OrderStep } from '../kanjiOrders';
 import { ankiListOf, ankiText, grammarTable, kanjiTable, listIdOf, listPagePath, wordTable, type DownloadList, type DownloadTable, type GrammarDownloadRow, type WordDownloadRow } from '../listDownload';
 import { deckRange, deckSize, recommendedDeck, type DeckStep } from '../recommendedDeck';
 import { listDownloadFileName } from '../listDownloadFiles';
@@ -155,13 +155,13 @@ function pagesInEnglishOnly(locale: ServedLocale) {
     };
 }
 
-/** A word's step with the range page that lists it there, from its order's length. */
-function withRange(orderStep: OrderStep | null, orders: readonly { order: { id: KanjiOrderId }; list: readonly unknown[] }[]): (OrderStep & { range: StepRange }) | null {
+/** A word's step with its order's length, which its link on the range page needs (stepHref). */
+function withLength(orderStep: OrderStep | null, orders: readonly { order: { id: KanjiOrderId }; list: readonly unknown[] }[]): (OrderStep & { orderLength: number }) | null {
     if (orderStep === null) return null;
     const length = orders.find(({ order }) => order.id === orderStep.order.id)?.list.length;
     // The step was found in that order's positions, so the order is there: a missing one is a broken build.
     if (length === undefined) throw new Error(`[pages] no ${orderStep.order.id} order for a word's step`);
-    return { ...orderStep, range: rangeOfStep(orderStep.step, length) };
+    return { ...orderStep, orderLength: length };
 }
 
 /** The indexes an entity page reads, each built on first use and kept for the source. */
@@ -279,7 +279,7 @@ export function entityPagesOf(source: EntityData, locale: ServedLocale, indexes:
         return {
             props: {
                 vocab,
-                orderStep: withRange(wordOrderStep({ containedKanji: vocab.writtenForm.containedKanji, usuallyKana: vocab.usuallyKana }, orders), orders),
+                orderStep: withLength(wordOrderStep({ containedKanji: vocab.writtenForm.containedKanji, usuallyKana: vocab.usuallyKana }, orders), orders),
                 components: await inLanguageOf(linkable(components), text),
                 parents: await inLanguageOf(linkable(parents), text),
                 sentences,

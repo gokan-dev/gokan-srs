@@ -345,9 +345,10 @@ export interface Messages {
         closeness: Record<Closeness, string>;
         /**
          * The header's facts: how common the word is (the band's name and its round top), the step
-         * of a kanji order it comes in at (#327, linking that step on its range page), its textbook lessons.
+         * of a kanji order it comes in at (#327, linking that step on its range page, the order by its
+         * search name, so "Frequency" never reads as a rank), its textbook lessons.
          */
-        kanjiOrder: { label: string; step: (order: KanjiOrder, step: number) => string };
+        kanjiOrder: { label: string; step: (order: KanjiOrder, step: number) => LinkedText };
         howCommon: { label: string; bands: Record<FrequencyBandName, string>; reference: (top: { top: number; beyond: boolean } | null) => string };
         textbooks: string;
         /**

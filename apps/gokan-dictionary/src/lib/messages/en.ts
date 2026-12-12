@@ -75,6 +75,12 @@ function orderInProse(order: KanjiOrder): LinkedText {
     return lang === 'en' ? [order.proseName] : [{ text: order.proseName, lang }];
 }
 
+/** An order by its search name ("Kanji frequency order"), a name in another language marked with it. */
+function orderNamed(order: KanjiOrder): LinkedText {
+    const lang = orderNameLang(order);
+    return lang === 'en' ? [order.searchName] : [{ text: order.searchName, lang }];
+}
+
 /** A sentence from its runs, the plain ones next to each other joined into one. */
 function sentence(...runs: (string | LinkedText)[]): LinkedText {
     const joined: LinkedText[number][] = [];
@@ -350,7 +356,8 @@ export const en: Messages = {
         synonymsNotListed: n => `${count(n, 'synonym')} more, less close, not listed here.`,
         // The app's own words (CLOSENESS_LABEL), so the two products label a pair alike.
         closeness: { interchangeable: CLOSENESS_LABEL.interchangeable.label, close: CLOSENESS_LABEL.close.label, distinct: CLOSENESS_LABEL.distinct.label },
-        kanjiOrder: { label: 'Kanji order', step: (order, step) => `${order.label} step ${step}` },
+        // The order's search name, never its label: "Frequency step 1873" beside How common reads as a rank.
+        kanjiOrder: { label: 'Kanji order', step: (order, step) => sentence(orderNamed(order), ` step ${step}`) },
         howCommon: {
             label: 'How common',
             bands: { 'Very common': 'Very common', Common: 'Common', 'Less common': 'Less common', Rare: 'Rare' },

@@ -309,8 +309,8 @@ export const zhHans: Messages = {
         forMeaning: n => `词义 ${n}`,
         synonymsNotListed: n => `另有 ${count(n, 'synonym')}，较不接近，此处未列出。`,
         closeness: { interchangeable: '可以互换', close: '在此义上相近', distinct: '不可互换' },
-        // An order's label is English's (KKLC), as the recommended deck's name; its step page is English's.
-        kanjiOrder: { label: '汉字顺序', step: (order, step) => `${order.label} 第 ${step} 步` },
+        // An order's search name is English's (KKLC, Kanji frequency order), marked; its step page is English's, so the link says so.
+        kanjiOrder: { label: '汉字顺序', step: (order, step) => [{ text: order.searchName, lang: orderNameLang(order) }, ` 第 ${step} 步${AFTER_LINK}`] },
         howCommon: {
             label: '常用程度',
             bands: { 'Very common': '非常常用', Common: '常用', 'Less common': '较少用', Rare: '罕用' },

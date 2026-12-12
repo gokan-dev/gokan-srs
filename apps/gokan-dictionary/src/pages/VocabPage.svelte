@@ -11,6 +11,7 @@
   import { PREVIEW_MEANINGS, PREVIEW_ROWS, type SynonymGroup } from '../lib/synonyms';
   import type { VocabSummary } from '../lib/types';
   import { alsoReadTerms } from '../lib/romaji';
+  import { stepHref } from '../lib/kanjiOrders';
   import LinkedText from './LinkedText.svelte';
   import PageLayout from './PageLayout.svelte';
   import PitchAccent from './PitchAccent.svelte';
@@ -48,7 +49,7 @@
   // The step of a kanji order the word comes in at, on its range page: what no other dictionary
   // says, a fact of the header (#327). Kanji order pages are English's, so a page in another locale
   // links English's, marked (linkLang).
-  const orderStepHref = $derived(orderStep && urls.kanjiStepPath(orderStep.order.id, orderStep.range, orderStep.step));
+  const orderStepHref = $derived(orderStep && stepHref(urls, orderStep.order.id, orderStep.step, orderStep.orderLength));
   // The single most important fact on the page, beside the word: a reader who searched for it
   // wants the meaning immediately, not after scrolling to the Meanings section.
   // On a page in another language (text), its own: the first equivalents, else its first definition's first sense.
@@ -239,7 +240,7 @@
     <dl class="entry-facts">
       <HowCommon label={words.howCommon.label} bars={band.bars} band={words.howCommon.bands[band.name]} reference={words.howCommon.reference(band.ranked && rank ? frequencyTop(rank) : null)} />
       {#if orderStep && orderStepHref}
-        <div><dt>{words.kanjiOrder.label}</dt><dd><a href={orderStepHref} hreflang={linkLang(orderStepHref)}>{words.kanjiOrder.step(orderStep.order, orderStep.step)}</a></dd></div>
+        <div><dt>{words.kanjiOrder.label}</dt><dd><a href={orderStepHref} hreflang={linkLang(orderStepHref)}><LinkedText parts={words.kanjiOrder.step(orderStep.order, orderStep.step)} /></a></dd></div>
       {/if}
       {#if vocab.textbooks?.length}
         <!-- A textbook's name is English's (Genki L3), marked so on a page in another language. -->

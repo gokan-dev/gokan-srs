@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { kanjiOrder, orderPositions } from '@gokan/dataset-schema';
-import { anyStepCapped, kanjiRanges, orderNameLang, rangeOfStep, wordOrderStep } from './kanjiOrders';
+import { anyStepCapped, kanjiRanges, orderNameLang, rangeOfStep, stepHref, wordOrderStep } from './kanjiOrders';
+import { localeUrls } from './urls';
 
 describe('orderNameLang', () => {
     it('reads Maniette\'s title as French, every other order\'s name as English', () => {
@@ -16,6 +17,14 @@ describe('rangeOfStep', () => {
         expect(rangeOfStep(100, 2300)).toEqual({ first: 1, last: 100 });
         expect(rangeOfStep(101, 2300)).toEqual({ first: 101, last: 200 });
         expect(rangeOfStep(1945, 1945)).toEqual({ first: 1901, last: 1945 });
+    });
+});
+
+describe('stepHref', () => {
+    it('links a step on the range page that lists it, the last range cut at the order end', () => {
+        const urls = localeUrls('en');
+        expect(stepHref(urls, 'kklc', 212, 2300)).toBe('/dictionary/kanji/orders/kklc/201-300/#step-212');
+        expect(stepHref(urls, 'henshall', 1945, 1945)).toBe('/dictionary/kanji/orders/henshall/1901-1945/#step-1945');
     });
 });
 

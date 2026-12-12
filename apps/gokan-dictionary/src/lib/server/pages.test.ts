@@ -153,12 +153,12 @@ describe('pagesOf: entity pages', () => {
         });
     });
 
-    it("gives a word page its step of an order, with the range page that lists it there (#327)", async () => {
+    it("gives a word page its step of an order, with that order's length for its link (#327)", async () => {
         // Every order of the memory source is its kanji list: 学 then 生, so KKLC (the first order) names the step.
         const sei = kanji({ character: '生' });
         const gakusei = vocabulary({ id: '1206900', writtenForm: { kanji: '学生', alternatives: [], containedKanji: ['学', '生'] } });
         const pages = pagesOf(memorySource({ words: [gakusei, kangaeru], kanji: [kanji(), sei] }).source, 'en');
-        expect((await pages.vocabPage('1206900')).props.orderStep).toMatchObject({ order: { id: 'kklc' }, step: 2, range: { first: 1, last: 2 } });
+        expect((await pages.vocabPage('1206900')).props.orderStep).toMatchObject({ order: { id: 'kklc' }, step: 2, orderLength: 2 });
         // 考 is in no order: the page states no step.
         expect((await pages.vocabPage('1281390')).props.orderStep).toBeNull();
         expect(Object.keys((await pages.kanjiPage('学')).props)).not.toContain('orderStep');

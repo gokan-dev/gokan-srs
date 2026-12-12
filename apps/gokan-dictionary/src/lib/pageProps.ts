@@ -37,10 +37,10 @@ export interface HomePageProps {
 export interface VocabPageProps {
   vocab: Vocabulary;
   /**
-   * The step of an order the word comes in at (wordOrderStep), with the range page that lists it
-   * there: a header fact linking that step (#327). None when no order unlocks it.
+   * The step of an order the word comes in at (wordOrderStep), with its order's length for the
+   * step's link (stepHref): a header fact linking that step (#327). None when no order unlocks it.
    */
-  orderStep: (OrderStep & { range: StepRange }) | null;
+  orderStep: (OrderStep & { orderLength: number }) | null;
   components: VocabSummary[];
   parents: VocabSummary[];
   /** Already ordered and capped (lib/sentenceOrder.ts). */

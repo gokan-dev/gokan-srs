@@ -2,7 +2,7 @@
   import type { KanjiPageProps as Props } from '../lib/pageProps';
   import { frequencyBand, isKanjiOrderId, kanjiBookPositions, kanjiGradeLabel, kunReadingLabel } from '@gokan/dataset-schema';
   import type { KanjiBook } from '@gokan/dataset-schema';
-  import { rangeOfStep } from '../lib/kanjiOrders';
+  import { stepHref } from '../lib/kanjiOrders';
   import { pageLocale } from './pageLocale';
   import PageLayout from './PageLayout.svelte';
   import Chip from './Chip.svelte';
@@ -20,7 +20,7 @@
   function rangeHref(book: KanjiBook, position: number): string | undefined {
     if (!isKanjiOrderId(book)) return undefined;
     const length = orderLengths.get(book);
-    return length === undefined ? undefined : urls.kanjiStepPath(book, rangeOfStep(position, length), position);
+    return length === undefined ? undefined : stepHref(urls, book, position, length);
   }
 
   /** The Words section's rows with their gloss; the rest, headword and reading only, in a disclosure (the kanji page budget, BUDGETS.kanjiPageMax: 一 lists 660 words). */

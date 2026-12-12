@@ -2,7 +2,8 @@
 // words each step unlocks. Which words a step unlocks is never decided here: `kanjiStepIndex`
 // (@gokan/dataset-schema) is the rule the app's kanji-driven order follows too.
 
-import { unlockStep, type KanjiOrder, type KanjiOrderList, type KanjiStepIndex, type UnlockableWord } from '@gokan/dataset-schema';
+import { unlockStep, type KanjiOrder, type KanjiOrderId, type KanjiOrderList, type KanjiStepIndex, type UnlockableWord } from '@gokan/dataset-schema';
+import type { LocaleUrls } from './urls';
 
 /**
  * The language of an order's prose name (`searchName`), for a sentence that names it: every one is
@@ -52,6 +53,14 @@ export interface KanjiRange extends StepRange {
 export function rangeOfStep(step: number, orderLength: number, size = KANJI_RANGE_SIZE): StepRange {
     const first = Math.floor((step - 1) / size) * size + 1;
     return { first, last: Math.min(first + size - 1, orderLength) };
+}
+
+/**
+ * A step's link on the range page that lists it, from its order's length: the one way a page
+ * links a book position (a word's fact, a kanji's book steps).
+ */
+export function stepHref(urls: Pick<LocaleUrls, 'kanjiStepPath'>, order: KanjiOrderId, step: number, orderLength: number): string {
+    return urls.kanjiStepPath(order, rangeOfStep(step, orderLength), step);
 }
 
 /** An order in consecutive ranges of `size` steps, each with the words its steps unlock. */

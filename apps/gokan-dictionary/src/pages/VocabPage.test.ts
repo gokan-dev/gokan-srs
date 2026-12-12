@@ -115,21 +115,33 @@ describe('VocabPage', () => {
     });
 
     it("states the kanji order step the word comes in at in its header facts, linking that step on its range page, in each locale (#327)", () => {
-        const at = { order: kanjiOrder('kklc'), step: 212, range: { first: 201, last: 300 } };
+        const at = { order: kanjiOrder('kklc'), step: 212, orderLength: 2300 };
         const facts = (body: string) => /<dl class="entry-facts">([\s\S]*?)<\/dl>/.exec(body)?.[1] ?? '';
         const english = facts(html('en', { ...props(0), orderStep: at }));
         expect(english).toContain('<div><dt>Kanji order</dt><dd><a href="/dictionary/kanji/orders/kklc/201-300/#step-212">KKLC step 212</a></dd></div>');
         // Kanji order pages are English's: a Chinese page links English's, marked.
         const chinese = facts(html('zh-hans', { ...props(0, true), orderStep: at }));
         expect(chinese).toContain('<div><dt>汉字顺序</dt><dd><a href="/dictionary/kanji/orders/kklc/201-300/#step-212"');
-        expect(chinese).toContain('>KKLC 第 212 步</a>');
+        // The order's name is English, marked; the link says it leads to an English page.
+        expect(chinese).toContain('><span lang="en">KKLC</span> 第 212 步（英文）</a>');
         // Between How common and Textbooks.
         expect(english.indexOf('Kanji order')).toBeGreaterThan(english.indexOf('How common'));
         expect(facts(html('en', props(0)))).not.toContain('Kanji order');
     });
 
+    it('names a fallback order by its search name, never a label that reads as a rank or a level (#327)', () => {
+        // A word only the frequency order unlocks: "Frequency step 1873" beside How common would read as a rank.
+        const at = { order: kanjiOrder('frequency'), step: 1873, orderLength: 2500 };
+        const facts = (body: string) => /<dl class="entry-facts">([\s\S]*?)<\/dl>/.exec(body)?.[1] ?? '';
+        const english = facts(html('en', { ...props(0), orderStep: at }));
+        expect(english).toContain('<a href="/dictionary/kanji/orders/frequency/1801-1900/#step-1873">Kanji frequency order step 1873</a>');
+        expect(english).not.toContain('Frequency step');
+        const chinese = facts(html('zh-hans', { ...props(0, true), orderStep: at }));
+        expect(chinese).toContain('><span lang="en">Kanji frequency order</span> 第 1873 步（英文）</a>');
+    });
+
     it('has no way into the app but the footer\'s, in each locale (#327)', () => {
-        const at = { order: kanjiOrder('kklc'), step: 212, range: { first: 201, last: 300 } };
+        const at = { order: kanjiOrder('kklc'), step: 212, orderLength: 2300 };
         for (const locale of ['en', 'zh-hans'] as const) expect(appLinkPlacements(html(locale, { ...props(3, locale !== 'en'), orderStep: at }))).toEqual(['footer']);
     });
 
