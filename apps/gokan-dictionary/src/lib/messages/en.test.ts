@@ -278,10 +278,10 @@ describe('studyWays app copy', () => {
     });
 
     it('names an order by its prose name: a derived order or a card set in lower case with "the", a book as titled', () => {
-        expect(en.studyWays.appOrder(kanjiOrder('frequency')).text).toEqual(['Study vocabulary with the kanji frequency order: Gokan teaches each word once you know its kanji.']);
-        expect(en.studyWays.appOrder(kanjiOrder('kanjiFlashcards')).text).toEqual(['Study vocabulary with the White Rabbit kanji cards: Gokan teaches each word once you know its kanji.']);
+        expect(en.studyWays.appOrder(kanjiOrder('frequency')).text).toEqual(['Study vocabulary with the kanji frequency order, from your first kanji.']);
+        expect(en.studyWays.appOrder(kanjiOrder('kanjiFlashcards')).text).toEqual(['Study vocabulary with the White Rabbit kanji cards, from your first kanji.']);
         expect(en.studyWays.appRange({ order: kanjiOrder('rtkLegacy'), step: 300 }).text).toEqual(['Know RTK (1st to 5th editions) up to step 300? Gokan starts you with the words those kanji unlock.']);
-        expect(en.studyWays.appOrder(kklc).text[0]).toContain('with KKLC:');
+        expect(en.studyWays.appOrder(kklc).text[0]).toContain('with KKLC,');
     });
 });
 
@@ -333,37 +333,37 @@ describe('studyWays app copy per order', () => {
         expect(appCopyPerOrder(en)).toMatchInlineSnapshot(`
           "kklc:
             Know KKLC up to step 1234? Gokan starts you with the words those kanji unlock. [Start after step 1234]
-            Study vocabulary with KKLC: Gokan teaches each word once you know its kanji. [Start with this order]
+            Study vocabulary with KKLC, from your first kanji. [Start with this order]
           rtk:
             Know RTK up to step 1234? Gokan starts you with the words those kanji unlock. [Start after step 1234]
-            Study vocabulary with RTK: Gokan teaches each word once you know its kanji. [Start with this order]
+            Study vocabulary with RTK, from your first kanji. [Start with this order]
           jlpt:
             Know the JLPT kanji order up to step 1234? Gokan starts you with the words those kanji unlock. [Start after step 1234]
-            Study vocabulary with the JLPT kanji order: Gokan teaches each word once you know its kanji. [Start with this order]
+            Study vocabulary with the JLPT kanji order, from your first kanji. [Start with this order]
           frequency:
             Know the kanji frequency order up to step 1234? Gokan starts you with the words those kanji unlock. [Start after step 1234]
-            Study vocabulary with the kanji frequency order: Gokan teaches each word once you know its kanji. [Start with this order]
+            Study vocabulary with the kanji frequency order, from your first kanji. [Start with this order]
           kanjiKana:
             Know Kanji & Kana up to step 1234? Gokan starts you with the words those kanji unlock. [Start after step 1234]
-            Study vocabulary with Kanji & Kana: Gokan teaches each word once you know its kanji. [Start with this order]
+            Study vocabulary with Kanji & Kana, from your first kanji. [Start with this order]
           kanjiInContext:
             Know Kanji in Context up to step 1234? Gokan starts you with the words those kanji unlock. [Start after step 1234]
-            Study vocabulary with Kanji in Context: Gokan teaches each word once you know its kanji. [Start with this order]
+            Study vocabulary with Kanji in Context, from your first kanji. [Start with this order]
           rtkLegacy:
             Know RTK (1st to 5th editions) up to step 1234? Gokan starts you with the words those kanji unlock. [Start after step 1234]
-            Study vocabulary with RTK (1st to 5th editions): Gokan teaches each word once you know its kanji. [Start with this order]
+            Study vocabulary with RTK (1st to 5th editions), from your first kanji. [Start with this order]
           henshall:
             Know Henshall up to step 1234? Gokan starts you with the words those kanji unlock. [Start after step 1234]
-            Study vocabulary with Henshall: Gokan teaches each word once you know its kanji. [Start with this order]
+            Study vocabulary with Henshall, from your first kanji. [Start with this order]
           kanjiFlashcards:
             Know the White Rabbit kanji cards up to step 1234? Gokan starts you with the words those kanji unlock. [Start after step 1234]
-            Study vocabulary with the White Rabbit kanji cards: Gokan teaches each word once you know its kanji. [Start with this order]
+            Study vocabulary with the White Rabbit kanji cards, from your first kanji. [Start with this order]
           tuttleCards:
             Know the Tuttle kanji cards up to step 1234? Gokan starts you with the words those kanji unlock. [Start after step 1234]
-            Study vocabulary with the Tuttle kanji cards: Gokan teaches each word once you know its kanji. [Start with this order]
+            Study vocabulary with the Tuttle kanji cards, from your first kanji. [Start with this order]
           maniette:
             Know {fr:Les Kanjis dans la tête} up to step 1234? Gokan starts you with the words those kanji unlock. [Start after step 1234]
-            Study vocabulary with {fr:Les Kanjis dans la tête}: Gokan teaches each word once you know its kanji. [Start with this order]"
+            Study vocabulary with {fr:Les Kanjis dans la tête}, from your first kanji. [Start with this order]"
         `);
     });
 });

@@ -169,9 +169,9 @@ export const en: Messages = {
             heading: 'Study with Gokan SRS',
             lead: 'Tell Gokan your kanji book and how far you are, and it schedules the words you can read.',
             shots: {
-                'gokan-srs-hub': { alt: 'The Gokan SRS hub: reviews due today and new words waiting', caption: "Today's reviews and new words." },
-                'gokan-srs-grammar-library': { alt: 'The Gokan SRS grammar library: points grouped by family, each with its status', caption: 'The grammar library, with your status on each point.' },
-                'gokan-srs-statistics': { alt: 'Gokan SRS statistics: knowledge growth over 90 days and JLPT coverage by level', caption: 'Your statistics: growth and JLPT coverage.' },
+                'gokan-srs-hub': { alt: 'Screenshot of the Gokan SRS hub', caption: "Today's reviews and new words." },
+                'gokan-srs-grammar-library': { alt: 'Screenshot of the Gokan SRS grammar library', caption: 'The grammar library, with your status on each point.' },
+                'gokan-srs-statistics': { alt: 'Screenshot of the Gokan SRS statistics', caption: 'Your statistics: growth and JLPT coverage.' },
             },
             action: 'Try Gokan SRS',
         },
@@ -257,7 +257,7 @@ export const en: Messages = {
         rangeHeading: 'Study these steps',
         app: 'In Gokan SRS',
         appOrder: order => ({
-            text: sentence('Study vocabulary with ', [orderNameRun(order, 'proseName', 'en')], ': Gokan teaches each word once you know its kanji.'),
+            text: sentence('Study vocabulary with ', [orderNameRun(order, 'proseName', 'en')], ', from your first kanji.'),
             action: 'Start with this order',
         }),
         appRange: ({ order, step }) => ({

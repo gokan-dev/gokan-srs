@@ -72,37 +72,37 @@ describe('zhHans studyWays app copy per order', () => {
         expect(appCopyPerOrder(zhHans)).toMatchInlineSnapshot(`
           "kklc:
             已经学到 {en:KKLC} 的第 1234 步了？Gokan（英文页面）会从这些汉字能读的词开始。 [从第 1234 步之后开始]
-            按 {en:KKLC} 的顺序学词汇：认识一个词的所有汉字后，Gokan 就教这个词。 [开始学习（英文）]
+            按 {en:KKLC} 的顺序学词汇，从你认识的第一个汉字开始。 [开始学习（英文）]
           rtk:
             已经学到 {en:RTK} 的第 1234 步了？Gokan（英文页面）会从这些汉字能读的词开始。 [从第 1234 步之后开始]
-            按 {en:RTK} 的顺序学词汇：认识一个词的所有汉字后，Gokan 就教这个词。 [开始学习（英文）]
+            按 {en:RTK} 的顺序学词汇，从你认识的第一个汉字开始。 [开始学习（英文）]
           jlpt:
             已经学到 {en:JLPT kanji order} 的第 1234 步了？Gokan（英文页面）会从这些汉字能读的词开始。 [从第 1234 步之后开始]
-            按 {en:JLPT kanji order} 的顺序学词汇：认识一个词的所有汉字后，Gokan 就教这个词。 [开始学习（英文）]
+            按 {en:JLPT kanji order} 的顺序学词汇，从你认识的第一个汉字开始。 [开始学习（英文）]
           frequency:
             已经学到 {en:Kanji frequency order} 的第 1234 步了？Gokan（英文页面）会从这些汉字能读的词开始。 [从第 1234 步之后开始]
-            按 {en:Kanji frequency order} 的顺序学词汇：认识一个词的所有汉字后，Gokan 就教这个词。 [开始学习（英文）]
+            按 {en:Kanji frequency order} 的顺序学词汇，从你认识的第一个汉字开始。 [开始学习（英文）]
           kanjiKana:
             已经学到 {en:Kanji & Kana} 的第 1234 步了？Gokan（英文页面）会从这些汉字能读的词开始。 [从第 1234 步之后开始]
-            按 {en:Kanji & Kana} 的顺序学词汇：认识一个词的所有汉字后，Gokan 就教这个词。 [开始学习（英文）]
+            按 {en:Kanji & Kana} 的顺序学词汇，从你认识的第一个汉字开始。 [开始学习（英文）]
           kanjiInContext:
             已经学到 {en:Kanji in Context} 的第 1234 步了？Gokan（英文页面）会从这些汉字能读的词开始。 [从第 1234 步之后开始]
-            按 {en:Kanji in Context} 的顺序学词汇：认识一个词的所有汉字后，Gokan 就教这个词。 [开始学习（英文）]
+            按 {en:Kanji in Context} 的顺序学词汇，从你认识的第一个汉字开始。 [开始学习（英文）]
           rtkLegacy:
             已经学到 {en:RTK 1st to 5th editions} 的第 1234 步了？Gokan（英文页面）会从这些汉字能读的词开始。 [从第 1234 步之后开始]
-            按 {en:RTK 1st to 5th editions} 的顺序学词汇：认识一个词的所有汉字后，Gokan 就教这个词。 [开始学习（英文）]
+            按 {en:RTK 1st to 5th editions} 的顺序学词汇，从你认识的第一个汉字开始。 [开始学习（英文）]
           henshall:
             已经学到 {en:Henshall} 的第 1234 步了？Gokan（英文页面）会从这些汉字能读的词开始。 [从第 1234 步之后开始]
-            按 {en:Henshall} 的顺序学词汇：认识一个词的所有汉字后，Gokan 就教这个词。 [开始学习（英文）]
+            按 {en:Henshall} 的顺序学词汇，从你认识的第一个汉字开始。 [开始学习（英文）]
           kanjiFlashcards:
             已经学到 {en:White Rabbit kanji cards} 的第 1234 步了？Gokan（英文页面）会从这些汉字能读的词开始。 [从第 1234 步之后开始]
-            按 {en:White Rabbit kanji cards} 的顺序学词汇：认识一个词的所有汉字后，Gokan 就教这个词。 [开始学习（英文）]
+            按 {en:White Rabbit kanji cards} 的顺序学词汇，从你认识的第一个汉字开始。 [开始学习（英文）]
           tuttleCards:
             已经学到 {en:Tuttle kanji cards} 的第 1234 步了？Gokan（英文页面）会从这些汉字能读的词开始。 [从第 1234 步之后开始]
-            按 {en:Tuttle kanji cards} 的顺序学词汇：认识一个词的所有汉字后，Gokan 就教这个词。 [开始学习（英文）]
+            按 {en:Tuttle kanji cards} 的顺序学词汇，从你认识的第一个汉字开始。 [开始学习（英文）]
           maniette:
             已经学到 {fr:Les Kanjis dans la tête} 的第 1234 步了？Gokan（英文页面）会从这些汉字能读的词开始。 [从第 1234 步之后开始]
-            按 {fr:Les Kanjis dans la tête} 的顺序学词汇：认识一个词的所有汉字后，Gokan 就教这个词。 [开始学习（英文）]"
+            按 {fr:Les Kanjis dans la tête} 的顺序学词汇，从你认识的第一个汉字开始。 [开始学习（英文）]"
         `);
     });
 });

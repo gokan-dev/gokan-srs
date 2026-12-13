@@ -139,9 +139,9 @@ export const zhHans: Messages = {
             heading: '用 Gokan SRS 学习',
             lead: `告诉 Gokan（${ENGLISH_PAGES}）你用的汉字教材和学到哪里，它就安排你能读的词。`,
             shots: {
-                'gokan-srs-hub': { alt: 'Gokan SRS 主页：今天要复习的词和等待学习的新词', caption: '今天的复习和新词。' },
-                'gokan-srs-grammar-library': { alt: 'Gokan SRS 语法库：按语法族分组的语法点，各自标出学习状态', caption: '语法库，每个语法点都标出你的学习状态。' },
-                'gokan-srs-statistics': { alt: 'Gokan SRS 统计：90 天的掌握量增长和各 JLPT 级别的覆盖率', caption: '你的统计：增长和 JLPT 覆盖率。' },
+                'gokan-srs-hub': { alt: 'Gokan SRS 主页的截图', caption: '今天的复习和新词。' },
+                'gokan-srs-grammar-library': { alt: 'Gokan SRS 语法库的截图', caption: '语法库，每个语法点都标出你的学习状态。' },
+                'gokan-srs-statistics': { alt: 'Gokan SRS 统计页的截图', caption: '你的统计：增长和 JLPT 覆盖率。' },
             },
             action: `试用 Gokan SRS${AFTER_LINK}`,
         },
@@ -227,7 +227,7 @@ export const zhHans: Messages = {
         rangeHeading: '学习这些步骤',
         app: '在 Gokan SRS 中',
         appOrder: order => ({
-            text: ['按 ', orderNameRun(order, 'searchName', 'zh-hans'), ' 的顺序学词汇：认识一个词的所有汉字后，Gokan 就教这个词。'],
+            text: ['按 ', orderNameRun(order, 'searchName', 'zh-hans'), ' 的顺序学词汇，从你认识的第一个汉字开始。'],
             action: `开始学习${AFTER_LINK}`,
         }),
         appRange: ({ order, step }) => ({
