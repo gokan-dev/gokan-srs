@@ -405,9 +405,9 @@ logo (enforced, `no-tracking-wide`); use `type-label` instead. Weights in use: 4
   search field - just the logo (links to the hub), a search icon, and an "End session"
   ghost button. Its header does not stick.
 - **The header sticks on desktop, not on phones** (both apps, issue #328). Where the header is one
-  row, the app's from `md` (`h-16` and its border) and the dictionary's from 40rem, it stays at
-  the top of the viewport (`sticky top-0`, on the page background, its `divider` line setting it
-  off from the content scrolling under it), so the next lookup or section is in reach from the
+  row, the app's from `md` (`h-16` and its border) and the dictionary's from 43rem
+  (`$bp-header-row`), it stays at the top of the viewport (`sticky top-0`, on the page
+  background, its `divider` line setting it off from the content scrolling under it), so the next lookup or section is in reach from the
   bottom of a long page. On a phone it scrolls away: the dictionary's is two rows there, about a
   sixth of a small screen, and the app's bottom tab bar already reaches every section from any
   scroll position. Instead a long list ends with a plain "Back to top" (no icon, a 44px target):

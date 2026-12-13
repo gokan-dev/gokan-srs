@@ -33,11 +33,19 @@ describe('isLongPage', () => {
     });
 });
 
+describe('backToTopHtml', () => {
+    it('is a link alone on its line, so not in a <p>: running text\'s `p a` underline is not for it (DESIGN_SYSTEM section 2)', () => {
+        const html = backToTopHtml('Back to top');
+        expect(html).toMatch(/<a href="#top">Back to top<\/a>/);
+        expect(html).not.toMatch(/<p[\s>]/);
+    });
+});
+
 describe('withBackToTop', () => {
     it('ends a long page with the link in its locale\'s words, where PageLayout marked', () => {
         const html = withBackToTop(page(rows(1) + pager), '/vocab/jlpt-n5/', messagesFor('en').chrome.backToTop);
         expect(html).not.toContain(BACK_TO_TOP_MARK);
-        expect(html).toContain(`${pager}<p class="back-to-top"><a href="#top">Back to top</a></p></div></main>`);
+        expect(html).toContain(`${pager}<div class="back-to-top"><a href="#top">Back to top</a></div></div></main>`);
         const chinese = withBackToTop(page(rows(1) + pager), '/zh-hans/vocab/jlpt-n5/', messagesFor('zh-hans').chrome.backToTop);
         expect(chinese).toContain(backToTopHtml(messagesFor('zh-hans').chrome.backToTop));
     });
