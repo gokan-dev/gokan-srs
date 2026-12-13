@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { GrammarExampleRow } from '../lib/grammarLevels';
 import type { GrammarJlptPageProps } from '../lib/pageProps';
 import { localeUrls } from '../lib/urls';
-import { grammarExample } from '../test/fixtures';
+import { appLinkPlacements, grammarExample } from '../test/fixtures';
 import Localized from '../test/Localized.svelte';
 import GrammarJlptPage from './GrammarJlptPage.svelte';
 
@@ -18,7 +18,6 @@ function props(overrides: Partial<GrammarJlptPageProps> = {}): GrammarJlptPagePr
             { chapter: { id: 'n3-c10', title: 'Reasons', number: 10 }, continued: false, items: [row('c', false)] },
             { chapter: null, continued: false, items: [row('d')] },
         ],
-        panelAfter: 1,
         total: 109,
         page: 2,
         pageCount: 2,
@@ -43,7 +42,7 @@ describe('GrammarJlptPage', () => {
 
     it('marks a Japanese chapter title as Japanese, and not the English "continued" beside it', () => {
         const groups = [{ chapter: { id: 'n3-c09', title: '条件', number: 9 }, continued: true, items: [row('a')] }];
-        const heading = /<h2[^>]*>.*?<\/h2>/.exec(html(props({ groups, panelAfter: -1 })))?.[0] ?? '';
+        const heading = /<h2[^>]*>.*?<\/h2>/.exec(html(props({ groups })))?.[0] ?? '';
         expect(heading).toMatch(/<span lang="ja">条件<\/span>/);
         expect(heading).not.toMatch(/<h2[^>]*lang=/);
         expect(heading).toMatch(/<\/span> <span class="meta">continued<\/span><\/h2>$/);
@@ -71,13 +70,8 @@ describe('GrammarJlptPage', () => {
         expect(body.indexOf('class="list-download"')).toBeLessThan(body.indexOf('download-help'));
     });
 
-    it('places the app panel after the group it is told to follow, counted under the level placement', () => {
-        const body = html(props());
-        const panel = body.indexOf('class="app-panel"');
-        expect(panel).toBeGreaterThan(body.indexOf('Reasons'));
-        expect(panel).toBeLessThan(body.indexOf('Variant forms'));
-        expect(body.match(/class="app-panel"/g)).toHaveLength(1);
-        expect(body).toContain('data-umami-event-placement="level"');
+    it('has no way into the app but the footer\'s (#327)', () => {
+        expect(appLinkPlacements(html(props()))).toEqual(['footer']);
     });
 
     it('says which points a later page holds, and links the other levels and the same level\'s vocabulary and kanji', () => {

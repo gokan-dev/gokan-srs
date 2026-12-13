@@ -26,7 +26,7 @@
 
   <StudyWays
     heading={messages.studyWays.orderHeading}
-    app={{ link: appUrl({ placement: 'order', order: order.id }), copy: messages.appPanel.order(order) }}
+    app={{ link: appUrl({ placement: 'order', order: order.id }), copy: messages.studyWays.appOrder(order) }}
     anki={{
       lead: messages.studyWays.ankiOrder,
       deck: { list: { type: 'kanjiOrderDeck', order: order.id }, wordCount: deckWordCount },

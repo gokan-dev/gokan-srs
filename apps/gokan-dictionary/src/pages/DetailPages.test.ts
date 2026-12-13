@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'svelte/server';
 import type { GrammarExample } from '@gokan/dataset-schema';
-import { grammarPoint, kanji } from '../test/fixtures';
+import { appLinkPlacements, grammarPoint, kanji } from '../test/fixtures';
 import Localized from '../test/Localized.svelte';
 import type { GrammarPageProps, KanjiPageProps } from '../lib/pageProps';
 import type { VocabSummary } from '../lib/types';
@@ -12,7 +12,7 @@ const word = (id: string): VocabSummary => ({ id, word: `${id}学`, gloss: `glos
 const example = (i: number): GrammarExample => ({ jp: `例${i}`, romaji: `rei ${i}`, en: `Example ${i}.`, words: [{ surface: `例${i}`, vocabId: null }], patternWordIndices: [] });
 
 function kanjiProps(words: number): KanjiPageProps {
-    return { kanji: kanji(), words: Array.from({ length: words }, (_, i) => word(`${i + 1}`)), kanjiWithPages: new Set(['学', '子']), orderLengths: new Map(), orderStep: null };
+    return { kanji: kanji(), words: Array.from({ length: words }, (_, i) => word(`${i + 1}`)), kanjiWithPages: new Set(['学', '子']), orderLengths: new Map() };
 }
 function grammarProps(examples: number, mined: number, related = true, minedTotal = mined): GrammarPageProps {
     return {
@@ -115,7 +115,14 @@ describe('GrammarPage', () => {
     it('keeps the full explanation in place under the short one', () => {
         const body = grammarHtml(grammarProps(1, 0));
         expect(body.indexOf('Read the full explanation')).toBeGreaterThan(body.indexOf('class="lead"'));
-        expect(body.indexOf('Read the full explanation')).toBeLessThan(body.indexOf('app-panel'));
+        expect(body.indexOf('Read the full explanation')).toBeLessThan(body.indexOf('id="examples"'));
+    });
+});
+
+describe('the way into the app (#327)', () => {
+    it('is the footer\'s alone on a kanji page and a grammar point\'s page', () => {
+        expect(appLinkPlacements(kanjiHtml(kanjiProps(3)))).toEqual(['footer']);
+        expect(appLinkPlacements(grammarHtml(grammarProps(3, 2)))).toEqual(['footer']);
     });
 });
 

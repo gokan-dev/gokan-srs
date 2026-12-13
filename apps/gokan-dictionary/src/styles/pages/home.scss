@@ -2,12 +2,15 @@
 
 @use '../tokens' as *;
 
-@include app-panel;
+@include app-action;
 
-// Under its section's heading the heading's margin sets the gap, as for every home section's
-// content (check:layout).
-h2 + .app-panel {
-  margin-top: 0;
+// The home page is on the wide measure, as its header and the other indexes (#327); its running
+// text keeps the reading width of an index's intro (36rem, check:layout).
+.home-lede,
+.home-app-lead,
+.home-app-points,
+.home-about p {
+  max-width: 36rem;
 }
 
 .home-hero {
@@ -15,6 +18,28 @@ h2 + .app-panel {
 
   h1 {
     margin-bottom: $space-1;
+  }
+}
+
+// The theme button (#331) at the right of the search field: beside the hero's while the header is
+// two rows (a phone), where its first row has no room for it, ending the header's row from 43rem.
+.hero-tools {
+  display: flex;
+  align-items: center;
+  gap: $space-half;
+}
+
+.site-header-inner > .theme-toggle {
+  margin-left: auto;
+
+  @include header-stacked {
+    display: none;
+  }
+}
+
+.hero-tools > .theme-toggle {
+  @include header-row {
+    display: none;
   }
 }
 
@@ -26,4 +51,63 @@ h2 + .app-panel {
 
 .home-counts {
   margin-top: $space-4;
+}
+
+// Study with Gokan SRS (#327): a plain section, the one place the dictionary presents the app. Its
+// sentence and three lines in the secondary ink, then the stills, then its one button.
+.home-app-lead {
+  color: var(--secondary);
+  margin: 0 0 $space-2;
+}
+
+.home-app-points {
+  margin: 0 0 $space-3;
+  padding-left: $space-2 + $space-half;
+  color: var(--secondary);
+
+  li + li {
+    margin-top: $space-half;
+  }
+}
+
+// The hub large, the grammar library and the statistics beside it, smaller, one above the other;
+// stacked on a phone. Each still is two images, the theme's shown (app.scss, theme-image-*).
+.home-app-shots {
+  @include bare-list;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: $space-3 $space-2;
+  align-items: start;
+  margin: 0 0 $space-3;
+
+  @include not-narrow {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+
+    > li:first-child {
+      grid-row: span 2;
+    }
+  }
+
+  figure {
+    margin: 0;
+  }
+
+  img {
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--divider);
+    border-radius: $radius;
+  }
+
+  // Shown, a still is a block: no line box's descender gap under it.
+  .theme-image-light,
+  .theme-image-dark {
+    vertical-align: top;
+  }
+
+  figcaption {
+    margin-top: $space-1;
+    color: var(--tertiary);
+    font-size: $text-sm;
+  }
 }

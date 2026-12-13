@@ -4,7 +4,7 @@
 
 import { CLOSENESS_LABEL, FORM_LABELS, KEIGO_KIND_LABEL, KEIGO_WORDS, headwordOf, keigoListJoin, pitchAccentLabel, secondaryForm } from '@gokan/dataset-schema';
 import type { GrammarChapter, GrammarPoint, Kanji, KanjiOrder, Vocabulary } from '@gokan/dataset-schema';
-import { orderNameLang } from '../kanjiOrders';
+import { orderNameRun } from '../kanjiOrders';
 import { firstGloss, romajiOf } from '../romaji';
 import type { RomajiSpoken } from '../romaji';
 import { quotedGlosses, searchablePattern, sentenceCase, truncate } from '../seo';
@@ -65,16 +65,6 @@ function count(n: number, noun: CountedNoun): string {
     return `${n.toLocaleString('en')} ${noun}${n === 1 || UNCHANGED_PLURAL.has(noun) ? '' : 's'}`;
 }
 
-/**
- * An order named in a sentence: its prose name (`proseName`, "the kanji frequency order", "KKLC"),
- * never its short label ("Frequency") or its search name, which is capitalised for a title. A
- * name in another language (Maniette's French title) is a run marked with it.
- */
-function orderInProse(order: KanjiOrder): LinkedText {
-    const lang = orderNameLang(order);
-    return lang === 'en' ? [order.proseName] : [{ text: order.proseName, lang }];
-}
-
 /** A sentence from its runs, the plain ones next to each other joined into one. */
 function sentence(...runs: (string | LinkedText)[]): LinkedText {
     const joined: LinkedText[number][] = [];
@@ -116,6 +106,7 @@ export const en: Messages = {
     jlptLevel,
     chrome: {
         skipLink: 'Skip to content',
+        backToTop: 'Back to top',
         siteTitleWord: 'Dictionary',
         mainNav: 'Main',
         sections: { vocab: 'Vocabulary', kanji: 'Kanji', grammar: 'Grammar' },
@@ -133,9 +124,10 @@ export const en: Messages = {
             { text: 'Gokan SRS', ...links.srs },
             '.',
         ],
-        search: { label: 'Search the dictionary', placeholder: 'Search words, kanji and grammar', results: 'Search results' },
+        search: { label: 'Search the dictionary', placeholder: 'Search the dictionary' },
         hideFurigana: 'Hide furigana',
         showFurigana: 'Show furigana',
+        theme: { dark: 'Use dark theme', light: 'Use light theme' },
         play: word => `Play ${word}`,
         playSentence: 'Play sentence',
         voiceCredit: credit => ['Audio: ', { text: credit.text, lang: 'ja', href: credit.href }, '.'],
@@ -166,42 +158,29 @@ export const en: Messages = {
             { text: 'Gokan SRS', ...links.srs },
             '.',
         ],
-        appHeading: 'Learn with Gokan SRS',
-    },
-    appPanel: {
-        word: (word, { order, step }) => ({
-            text: sentence('You can read ', [{ text: word, lang: 'ja' }], ` after step ${step} of `, orderInProse(order), '. Gokan teaches words in the order of the kanji you know.'),
-            action: `Start after step ${step}`,
-        }),
-        kanji: (character, { order, step }, unlocked) => ({
-            text: sentence([{ text: character, lang: 'ja' }], ` is step ${step} of `, orderInProse(order), `. Know this far? Gokan starts you with the ${count(unlocked, 'word')} those kanji unlock.`),
-            action: `Start after step ${step}`,
-        }),
-        range: ({ order, step }) => ({
-            text: sentence('Know ', orderInProse(order), ` up to step ${step}? Gokan starts you with the words those kanji unlock.`),
-            action: `Start after step ${step}`,
-        }),
-        order: order => ({
-            text: sentence('Study vocabulary with ', orderInProse(order), ': Gokan teaches each word once you know its kanji.'),
-            action: 'Start with this order',
-        }),
-        grammar: {
-            text: ['Practice this pattern as fill-in-the-blank on real sentences, on its own review schedule.'],
-            action: 'Try Gokan SRS',
+        studyLists: 'Study lists',
+        listTiles: {
+            vocabJlpt: { title: 'JLPT vocabulary', meta: 'N5 to N1 · Anki decks', blurb: 'Every word of a level, in one list.' },
+            kanjiJlpt: { title: 'JLPT kanji', meta: 'N5 to N1', blurb: 'Every kanji of a level, with its common words.' },
+            grammarJlpt: { title: 'JLPT grammar', meta: 'N5 to N1', blurb: 'Every pattern of a level, with an example.' },
+            frequency: { title: 'Most common words', meta: 'Top 1,000 to 10,000 · Anki decks', blurb: 'The words met most often, most frequent first.' },
         },
-        grammarLevel: {
-            text: ['Practice these patterns as fill-in-the-blank on real sentences, in this order, each on its own review schedule.'],
-            action: 'Try Gokan SRS',
-        },
-        home: {
-            text: ['Tell Gokan your kanji book and how far you are, and it schedules the words you can read, with example sentences and grammar practice.'],
-            action: 'Try Gokan SRS',
-        },
-        general: {
-            text: ['Gokan teaches Japanese vocabulary in the order of the kanji you know, with spaced repetition.'],
+        app: {
+            heading: 'Study with Gokan SRS',
+            lead: 'Tell Gokan your kanji book and how far you are, and it schedules the words you can read.',
+            shots: {
+                'gokan-srs-hub': { alt: 'Screenshot of the Gokan SRS hub', caption: "Today's reviews and new words." },
+                'gokan-srs-grammar-library': { alt: 'Screenshot of the Gokan SRS grammar library', caption: 'The grammar library, with your status on each point.' },
+                'gokan-srs-statistics': { alt: 'Screenshot of the Gokan SRS statistics', caption: 'Your statistics: growth and JLPT coverage.' },
+            },
             action: 'Try Gokan SRS',
         },
     },
+    appPoints: [
+        'You type the reading and the meaning, small typos forgiven.',
+        'Example sentences read aloud, and grammar practice.',
+        'New words come in the order of the kanji you know.',
+    ],
     vocabIndex: {
         intro: wordCount => `${wordCount.toLocaleString('en')} words with readings, meanings and example sentences. Browse the JLPT lists or the most common words, or search for any word.`,
         levelBlurbs: {
@@ -277,10 +256,14 @@ export const en: Messages = {
         orderHeading: 'Study this order',
         rangeHeading: 'Study these steps',
         app: 'In Gokan SRS',
-        appPoints: [
-            'You type the reading and the meaning, small typos forgiven.',
-            'Example sentences read aloud, and grammar practice.',
-        ],
+        appOrder: order => ({
+            text: sentence('Study vocabulary with ', [orderNameRun(order, 'proseName', 'en')], ', from your first kanji.'),
+            action: 'Start with this order',
+        }),
+        appRange: ({ order, step }) => ({
+            text: sentence('Know ', [orderNameRun(order, 'proseName', 'en')], ` up to step ${step}? Gokan starts you with the words those kanji unlock.`),
+            action: `Start after step ${step}`,
+        }),
         anki: 'In Anki',
         ankiOrder: 'The same order as a fixed deck, with your own Anki settings.',
         ankiRange: ({ first, last }, next) => `Steps ${first} to ${last} as a fixed deck.${next ? ` The file for steps ${next.first} to ${next.last} continues it, with no word twice.` : ''}`,
@@ -357,6 +340,8 @@ export const en: Messages = {
         synonymsNotListed: n => `${count(n, 'synonym')} more, less close, not listed here.`,
         // The app's own words (CLOSENESS_LABEL), so the two products label a pair alike.
         closeness: { interchangeable: CLOSENESS_LABEL.interchangeable.label, close: CLOSENESS_LABEL.close.label, distinct: CLOSENESS_LABEL.distinct.label },
+        // The order's search name, never its label: "Frequency step 1873" beside How common reads as a rank.
+        kanjiOrder: { label: 'Kanji order', step: (order, step) => sentence([orderNameRun(order, 'searchName', 'en')], ` step ${step}`) },
         howCommon: {
             label: 'How common',
             bands: { 'Very common': 'Very common', Common: 'Common', 'Less common': 'Less common', Rare: 'Rare' },

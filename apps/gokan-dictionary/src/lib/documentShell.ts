@@ -5,6 +5,7 @@
 // every page's head byte for byte what it was under the static generator this replaced.
 
 import { analyticsScriptTag } from '@gokan/analytics';
+import { storedThemeLine } from './theme';
 import { absoluteUrl, faviconPath } from './urls';
 
 export interface DocumentShellOptions {
@@ -39,6 +40,7 @@ export interface DocumentShellOptions {
      * Classes set on <html> by a few inline bytes in the head, before the body paints: each says a
      * page script is there, so the stylesheet lays the page out as the script will (a detail page's
      * tab row; its play buttons, shown only when the player can run them) and nothing shifts when it runs.
+     * Every page's line also applies the reader's stored theme (lib/theme.ts).
      */
     prePaintClasses?: readonly string[];
     /** Keep the page out of search engines (the /search/ results page). */
@@ -284,6 +286,15 @@ export function linksLeavingSection(html: string, sectionRoot: string): string[]
     return found;
 }
 
+/**
+ * The head's one inline script, before the stylesheets: the page scripts' classes on <html>, then
+ * the reader's stored theme (lib/theme.ts), so the first paint is the page as its scripts and the
+ * reader's choice will leave it.
+ */
+export function prePaintScript(classes: readonly string[]): string {
+    return `<script>var d=document.documentElement;${classes.length > 0 ? `d.classList.add(${classes.map(name => `'${name}'`).join(', ')});` : ''}${storedThemeLine('d')}</script>`;
+}
+
 export function renderDocument(options: DocumentShellOptions): string {
     const canonical = absoluteUrl(options.canonicalPath);
     const title = escapeHtml(options.title);
@@ -304,7 +315,7 @@ ${(options.alternates ?? []).map(alternate => `<link rel="alternate" hreflang="$
 <meta property="og:description" content="${description}" />
 <meta property="og:url" content="${canonical}" />
 <meta name="twitter:card" content="summary" />
-${options.prePaintClasses?.length ? `<script>document.documentElement.classList.add(${options.prePaintClasses.map(name => `'${name}'`).join(', ')})</script>\n` : ''}<link rel="stylesheet" href="${options.stylesheetHref}" />
+${prePaintScript(options.prePaintClasses ?? [])}\n<link rel="stylesheet" href="${options.stylesheetHref}" />
 ${options.localeStylesheetHref ? `<link rel="stylesheet" href="${options.localeStylesheetHref}" />\n` : ''}${options.pageStylesheetHref ? `<link rel="stylesheet" href="${options.pageStylesheetHref}" />\n` : ''}${options.scriptHref ? `<script type="module" src="${options.scriptHref}"></script>\n` : ''}${options.extraScriptHref ? `<script type="module" src="${options.extraScriptHref}"></script>\n` : ''}${options.playerScriptHref ? `<script type="module" src="${options.playerScriptHref}"></script>\n` : ''}${options.structuredData ? `<script type="application/ld+json">${JSON.stringify(options.structuredData)}</script>\n` : ''}${analyticsScriptTag(options.analyticsWebsiteId)}</head>
 <body>
 ${stripHydrationMarkers(options.bodyHtml)}

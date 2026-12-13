@@ -40,6 +40,7 @@
 
 :root {
   @include light-colours;
+  color-scheme: light;
 
   // meta.inspect keeps the quotes: unquoted, Source Serif 4 is an invalid family name and
   // drops the whole stack.
@@ -49,20 +50,21 @@
   --font-gothic: #{meta.inspect($font-gothic-stack)};
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #12110F;
-    --surface: #1C1B18;
-    --surface-hover: #24221E;
-    --primary: #E8E4DC;
-    --secondary: #A8A29A;
-    --tertiary: #918B83;
-    --divider: #2C2A26;
-    --accent: #6B8FA8;
-    --accent-hover: #8AB4D4;
-    --accent-contrast: #12110F;
-    --error: #E0796D;
-  }
+// The dark theme's colours, under the system's dark scheme or the reader's choice (dark-theme,
+// _tokens.scss). color-scheme follows the colours, so scrollbars and form controls do too.
+@include dark-theme {
+  --background: #12110F;
+  --surface: #1C1B18;
+  --surface-hover: #24221E;
+  --primary: #E8E4DC;
+  --secondary: #A8A29A;
+  --tertiary: #918B83;
+  --divider: #2C2A26;
+  --accent: #6B8FA8;
+  --accent-hover: #8AB4D4;
+  --accent-contrast: #12110F;
+  --error: #E0796D;
+  color-scheme: dark;
 }
 
 * {
@@ -71,6 +73,13 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+
+  // From 43rem the header stays at the top (.site-header): a jump to an anchor (a step, a
+  // section, #top) lands below it, not under it. A target's own scroll-margin-top is the room
+  // above its heading, on top of this.
+  @include header-row {
+    scroll-padding-top: $header-height;
+  }
 }
 
 body {
@@ -337,20 +346,39 @@ main {
 
 // -- Header and footer ------------------------------------------------------
 
+// From 43rem ($bp-header-row), where it is one row, the header stays at the top of the viewport, on
+// the page background, its bottom rule setting it off from the content scrolling under it: the next lookup
+// or section is always in reach. On a phone it is two rows, about a sixth of the screen, so it
+// scrolls away, and a long page ends with "Back to top" instead (.back-to-top).
 .site-header {
   border-bottom: 1px solid var(--divider);
   padding: $space-1 0;
+
+  @include header-row {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background-color: var(--background);
+  }
 }
 
-// One row on wide screens: logo, nav, search on the right. On phones the search field moves to
-// a second row of its own.
+// One row from 43rem ($bp-header-row): logo, nav, then the search field and the theme button on the
+// right, the field taking what the others leave (so the row never wraps and stays $header-height
+// tall). Up to $bp-header-compact the header is compact (the logo 語感 alone, the nav small, the
+// items closer), so the field keeps its whole placeholder: without it the field had about 150px at
+// 640px. Below 43rem the search field and the button move to a second row of their own.
 .site-header-inner {
   display: flex;
   align-items: center;
   gap: $space-1 $space-3;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
 
-  @include narrow {
+  @include compact-header {
+    column-gap: $space-1;
+  }
+
+  @include header-stacked {
+    flex-wrap: wrap;
     gap: 0 $space-1;
   }
 }
@@ -368,10 +396,11 @@ main {
   }
 }
 
-// On a phone the logo is 語感 alone, so logo and nav share the first row; the word stays for
-// screen readers.
+// In the compact header the logo is 語感 alone: on a phone so logo and nav share the first row,
+// from 40rem so the one-row header leaves the search field room. The word stays for screen
+// readers.
 .site-title-word {
-  @include narrow {
+  @include compact-header {
     @include visually-hidden;
   }
 }
@@ -380,8 +409,9 @@ main {
   display: flex;
   flex-wrap: wrap;
 
-  // Logo and nav share the first row even at 320px.
-  @include narrow {
+  // The compact header's: logo and nav share the first row even at 320px, and leave the one-row
+  // header's search field its room.
+  @include compact-header {
     font-size: $text-sm;
   }
 
@@ -399,6 +429,18 @@ main {
   }
 }
 
+// A long page's last line (lib/backToTop.ts): a plain link back up, a full tap target, the same on
+// every width.
+.back-to-top {
+  margin: $space-3 0 0;
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: $target;
+  }
+}
+
 .site-footer {
   border-top: 1px solid var(--divider);
   padding: $space-3 0;
@@ -408,22 +450,112 @@ main {
 
 // -- Search -----------------------------------------------------------------
 
+// The header's search row: the field, then the theme button at its right (#331). It takes what the
+// logo and nav leave and keeps the field and the button to its right end; on a phone it is the
+// header's second row, the field giving up the button's width.
+.site-tools {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: $space-half;
+  flex: 1 1 0;
+  min-width: 0;
+
+  @include header-stacked {
+    flex-basis: 100%;
+    margin: 0 0 $space-1;
+  }
+}
+
 .search {
   position: relative;
-  flex: 1 1 16rem;
+  flex: 1 1 0;
   min-width: 0;
-  margin-left: auto;
   max-width: 24rem;
 
-  @include narrow {
-    flex-basis: 100%;
+  @include header-stacked {
     max-width: none;
-    margin: 0 0 $space-1;
   }
 
   &--hero {
     max-width: none;
-    margin: 0;
+  }
+}
+
+// The theme button (pages/ThemeToggle.svelte): a quiet icon in secondary ink, accent on hover like
+// the section links beside it, a 44px target. It holds both names, each drawn as its icon (a mask
+// over the ink, as the play button's; the name pushed out of its box, still the button's name): a
+// moon on the light theme, a sun on the dark one, the stylesheet showing the one for the theme
+// shown, so the button is right before any script runs. Shown only where scripts run: without them
+// it could do nothing.
+.theme-toggle {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: $target;
+  height: $target;
+  padding: 0;
+  color: var(--secondary);
+  background: none;
+  border: 0;
+  border-radius: $radius;
+  cursor: pointer;
+  transition: color $motion;
+
+  @media (scripting: enabled) {
+    display: inline-flex;
+  }
+
+  &:hover {
+    color: var(--accent);
+  }
+
+  > span {
+    width: 1.25rem;
+    height: 1.25rem;
+    overflow: hidden;
+    white-space: nowrap;
+    text-indent: 100%;
+    background-color: currentColor;
+    -webkit-mask: var(--theme-icon) center / contain no-repeat;
+    mask: var(--theme-icon) center / contain no-repeat;
+  }
+
+  .to-dark {
+    --theme-icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z'/></svg>");
+  }
+
+  .to-light {
+    --theme-icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='4'/><path d='M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41'/></svg>");
+
+    display: none;
+  }
+}
+
+// An image with a light and a dark version (the home page's screenshots of the app): both <img> are
+// in the markup, each `loading="lazy"`, and the one for the theme shown is displayed. Browsers do
+// not fetch a hidden lazy image (as Chromium and Firefox do), so there only it is fetched, and it
+// follows the reader's choice, which a <picture> on prefers-color-scheme cannot.
+.theme-image-dark {
+  display: none;
+}
+
+@include dark-theme {
+  .theme-image-light {
+    display: none;
+  }
+
+  .theme-image-dark {
+    display: revert;
+  }
+
+  .theme-toggle .to-dark {
+    display: none;
+  }
+
+  .theme-toggle .to-light {
+    display: block;
   }
 }
 
@@ -754,6 +886,18 @@ a.chip {
   }
 }
 
+// A row of four or more (Tiles, `tiles--wide`): two to a row from a phone up to the wide measure,
+// where a quarter of a tablet's width breaks a title word by word ("Kanji learning orders", #327).
+.tiles--wide {
+  @include not-narrow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @include wide {
+    grid-template-columns: repeat(var(--tiles), minmax(0, 1fr));
+  }
+}
+
 // A row of the five JLPT levels' lists (the grammar and kanji indexes, Tiles' `levels`), above an
 // N5 to N1 row of the page's own: two to a row on a phone, not five full-width tiles filling the
 // first screen before any content. Not three: "1,232 kanji" does not fit a third of 320px on one line.
@@ -990,7 +1134,7 @@ a.chip {
 // -- Print (#295) ------------------------------------------------------------
 //
 // A list page printed is its heading, its intro, the source's credit and its rows: no header,
-// footer, breadcrumb, pager, download line, app panel or links to other lists. Always the light
+// footer, breadcrumb, pager, download line or links to other lists. Always the light
 // colours on white, whatever the system theme, and links in ink, since paper cannot follow them.
 // The whole list, past the page printed, is the download's job.
 
@@ -1004,13 +1148,15 @@ a.chip {
 
   .skip-link,
   .site-header,
+  .back-to-top,
   .site-footer,
   .locale-switch,
   .breadcrumb,
   .pager,
   .list-download,
   .download-help,
-  .app-panel,
+  .app-action,
+  .home-app-shots,
   .level-nav {
     display: none;
   }

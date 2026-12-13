@@ -81,10 +81,11 @@
  * - a sentence word tapped on a phone opens its lookup card as a bottom sheet that fits the
  *   viewport, with a 44px Close and 44px links (Open word page), and no sideways scroll;
  * - a word page's tabs are 44px tap targets on a phone;
- * - the dictionary's app panel action is one line, with a four-digit step, in English and Chinese;
- * - a Japanese word in the app panel's sentence is unbroken where it fits a line, and wraps
- *   inside the panel where it does not (学校, 蛇口, a long headword), in English and Chinese;
- * - the app panel stands 40px above what follows it (a word page, a kanji page);
+ * - a dictionary word page states its kanji order step among its header facts, a 44px link to the
+ *   step on its range page, in English and Chinese (#327);
+ * - the dictionary's home page is on the wide measure, its running text at a reading width, its
+ *   app section's content one heading gap under its heading, each screenshot the theme's still
+ *   alone (the system's or the reader's choice), lazy and sized, and its button a 44px target;
  * - no word in an app sentence has side space (margin or padding): Japanese has no spaces;
  * - example sentences (a word page's Dict tab, a grammar page) are spaced apart, never ruled;
  * - on a contrast drill, every run of kana or kanji is set in a Japanese face (the first family of
@@ -116,6 +117,9 @@ import { KANJI_CHARS, kanjiOrder, type KanjiOrderId } from '@gokan/dataset-schem
 import { buildMissing, dictionaryListShapes, dictionaryPages, listeningTitlesToMark, serve, serveProduction, srsFile, srsRoutes, srsVersion } from './lib/builtSite';
 import { launchChrome, type Chrome, type Tab } from './lib/chrome';
 import { FIRST_SCREEN_ROWS, firstScreenBudgetOf } from '../apps/gokan-dictionary/src/lib/budgets';
+import { isLongPage } from '../apps/gokan-dictionary/src/lib/backToTop';
+import { messagesFor } from '../apps/gokan-dictionary/src/lib/messages/index';
+import { THEME_KEY } from '../apps/gokan-dictionary/src/lib/theme';
 import { CONSTANTS } from '../apps/gokan-srs/src/commons/constants';
 import { ENDING_KEPT_WHOLE, stemChange } from '../apps/gokan-srs/src/utils/stemEnding.utils';
 
@@ -229,7 +233,7 @@ const MEASURE = (deviceWidth: number, tapTargets: string) => `(() => {
     return problems;
 })()`;
 
-const DICTIONARY_TAP_TARGETS = '.site-nav a, .pager a, .tile, .search-sections a, .detail-tabs a, summary, .kanji-tiles a, .range-list a, .kanji-courses a, .range-step h3 a, button.button, button.play, .section-head > a, .kanji-rows a, .keigo-table a';
+const DICTIONARY_TAP_TARGETS = '.site-nav a, .pager a, .tile, .search-sections a, .detail-tabs a, summary, .kanji-tiles a, .range-list a, .kanji-courses a, .range-step h3 a, button.button, button.play, .theme-toggle, .section-head > a, .kanji-rows a, .keigo-table a, .back-to-top a, .entry-facts a, .app-action';
 
 const failures: string[] = [];
 let checked = 0;
@@ -900,24 +904,35 @@ async function checkTabRowBleed(tab: Tab, page: string, width: number): Promise<
 }
 
 /**
- * Scrolled past the header, the tab row sticks at the viewport's top, the page does not scroll
+ * Where the app header ends when it sticks (from md in the app, from 40rem in the dictionary,
+ * #328), else 0: what sticks under it (a detail page's tab row) and what a jump lands on sit below
+ * it. In the page.
+ */
+const HEADER_BOTTOM = `(() => {
+    const header = document.querySelector('body header');
+    return header && getComputedStyle(header).position === 'sticky' ? header.getBoundingClientRect().bottom : 0;
+})()`;
+
+/**
+ * Scrolled past the header, the tab row sticks at the viewport's top (under the header where it
+ * sticks: the app between md and lg), the page does not scroll
  * sideways (measured as scrolled), and the open tab sits inside the row's visible part. Tapping
  * the open tab again, then choosing another, each bring the panel's top just under the row.
  */
 async function checkStickyTabs(tab: Tab, page: string, width: number, next: string): Promise<void> {
     const ROW = `document.querySelector('[data-detail-tabs]')`;
-    const stuck = await tab.evaluate<number | null>(`(() => {
+    const stuck = await tab.evaluate<{ top: number; under: number } | null>(`(async () => {
         const row = ${ROW};
         if (!row) return null;
         window.scrollTo(0, row.getBoundingClientRect().top + window.scrollY + 600);
-        return row.getBoundingClientRect().top;
+        await new Promise(resolve => setTimeout(resolve, 200));
+        return { top: row.getBoundingClientRect().top, under: ${HEADER_BOTTOM} };
     })()`);
-    await new Promise(resolve => setTimeout(resolve, 200));
     if (stuck === null) {
         failures.push(`${width}px ${page}: no tab row`);
         return;
     }
-    if (Math.abs(stuck) > 1) failures.push(`${width}px ${page}: scrolled past the header, the tab row's top is at ${Math.round(stuck)}px, not stuck at 0`);
+    if (Math.abs(stuck.top - stuck.under) > 0.5) failures.push(`${width}px ${page}: scrolled past the header, the tab row's top is at ${Math.round(stuck.top)}px, not stuck at ${Math.round(stuck.under)}px (${stuck.under > 0 ? 'right under the sticky header' : 'the top, the header scrolled away'})`);
     await measure(tab, `${page}, scrolled, tab row stuck`, width);
     const hidden = await tab.evaluate<boolean | null>(`(() => {
         const list = ${ROW}?.querySelector('[role=tablist]');
@@ -946,6 +961,213 @@ async function checkStickyTabs(tab: Tab, page: string, width: number, next: stri
     const gap = await tab.evaluate<number | null>(PANEL_GAP);
     if (gap === null) failures.push(`${width}px ${page}: no open panel after choosing ${next}`);
     else if (Math.abs(gap) > 2) failures.push(`${width}px ${page}: choosing ${next} with the tab row stuck leaves its panel's top ${Math.round(gap)}px from the row's bottom, not under it`);
+}
+
+/**
+ * The header, in both apps (#328): from the width where it is one row (md in the app, 40rem in the
+ * dictionary) it stays at the top of the viewport once a long page is scrolled, and jumps land
+ * below it (the root's scroll-padding-top is its height, so a wrapped header taller than that
+ * fails too); below it, it scrolls away with the page and nothing pads the root.
+ */
+async function checkHeaderSticks(tab: Tab, page: string, width: number, sticks: boolean): Promise<void> {
+    const found = await tab.evaluate<{ top: number; bottom: number; height: number; padding: number; scrolled: number } | null>(`(async () => {
+        const header = document.querySelector('body header');
+        if (!header) return null;
+        window.scrollTo(0, Math.min(1500, document.documentElement.scrollHeight - innerHeight));
+        await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 100)));
+        const r = header.getBoundingClientRect();
+        const found = { top: r.top, bottom: r.bottom, height: r.height, padding: parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0, scrolled: window.scrollY };
+        window.scrollTo(0, 0);
+        return found;
+    })()`);
+    if (found === null) {
+        failures.push(`${width}px ${page}: no header`);
+        return;
+    }
+    if (found.scrolled <= found.height) {
+        failures.push(`${width}px ${page}: scrolls only ${Math.round(found.scrolled)}px, too short to tell whether its header sticks`);
+        return;
+    }
+    if (sticks) {
+        if (Math.abs(found.top) > 1) failures.push(`${width}px ${page}: scrolled ${Math.round(found.scrolled)}px down, the header's top is at ${Math.round(found.top)}px: it does not stay at the top`);
+        if (Math.abs(found.padding - found.height) > 0.5) failures.push(`${width}px ${page}: the header is ${Math.round(found.height)}px tall but jumps land ${Math.round(found.padding)}px down (scroll-padding-top): ${found.height > found.padding ? 'under it (has its row wrapped?)' : 'with a gap under it'}`);
+    } else {
+        if (found.bottom > 0.5) failures.push(`${width}px ${page}: scrolled ${Math.round(found.scrolled)}px down, the header is still in view (its bottom at ${Math.round(found.bottom)}px): on a phone it scrolls away`);
+        if (found.padding > 0) failures.push(`${width}px ${page}: jumps land ${Math.round(found.padding)}px down (scroll-padding-top) where the header scrolls away`);
+    }
+}
+
+/**
+ * The dictionary header's search field shows its whole placeholder (#328): the one-row header gives
+ * the field what the logo and nav leave, a phone's search row what the theme button leaves (#331),
+ * and a placeholder cut off ("Search words, ka") is not reported by scrollWidth, so its text is
+ * measured in the field's own font against the field's inner width.
+ */
+async function checkSearchPlaceholderFits(tab: Tab, page: string, width: number): Promise<void> {
+    const found = await tab.evaluate<{ text: number; room: number; placeholder: string } | null>(`(() => {
+        const input = document.querySelector('.site-header .search-input');
+        if (!input) return null;
+        const style = getComputedStyle(input);
+        const context = document.createElement('canvas').getContext('2d');
+        context.font = style.fontWeight + ' ' + style.fontSize + ' ' + style.fontFamily;
+        return { text: context.measureText(input.placeholder).width, room: input.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight), placeholder: input.placeholder };
+    })()`);
+    if (found === null) failures.push(`${width}px ${page}: no search field in the header`);
+    else if (found.text > found.room + 0.5) failures.push(`${width}px ${page}: the header's search field has ${Math.round(found.room)}px for its placeholder "${found.placeholder}", which needs ${Math.round(found.text)}px: it is cut off`);
+}
+
+/**
+ * The dictionary's theme button (#331), on the home page and a word page: one shown, a 44px target
+ * inside the screen, at the right of the search field on its row (the header's, or on a phone the
+ * home hero's), or ending the header's row on the home page from 43rem, where the header has no
+ * field. A click on the light system's page turns it dark (the sun shown, the choice stored), the
+ * page is measured in dark, the next page opens dark from the head's line, and a click back clears
+ * the choice: the page follows the system again.
+ */
+const themePages = () => [{ path: '/', ready: 'Dictionary' }, { path: `/vocab/${SOURCE_CREDIT_WORD}/`, ready: 'JLPT' }];
+/** The button's names, each what a click does: "Use dark theme" on the light theme. */
+const THEME_NAMES = messagesFor('en').chrome.theme;
+const THEME_STATE = `(() => {
+    const shown = [...document.querySelectorAll('.theme-toggle')].filter(el => el.getBoundingClientRect().width > 0);
+    const name = el => [...el.querySelectorAll(':scope > span')].find(span => getComputedStyle(span).display !== 'none')?.textContent.trim() ?? '';
+    return { shown: shown.length, name: shown[0] ? name(shown[0]) : '', theme: document.documentElement.dataset.theme ?? null, stored: localStorage.getItem(${JSON.stringify(THEME_KEY)}), background: getComputedStyle(document.documentElement).getPropertyValue('--background').trim() };
+})()`;
+interface ThemeState { shown: number; name: string; theme: string | null; stored: string | null; background: string }
+async function checkThemeButton(tab: Tab, base: string, width: number, measureDark: boolean): Promise<void> {
+    const pages = themePages();
+    await tab.colorScheme('light');
+    for (const [index, { path, ready }] of pages.entries()) {
+        const page = `dictionary ${path}`;
+        await tab.goto(`${base}${path}`, ready);
+        await tab.evaluate<void>(`localStorage.removeItem(${JSON.stringify(THEME_KEY)})`);
+        await tab.reload(ready);
+        const place = await tab.evaluate<{ button: { left: number; right: number; top: number; bottom: number; width: number; height: number }; field: { right: number; top: number; bottom: number } | null; rowEnd: number; inHeader: boolean } | null>(`(() => {
+            const button = [...document.querySelectorAll('.theme-toggle')].find(el => el.getBoundingClientRect().width > 0);
+            if (!button) return null;
+            const box = button.getBoundingClientRect();
+            const field = [...document.querySelectorAll('.search-input')].map(el => el.getBoundingClientRect()).find(r => r.width > 0 && r.bottom > box.top && r.top < box.bottom);
+            const inner = document.querySelector('.site-header-inner');
+            return { button: { left: box.left, right: box.right, top: box.top, bottom: box.bottom, width: box.width, height: box.height }, field: field ? { right: field.right, top: field.top, bottom: field.bottom } : null, rowEnd: inner.getBoundingClientRect().right - parseFloat(getComputedStyle(inner).paddingRight), inHeader: inner.contains(button) };
+        })()`);
+        if (place === null) {
+            failures.push(`${width}px ${page}: no theme button shown`);
+            continue;
+        }
+        if (place.button.width < 43.5 || place.button.height < 43.5) failures.push(`${width}px ${page}: the theme button is ${Math.round(place.button.width)}x${Math.round(place.button.height)}px, under a 44px target`);
+        if (place.button.right > width + 0.5) failures.push(`${width}px ${page}: the theme button ends at ${Math.round(place.button.right)}px, past the screen`);
+        const headerOnly = path === '/' && width >= DICTIONARY_HEADER_ROW_WIDTH;
+        if (headerOnly) {
+            if (!place.inHeader || Math.abs(place.button.right - place.rowEnd) > 1) failures.push(`${width}px ${page}: the theme button does not end the header's row (its right at ${Math.round(place.button.right)}px, the row's at ${Math.round(place.rowEnd)}px)`);
+        } else if (place.field === null) failures.push(`${width}px ${page}: the theme button is not on the search field's row`);
+        else if (place.button.left < place.field.right - 0.5) failures.push(`${width}px ${page}: the theme button is not at the search field's right (it starts at ${Math.round(place.button.left)}px, the field ends at ${Math.round(place.field.right)}px)`);
+        const light = await tab.evaluate<ThemeState>(THEME_STATE);
+        if (light.shown !== 1) failures.push(`${width}px ${page}: ${light.shown} theme buttons shown, not one`);
+        if (light.theme !== null || light.stored !== null) failures.push(`${width}px ${page}: with no choice stored, the page has data-theme="${light.theme}" (stored: ${light.stored})`);
+        await tab.evaluate<void>(`[...document.querySelectorAll('.theme-toggle')].find(el => el.getBoundingClientRect().width > 0).click()`);
+        const dark = await tab.evaluate<ThemeState>(THEME_STATE);
+        if (dark.theme !== 'dark' || dark.stored !== 'dark') failures.push(`${width}px ${page}: a click on the light theme left data-theme="${dark.theme}", stored "${dark.stored}", not dark`);
+        if (dark.background === light.background) failures.push(`${width}px ${page}: a click on the theme button left the background ${dark.background}`);
+        if (dark.name !== THEME_NAMES.light || light.name !== THEME_NAMES.dark) failures.push(`${width}px ${page}: the theme button is named "${light.name}" on the light theme and "${dark.name}" on the dark one, not "${THEME_NAMES.dark}" and "${THEME_NAMES.light}"`);
+        if (measureDark) await measure(tab, `${page}, dark theme set by the button`, width, DICTIONARY_TAP_TARGETS);
+        // The next page opens dark from the head's line, before any script.
+        const next = pages[(index + 1) % pages.length];
+        await tab.goto(`${base}${next.path}`, next.ready);
+        const kept = await tab.evaluate<ThemeState>(THEME_STATE);
+        if (kept.theme !== 'dark' || kept.background !== dark.background) failures.push(`${width}px dictionary ${next.path}: opened after the dark theme was chosen, it has data-theme="${kept.theme}" and the background ${kept.background}`);
+        await tab.evaluate<void>(`[...document.querySelectorAll('.theme-toggle')].find(el => el.getBoundingClientRect().width > 0).click()`);
+        const back = await tab.evaluate<ThemeState>(THEME_STATE);
+        if (back.theme !== null || back.stored !== null || back.background !== light.background) failures.push(`${width}px dictionary ${next.path}: switched back to the system's light theme, the page has data-theme="${back.theme}", stored "${back.stored}", the background ${back.background}: the choice is not cleared`);
+    }
+    // On a dark system the button offers light, stores it, and clears it on the way back.
+    await tab.colorScheme('dark');
+    const { path, ready } = pages[1];
+    await tab.goto(`${base}${path}`, ready);
+    const system = await tab.evaluate<ThemeState>(THEME_STATE);
+    await tab.evaluate<void>(`[...document.querySelectorAll('.theme-toggle')].find(el => el.getBoundingClientRect().width > 0).click()`);
+    const chosen = await tab.evaluate<ThemeState>(THEME_STATE);
+    if (system.name !== THEME_NAMES.light || chosen.theme !== 'light' || chosen.stored !== 'light' || chosen.background === system.background) failures.push(`${width}px dictionary ${path}: on a dark system the button is named "${system.name}" and a click leaves data-theme="${chosen.theme}", stored "${chosen.stored}", not light`);
+    await tab.evaluate<void>(`[...document.querySelectorAll('.theme-toggle')].find(el => el.getBoundingClientRect().width > 0).click()`);
+    const cleared = await tab.evaluate<ThemeState>(THEME_STATE);
+    if (cleared.theme !== null || cleared.stored !== null) failures.push(`${width}px dictionary ${path}: back to the dark system's own theme, data-theme="${cleared.theme}", stored "${cleared.stored}": the choice is not cleared`);
+    await tab.colorScheme('light');
+}
+
+/**
+ * A jump to an anchor (a range page's step) lands its target fully below the sticky header, near
+ * it: its top under the header's bottom, within LANDING_MAX of it.
+ */
+async function checkAnchorBelowHeader(tab: Tab, url: string, page: string, width: number, anchor: string, ready: string): Promise<void> {
+    await tab.goto(`${url}#${anchor}`, ready);
+    const found = await tab.evaluate<{ top: number; under: number } | null>(`(async () => {
+        await new Promise(resolve => setTimeout(resolve, 300));
+        const target = document.getElementById(${JSON.stringify(anchor)});
+        return target ? { top: target.getBoundingClientRect().top, under: ${HEADER_BOTTOM} } : null;
+    })()`);
+    if (found === null) failures.push(`${width}px ${page}: no #${anchor} to jump to`);
+    else if (found.under <= 0) failures.push(`${width}px ${page}: the header does not stick`);
+    else if (found.top < found.under - 0.5) failures.push(`${width}px ${page}: #${anchor} lands at ${Math.round(found.top)}px, under the header (its bottom at ${Math.round(found.under)}px)`);
+    else if (found.top - found.under > LANDING_MAX) failures.push(`${width}px ${page}: #${anchor} lands ${Math.round(found.top - found.under)}px below the header, not right under it`);
+}
+
+/**
+ * "Back to top" (#328, lib/backToTop.ts): a long dictionary page, by the rule applied to the page
+ * as served, ends with it, its content's last line; following it brings the page to its top. Any
+ * other page has none.
+ */
+async function checkDictionaryBackToTop(tab: Tab, page: string, path: string, width: number): Promise<void> {
+    const served = await tab.evaluate<string>(`fetch(location.href).then(response => response.text())`);
+    const found = await tab.evaluate<{ count: number; last: boolean }>(`(() => {
+        const links = document.querySelectorAll('.back-to-top');
+        const container = document.querySelector('main > .container');
+        return { count: links.length, last: links.length === 1 && container !== null && container.lastElementChild === links[0] };
+    })()`);
+    if (!isLongPage(served, path)) {
+        if (found.count > 0) failures.push(`${width}px ${page}: "Back to top" on a page that is not long (lib/backToTop.ts)`);
+        return;
+    }
+    if (found.count !== 1) {
+        failures.push(`${width}px ${page}: a long page (lib/backToTop.ts) not ending with one "Back to top" (${found.count} found)`);
+        return;
+    }
+    if (!found.last) failures.push(`${width}px ${page}: "Back to top" is not the content's last line`);
+    const top = await tab.evaluate<number>(`(async () => {
+        window.scrollTo(0, document.documentElement.scrollHeight);
+        await new Promise(resolve => setTimeout(resolve, 50));
+        document.querySelector('.back-to-top a').click();
+        await new Promise(resolve => setTimeout(resolve, 200));
+        return window.scrollY;
+    })()`);
+    if (top > 1) failures.push(`${width}px ${page}: following "Back to top" leaves the page ${Math.round(top)}px down`);
+}
+
+/**
+ * The app's paged list (`Pagination`, #328): below md it ends with "Back to top", which scrolls to
+ * the top and leaves the URL's hash alone (a detail page reads its hash as a tab); from md, where
+ * the header stays in view, it is not shown.
+ */
+async function checkAppBackToTop(tab: Tab, page: string, width: number, shown: boolean): Promise<void> {
+    const found = await tab.evaluate<{ visible: boolean; top: number; hash: string } | null>(`(async () => {
+        const link = [...document.querySelectorAll('button')].find(el => el.textContent.trim() === 'Back to top');
+        if (!link) return null;
+        window.scrollTo(0, document.documentElement.scrollHeight);
+        await new Promise(resolve => setTimeout(resolve, 50));
+        const r = link.getBoundingClientRect();
+        const visible = r.width > 0 && r.height > 0;
+        if (visible) link.click();
+        await new Promise(resolve => setTimeout(resolve, 200));
+        return { visible, top: window.scrollY, hash: location.hash };
+    })()`);
+    if (found === null) {
+        failures.push(`${width}px ${page}: no "Back to top" under its paged list`);
+        return;
+    }
+    if (!shown) {
+        if (found.visible) failures.push(`${width}px ${page}: "Back to top" shown from md, where the header stays in view`);
+        return;
+    }
+    if (!found.visible) failures.push(`${width}px ${page}: no visible "Back to top" under its paged list on a phone`);
+    else if (found.top > 1) failures.push(`${width}px ${page}: following "Back to top" leaves the page ${Math.round(found.top)}px down`);
+    else if (found.hash !== '') failures.push(`${width}px ${page}: following "Back to top" put ${found.hash} in the URL`);
 }
 
 /** Where a studied item's due date is stored, as compact and readable keys (progressCompaction's KEY_CODES). */
@@ -1861,7 +2083,7 @@ const FULL_PAGE_SECTIONS = ['dict', 'sentence', 'synonym', 'kanji', 'related'];
  * line, and fails long before a section shows all its rows (Synonyms' four groups add ~550px).
  */
 const FULL_PAGE_MAX_HEIGHT = 3200;
-/** How far under the viewport's top a hash lands its section's heading (`scroll-mt-6`, 24px). */
+/** How far under the viewport's top (under the header, where it sticks) a hash lands its section's heading (`scroll-mt-6`, 24px). */
 const LANDING_MAX = 48;
 
 /**
@@ -1973,8 +2195,10 @@ const LANDED = (section: string, prefix: string) => `(() => {
     const el = document.getElementById('${prefix}-section-${section}');
     if (!el) return false;
     const r = el.getBoundingClientRect();
-    if (r.top < 0) return false;
-    if (r.top <= ${LANDING_MAX}) return true;
+    // Under the header from md, where it sticks (#328): a heading hidden behind it has not landed.
+    const under = ${HEADER_BOTTOM};
+    if (r.top < under - 0.5) return false;
+    if (r.top - under <= ${LANDING_MAX}) return true;
     const atEnd = scrollY + innerHeight >= document.documentElement.scrollHeight - 1;
     return atEnd && r.bottom <= innerHeight + 1;
 })()`;
@@ -2384,6 +2608,19 @@ async function checkLookupKeepsHover(tab: Tab, page: string, width: number): Pro
     await tab.mouseMove(1, 1);
 }
 
+/** The dictionary header's narrowest sticky width, 43rem ($bp-header-row), where it must still be one row (#328, #331). */
+const DICTIONARY_HEADER_ROW_WIDTH = 688;
+/** Where the dictionary header stops being compact, 54rem ($bp-header-compact): the full logo and nav, the field's least room. */
+const DICTIONARY_HEADER_FULL_WIDTH = 864;
+/** A long list page the dictionary header is checked on (#328). */
+const HEADER_LIST_PAGE = '/vocab/jlpt-n5/';
+/** A jump to an anchor at 1280px and 640px (#328): a step half way down the heaviest range page. */
+const ANCHOR_PAGE = { path: '/kanji/orders/jlpt/301-400/', anchor: 'step-350', ready: 'Words by step' };
+/** A paged list in the app (`Pagination`'s "Page 1 of N"), the listening library's: long at every width (#328). */
+const PAGED_LIST = `/Page \\d+ of \\d+/.test(document.body.innerText)`;
+/** Between the app's md (768px), where its header starts to stick, and lg (1024px), where a detail page is one full page. */
+const TABLET_WIDTH = 900;
+
 /**
  * A word list's gloss is in its column (docs/DESIGN_SYSTEM.md section 8, Lists), whatever its
  * language: at 1280px every row's gloss (its last span) starts at the same x, the third column; on
@@ -2507,156 +2744,65 @@ async function checkKeigoTables(tab: Tab, app: string, dictionary: string, width
 }
 
 /**
- * The app panel's action is one line at 320px (docs/DESIGN_SYSTEM.md section 8: a label short
- * enough for it), measured where it is longest: a word page whose step has four digits, in English
- * and in Chinese. 蛇口: step 2297 of KKLC. Its Chinese label once carried （英文） and wrapped (#244).
- * Measured on a copy whose full-width characters are each a 1em box, the advance every CJK font
- * gives them (a machine with no CJK font, CI's, draws them as narrow boxes, and every label fits),
- * at its natural width, which must leave one full-width character of the panel's width spare: a
- * real font's digits and spaces run wider than here, and 「从第 288 步之后开始（英文）」, which fits
- * the panel measured so, wrapped on staging.
+ * A word page states the step of a kanji order it comes in at among its header facts (#327, where
+ * the app panel used to say it), as a link to that step on its range page, a 44px target (measured
+ * with the dictionary's tap targets, `.entry-facts a`), in English and in Chinese, whose page links
+ * English's. Two words: 蛇口, step 2297 of KKLC, the fact as most words show it, and 巷, which no
+ * book order teaches, at step 2364 of the kanji frequency order: a four-digit step after the longest
+ * name an order the data falls back to has ("Kanji frequency order"), the widest the fact gets (in
+ * Chinese, with its English marker, about 286px: one line at 320px, but the `1lh` overhang assumes one,
+ * so its words are held to overlap no other fact should it wrap). Its words sit on the line of the facts
+ * beside it in its row: the 44px box overhangs its line evenly, so its middle is the middle of a plain
+ * fact's value (rc.5 centred the words in the box and put them 9px lower). In Chinese the order's name
+ * keeps its space before 第 as drawn (`innerText`: rc.6's flex link made the text after the name's span
+ * its own flex item, and dropped the space).
  */
-const PANEL_STEP_WORD = '1323370';
-const PANEL_STEP_PAGES = [`/vocab/${PANEL_STEP_WORD}/`, ...(DICTIONARY_PAGES.some(page => page.path.startsWith('/zh-hans/')) ? [`/zh-hans/vocab/${PANEL_STEP_WORD}/`] : [])];
-async function checkAppPanelAction(tab: Tab, page: string, width: number): Promise<void> {
-    const action = await tab.evaluate<{ text: string; height: number; width: number; room: number } | null>(`(() => {
-        const el = document.querySelector('.app-panel-action');
-        if (!el) return null;
-        const copy = el.cloneNode(false);
-        for (const char of el.textContent) {
-            if (!/[\\u3000-\\u9fff\\uff00-\\uffef]/.test(char)) { copy.append(char); continue; }
-            const box = document.createElement('span');
-            box.style.cssText = 'display: inline-block; width: 1em';
-            copy.append(box);
-        }
-        copy.style.width = 'max-content';
-        el.after(copy);
-        const width = copy.getBoundingClientRect().width;
-        copy.remove();
-        const panel = getComputedStyle(el.parentElement);
-        const room = el.parentElement.clientWidth - parseFloat(panel.paddingLeft) - parseFloat(panel.paddingRight);
-        return { text: el.textContent.trim(), height: el.getBoundingClientRect().height, width, room: room - parseFloat(getComputedStyle(el).fontSize) };
+const ORDER_STEP_WORDS = [{ id: '1323370', order: 'kklc' }, { id: '1278350', order: 'frequency' }];
+const ORDER_STEP_LOCALES = DICTIONARY_PAGES.some(page => page.path.startsWith('/zh-hans/')) ? ['', '/zh-hans'] : [''];
+// Ready on the fact's own label: 巷's page names no JLPT level.
+const ORDER_STEP_PAGES = ORDER_STEP_LOCALES.flatMap(locale => ORDER_STEP_WORDS.map(({ id, order }) => ({ path: `${locale}/vocab/${id}/`, order, chinese: locale !== '', ready: locale === '' ? 'Kanji order' : '汉字顺序' })));
+async function checkOrderStepFact(tab: Tab, { path, order, chinese }: (typeof ORDER_STEP_PAGES)[number], width: number): Promise<void> {
+    const page = `dictionary ${path}`;
+    const fact = await tab.evaluate<{ text: string; rendered: string; href: string; height: number; right: number; offLine: { fact: string; by: number }[]; overlaps: string[] } | null>(`(() => {
+        const link = document.querySelector('.entry-facts a[href*="/kanji/orders/"]');
+        if (!link) return null;
+        const box = link.getBoundingClientRect();
+        const own = link.closest('.entry-facts > div');
+        const middle = element => { const { top, bottom } = element.getBoundingClientRect(); return (top + bottom) / 2; };
+        const others = [...document.querySelectorAll('.entry-facts > div')].filter(other => other !== own);
+        const offLine = others
+            .filter(other => Math.abs(other.getBoundingClientRect().top - own.getBoundingClientRect().top) < 1)
+            .map(other => ({ fact: other.querySelector('dt')?.textContent.trim() ?? '', by: middle(link) - middle(other.querySelector('dd') ?? link) }))
+            .filter(other => Math.abs(other.by) > 1);
+        const textRects = element => { const range = document.createRange(); range.selectNodeContents(element); return [...range.getClientRects()].filter(rect => rect.width > 0 && rect.height > 0); };
+        const meets = (a, b) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
+        const words = textRects(link);
+        const overlaps = others
+            .filter(other => [...other.querySelectorAll('dt, dd')].some(part => textRects(part).some(rect => words.some(word => meets(word, rect)))))
+            .map(other => other.querySelector('dt')?.textContent.trim() ?? '');
+        return { text: link.textContent.trim(), rendered: link.innerText.trim(), href: link.getAttribute('href'), height: box.height, right: box.right, offLine, overlaps };
     })()`);
-    if (action === null) failures.push(`${width}px ${page}: no app panel action (.app-panel-action)`);
-    else if (!/\d{4}/.test(action.text)) failures.push(`${width}px ${page}: the app panel action "${action.text}" names no four-digit step: pick another word (PANEL_STEP_WORD)`);
-    else if (action.height > 44.5) failures.push(`${width}px ${page}: the app panel action "${action.text}" is ${Math.round(action.height)}px tall, on two lines: its label must fit one line at 320px`);
-    else if (action.width > action.room) failures.push(`${width}px ${page}: the app panel action "${action.text}" is ${Math.round(action.width)}px wide with its full-width characters at 1em, over the ${Math.round(action.room)}px that leaves one of them spare: it wraps on a phone with a CJK font`);
-}
-
-/**
- * On a word page the app panel comes after the Meanings section, never above it (#244): a reader
- * came for the definition, and on a phone a panel under the header pushed it below the fold.
- */
-async function checkAppPanelAfterMeanings(tab: Tab, page: string, width: number): Promise<void> {
-    const found = await tab.evaluate<{ panel: number; meanings: number } | null>(`(() => {
-        const panel = document.querySelector('.app-panel');
-        const meanings = document.querySelector('#dict > .section');
-        if (!panel || !meanings) return null;
-        return { panel: panel.getBoundingClientRect().top, meanings: meanings.getBoundingClientRect().bottom };
-    })()`);
-    if (found === null) failures.push(`${width}px ${page}: no app panel, or no Meanings section (#dict > .section)`);
-    else if (found.panel < found.meanings) failures.push(`${width}px ${page}: the app panel starts at ${Math.round(found.panel)}px, above the end of Meanings (${Math.round(found.meanings)}px): it goes after the meanings`);
-}
-
-/**
- * A Japanese word in the app panel's sentence stays on one line when it fits one (#244): read as
- * two fragments (「就能读 学 / 校。」 at 320px), it is not the word. And one wider than the line
- * wraps inside the panel rather than running out of it: kept on one line at any cost
- * (`white-space: nowrap`), it scrolled the page sideways. Where a line ends depends on the fonts
- * (CI has no CJK font, and its Latin falls back), so each word is laid out in two copies of the
- * sentence, whatever the fonts: one exactly as wide as a letter before the word and the word
- * itself, where it must move to the next line whole, and one half as wide as the word, which it
- * must wrap inside. Its text's own line boxes are read (a Range), so a word that wraps inside an
- * atomic box counts as broken. 学校 broke so on its Chinese page; 蛇口 is the four-digit step;
- * オーストラリア式フットボール (LONG_PANEL_WORD) is the longest headword with a KKLC step.
- */
-const LONG_PANEL_WORD = '2097390';
-const PANEL_WORD_PAGES = [
-    ...['1206730', PANEL_STEP_WORD].flatMap(id => PANEL_STEP_PAGES.map(page => ({ path: page.replace(PANEL_STEP_WORD, id), ready: 'JLPT' }))),
-    // Not a JLPT word, and in English only.
-    { path: `/vocab/${LONG_PANEL_WORD}/`, ready: 'Meanings' },
-];
-async function checkAppPanelWords(tab: Tab, page: string, width: number): Promise<void> {
-    const found = await tab.evaluate<{ broken: string[]; overflowing: string[] } | null>(`(() => {
-        const sentence = document.querySelector('.app-panel p');
-        if (!sentence) return null;
-        const lineRects = el => { const range = document.createRange(); range.selectNodeContents(el); return [...range.getClientRects()].filter(r => r.width > 0); };
-        const oneLine = el => { const tops = lineRects(el).map(r => r.top); return tops.every(top => Math.abs(top - tops[0]) < 2); };
-        const layOut = (width, lead, el) => {
-            const copy = sentence.cloneNode(false);
-            copy.style.width = width;
-            copy.style.maxWidth = 'none';
-            if (lead) copy.append(lead);
-            const word = el.cloneNode(true);
-            copy.append(word);
-            sentence.after(copy);
-            return { copy, word };
-        };
-        const broken = [], overflowing = [];
-        for (const el of sentence.querySelectorAll('[lang="ja"]')) {
-            const natural = layOut('max-content', 'M', el);
-            const lead = natural.word.getBoundingClientRect().left - natural.copy.getBoundingClientRect().left - parseFloat(getComputedStyle(natural.copy).paddingLeft);
-            const wordWidth = natural.word.getBoundingClientRect().width;
-            natural.copy.remove();
-            const fits = layOut((lead + wordWidth - 1) + 'px', 'M', el);
-            if (!oneLine(fits.word)) broken.push(el.textContent);
-            fits.copy.remove();
-            const narrow = layOut(Math.max(1, wordWidth / 2) + 'px', '', el);
-            const right = narrow.copy.getBoundingClientRect().right - parseFloat(getComputedStyle(narrow.copy).paddingRight);
-            if (lineRects(narrow.word).some(r => r.right > right + 0.5)) overflowing.push(el.textContent);
-            narrow.copy.remove();
-        }
-        return { broken, overflowing };
-    })()`);
-    if (found === null) {
-        failures.push(`${width}px ${page}: no app panel sentence (.app-panel p)`);
+    if (fact === null) {
+        failures.push(`${width}px ${page}: no kanji order step among the header facts (.entry-facts a to a range page)`);
         return;
     }
-    for (const word of found.broken) failures.push(`${width}px ${page}: the app panel's Japanese word ${word} breaks across lines where it fits one (keep it whole: an inline-block)`);
-    for (const word of found.overflowing) failures.push(`${width}px ${page}: the app panel's Japanese word ${word} runs out of a line narrower than it, scrolling a phone sideways (let it wrap inside: max-width: 100%)`);
+    if (!/\d{4}/.test(fact.text)) failures.push(`${width}px ${page}: the kanji order fact "${fact.text}" names no four-digit step: pick another word (ORDER_STEP_WORDS)`);
+    if (!new RegExp(`^/dictionary/kanji/orders/${order}/\\d+-\\d+/#step-\\d+$`).test(fact.href)) failures.push(`${width}px ${page}: the kanji order fact links ${fact.href}, not a step on English's ${order} range page`);
+    if (chinese && !/[A-Za-z] 第 \d/.test(fact.rendered)) failures.push(`${width}px ${page}: the kanji order fact reads "${fact.rendered}" as drawn, the order's name not a space before 第`);
+    if (fact.height < 43.5) failures.push(`${width}px ${page}: the kanji order fact's link is ${Math.round(fact.height)}px tall, under a 44px target`);
+    if (fact.right > width + 0.5) failures.push(`${width}px ${page}: the kanji order fact ends at ${Math.round(fact.right)}px, past the screen`);
+    for (const { fact: other, by } of fact.offLine) failures.push(`${width}px ${page}: the kanji order fact's words sit ${Math.round(by)}px ${by > 0 ? 'below' : 'above'} "${other}" beside it in the facts row`);
+    for (const other of fact.overlaps) failures.push(`${width}px ${page}: the kanji order fact's words overlap the "${other}" fact`);
 }
 
-/**
- * The app panel stands a section's gap (40px, docs/DESIGN_SYSTEM.md section 4) above what follows
- * it on every page type: on a word page it once sat 24px over the Meanings, 40px over a kanji
- * page's next section. On a word page it follows Meanings, a section, and stands 40px under it
- * too (`above`): its top margin was set to collapse into a header's, and left it 24px under.
- * Elsewhere it follows the page's header, whose own margin sets the gap above.
- */
-const GRAMMAR_SAMPLE_PAGE = DICTIONARY_PAGES.find(page => /^\/grammar\/n\d-[^/]+\/$/.test(page.path));
-const PANEL_GAP_PAGES: { path: string; ready: string; above?: boolean }[] = [
-    { path: '/vocab/1206730/', ready: 'Meanings', above: true },
-    { path: `/kanji/${encodeURIComponent('学')}/`, ready: 'In kanji courses' },
-    ...(GRAMMAR_SAMPLE_PAGE ? [GRAMMAR_SAMPLE_PAGE] : []),
-];
-async function checkAppPanelGaps(tab: Tab, page: string, width: number, above: boolean): Promise<void> {
-    const gaps = await tab.evaluate<{ below: number | null; above: number | null } | null>(`(() => {
-        const panel = document.querySelector('.app-panel');
-        if (!panel) return null;
-        const box = panel.getBoundingClientRect();
-        const next = panel.nextElementSibling;
-        const previous = panel.previousElementSibling;
-        return {
-            below: next ? next.getBoundingClientRect().top - box.bottom : null,
-            above: previous ? box.top - previous.getBoundingClientRect().bottom : null,
-        };
-    })()`);
-    if (gaps === null) {
-        failures.push(`${width}px ${page}: no app panel`);
-        return;
-    }
-    if (gaps.below === null) failures.push(`${width}px ${page}: no content after the app panel`);
-    else if (Math.abs(gaps.below - 40) > 0.5) failures.push(`${width}px ${page}: the app panel sits ${gaps.below.toFixed(1)}px above what follows it, not a section's 40px`);
-    if (!above) return;
-    if (gaps.above === null) failures.push(`${width}px ${page}: nothing before the app panel`);
-    else if (Math.abs(gaps.above - 40) > 0.5) failures.push(`${width}px ${page}: the app panel sits ${gaps.above.toFixed(1)}px under what comes before it, not a section's 40px`);
-}
+/** A kanji page's course steps, the links the kanji page keeps to the range pages. */
+const COURSE_STEP_PAGES = [{ path: `/kanji/${encodeURIComponent('学')}/`, ready: 'In kanji courses' }];
 
 /**
- * A kanji order's and range's "Study this order" (#321, StudyWays.svelte), where the app panel was:
+ * A kanji order's and range's "Study this order" (#321, StudyWays.svelte):
  * two cards, the app's first, stacked in one column on a phone, the app's with its action and the
  * Anki card linking two files (the recommended deck, every word); the section stands a section's
- * 40px above what follows it, as the panel did.
+ * 40px above what follows it.
  */
 const STUDY_WAYS_PAGES = [
     { path: '/kanji/orders/kklc/', ready: 'Steps 1 to 100' },
@@ -2671,7 +2817,7 @@ async function checkStudyWays(tab: Tab, page: string, width: number): Promise<vo
         while (next && next.getClientRects().length === 0) next = next.nextElementSibling;
         return {
             cards,
-            action: !!section.querySelector('.study-way--app .app-panel-action'),
+            action: !!section.querySelector('.study-way--app .app-action'),
             downloads: section.querySelectorAll('.study-way .list-download a[download]').length,
             below: next ? next.getBoundingClientRect().top - section.getBoundingClientRect().bottom : null,
         };
@@ -2683,7 +2829,7 @@ async function checkStudyWays(tab: Tab, page: string, width: number): Promise<vo
     const [app, anki] = found.cards;
     if (found.cards.length !== 2 || app === undefined || anki === undefined) failures.push(`${width}px ${page}: ${found.cards.length} study cards, not the app's and Anki's`);
     else if (anki.top < app.bottom || Math.abs(anki.left - app.left) > 0.5) failures.push(`${width}px ${page}: the study cards sit side by side on a phone, not stacked`);
-    if (!found.action) failures.push(`${width}px ${page}: the Gokan SRS card has no action (.app-panel-action)`);
+    if (!found.action) failures.push(`${width}px ${page}: the Gokan SRS card has no action (.app-action)`);
     if (found.downloads !== 2) failures.push(`${width}px ${page}: the Anki card links ${found.downloads} files, not the recommended deck and every word`);
     if (found.below === null) failures.push(`${width}px ${page}: nothing after "Study this order"`);
     else if (Math.abs(found.below - 40) > 0.5) failures.push(`${width}px ${page}: "Study this order" sits ${found.below.toFixed(1)}px above what follows it, not a section's 40px`);
@@ -2699,7 +2845,7 @@ async function checkStudyWaysHelpOpen(tab: Tab, page: string, restoreWidth: numb
     const gap = await tab.evaluate<number | null>(`(() => {
         const card = document.querySelector('.study-way--app');
         const help = document.querySelector('.study-ways .download-help');
-        const action = card?.querySelector('.app-panel-action');
+        const action = card?.querySelector('.app-action');
         const text = action?.previousElementSibling;
         if (!help || !action || !text) return null;
         help.open = true;
@@ -3640,23 +3786,63 @@ async function checkCourseStepLinks(tab: Tab, page: string, width: number): Prom
 }
 
 /**
- * The home page's app panel sits as close under its heading as every other home section's content
- * does (docs/DESIGN_SYSTEM.md section 4: heading to content 16px). The panel's own top margin once
- * outweighed the heading's, so its section alone stood 24px off (#244). Compared with the Browse
- * section's tiles, the next section with a heading, in each locale's home page.
+ * The home page (#327): on the wide measure, as its header and the other indexes, its running text
+ * (the lede, the app section's lines, About) kept to a reading width (36rem). Its app section, the
+ * one place the dictionary presents the app, sits as close under its heading as every other
+ * section's content (docs/DESIGN_SYSTEM.md section 4: heading to content 16px); each screenshot
+ * is two lazy images, of which the theme shows exactly one, the light one on the light theme and
+ * the dark one on the dark theme, the reader's choice (data-theme) included; its one button is a
+ * 44px target. In each locale's home page.
  */
-const PANEL_HOME_PAGES = DICTIONARY_PAGES.filter(page => page.path === '/' || page.path === '/zh-hans/');
-async function checkAppPanelHeadingGap(tab: Tab, page: string, width: number): Promise<void> {
-    const gaps = await tab.evaluate<{ panel: number; other: number; heading: string } | null>(`(() => {
-        const sections = [...document.querySelectorAll('section')].filter(section => section.firstElementChild?.tagName === 'H2');
+const HOME_PAGES = DICTIONARY_PAGES.filter(page => page.path === '/' || page.path === '/zh-hans/');
+/** The reading width the home page's running text keeps, in px (36rem). */
+const HOME_TEXT_WIDTH = 36 * 16;
+const HOME_SHOTS = `(() => {
+    const theme = document.documentElement.dataset.theme ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    const figures = [...document.querySelectorAll('.home-app-shots figure')];
+    return { theme, figures: figures.map(figure => [...figure.querySelectorAll('img')].filter(img => img.getBoundingClientRect().width > 0).map(img => img.className)) };
+})()`;
+async function checkHomePage(tab: Tab, page: string, width: number): Promise<void> {
+    const found = await tab.evaluate<{ main: number; header: number; wideText: string[]; gaps: { app: number; other: number; heading: string } | null; images: { lazy: boolean; sized: boolean }[]; action: number | null } | null>(`(() => {
+        const main = document.querySelector('main .container');
+        const header = document.querySelector('.site-header .container');
+        const app = document.getElementById('home-app-heading')?.closest('section');
+        if (!main || !header || !app) return null;
+        const sections = [...document.querySelectorAll('main section')].filter(section => section.firstElementChild?.tagName === 'H2' && section.firstElementChild.nextElementSibling);
         const gap = section => { const h2 = section.firstElementChild; return h2.nextElementSibling.getBoundingClientRect().top - h2.getBoundingClientRect().bottom; };
-        const panel = sections.find(section => section.firstElementChild.nextElementSibling?.classList.contains('app-panel'));
-        const other = sections.find(section => section !== panel && section.firstElementChild.nextElementSibling);
-        if (!panel || !other) return null;
-        return { panel: gap(panel), other: gap(other), heading: other.firstElementChild.textContent.trim() };
+        const other = sections.find(section => section !== app);
+        const text = [...document.querySelectorAll('.home-lede, .home-app-lead, .home-app-points, .home-about p')];
+        const action = app.querySelector('.app-action');
+        return {
+            main: main.getBoundingClientRect().width,
+            header: header.getBoundingClientRect().width,
+            wideText: text.filter(el => el.getBoundingClientRect().width > ${HOME_TEXT_WIDTH} + 0.5).map(el => el.className || el.tagName),
+            gaps: other ? { app: gap(app), other: gap(other), heading: other.firstElementChild.textContent.trim() } : null,
+            images: [...app.querySelectorAll('img')].map(img => ({ lazy: img.loading === 'lazy', sized: img.hasAttribute('width') && img.hasAttribute('height') })),
+            action: action ? action.getBoundingClientRect().height : null,
+        };
     })()`);
-    if (gaps === null) failures.push(`${width}px ${page}: no home section whose heading is followed by the app panel, and another to compare it with`);
-    else if (Math.abs(gaps.panel - gaps.other) > 0.5) failures.push(`${width}px ${page}: the app panel sits ${gaps.panel.toFixed(1)}px under its heading, the ${gaps.heading} section's content ${gaps.other.toFixed(1)}px under its own: heading to content is one gap`);
+    if (found === null) {
+        failures.push(`${width}px ${page}: no page container, header container or app section (#home-app-heading)`);
+        return;
+    }
+    if (Math.abs(found.main - found.header) > 0.5) failures.push(`${width}px ${page}: the home page is ${Math.round(found.main)}px wide, its header ${Math.round(found.header)}px: it is on the wide measure, as its header`);
+    for (const el of found.wideText) failures.push(`${width}px ${page}: the home page's running text (${el}) runs wider than the reading width, ${HOME_TEXT_WIDTH}px`);
+    if (found.gaps === null) failures.push(`${width}px ${page}: no other home section to compare the app section's heading gap with`);
+    else if (Math.abs(found.gaps.app - found.gaps.other) > 0.5) failures.push(`${width}px ${page}: the app section's content sits ${found.gaps.app.toFixed(1)}px under its heading, the ${found.gaps.heading} section's ${found.gaps.other.toFixed(1)}px under its own: heading to content is one gap`);
+    if (found.images.length === 0) failures.push(`${width}px ${page}: the app section shows no screenshot`);
+    if (found.images.some(image => !image.lazy || !image.sized)) failures.push(`${width}px ${page}: a screenshot of the app is not loading="lazy" with its width and height`);
+    if (found.action === null) failures.push(`${width}px ${page}: the app section has no button (.app-action)`);
+    else if (found.action < 43.5) failures.push(`${width}px ${page}: the app section's button is ${Math.round(found.action)}px tall, under a 44px target`);
+    // The theme shown, then each theme the reader can choose: one still per screenshot, the theme's.
+    for (const chosen of [null, 'dark', 'light']) {
+        if (chosen !== null) await tab.evaluate<void>(`document.documentElement.dataset.theme = ${JSON.stringify(chosen)}`);
+        const shots = await tab.evaluate<{ theme: string; figures: string[][] }>(HOME_SHOTS);
+        for (const [index, shown] of shots.figures.entries()) {
+            if (shown.length !== 1 || shown[0] !== `theme-image-${shots.theme}`) failures.push(`${width}px ${page}: on the ${shots.theme} theme${chosen === null ? '' : ', chosen'}, screenshot ${index + 1} shows ${shown.length === 0 ? 'no image' : shown.join(' and ')}, not the ${shots.theme} still alone`);
+        }
+    }
+    await tab.evaluate<void>('delete document.documentElement.dataset.theme');
 }
 
 /**
@@ -3710,6 +3896,11 @@ try {
     // A studied word's header at 1280px, where the narrow page leaves the header its one column.
     await desktop.click('Start learning');
     await checkIntroDesktop(desktop, `http://127.0.0.1:${srs.port}`);
+    // The listening library: a paged list long enough to scroll at any width (#328).
+    await desktop.goto(`http://127.0.0.1:${srs.port}/listening`, 'Listening');
+    await desktop.until(PAGED_LIST, 'the listening library over pages');
+    await checkHeaderSticks(desktop, 'srs /listening', DESKTOP.width, true);
+    await checkAppBackToTop(desktop, 'srs /listening', DESKTOP.width, false);
     await desktop.goto(`http://127.0.0.1:${srs.port}/vocab`, 'Vocabulary');
     await checkGrammarTitlesOneLine(desktop, 'srs /vocab', DESKTOP.width);
     await checkAppSearchRows(desktop, 'srs /vocab', DESKTOP.width);
@@ -3719,12 +3910,30 @@ try {
         await desktop.goto(`http://127.0.0.1:${dictionary.port}/dictionary${path}`, 'N5');
         await checkEntryGlossColumn(desktop, `dictionary ${path}`, DESKTOP.width, false);
         await checkDownloadHelp(desktop, `dictionary ${path}`, DESKTOP.width);
+        await checkHeaderSticks(desktop, `dictionary ${path}`, DESKTOP.width, true);
     }
+    // From 43rem, the narrowest width it sticks at, the header is still one row, and a jump to a
+    // range page's step lands below it there and at 1280px (#328). Its search field keeps its
+    // whole placeholder there and where the compact header ends, where it has the least room.
+    for (const width of [DICTIONARY_HEADER_ROW_WIDTH, DICTIONARY_HEADER_FULL_WIDTH, DESKTOP.width]) {
+        await desktop.resize(width, DESKTOP.height);
+        await desktop.goto(`http://127.0.0.1:${dictionary.port}/dictionary${HEADER_LIST_PAGE}`, 'N5');
+        await checkHeaderSticks(desktop, `dictionary ${HEADER_LIST_PAGE}`, width, true);
+        await checkSearchPlaceholderFits(desktop, `dictionary ${HEADER_LIST_PAGE}`, width);
+        await checkThemeButton(desktop, `http://127.0.0.1:${dictionary.port}/dictionary`, width, false);
+        await checkAnchorBelowHeader(desktop, `http://127.0.0.1:${dictionary.port}/dictionary${ANCHOR_PAGE.path}`, `dictionary ${ANCHOR_PAGE.path}#${ANCHOR_PAGE.anchor}`, width, ANCHOR_PAGE.anchor, ANCHOR_PAGE.ready);
+    }
+    await desktop.resize(DESKTOP.width, DESKTOP.height);
     for (const path of ASIDE_LIST_PAGES) {
         await desktop.goto(`http://127.0.0.1:${dictionary.port}/dictionary${path}`, 'JLPT');
         await checkEntryGlossColumn(desktop, `dictionary ${path}, its aside`, DESKTOP.width, true, '.entry-list--stacked');
     }
     for (const path of SOURCE_CREDIT_PAGES) await checkSourceCreditGap(desktop, `http://127.0.0.1:${dictionary.port}/dictionary`, path, DESKTOP.width, false);
+    // A word's kanji order fact on the line of its row at 1280px too, where every fact is on one row.
+    for (const entry of ORDER_STEP_PAGES) {
+        await desktop.goto(`http://127.0.0.1:${dictionary.port}/dictionary${entry.path}`, entry.ready);
+        await checkOrderStepFact(desktop, entry, DESKTOP.width);
+    }
     for (const width of [DESKTOP.width, FULL_PAGE_WIDTH]) {
         await desktop.resize(width, DESKTOP.height);
         await checkDictionaryWordFullPage(desktop, `http://127.0.0.1:${dictionary.port}/dictionary`, width);
@@ -3782,6 +3991,15 @@ try {
     await checkDrillWalk(desktop, `http://127.0.0.1:${srs.port}`, DESKTOP.width);
     await checkChapterDrillGap(desktop, `http://127.0.0.1:${srs.port}`, DESKTOP.width);
     await checkPointDrillInHeader(desktop, `http://127.0.0.1:${srs.port}`, DESKTOP.width);
+    // Between md and lg (#328): the header sticks and the word page's tab row sticks right under it.
+    await desktop.resize(TABLET_WIDTH, DESKTOP.height);
+    await desktop.goto(`http://127.0.0.1:${srs.port}/vocab/${LONG_SYNONYMS_WORD}`, 'Meanings');
+    await checkHeaderSticks(desktop, `srs /vocab/${LONG_SYNONYMS_WORD}`, TABLET_WIDTH, true);
+    await openWordTab(desktop, `srs /vocab/${LONG_SYNONYMS_WORD}`, TABLET_WIDTH, 'Synonyms');
+    await desktop.until(SYNONYMS_OPEN, 'the Synonyms tab');
+    await desktop.evaluate<number>(EXPAND_SYNONYMS);
+    await checkStickyTabs(desktop, `srs /vocab/${LONG_SYNONYMS_WORD}`, TABLET_WIDTH, 'Related');
+    await openWordTab(desktop, `srs /vocab/${LONG_SYNONYMS_WORD}`, TABLET_WIDTH, 'Dict');
     await desktop.close();
     await checkWelcomeDesktop(chrome, `http://127.0.0.1:${srs.port}`);
     for (const { width, height } of SETUP_LINK_SCREENS) await checkSetupLinkCount(chrome, `http://127.0.0.1:${srs.port}`, width, height);
@@ -3839,6 +4057,9 @@ try {
         await tab.goto(`${app}/listening`, 'Watching ·');
         await tab.until(`document.body.innerText.includes('Completed')`, 'a completed title in the library');
         await measure(tab, 'srs /listening, watching and completed titles', width);
+        await tab.until(PAGED_LIST, 'the listening library over pages');
+        await checkHeaderSticks(tab, 'srs /listening', width, false);
+        await checkAppBackToTop(tab, 'srs /listening', width, true);
         // After the library: skipping intro cards marks words known, which reorders it.
         await checkIntroOpensAtTop(tab, app, width, height);
         await checkIntroCard(tab, app, width, height);
@@ -3938,7 +4159,11 @@ try {
             await tab.goto(`http://127.0.0.1:${dictionary.port}/dictionary${path}`, 'JLPT');
             await checkHeaderSearch(tab, `dictionary ${path}`, width, 'dictionary');
         }
+        // On a phone the theme button shares the header's search row with the field (#331).
+        await tab.goto(`http://127.0.0.1:${dictionary.port}/dictionary${HEADER_SEARCH_PAGES[0]}`, 'JLPT');
+        await checkSearchPlaceholderFits(tab, `dictionary ${HEADER_SEARCH_PAGES[0]}`, width);
         await checkSearchPage(tab, `http://127.0.0.1:${dictionary.port}/dictionary`, width);
+        await checkThemeButton(tab, `http://127.0.0.1:${dictionary.port}/dictionary`, width, true);
         for (const page of DICTIONARY_PAGES) {
             await tab.goto(`http://127.0.0.1:${dictionary.port}/dictionary${page.path}`, page.ready);
             await measure(tab, `dictionary ${page.path}`, width, DICTIONARY_TAP_TARGETS);
@@ -3950,6 +4175,8 @@ try {
             if (LEVEL_TILE_PAGES.includes(page.path)) await checkLevelTiles(tab, `dictionary ${page.path}`, width);
             if (LEVEL_NAV_PAGES.includes(page.path)) await checkLevelNavRows(tab, `dictionary ${page.path}`, width);
             await checkListFirstScreen(tab, `dictionary ${page.path}`, page.path, width);
+            if (DICTIONARY_LIST_PAGES.includes(page.path)) await checkHeaderSticks(tab, `dictionary ${page.path}`, width, false);
+            await checkDictionaryBackToTop(tab, `dictionary ${page.path}`, page.path, width);
         }
         if (width === LIST_FIRST_SCREEN.width) {
             for (const page of DICTIONARY_LIST_SHAPES) {
@@ -3963,29 +4190,23 @@ try {
             await tab.goto(`http://127.0.0.1:${dictionary.port}/dictionary${path}`, 'JLPT');
             await checkLocaleSwitch(tab, `dictionary ${path}`, width);
         }
-        for (const path of PANEL_STEP_PAGES) {
-            await tab.goto(`http://127.0.0.1:${dictionary.port}/dictionary${path}`, 'JLPT');
-            await checkAppPanelAction(tab, `dictionary ${path}`, width);
-            await checkAppPanelAfterMeanings(tab, `dictionary ${path}`, width);
+        for (const entry of ORDER_STEP_PAGES) {
+            await tab.goto(`http://127.0.0.1:${dictionary.port}/dictionary${entry.path}`, entry.ready);
+            await measure(tab, `dictionary ${entry.path}`, width, DICTIONARY_TAP_TARGETS);
+            await checkOrderStepFact(tab, entry, width);
         }
-        for (const { path, ready } of PANEL_WORD_PAGES) {
+        for (const { path, ready } of COURSE_STEP_PAGES) {
             await tab.goto(`http://127.0.0.1:${dictionary.port}/dictionary${path}`, ready);
-            await measure(tab, `dictionary ${path}`, width, DICTIONARY_TAP_TARGETS);
-            await checkAppPanelWords(tab, `dictionary ${path}`, width);
-        }
-        for (const { path, ready, above = false } of PANEL_GAP_PAGES) {
-            await tab.goto(`http://127.0.0.1:${dictionary.port}/dictionary${path}`, ready);
-            await checkAppPanelGaps(tab, `dictionary ${path}`, width, above);
-            if (path.startsWith('/kanji/')) await checkCourseStepLinks(tab, `dictionary ${path}`, width);
+            await checkCourseStepLinks(tab, `dictionary ${path}`, width);
         }
         for (const { path, ready } of STUDY_WAYS_PAGES) {
             await tab.goto(`http://127.0.0.1:${dictionary.port}/dictionary${path}`, ready);
             await checkStudyWays(tab, `dictionary ${path}`, width);
             if (width === VIEWPORTS[0].width) await checkStudyWaysHelpOpen(tab, `dictionary ${path}`, width, height);
         }
-        for (const home of PANEL_HOME_PAGES) {
+        for (const home of HOME_PAGES) {
             await tab.goto(`http://127.0.0.1:${dictionary.port}/dictionary${home.path}`, home.ready);
-            await checkAppPanelHeadingGap(tab, `dictionary ${home.path}`, width);
+            await checkHomePage(tab, `dictionary ${home.path}`, width);
         }
         await checkDictionaryWordTabs(tab, `http://127.0.0.1:${dictionary.port}/dictionary`, width);
         await checkFormsOneLine(tab, `http://127.0.0.1:${dictionary.port}/dictionary`, width);
@@ -4012,4 +4233,4 @@ if (failures.length) {
     for (const failure of failures) console.error(`[check-layout] ${failure}`);
     fail(`${failures.length} layout problem(s) in ${checked} pages. See docs/DESIGN_SYSTEM.md; fix the page, never the check.`);
 }
-console.log(`[check-layout] ${checked} pages at ${VIEWPORTS.map(v => `${v.width}px`).join(' and ')}: no sideways scroll, nothing under 12px, inputs 16px, tap targets 44px, a kanji's course steps 44px linked or not, sentence words not underlined or spaced apart (margin or padding), example sentences not ruled, a word page's tabs 44px, the dictionary's word page tabbed as the app's on a phone (each hash landing on its section alone, at the page top, a reload keeping its scroll, its synonym search reading meanings, not labels) and one full page at 1280px, the kanji and grammar pages tabbed on a phone and one capped full page from 1024px, in the app and in the dictionary (its Words and Examples searched by their English, every section search's placeholder whole at 320px, a Sentences query holding as the page crosses into tabs), furigana over kanji, on one line and apart, Japanese in list rows and word readings unbroken, a closest synonym's heading on one line in the dictionary, a word list's gloss in its column (1280px) or on its own line across the row (phones, a word page's aside), a section's source credit set off from what comes before it, the language switcher small and neutral, the app panel's action on one line with a four-digit step, its Japanese words unbroken where they fit and wrapped inside it where they do not, 40px above what follows it on every page type (and under Meanings on a word page) and on the home page 16px under its heading, a kanji's linked course steps underlined, a kanji's readings each on one line, the update banner's controls 44px, setup's decisions above the kanji grid and a way back to them from its end, setup opened from a dictionary link with its order and count on a 568 or 667px phone's screen, a word page's essentials on a small phone's first screen, a list page's first screen within the rows its budget counts, a new word's intro with its example sentence, its words out of the Tab order, its reading's play button undimmed, its sentence centred on its translation with its button right after it (and at 1280px on the headword), a word learned in kana's intro, a long headword's intro on one line inside its card, and Skip and Learn on the first screen at 720 and 812 tall, opening at its top on a smaller phone, play buttons at the first line of what they play (in the dictionary too, named, 44px, with its player, none on a kanji page, a clip stopped when a tab or a closed disclosure hides its button), its tab row running to the screen's edge with a tab cut there when it scrolls (at either end and after choosing any tab), stuck once scrolled to and the open tab in its view, a tab chosen there (or the open one tapped again) opening at its top, Your study's phone grid on a studied word, its header status on one line at 1280px, no Review now on a due word, a due grammar point saying Due now once, a #synonyms link opening the Synonyms tab, its rows' shared senses wrapped, not cut off, a sentence word keeping its hover as its lookup card opens, a sentence word's lookup sheet in the viewport with a 44px Close and 44px links, review pacing's end tooltips on screen, its slider stepped twice by the keyboard, five key steps written as one history entry, a step saved on Tab away and on a reload straight after it, and a plain change saved.`);
+console.log(`[check-layout] ${checked} pages at ${VIEWPORTS.map(v => `${v.width}px`).join(' and ')}: no sideways scroll, nothing under 12px, inputs 16px, tap targets 44px, a kanji's course steps 44px linked or not, sentence words not underlined or spaced apart (margin or padding), example sentences not ruled, a word page's tabs 44px, the dictionary's word page tabbed as the app's on a phone (each hash landing on its section alone, at the page top, a reload keeping its scroll, its synonym search reading meanings, not labels) and one full page at 1280px, the kanji and grammar pages tabbed on a phone and one capped full page from 1024px, in the app and in the dictionary (its Words and Examples searched by their English, every section search's placeholder whole at 320px, the header's search placeholder whole on a phone beside the theme button, a Sentences query holding as the page crosses into tabs), furigana over kanji, on one line and apart, Japanese in list rows and word readings unbroken, a closest synonym's heading on one line in the dictionary, a word list's gloss in its column (1280px) or on its own line across the row (phones, a word page's aside), a section's source credit set off from what comes before it, the language switcher small and neutral, the app panel's action on one line with a four-digit step, its Japanese words unbroken where they fit and wrapped inside it where they do not, 40px above what follows it on every page type (and under Meanings on a word page) and on the home page 16px under its heading, a kanji's linked course steps underlined, a kanji's readings each on one line, the update banner's controls 44px, setup's decisions above the kanji grid and a way back to them from its end, setup opened from a dictionary link with its order and count on a 568 or 667px phone's screen, a word page's essentials on a small phone's first screen, a list page's first screen within the rows its budget counts, a new word's intro with its example sentence, its words out of the Tab order, its reading's play button undimmed, its sentence centred on its translation with its button right after it (and at 1280px on the headword), a word learned in kana's intro, a long headword's intro on one line inside its card, and Skip and Learn on the first screen at 720 and 812 tall, opening at its top on a smaller phone, play buttons at the first line of what they play (in the dictionary too, named, 44px, with its player, none on a kanji page, a clip stopped when a tab or a closed disclosure hides its button), its tab row running to the screen's edge with a tab cut there when it scrolls (at either end and after choosing any tab), stuck once scrolled to and the open tab in its view, a tab chosen there (or the open one tapped again) opening at its top, Your study's phone grid on a studied word, its header status on one line at 1280px, no Review now on a due word, a due grammar point saying Due now once, a #synonyms link opening the Synonyms tab, its rows' shared senses wrapped, not cut off, a sentence word keeping its hover as its lookup card opens, a sentence word's lookup sheet in the viewport with a 44px Close and 44px links, review pacing's end tooltips on screen, its slider stepped twice by the keyboard, five key steps written as one history entry, a step saved on Tab away and on a reload straight after it, and a plain change saved.`);

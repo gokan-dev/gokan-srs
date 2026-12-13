@@ -56,6 +56,8 @@
     {/if}
 
     {@render children()}
+    <!-- A long page's "Back to top" goes here, the content's last line: BACK_TO_TOP_MARK (lib/backToTop.ts). -->
+    <div data-back-to-top=""></div>
   </div>
 </main>
 

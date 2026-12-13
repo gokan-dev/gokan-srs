@@ -78,20 +78,6 @@ export function groupByChapter<T>(entries: readonly { chapter: ChapterRef | null
     return groups;
 }
 
-/**
- * The group the app panel follows: the first whose end is at least `rows` rows down the page, so
- * the panel is always below the list's first screen (lib/budgets.ts, FIRST_SCREEN_ROWS), never
- * above it; the last group on a page shorter than that.
- */
-export function panelAfterGroup(groups: readonly { items: readonly unknown[] }[], rows: number): number {
-    let seen = 0;
-    for (const [index, group] of groups.entries()) {
-        seen += group.items.length;
-        if (seen >= rows) return index;
-    }
-    return groups.length - 1;
-}
-
 /** The example a level page shows under a point: its first curated one, else its first from the corpus. */
 export function levelExampleOf(point: GrammarPoint, mined: readonly GrammarExample[] | null): GrammarExample | undefined {
     return point.examples.at(0) ?? mined?.at(0);

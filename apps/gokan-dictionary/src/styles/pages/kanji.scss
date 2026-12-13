@@ -5,7 +5,6 @@
 
 @use '../tokens' as *;
 
-@include app-panel;
 @include detail-tabs;
 @include entry-facts;
 @include section-search;

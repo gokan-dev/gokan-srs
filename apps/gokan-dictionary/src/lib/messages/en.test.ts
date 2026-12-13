@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { KANJI_ORDERS, kanjiOrder, type GrammarChapter, type KanjiOrder } from '@gokan/dataset-schema';
-import { grammarPoint, kanji, panelCopyPerOrder, vocabulary } from '../../test/fixtures';
+import { grammarPoint, kanji, appCopyPerOrder, vocabulary } from '../../test/fixtures';
 import { en } from './en';
 import type { LinkedText } from './index';
 import { zhHans } from './zh-hans';
@@ -268,47 +268,56 @@ describe('meta.error', () => {
     });
 });
 
-describe('appPanel', () => {
+describe('studyWays app copy', () => {
     const kklc = kanjiOrder('kklc');
 
-    it('names the step at which a word becomes readable, the word marked as Japanese', () => {
-        const copy = en.appPanel.word('学生', { order: kklc, step: 212 });
-        expect(copy.text).toEqual(['You can read ', { text: '学生', lang: 'ja' }, ' after step 212 of KKLC. Gokan teaches words in the order of the kanji you know.']);
-        // The link starts the learner with step 212 known: their first new kanji is the next one.
-        expect(copy.action).toBe('Start after step 212');
-    });
-
-    it('counts the words knowing an order up to a kanji\'s step unlocks, and on a range page leaves the count to its intro', () => {
-        expect(en.appPanel.kanji('学', { order: kklc, step: 212 }, 1450).text.at(-1)).toContain('the 1,450 words those kanji unlock');
-        const range = en.appPanel.range({ order: kanjiOrder('jlpt'), step: 400 });
+    it('on a range page leaves the word count to its intro, and starts the learner after its last step', () => {
+        const range = en.studyWays.appRange({ order: kanjiOrder('jlpt'), step: 400 });
         expect(range.text).toEqual(['Know the JLPT kanji order up to step 400? Gokan starts you with the words those kanji unlock.']);
         expect(range.action).toBe('Start after step 400');
     });
 
     it('names an order by its prose name: a derived order or a card set in lower case with "the", a book as titled', () => {
-        expect(en.appPanel.word('学生', { order: kanjiOrder('frequency'), step: 412 }).text.at(-1)).toContain('after step 412 of the kanji frequency order.');
-        expect(en.appPanel.order(kanjiOrder('frequency')).text).toEqual(['Study vocabulary with the kanji frequency order: Gokan teaches each word once you know its kanji.']);
-        expect(en.appPanel.order(kanjiOrder('kanjiFlashcards')).text).toEqual(['Study vocabulary with the White Rabbit kanji cards: Gokan teaches each word once you know its kanji.']);
-        expect(en.appPanel.range({ order: kanjiOrder('rtkLegacy'), step: 300 }).text).toEqual(['Know RTK (1st to 5th editions) up to step 300? Gokan starts you with the words those kanji unlock.']);
-        expect(en.appPanel.order(kklc).text[0]).toContain('with KKLC:');
+        expect(en.studyWays.appOrder(kanjiOrder('frequency')).text).toEqual(['Study vocabulary with the kanji frequency order, from your first kanji.']);
+        expect(en.studyWays.appOrder(kanjiOrder('kanjiFlashcards')).text).toEqual(['Study vocabulary with the White Rabbit kanji cards, from your first kanji.']);
+        expect(en.studyWays.appRange({ order: kanjiOrder('rtkLegacy'), step: 300 }).text).toEqual(['Know RTK (1st to 5th editions) up to step 300? Gokan starts you with the words those kanji unlock.']);
+        expect(en.studyWays.appOrder(kklc).text[0]).toContain('with KKLC,');
     });
 });
 
-// Every catalog, every order: the panel's sentences name an order by a name that reads inside a
+describe('appPoints', () => {
+    // One entry, read by the home page's app section and the "In Gokan SRS" card (#327).
+    it('says in three short lines what the app adds, in every catalog', () => {
+        expect(en.appPoints).toHaveLength(3);
+        expect(zhHans.appPoints).toHaveLength(en.appPoints.length);
+    });
+});
+
+describe("a word's kanji order fact (#327)", () => {
+    it('names the order by its search name and the step, the name marked in its language', () => {
+        expect(en.vocab.kanjiOrder.step(kanjiOrder('kklc'), 212)).toEqual(['KKLC step 212']);
+        expect(en.vocab.kanjiOrder.step(kanjiOrder('frequency'), 1873)).toEqual(['Kanji frequency order step 1873']);
+        expect(en.vocab.kanjiOrder.step(kanjiOrder('maniette'), 12)).toEqual([{ text: 'Les Kanjis dans la tête', lang: 'fr' }, ' step 12']);
+        // Chinese: the English name marked, and the link's English page said (英文).
+        expect(zhHans.vocab.kanjiOrder.step(kanjiOrder('kklc'), 212)).toEqual([{ text: 'KKLC', lang: 'en' }, ' 第 212 步（英文）']);
+    });
+});
+
+// Every catalog, every order: the app card's sentences name an order by a name that reads inside a
 // sentence (English's proseName, Chinese's searchName), never its short label ("Frequency", "RTK,
 // older editions").
-describe.each([['en', en, (order: KanjiOrder) => order.proseName], ['zh-hans', zhHans, (order: KanjiOrder) => order.searchName]] as const)('%s appPanel, every order', (_locale, messages, nameOf) => {
+describe.each([['en', en, (order: KanjiOrder) => order.proseName], ['zh-hans', zhHans, (order: KanjiOrder) => order.searchName]] as const)('%s studyWays app copy, every order', (_locale, messages, nameOf) => {
     const proseOf = (copy: { text: LinkedText; action: string }) => [...copy.text.map(part => (typeof part === 'string' ? part : part.text)), copy.action].join('');
 
     it.each(KANJI_ORDERS.map(order => [order.id, order] as const))('%s', (_id, order) => {
         const at = { order, step: 7 };
-        const outputs = [messages.appPanel.word('学生', at), messages.appPanel.kanji('学', at, 3), messages.appPanel.range(at), messages.appPanel.order(order)].map(proseOf);
+        const outputs = [messages.studyWays.appRange(at), messages.studyWays.appOrder(order)].map(proseOf);
         const name = nameOf(order);
         expect(name).not.toContain(',');
         // Mid-sentence, an article is lower case: "with the kanji frequency order".
         expect(name).not.toMatch(/^The /);
         // Maniette's name is a French title: a run marked French, in either catalog.
-        if (order.id === 'maniette') for (const copy of [messages.appPanel.word('学生', at), messages.appPanel.order(order)]) expect(copy.text).toContainEqual({ text: name, lang: 'fr' });
+        if (order.id === 'maniette') for (const copy of [messages.studyWays.appRange(at), messages.studyWays.appOrder(order)]) expect(copy.text).toContainEqual({ text: name, lang: 'fr' });
         for (const output of outputs) {
             expect(output).toContain(name);
             if (!name.includes(order.label)) expect(output.replaceAll(name, '')).not.toContain(order.label);
@@ -316,67 +325,45 @@ describe.each([['en', en, (order: KanjiOrder) => order.proseName], ['zh-hans', z
     });
 });
 
-// Every order's panel copy, written out once so a reviewer reads all eleven and a change to an
+// Every order's app card copy, written out once so a reviewer reads all eleven and a change to an
 // article or a name (each order's proseName) shows in the diff.
 // A marked run reads {lang:text}.
-describe('appPanel copy per order', () => {
+describe('studyWays app copy per order', () => {
     it('reads well for every order', () => {
-        expect(panelCopyPerOrder(en)).toMatchInlineSnapshot(`
+        expect(appCopyPerOrder(en)).toMatchInlineSnapshot(`
           "kklc:
-            You can read {ja:学生} after step 1234 of KKLC. Gokan teaches words in the order of the kanji you know. [Start after step 1234]
-            {ja:学} is step 1234 of KKLC. Know this far? Gokan starts you with the 5,678 words those kanji unlock. [Start after step 1234]
             Know KKLC up to step 1234? Gokan starts you with the words those kanji unlock. [Start after step 1234]
-            Study vocabulary with KKLC: Gokan teaches each word once you know its kanji. [Start with this order]
+            Study vocabulary with KKLC, from your first kanji. [Start with this order]
           rtk:
-            You can read {ja:学生} after step 1234 of RTK. Gokan teaches words in the order of the kanji you know. [Start after step 1234]
-            {ja:学} is step 1234 of RTK. Know this far? Gokan starts you with the 5,678 words those kanji unlock. [Start after step 1234]
             Know RTK up to step 1234? Gokan starts you with the words those kanji unlock. [Start after step 1234]
-            Study vocabulary with RTK: Gokan teaches each word once you know its kanji. [Start with this order]
+            Study vocabulary with RTK, from your first kanji. [Start with this order]
           jlpt:
-            You can read {ja:学生} after step 1234 of the JLPT kanji order. Gokan teaches words in the order of the kanji you know. [Start after step 1234]
-            {ja:学} is step 1234 of the JLPT kanji order. Know this far? Gokan starts you with the 5,678 words those kanji unlock. [Start after step 1234]
             Know the JLPT kanji order up to step 1234? Gokan starts you with the words those kanji unlock. [Start after step 1234]
-            Study vocabulary with the JLPT kanji order: Gokan teaches each word once you know its kanji. [Start with this order]
+            Study vocabulary with the JLPT kanji order, from your first kanji. [Start with this order]
           frequency:
-            You can read {ja:学生} after step 1234 of the kanji frequency order. Gokan teaches words in the order of the kanji you know. [Start after step 1234]
-            {ja:学} is step 1234 of the kanji frequency order. Know this far? Gokan starts you with the 5,678 words those kanji unlock. [Start after step 1234]
             Know the kanji frequency order up to step 1234? Gokan starts you with the words those kanji unlock. [Start after step 1234]
-            Study vocabulary with the kanji frequency order: Gokan teaches each word once you know its kanji. [Start with this order]
+            Study vocabulary with the kanji frequency order, from your first kanji. [Start with this order]
           kanjiKana:
-            You can read {ja:学生} after step 1234 of Kanji & Kana. Gokan teaches words in the order of the kanji you know. [Start after step 1234]
-            {ja:学} is step 1234 of Kanji & Kana. Know this far? Gokan starts you with the 5,678 words those kanji unlock. [Start after step 1234]
             Know Kanji & Kana up to step 1234? Gokan starts you with the words those kanji unlock. [Start after step 1234]
-            Study vocabulary with Kanji & Kana: Gokan teaches each word once you know its kanji. [Start with this order]
+            Study vocabulary with Kanji & Kana, from your first kanji. [Start with this order]
           kanjiInContext:
-            You can read {ja:学生} after step 1234 of Kanji in Context. Gokan teaches words in the order of the kanji you know. [Start after step 1234]
-            {ja:学} is step 1234 of Kanji in Context. Know this far? Gokan starts you with the 5,678 words those kanji unlock. [Start after step 1234]
             Know Kanji in Context up to step 1234? Gokan starts you with the words those kanji unlock. [Start after step 1234]
-            Study vocabulary with Kanji in Context: Gokan teaches each word once you know its kanji. [Start with this order]
+            Study vocabulary with Kanji in Context, from your first kanji. [Start with this order]
           rtkLegacy:
-            You can read {ja:学生} after step 1234 of RTK (1st to 5th editions). Gokan teaches words in the order of the kanji you know. [Start after step 1234]
-            {ja:学} is step 1234 of RTK (1st to 5th editions). Know this far? Gokan starts you with the 5,678 words those kanji unlock. [Start after step 1234]
             Know RTK (1st to 5th editions) up to step 1234? Gokan starts you with the words those kanji unlock. [Start after step 1234]
-            Study vocabulary with RTK (1st to 5th editions): Gokan teaches each word once you know its kanji. [Start with this order]
+            Study vocabulary with RTK (1st to 5th editions), from your first kanji. [Start with this order]
           henshall:
-            You can read {ja:学生} after step 1234 of Henshall. Gokan teaches words in the order of the kanji you know. [Start after step 1234]
-            {ja:学} is step 1234 of Henshall. Know this far? Gokan starts you with the 5,678 words those kanji unlock. [Start after step 1234]
             Know Henshall up to step 1234? Gokan starts you with the words those kanji unlock. [Start after step 1234]
-            Study vocabulary with Henshall: Gokan teaches each word once you know its kanji. [Start with this order]
+            Study vocabulary with Henshall, from your first kanji. [Start with this order]
           kanjiFlashcards:
-            You can read {ja:学生} after step 1234 of the White Rabbit kanji cards. Gokan teaches words in the order of the kanji you know. [Start after step 1234]
-            {ja:学} is step 1234 of the White Rabbit kanji cards. Know this far? Gokan starts you with the 5,678 words those kanji unlock. [Start after step 1234]
             Know the White Rabbit kanji cards up to step 1234? Gokan starts you with the words those kanji unlock. [Start after step 1234]
-            Study vocabulary with the White Rabbit kanji cards: Gokan teaches each word once you know its kanji. [Start with this order]
+            Study vocabulary with the White Rabbit kanji cards, from your first kanji. [Start with this order]
           tuttleCards:
-            You can read {ja:学生} after step 1234 of the Tuttle kanji cards. Gokan teaches words in the order of the kanji you know. [Start after step 1234]
-            {ja:学} is step 1234 of the Tuttle kanji cards. Know this far? Gokan starts you with the 5,678 words those kanji unlock. [Start after step 1234]
             Know the Tuttle kanji cards up to step 1234? Gokan starts you with the words those kanji unlock. [Start after step 1234]
-            Study vocabulary with the Tuttle kanji cards: Gokan teaches each word once you know its kanji. [Start with this order]
+            Study vocabulary with the Tuttle kanji cards, from your first kanji. [Start with this order]
           maniette:
-            You can read {ja:学生} after step 1234 of {fr:Les Kanjis dans la tête}. Gokan teaches words in the order of the kanji you know. [Start after step 1234]
-            {ja:学} is step 1234 of {fr:Les Kanjis dans la tête}. Know this far? Gokan starts you with the 5,678 words those kanji unlock. [Start after step 1234]
             Know {fr:Les Kanjis dans la tête} up to step 1234? Gokan starts you with the words those kanji unlock. [Start after step 1234]
-            Study vocabulary with {fr:Les Kanjis dans la tête}: Gokan teaches each word once you know its kanji. [Start with this order]"
+            Study vocabulary with {fr:Les Kanjis dans la tête}, from your first kanji. [Start with this order]"
         `);
     });
 });

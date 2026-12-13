@@ -6,7 +6,7 @@
 
 import { headwordOf, secondaryForm } from '@gokan/dataset-schema';
 import type { GrammarChapter, GrammarPoint, KeigoKind, Kanji, KanjiOrder, Vocabulary } from '@gokan/dataset-schema';
-import { orderNameLang } from '../kanjiOrders';
+import { orderNameRun } from '../kanjiOrders';
 import type { RomajiSpoken } from '../romaji';
 import { searchablePattern, truncate } from '../seo';
 import { wordTextSummary } from '../senses';
@@ -79,6 +79,7 @@ export const zhHans: Messages = {
     jlptLevel,
     chrome: {
         skipLink: '跳到正文',
+        backToTop: '回到顶部',
         siteTitleWord: '日语词典',
         mainNav: '主导航',
         sections: { vocab: '词汇', kanji: '汉字', grammar: '语法' },
@@ -93,9 +94,10 @@ export const zhHans: Messages = {
             { text: 'Gokan SRS', ...links.srs },
             `${AFTER_LINK}。`,
         ],
-        search: { label: '搜索词典', placeholder: '搜索词汇、汉字和语法', results: '搜索结果' },
+        search: { label: '搜索词典', placeholder: '搜索词汇、汉字和语法' },
         hideFurigana: '隐藏注音',
         showFurigana: '显示注音',
+        theme: { dark: '使用深色主题', light: '使用浅色主题' },
         play: word => `播放${word}`,
         playSentence: '播放例句',
         voiceCredit: credit => ['语音：', { text: credit.text, lang: 'ja', href: credit.href }, '。'],
@@ -125,45 +127,30 @@ export const zhHans: Messages = {
             { text: 'Gokan SRS', ...links.srs },
             `${AFTER_LINK}按间隔重复学习。`,
         ],
-        appHeading: '用 Gokan SRS 学习',
-    },
-    // The app is in English, and every panel says so: a step's panel in its sentence, right after
-    // "Gokan" (ENGLISH_PAGES), so its action fits one line at 320px with a four-digit step; every
-    // other panel on its action (AFTER_LINK). An order's name is English's (Maniette's French), marked.
-    appPanel: {
-        word: (word, { order, step }) => ({
-            text: ['学完 ', { text: order.searchName, lang: orderNameLang(order) }, ` 的第 ${step} 步，就能读`, { text: word, lang: 'ja' }, `。Gokan（${ENGLISH_PAGES}）按你认识的汉字的顺序教词汇。`],
-            action: `从第 ${step} 步之后开始`,
-        }),
-        kanji: (character, { order, step }, unlocked) => ({
-            text: [{ text: character, lang: 'ja' }, '是 ', { text: order.searchName, lang: orderNameLang(order) }, ` 的第 ${step} 步。已经学到这里了？Gokan（${ENGLISH_PAGES}）会从这些汉字能读的 ${count(unlocked, 'word')}开始。`],
-            action: `从第 ${step} 步之后开始`,
-        }),
-        range: ({ order, step }) => ({
-            text: ['已经学到 ', { text: order.searchName, lang: orderNameLang(order) }, ` 的第 ${step} 步了？Gokan（${ENGLISH_PAGES}）会从这些汉字能读的词开始。`],
-            action: `从第 ${step} 步之后开始`,
-        }),
-        order: order => ({
-            text: ['按 ', { text: order.searchName, lang: orderNameLang(order) }, ' 的顺序学词汇：认识一个词的所有汉字后，Gokan 就教这个词。'],
-            action: `开始学习${AFTER_LINK}`,
-        }),
-        grammar: {
-            text: ['在真实例句中以填空方式练习这个句型，按它自己的复习计划安排。'],
-            action: `试用 Gokan SRS${AFTER_LINK}`,
+        studyLists: '学习词表',
+        listTiles: {
+            vocabJlpt: { title: 'JLPT 词汇', meta: 'N5 至 N1 · Anki 牌组', blurb: '一个级别的所有词，列在一张表里。' },
+            kanjiJlpt: { title: 'JLPT 汉字', meta: `N5 至 N1 · ${ENGLISH_PAGES}`, blurb: '一个级别的所有汉字，附常用词。' },
+            grammarJlpt: { title: 'JLPT 语法', meta: `N5 至 N1 · ${ENGLISH_PAGES}`, blurb: '一个级别的所有句型，附例句。' },
+            frequency: { title: '最常用词', meta: '前 1,000 至 10,000 · Anki 牌组', blurb: '最常见的词，按出现频率排列。' },
         },
-        grammarLevel: {
-            text: ['在真实例句中以填空方式按这个顺序练习这些句型，每个句型按它自己的复习计划安排。'],
-            action: `试用 Gokan SRS${AFTER_LINK}`,
-        },
-        home: {
-            text: ['告诉 Gokan 你用的汉字教材和学到哪里，它就安排你能读的词，附例句和语法练习。'],
-            action: `试用 Gokan SRS${AFTER_LINK}`,
-        },
-        general: {
-            text: ['Gokan 按你认识的汉字的顺序教日语词汇，并用间隔重复安排复习。'],
+        // The app and its screenshots are in English (ENGLISH_PAGES on its button, AFTER_LINK).
+        app: {
+            heading: '用 Gokan SRS 学习',
+            lead: `告诉 Gokan（${ENGLISH_PAGES}）你用的汉字教材和学到哪里，它就安排你能读的词。`,
+            shots: {
+                'gokan-srs-hub': { alt: 'Gokan SRS 主页的截图', caption: '今天的复习和新词。' },
+                'gokan-srs-grammar-library': { alt: 'Gokan SRS 语法库的截图', caption: '语法库，每个语法点都标出你的学习状态。' },
+                'gokan-srs-statistics': { alt: 'Gokan SRS 统计页的截图', caption: '你的统计：增长和 JLPT 覆盖率。' },
+            },
             action: `试用 Gokan SRS${AFTER_LINK}`,
         },
     },
+    appPoints: [
+        '输入读音和释义，小的拼写错误可以容忍。',
+        '例句朗读，以及语法练习。',
+        '按你认识的汉字的顺序学新词。',
+    ],
     vocabIndex: {
         intro: wordCount => `${grouped(wordCount)} 个有中文释义的日语单词，附读音和例句。可以浏览 JLPT 词汇表或最常用词表，或直接搜索。`,
         levelBlurbs: {
@@ -239,10 +226,14 @@ export const zhHans: Messages = {
         orderHeading: '学习这个顺序',
         rangeHeading: '学习这些步骤',
         app: '在 Gokan SRS 中',
-        appPoints: [
-            '输入读音和释义，小的拼写错误可以容忍。',
-            '例句朗读，以及语法练习。',
-        ],
+        appOrder: order => ({
+            text: ['按 ', orderNameRun(order, 'searchName', 'zh-hans'), ' 的顺序学词汇，从你认识的第一个汉字开始。'],
+            action: `开始学习${AFTER_LINK}`,
+        }),
+        appRange: ({ order, step }) => ({
+            text: ['已经学到 ', orderNameRun(order, 'searchName', 'zh-hans'), ` 的第 ${step} 步了？Gokan（${ENGLISH_PAGES}）会从这些汉字能读的词开始。`],
+            action: `从第 ${step} 步之后开始`,
+        }),
         anki: '在 Anki 中',
         ankiOrder: '同样的顺序，做成固定的牌组，使用你自己的 Anki 设置。',
         ankiRange: ({ first, last }, next) => `第 ${first} 至 ${last} 步，做成固定的牌组。${next ? `第 ${next.first} 至 ${next.last} 步的文件接着它，没有重复的词。` : ''}`,
@@ -318,6 +309,8 @@ export const zhHans: Messages = {
         forMeaning: n => `词义 ${n}`,
         synonymsNotListed: n => `另有 ${count(n, 'synonym')}，较不接近，此处未列出。`,
         closeness: { interchangeable: '可以互换', close: '在此义上相近', distinct: '不可互换' },
+        // An order's search name is English's (KKLC, Kanji frequency order), marked; its step page is English's, so the link says so.
+        kanjiOrder: { label: '汉字顺序', step: (order, step) => [orderNameRun(order, 'searchName', 'zh-hans'), ` 第 ${step} 步${AFTER_LINK}`] },
         howCommon: {
             label: '常用程度',
             bands: { 'Very common': '非常常用', Common: '常用', 'Less common': '较少用', Rare: '罕用' },

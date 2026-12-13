@@ -11,8 +11,8 @@
 //     breakpoint has to be a Sass variable or it gets retyped in every file that responds to it.
 //
 //   - CSS custom properties (--accent, --surface, ...) for values that must change at RUNTIME.
-//     The dark theme swaps them under a prefers-color-scheme query, which build-time variables
-//     cannot express. They are declared once, in app.scss's :root, with the same values as
+//     The dark theme swaps them (dark-theme, below: the system's scheme or the reader's choice),
+//     which build-time variables cannot express. They are declared once, in app.scss's :root, with the same values as
 //     gokan-srs's index.css (docs/DESIGN_SYSTEM.md, Dictionary).
 //
 // So: colours are custom properties, geometry and type stacks are Sass variables, and nothing
@@ -28,8 +28,18 @@ $space-5: 2.5rem;
 $space-6: 3rem;
 
 // -- Breakpoints ------------------------------------------------------------
-/// Phones end here: below it the header takes two rows and the search panel the whole screen.
+/// Phones end here: below it the search panel takes the whole screen.
 $bp-narrow: 40rem;
+/// From here the header is one row (logo, nav, the search field, the theme button) and sticks;
+/// below it, two rows, the search field and the button on the second, scrolling away. Past
+/// $bp-narrow, since the row must leave the field its whole placeholder beside the 44px theme
+/// button (#331; measured by check:layout at this width).
+$bp-header-row: 43rem;
+/// Up to here the header is the phone's compact one (app.scss, .site-header-inner): the logo 語感
+/// alone, the nav in the small size, the items a small gap apart. From $bp-header-row the header is
+/// one row whose search field takes what the logo, nav and theme button leave, so the full header
+/// waits until the field keeps its whole placeholder beside them (measured by check:layout at both ends).
+$bp-header-compact: 54rem;
 /// Point at which a wide page's lists split into columns.
 $bp-wide: 56rem;
 /// Every detail page's switch (a word's, a kanji's and a grammar point's): below it a row
@@ -44,6 +54,10 @@ $radius: 0.375rem;
 $radius-pill: 999px;
 /// The smallest comfortable touch target.
 $target: 2.75rem;
+// The header's height from $bp-header-row, where it is one row and sticks (app.scss, .site-header): its
+// tallest item (a nav link, the search field: $target), its padding and its bottom rule. In-page
+// jumps land below it (scroll-padding-top).
+$header-height: calc(#{$target} + 2 * #{$space-1} + 1px);
 
 // -- Measure ----------------------------------------------------------------
 /// Reading measure for text-heavy pages.
@@ -80,6 +94,25 @@ $text-3xl: 1.875rem;
 $motion: 150ms ease-in-out;
 
 // -- Mixins -----------------------------------------------------------------
+
+/// Rules for the dark theme (#331), written once and emitted under both of its selectors: the
+/// system's dark scheme unless the reader chose light, and the reader's dark choice always
+/// (data-theme on <html>, set before the first paint: lib/theme.ts). At the top level, its content
+/// is :root's own declarations (the dark colours) or rules for elements in the page. Screen only: a
+/// printed page is always light (app.scss, Print).
+@mixin dark-theme {
+  @media screen and (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      @content;
+    }
+  }
+
+  @media screen {
+    :root[data-theme="dark"] {
+      @content;
+    }
+  }
+}
 
 /// A box that is an object (a tile, an entry in a grid of objects), not a page section.
 @mixin surface($padding: $space-2) {
@@ -187,29 +220,12 @@ $motion: 150ms ease-in-out;
   white-space: nowrap;
 }
 
-/// The app panel (pages/AppPanel.svelte), once per page after what the reader came for: a quiet accent edge, as
-/// the accent marks an action, and one button-styled link. A mixin each page sheet with a panel
-/// includes (vocab, kanji, grammar, kanji-orders, home) rather than an app.scss rule, so the
-/// stylesheet every page loads stays within its budget.
-@mixin app-panel {
-  .app-panel {
-    @include surface;
-    // A section's gap below, on every page type: the next element is a section on some, not on
-    // a word page (check:layout).
-    margin: $space-3 0 $space-5;
-    border-left: 3px solid var(--accent);
-
-    p {
-      margin: 0 0 $space-2;
-      max-width: 36rem;
-
-      [lang="ja"] {
-        @include whole-japanese;
-      }
-    }
-  }
-
-  .app-panel-action {
+/// The one filled button on a page, a way into the app (#327): the home page's app section and a
+/// kanji order's "In Gokan SRS" card (StudyWays.svelte). The accent fills it, as the accent marks an
+/// action. A mixin the two page sheets include rather than an app.scss rule, so the stylesheet every
+/// page loads stays within its budget.
+@mixin app-action {
+  .app-action {
     display: inline-flex;
     align-items: center;
     min-height: $target;
@@ -376,6 +392,17 @@ $motion: 150ms ease-in-out;
       gap: 0 $space-1;
       margin: 0;
     }
+
+    // A fact that links (a word's kanji order step, #327): a 44px target, its label centred in it,
+    // the box overhanging its line evenly, so the label stays on the row's line and the row keeps
+    // its height (check:layout, checkOrderStepFact). The link's words go in one span: a flex box
+    // drops the leading space of a text run after an inline element ("KKLC第", rc.6's zh fact).
+    dd > a {
+      display: inline-flex;
+      align-items: center;
+      min-height: $target;
+      margin-block: calc((1lh - #{$target}) / 2);
+    }
   }
 
   // How common, as four signal bars: neutral, a fact about the subject, never accent. The band's name
@@ -499,6 +526,27 @@ $motion: 150ms ease-in-out;
 
 @mixin narrow {
   @media (max-width: #{$bp-narrow - 0.01rem}) {
+    @content;
+  }
+}
+
+/// The header in two rows, below $bp-header-row: phones, and a little past them.
+@mixin header-stacked {
+  @media (max-width: #{$bp-header-row - 0.01rem}) {
+    @content;
+  }
+}
+
+/// The header in one row, sticky ($bp-header-row).
+@mixin header-row {
+  @media (min-width: $bp-header-row) {
+    @content;
+  }
+}
+
+/// The compact header, phones included ($bp-header-compact).
+@mixin compact-header {
+  @media (max-width: #{$bp-header-compact - 0.01rem}) {
     @content;
   }
 }

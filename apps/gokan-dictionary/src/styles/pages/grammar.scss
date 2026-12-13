@@ -6,7 +6,6 @@
 
 @use '../tokens' as *;
 
-@include app-panel;
 @include detail-tabs;
 @include play-buttons;
 @include section-search;

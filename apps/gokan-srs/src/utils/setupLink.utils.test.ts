@@ -36,6 +36,12 @@ describe('parseSetupLink', () => {
         expect(parseSetupLink('?utm_source=dictionary&utm_content=footer').source).toBe('dictionary-footer');
     });
 
+    it("still names the app panel's placements, gone from the dictionary (#327): links to them stay in caches and search snippets", () => {
+        for (const placement of ['word', 'kanji', 'grammar', 'level']) {
+            expect(parseSetupLink(`?utm_source=dictionary&utm_content=${placement}`).source).toBe(`dictionary-${placement}`);
+        }
+    });
+
     it('counts any other source as direct, so a stray value cannot invent one', () => {
         expect(parseSetupLink('?utm_source=dictionary&utm_content=sidebar').source).toBe('direct');
         expect(parseSetupLink('?utm_source=dictionary').source).toBe('direct');

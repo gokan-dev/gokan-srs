@@ -8,6 +8,9 @@
     /** The linked page's language when it is not the page's own (`pageLocale().linkLang`: an English page from another locale). */
     hreflang?: string;
   }
+
+  /** From this many columns a row waits for the wide measure (`tiles--wide`). */
+  export const WIDE_COLUMNS = 4;
 </script>
 
 <script lang="ts">
@@ -17,12 +20,16 @@
    * one by hand (enforced: `one-tile`). `--tiles` sets the columns, from the count unless `columns`
    * says otherwise (app.scss, .tiles). `levels` is a row of the five JLPT levels above an N5 to N1
    * row of its page's own (a filter, a jump): two to a row on a phone, so the two rows of levels do
-   * not fill the first screen.
+   * not fill the first screen. A row of four or more is `tiles--wide`: two to a row from a phone
+   * up to the wide measure, where a quarter of a tablet's width breaks a title word by word
+   * ("Kanji learning orders", #327).
    */
   let { tiles, columns = tiles.length, levels = false }: { tiles: readonly Tile[]; columns?: number; levels?: boolean } = $props();
+
+  const classes = $derived(['tiles', ...(levels ? ['tiles--levels'] : []), ...(columns >= WIDE_COLUMNS ? ['tiles--wide'] : [])].join(' '));
 </script>
 
-<ul class={levels ? 'tiles tiles--levels' : 'tiles'} style={`--tiles: ${columns}`}>
+<ul class={classes} style={`--tiles: ${columns}`}>
   {#each tiles as tile (tile.href)}
     <li>
       <a class="tile" href={tile.href} hreflang={tile.hreflang}>

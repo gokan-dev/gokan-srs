@@ -288,19 +288,20 @@ logo (enforced, `no-tracking-wide`); use `type-label` instead. Weights in use: 4
     `layout="column"`): Learn this word, or the status and the one due phrase. No Review now: a
     due word is reviewed in the next session. This line is the only place on the page that says "Due now". At 375x667 and 320x568 the
     headword, reading, summary gloss and status line are on the first screen (`check:layout`).
-  - The tab row: Dict, Sentences, Synonyms, Kanji, Related, Study, each only when it has
-    content, no counts in the labels (each panel's result line gives them). `TabNav` in its
-    page mode. Once the header has scrolled away the row sticks at the viewport's top (the app
-    header does not stick), on the page background with its `divider` line; a tab chosen while
-    it is stuck brings its panel's top just under the row, one chosen while it is in place does
-    not scroll, and the open tab tapped again while it is stuck goes back to its panel's top. On
-    a phone the row scrolls sideways inside itself, the open tab kept in view; the page never
-    does. The row runs to the screen's edges (its tabs padded back in line with the page), so
-    the tabs scroll under the edge and a tab cut there shows there is more: choosing a tab
-    scrolls the row so a tab is cut at each edge with more behind it (`check:layout`, from
-    either end, for every tab). Every tab but Dict has a hash (`#sentences`, `#synonyms`, `#kanji`,
-    `#related`, `#study`), replaced as a tab is chosen; the page opens on the hash's tab, else the
-    tab last chosen this browser session, else Dict (`initialWordTab`).
+  - The tab row: Dict, Sentences, Synonyms, Kanji, Related, Study, each only when it has content,
+    no counts in the labels (each panel's result line gives them). `TabNav` in its page mode.
+    Scrolled past its place the row sticks: under the app header between `md` and `lg` (where the
+    header sticks, `md:top-(--app-header-height)`, its row and its border), at the viewport's top below
+    `md` (where the header has scrolled away), on the page background with its `divider` line; a
+    tab chosen while it is stuck brings its panel's top just under the row, one chosen while it is
+    in place does not scroll, and the open tab tapped again while it is stuck goes back to its
+    panel's top. On a phone the row scrolls sideways inside itself, the open tab kept in view; the
+    page never does. The row runs to the screen's edges (its tabs padded back in line with the
+    page), so the tabs scroll under the edge and a tab cut there shows there is more: choosing a
+    tab scrolls the row so a tab is cut at each edge with more behind it (`check:layout`, from
+    either end, for every tab). Every tab but Dict has a hash (`#sentences`, `#synonyms`,
+    `#kanji`, `#related`, `#study`), replaced as a tab is chosen; the page opens on the hash's
+    tab, else the tab last chosen this browser session, else Dict (`initialWordTab`).
   - Dict: Meanings (3 common senses, then "Show all N meanings" in place, rare ones under a
     "Rare and archaic" label), a keigo line ("Humble form of いる", each plain word a link in the
     line's face, gothic; "Beautified word", the kind alone; a pair's side, "Said of your own family
@@ -402,7 +403,26 @@ logo (enforced, `no-tracking-wide`); use `type-label` instead. Weights in use: 4
   tab bar (Study, Vocabulary, Grammar, Stats, More); `/about` before setup has no tab bar.
 - **Session focus mode** (`/quiz`, `/grammar`): no nav links, no bottom tab bar, no
   search field - just the logo (links to the hub), a search icon, and an "End session"
-  ghost button.
+  ghost button. Its header does not stick.
+- **The header sticks on desktop, not on phones** (both apps, issue #328). Where the header is one
+  row, the app's from `md` (`h-16` and its border) and the dictionary's from 43rem
+  (`$bp-header-row`), it stays at the top of the viewport (`sticky top-0`, on the page
+  background, its `divider` line setting it off from the content scrolling under it), so the next lookup or section is in reach from the
+  bottom of a long page. On a phone it scrolls away: the dictionary's is two rows there, about a
+  sixth of a small screen, and the app's bottom tab bar already reaches every section from any
+  scroll position. Instead a long list ends with a plain "Back to top" (no icon, a 44px target):
+  in the app under every paged list below `md`, drawn by `Pagination` itself as a `TextButton` (a
+  button, so the URL's hash, a detail page's tab, is never touched); in the dictionary a link on
+  every width, the page's last line after its level links, on any list page whose list is paged or
+  runs past its first screen (`FIRST_SCREEN_ROWS`, section 8). What sticks under the header sticks
+  under it (`BELOW_HEADER`, `top-0 md:top-(--app-header-height)`, the header's row and its border: a
+  detail page's tab row, the kanji grid's toolbar), and in-page jumps land below it
+  (`scroll-padding-top` on the root at its height, from the same width). Popovers, the search's
+  results and sheets (`z-50`) stay above it (`z-30` in the app). Rejected: a floating back-to-top
+  button (it only takes the reader up, floats over the content, and in the dictionary would need a
+  script on every page), and a header that hides on scroll down (a scroll listener on every page).
+  `check:layout` holds the header at the top at 1280px (and the dictionary's at 688px, 43rem, still one
+  row), gone at 320 and 375px, a jump landing below it, and the links.
 - Footer ("About Gokan SRS", "Dictionary", "What's new", and the version in `type-meta` on
   the right) on every non-session page on desktop; its links are in the mobile More sheet,
   and the version is on About and What's new; `/about` before setup shows the footer at
@@ -656,8 +676,11 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
 (rules: AGENTS.md, Design rules; layout of the stylesheets: ARCHITECTURE.md).
 
 - **Tokens**: the same values as the table in section 2, written once in
-  `src/styles/app.scss` (`:root`, and a `prefers-color-scheme: dark` block: the dictionary
-  follows the system theme and has no toggle). Geometry and type stacks are Sass variables
+  `src/styles/app.scss` (`:root`, and the dark values in one `dark-theme` block, the
+  `_tokens.scss` mixin that emits it under the system's dark scheme unless the reader chose light,
+  `:root:not([data-theme="light"])`, and under the reader's dark choice always,
+  `:root[data-theme="dark"]`; screen only, so a printed page stays light). `color-scheme` follows
+  the colours. Geometry and type stacks are Sass variables
   in `_tokens.scss`, which emits no CSS; the font stacks reach the CSS once, as
   `--font-serif`/`--font-sans`/`--font-mincho`/`--font-gothic`.
 - **Colour language**: as section 2. Accent is a link, an action, focus or the current
@@ -723,7 +746,7 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   side, every link a 44px target, "+N more" linking the plain word's page; Common patterns, up to 5
   in a wrapping row, each pattern in mincho with its sentence count in the meta style, as text,
   since the dictionary has no filtered Sentences view;
-  the app panel; Examples, 2 sentences; Forms, the dictionary's own, a verb's or an
+  Examples, 2 sentences; Forms, the dictionary's own, a verb's or an
   adjective's table right under Examples, so how the word conjugates sits beside how it is used;
   the grid and the other forms are one table with two bodies, so one label column (auto layout, so
   the longest form keeps its width and the other forms start under Plain) and a row's gap between them; below 40rem every row stacks, its
@@ -800,7 +823,7 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   the JLPT lists" in its place when it has no level), then the facts row (`.entry-facts`, the
   `entry-facts` mixin, shared with the word page): How common (the four-bar meter and the band on
   the kanji scale, "Top 100 kanji", as the app's), School grade, Strokes, Radical. Sections, in the
-  app's names and order: **Kanji** (the app panel; Components; Common words, the 5 most common and
+  app's names and order: **Kanji** (Components; Common words, the 5 most common and
   "All N words →" to Words, in tabs only; In kanji courses: each book, its step under it reading
   "Step 212" on every row, linked to the range page of that order holding it when the book has
   one, a linked step underlined at rest so it is not told from a plain one by colour alone
@@ -817,7 +840,7 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
 - **Grammar page** (`pages/GrammarPage.svelte`, #257): the app grammar page's sections in its
   order. Header as before: the title, its romaji, the JLPT and formality chips, the chapter.
   **Point** (Formation, the one boxed block; the short explanation as the lead, the long one in
-  place under it, "Read the full explanation"; the app panel; When to use; 2 examples, curated
+  place under it, "Read the full explanation"; When to use; 2 examples, curated
   first, then the corpus's for a point with none curated, and "All N examples →" to Examples, in
   tabs only; N counts every corpus example, as "Corpus examples (N)" does, not only the 25 shipped), **Examples** (`#examples`: every curated example, then the
   corpus's in "Corpus examples (N)", searchable when there are more than 5 or any from the corpus),
@@ -840,36 +863,49 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   the page's language. A page with buttons credits the voice in its footer, one line, the credit in
   Japanese linked to the voice's terms. Rules: the `play-buttons` mixin, in the word and grammar
   sheets (`check:layout`: named, 44px, at the first line, at 320, 375 and 1280px).
-- **App panel** (`pages/AppPanel.svelte`, #244): once per page, after what the reader came
-  for, never above it: right after the header where the header holds it (a kanji's meanings and
-  readings); on a word page after the Meanings section, so the definition comes first, on a
-  phone most of all (`check:layout`); on the home page, a short section under the hero; on a
-  grammar page after the Formation block and its lead line, so two accent-edged boxes never stack
-  and Formation stays first. On the surface with a divider border and a
-  3px accent left edge, the accent marking the action. One sentence in body text, then one
-  button-styled link (accent fill, `accent-contrast` text, 44px tall), its label short enough
-  for one line at 320px with a four-digit step ("Start after step 99"; `check:layout` measures
-  it on an English and a Chinese word page). On a Chinese page a step's action carries no
-  （英文）: its sentence says it, right after "Gokan" (Gokan（英文页面）). A Japanese word in the
-  sentence never breaks across lines where it fits one, and one wider than the line wraps inside
-  the panel rather than scrolling the page (an `inline-block` at `max-width: 100%`, never
-  `nowrap`; `check:layout`, with a long headword). The panel stands 40px (`$space-5`) above what
-  follows it on every page type, a section's gap, and on a word page 40px under Meanings too
-  (`.entry-main > .app-panel`; elsewhere the header's own margin sets the gap above;
-  `check:layout`, a word, kanji, order, range and grammar page). Never a popup, a dismiss
-  button or a carousel. Its rules are the `app-panel` mixin (`_tokens.scss`), included by each
-  page sheet that shows it: in `app.scss` they took the shared stylesheet past its budget of the time (10 KB raw).
+- **Where the app is presented** (#327): in one place, the home page, and nowhere in the reading
+  flow. No word, kanji, grammar or list page carries a panel, a banner or a filled button for the
+  app: #244's app panel (a surface with an accent edge and the page's only filled button, after
+  Meanings or under the header) weighed as much as what the reader came for and read as an ad, and
+  `check:conventions` refuses it (`no-app-panel`). The home page's **Study with Gokan SRS** is a
+  plain section (no surface, no accent edge) after what is here: an h2, one sentence and three
+  short lines on what the app adds (a bulleted list), in the secondary ink at the reading width
+  (36rem), then three screenshots of the app (the hub large on the left, the grammar library and
+  the statistics smaller, one above the other at its right; stacked on a phone), each with a
+  divider border, `rounded-md` and a tertiary caption under it, then one button-styled link
+  (`app-action`: accent fill, `accent-contrast` text, 44px tall, `rounded-md`) to the app's root.
+  Each screenshot is its light and dark still, both in the markup, lazy, with their sizes: the
+  theme shown displays one (`theme-image-light`, `theme-image-dark`, below). A kanji order's and
+  range's "Study this order" (below) keeps its "In Gokan SRS" card, with the same three lines and
+  the same button: there studying the order is the page's subject. Otherwise only the footer's line
+  and the home page's About line link the app; the header has none. A word page keeps the fact
+  the panel stated, as one of its header facts: "Kanji order: KKLC step 212", an accent text link
+  (a 44px target, `check:layout`) to that step on its range page, between How common and Textbooks.
+  The `app-action` mixin (`_tokens.scss`) is included by the two sheets that show the button
+  (home, kanji orders): in `app.scss` it would weigh on every page.
 - **Shared between page sheets**: a rule two page types use goes in `app.scss`, unless most
   pages would carry it for nothing (every page downloads `app.scss`, and it counts in every page's
   blocking stylesheets' budget); then it is a mixin in `_tokens.scss` (`glyph-tiles`, `entry-gloss`,
-  `stacked-entries`, `app-panel`, `play-buttons`, `kanji-reading-list`) included by each page sheet, so the
+  `stacked-entries`, `app-action`, `play-buttons`, `kanji-reading-list`) included by each page sheet, so the
   source stays one copy. Enforced: `check:conventions` (`one-page-rule`) fails on a rule (same selector, same
   declarations) written in two page sheets.
 - **Frame**: "Skip to content" is the first focusable element of every page. The header's
   inner container is the wide measure (960px) on every page, so it lines up with the entry
-  pages. Wide screens: one row (logo, nav, search on the right). Phones (below 40rem): at
-  most two rows, the logo shortened to 語感 beside the nav, then the search field; the home
-  page's hero is its search field, so the header leaves its own out. Nav links, pager
+  pages. From 43rem (`$bp-header-row`): one row that never wraps (logo, nav, then the search field
+  taking the rest, up to 24rem, and the theme button), sticky at the top (`$header-height`;
+  section 5, The header sticks on desktop). Up to 54rem (`$bp-header-compact`) the header is
+  compact, phones included: the logo shortened to 語感 (the word kept for screen readers), the nav
+  in the small size, the items 8px apart, so the one-row header's search field keeps its whole
+  placeholder beside the theme button (`check:layout` measures it at 688px and 864px; with the
+  button the row first fits at 43rem, not the phones' 40rem). On a phone the field shares its row
+  with the theme button too, and still shows its whole placeholder ("Search the dictionary",
+  short enough for the 320px row: `check:layout` measures it at 320px and 375px as well). Below 43rem (phones, and a little
+  past them): at most two rows, the compact logo beside the nav, then the search field and the
+  theme button, scrolling away with the page; a long list page ends with "Back to top"
+  (`lib/backToTop.ts`: the server hook puts it where `PageLayout` marks, `data-back-to-top`, on a
+  list page whose list is paged or has more rows than `FIRST_SCREEN_ROWS`); the home
+  page's hero is its search field, so the header leaves its own out. The theme button ends the
+  search row (Theme button, below). Nav links, pager
   links, toggles, tiles, disclosure summaries and a link that is its row's one action (a
   kanji's book position, a range step's glyph) are at least 44px tall. On a phone a pager's
   links narrow to 36px wide with a 4px gap (still 44px tall), so a seven-page list's pager
@@ -888,7 +924,9 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   cell; a word with no level has none.
 - **Tiles** (`pages/Tiles.svelte`, `.tiles` in `app.scss`, the only tile: `one-tile`): a list's or a
   section's name, a line of figures and, on a hub, a line on what it is for. One column on a phone,
-  `--tiles` columns from 40rem. A row of the five JLPT levels (`levels`: the grammar and kanji
+  `--tiles` columns from 40rem; a row of four or more (`tiles--wide`) two to a row from 40rem and
+  `--tiles` from the wide measure (56rem), since a quarter of a tablet's width breaks a title word
+  by word. A page sheet places a row (its margin) but never restyles it (`shared-component-style`). A row of the five JLPT levels (`levels`: the grammar and kanji
   indexes, above an N5 to N1 filter or jump row of their own) is two to a row on a phone, so the
   two rows of levels do not fill the first screen (three do not fit "1,232 kanji" on one line at
   320px); `check:layout` holds its rows and one-line figures.
@@ -904,9 +942,9 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   holds that no link of it sits alone on its line at 320 and 375px.
 - **A list's download** (#295, `pages/ListDownload.svelte`, `.list-download` in `app.scss`): on
   every list page (each page of a JLPT vocabulary, kanji or grammar list or a most common words
-  list; a kanji order and its ranges have theirs in "Study this order", below), one line at the end of the intro, before the pager
-  or the app panel: "Download for Anki or a spreadsheet", an underlined text link like any link in
-  running text (never a button: the page's one button-styled link stays the app panel's), its row a
+  list; a kanji order and its ranges have theirs in "Study this order", below), one line at the end of the intro, before the pager:
+  "Download for Anki or a spreadsheet", an underlined text link like any link in running text
+  (never a button: a button-styled link is only ever a way into the app, `app-action`), its row a
   44px tap target, and a `.meta` note beside it saying the file is the whole list, not the page
   ("All 684 words, in this order"; on an order's pages "All 214 words, step by step as the book
   unlocks them"). The note sits beside the link and wraps under it when it does not fit: on a
@@ -918,11 +956,11 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   shows that it opens: closed, it would read as a second link under the download link (only this
   disclosure has one: the others follow the rows they hide). Print hides it with the line.
 - **Study this order** (#321, `pages/StudyWays.svelte`, `kanji-orders.scss`): on a kanji order's
-  page and each range's, after the intro, in place of the app panel and the download line: an h2
+  page and each range's, after the intro, in place of the download line: an h2
   ("Study this order", "Study these steps") over two cards, two ways to study the same order. Each
   card is the surface with a divider border, `rounded-md`, an h3 in the serif face: "In Gokan SRS"
-  carries the app panel's 3px accent edge, its sentence as a paragraph, then two short lines on what
-  the app adds as a list, and its one button-styled link at the card's foot (with the Anki help
+  carries a 3px accent left edge, the accent marking its action, its sentence as a paragraph, then
+  the three short lines on what the app adds as a list (the home page's), and its one button-styled link (`app-action`) at the card's foot (with the Anki help
   open, the cards stop matching heights, so the link stays under its text: `checkStudyWays`); "In Anki" says the deck is the same
   order, fixed, then two download lines ("Recommended deck", "Every word"), each an underlined
   link a 44px tap target with its `.meta` note under it (the deck's word count and what it is,
@@ -934,7 +972,7 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   section and keeps the page's credit line.
 - **Print** (#295, the `@media print` block at the end of `app.scss`): a printed page is its
   heading, its intro and its rows. The header, footer, language switcher, breadcrumb, pager,
-  download line, app panel and the links to other lists are hidden; the colours are the light
+  download line, the app's button and the home page's screenshots, and the links to other lists are hidden; the colours are the light
   theme's on white in any system theme, and a link prints in the ink of the text around it
   (`color: inherit`, so a link in a secondary intro is not darker than its sentence), not underlined. Under the intro a printed list carries one `.meta` line a screen never shows
   (`.print-only`): "Gokan dictionary, gokan-srs.com/dictionary/vocab/jlpt-n5/ · CC BY-SA 4.0", the
@@ -958,8 +996,26 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   (level, frequency band, the pitch in words) inside the gloss's cell, the headword and reading
   centred on the two (`noteInGloss`, `.entry-list--note-in-gloss`); it links the word page's stylesheet,
   which draws the pitch accent. A reading the intro names (きねん or きんえん) never breaks across
-  lines where it fits one, as in the app panel (the `whole-japanese` mixin, `check:layout` on
+  lines where it fits one, as in a study card's sentence (the `whole-japanese` mixin, `check:layout` on
   `/romaji/kinen/`).
+- **Theme button** (issue 331): one icon button in the header, a moon on the light theme and a
+  sun on the dark one, secondary ink, accent on hover, no border or fill, 44px
+  (`pages/ThemeToggle.svelte`). It ends the search row: after the header's field from 43rem, after
+  it on a phone's second row (the field giving up its width); on the home page, whose field is the
+  hero, it ends the header's row from 43rem and the hero's search row below it. A click switches
+  light and dark and stores the theme it switches to in `localStorage`
+  (`gokan-dictionary:theme`), or clears it when that is the system's own theme: a first visit,
+  and a reader who switches back, follow the system, with no third state to pick. The head's
+  pre-paint line sets `data-theme` on `<html>` from the stored choice before the stylesheet paints
+  (nothing when none is stored). The button holds both its names ("Use dark theme", "Use light theme",
+  from the catalog), each drawn as its icon (a mask over the ink, the name pushed out of its box),
+  the stylesheet showing the one for the theme shown, so the button is right before any script
+  runs. Shown only under `@media (scripting: enabled)`: without JavaScript there is no button, and
+  the page follows the system. An image with a light and a dark version (the home page's screenshots of the app) is both `<img>`
+  (`theme-image-light`, `theme-image-dark`, each `loading="lazy"`): the one for the theme shown is
+  displayed, and browsers do not fetch a hidden lazy image (as Chromium and Firefox do), so in them
+  only it is fetched. A click elsewhere then Back shows the stored choice too: a page the
+  back/forward cache restores applies it again on `pageshow` (`applyStoredTheme`).
 - **Furigana toggle**: "Hide furigana" / "Show furigana", in the section header of every
   page with sentences. It sets `furigana-hidden` on `<html>` and remembers the choice in
   `localStorage` (read in a try/catch, shown by default). It lives in the search script

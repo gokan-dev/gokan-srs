@@ -104,14 +104,22 @@ export function wordText(overrides: Partial<WordText> = {}): WordText {
 }
 
 /**
- * A catalog's app panel copy for every kanji order (word, kanji, range, order), one line each,
- * a marked run written {lang:text}: what the catalog tests snapshot, so all eleven orders are read.
+ * A catalog's "In Gokan SRS" copy for every kanji order (a range page's, an order page's), one line
+ * each, a marked run written {lang:text}: what the catalog tests snapshot, so all eleven orders are read.
  */
-export function panelCopyPerOrder(messages: Messages): string {
+export function appCopyPerOrder(messages: Messages): string {
     const shown = (text: LinkedText) => text.map(part => (typeof part === 'string' ? part : part.lang ? `{${part.lang}:${part.text}}` : part.text)).join('');
     return KANJI_ORDERS.map(order => {
         const at = { order, step: 1234 };
-        const copies = [messages.appPanel.word('学生', at), messages.appPanel.kanji('学', at, 5678), messages.appPanel.range(at), messages.appPanel.order(order)];
+        const copies = [messages.studyWays.appRange(at), messages.studyWays.appOrder(order)];
         return [`${order.id}:`, ...copies.map(copy => `  ${shown(copy.text)} [${copy.action}]`)].join('\n');
     }).join('\n');
+}
+
+/**
+ * The placements of a rendered page's links into the app (`data-umami-event-placement`), in page
+ * order: how a test holds that a word, kanji or grammar page has no way in but the footer's (#327).
+ */
+export function appLinkPlacements(markup: string): string[] {
+    return Array.from(markup.matchAll(/data-umami-event="app_link"[^>]*?data-umami-event-placement="([^"]*)"/g), match => match[1]);
 }

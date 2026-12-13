@@ -17,6 +17,16 @@ import type { ChangelogEntry } from '../src/models/release.model';
  */
 export const CHANGELOG: readonly ChangelogEntry[] = [
     {
+        version: '1.81.0',
+        date: '2026-12-13',
+        summary: 'A calmer dictionary, with the app on its home page',
+        changes: [
+            { summary: 'The dictionary shows the app on its home page, with screenshots, instead of in a panel on every entry, and a word page names the kanji order step it comes in at.', issue: 327 },
+            { summary: 'On a computer the header stays at the top as you scroll, in the app and the dictionary, and a long list ends with a Back to top link.', issue: 328 },
+            { summary: 'The dictionary has a theme button in its header, to read it light or dark whatever your system uses, and it remembers your choice across pages.', issue: 331 },
+        ],
+    },
+    {
         version: '1.80.0',
         date: '2026-12-12',
         summary: 'Each kanji order\'s page in the dictionary offers a recommended Anki deck, its words in the order Gokan teaches them, beside the full word list and the app.',

@@ -1,6 +1,6 @@
 // The site's one page-wide script, plain DOM and TypeScript (no framework runtime on any page):
-// the search combobox in the header or the home hero, the /search/ results page, and the
-// furigana toggle. Both search views list one ranking across words, kanji and grammar points
+// the search combobox in the header or the home hero, the /search/ results page, the furigana
+// toggle and the theme button. Both search views list one ranking across words, kanji and grammar points
 // (rankedSearch, the order gokan-srs's header search lists), each row the app's two lines: the
 // thing itself, then its type chip and its gloss. Linked from every page; everything else on the site is static HTML.
 //
@@ -24,6 +24,7 @@ import { kanjiRowMainReadings, kanjiRowMeanings } from '@gokan/dataset-schema';
 import type { SearchGroup } from '@gokan/dataset-schema';
 import type { SearchIndexFile } from '../lib/types';
 import { searchIndexPaths } from '../lib/urls';
+import { applyStoredTheme, switchTheme, THEME_KEY, themeOf, type Theme } from '../lib/theme';
 
 /**
  * Rows drawn at first, and added each time the list's end comes near (an IntersectionObserver on
@@ -213,12 +214,19 @@ function pagedList(hits: IndexRankedHit[], pageSize: number, list: HTMLElement, 
 
 function initCombobox(form: HTMLFormElement): void {
     const input = form.querySelector<HTMLInputElement>('[data-search-input]');
-    const panel = form.querySelector<HTMLElement>('[data-search-panel]');
-    const message = form.querySelector<HTMLElement>('[data-search-message]');
-    const listbox = form.querySelector<HTMLElement>('[data-search-results]');
-    const sentinel = form.querySelector<HTMLElement>('[data-search-more]');
-    const status = form.querySelector<HTMLElement>('[data-search-status]');
-    if (!input || !panel || !message || !listbox || !sentinel || !status) return;
+    if (!input) return;
+    // The page holds the plain form (pages/SearchBox.svelte): the combobox's roles, its live
+    // region and its panel (the message, the listbox, the sentinel after it) are added here.
+    for (const [name, value] of Object.entries({ role: 'combobox', 'aria-expanded': 'false', 'aria-controls': 'search-listbox', 'aria-autocomplete': 'list' })) input.setAttribute(name, value);
+    // Each keeps its data-search-* name, which check:layout finds it by.
+    const status = el('p', { class: 'visually-hidden', role: 'status', 'data-search-status': '' });
+    const message = el('p', { class: 'search-message', 'data-search-message': '' });
+    const listbox = el('div', { id: 'search-listbox', role: 'listbox', 'aria-label': words.results, 'data-search-results': '' });
+    const sentinel = el('div', { class: 'search-more', 'aria-hidden': 'true', 'data-search-more': '' });
+    sentinel.hidden = true;
+    const panel = el('div', { class: 'search-panel', 'data-search-panel': '' }, message, listbox, sentinel);
+    panel.hidden = true;
+    form.append(status, panel);
 
     let active = -1;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -227,13 +235,13 @@ function initCombobox(form: HTMLFormElement): void {
 
     function open(): void {
         // On a phone the panel is fixed below the field and takes the rest of the screen.
-        panel!.style.setProperty('--panel-top', `${input!.getBoundingClientRect().bottom + 8}px`);
-        panel!.hidden = false;
+        panel.style.setProperty('--panel-top', `${input!.getBoundingClientRect().bottom + 8}px`);
+        panel.hidden = false;
         input!.setAttribute('aria-expanded', 'true');
     }
 
     function close(): void {
-        panel!.hidden = true;
+        panel.hidden = true;
         input!.setAttribute('aria-expanded', 'false');
         setActive(-1);
     }
@@ -257,10 +265,10 @@ function initCombobox(form: HTMLFormElement): void {
         paged?.stop();
         paged = null;
         if (!query.trim()) {
-            listbox!.replaceChildren();
-            message!.replaceChildren();
-            status!.textContent = '';
-            sentinel!.hidden = true;
+            listbox.replaceChildren();
+            message.replaceChildren();
+            status.textContent = '';
+            sentinel.hidden = true;
             close();
             return;
         }
@@ -269,16 +277,16 @@ function initCombobox(form: HTMLFormElement): void {
 
         const count = results.hits.length;
         // Every option says its place in the whole list, as only the drawn ones are in it.
-        paged = pagedList(results.hits, PANEL_PAGE_SIZE, listbox!, sentinel!, panel, (hit, index) => {
+        paged = pagedList(results.hits, PANEL_PAGE_SIZE, listbox, sentinel, panel, (hit, index) => {
             const row = rowOf(hit);
             return el('a', linkTo(row.href, {
                 class: 'search-option search-row', role: 'option', id: `search-option-${index}`, tabindex: '-1', 'aria-selected': 'false',
                 'aria-setsize': String(count), 'aria-posinset': String(index + 1),
             }), ...rowCells(row));
         });
-        panel!.scrollTop = 0;
-        message!.replaceChildren(...(count === 0 ? [noResults(results)] : []));
-        status!.textContent = words.status(count);
+        panel.scrollTop = 0;
+        message.replaceChildren(...(count === 0 ? [noResults(results)] : []));
+        status.textContent = words.status(count);
         active = -1;
         input!.removeAttribute('aria-activedescendant');
         open();
@@ -426,8 +434,47 @@ function initFuriganaToggle(): void {
     apply();
 }
 
+// -- Theme button ---------------------------------------------------------------------
+
+/**
+ * The header's theme button (pages/ThemeToggle.svelte, #331): switches between light and dark,
+ * storing the choice, or clearing it when it is the system's own theme (switchTheme). The head's
+ * line applied the stored choice before the first paint, and the stylesheet draws the button for
+ * the theme shown, so only the click is wired here.
+ */
+function initThemeToggle(): void {
+    const root = document.documentElement;
+    const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
+    const system = (): Theme => (systemDark.matches ? 'dark' : 'light');
+    for (const button of document.querySelectorAll<HTMLButtonElement>('.theme-toggle')) {
+        button.addEventListener('click', () => {
+            const { theme, stored } = switchTheme(themeOf(root.dataset.theme) ?? system(), system());
+            if (stored === null) delete root.dataset.theme;
+            else root.dataset.theme = theme;
+            try {
+                if (stored === null) localStorage.removeItem(THEME_KEY);
+                else localStorage.setItem(THEME_KEY, stored);
+            } catch {
+                // Not remembered, but still applied to this page.
+            }
+        });
+    }
+    // A page restored from the back/forward cache keeps the data-theme it had when the reader left
+    // it: after a switch on a later page, Back would show the old theme while the next page opens in
+    // the new one. The stored choice is applied again (the head's line runs only on a fresh load).
+    window.addEventListener('pageshow', event => {
+        if (!event.persisted) return;
+        try {
+            applyStoredTheme(root, localStorage.getItem(THEME_KEY));
+        } catch {
+            // Storage blocked: nothing was stored, the page keeps what it shows.
+        }
+    });
+}
+
 function init(): void {
     initFuriganaToggle();
+    initThemeToggle();
     const form = document.querySelector<HTMLFormElement>('[data-search]');
     if (form) initCombobox(form);
     const resultsRoot = document.querySelector<HTMLElement>('[data-search-page]');

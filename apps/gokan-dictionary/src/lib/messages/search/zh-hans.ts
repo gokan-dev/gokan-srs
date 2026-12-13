@@ -6,6 +6,7 @@ import type { SearchMessages } from './index';
 export const zhHansSearch: SearchMessages = {
     loading: '正在加载词典…',
     unavailable: '搜索暂时无法使用。',
+    results: '搜索结果',
     searching: '正在搜索…',
     emptyQuery: '在搜索框中输入日语单词、假名、罗马字或中文意思。',
     groups: { words: '词汇', kanji: '汉字', grammar: '语法' },

@@ -5,6 +5,7 @@ import { SearchBar } from '../SearchBar';
 import { Button } from '../ui/Button';
 import { SyncStatusIndicator } from './SyncStatusIndicator';
 import { useResponsive } from '../../context/Responsive/useResponsive';
+import { headerClass } from './headerLayout';
 import { HEADER_DESTINATIONS, SETTINGS, isDestinationActive } from '../../utils/navigation.utils';
 
 /** Active: ink text and a 2px accent underline; inactive: secondary text, ink on hover. */
@@ -21,6 +22,7 @@ function navLinkClass(active: boolean): string {
  * - From `md`: logo, the text links, then search and Settings on the right.
  *   Between `md` and `lg` search is an icon that opens the field.
  * - Below `md`: logo and a search icon; the destinations are in the bottom tab bar.
+ * - Sticky from `md`, not below (`headerClass`).
  * - Session focus mode (`/quiz`, `/grammar`): logo, search icon and "End session"
  *   only, which goes to the hub (leaving the activity ends its session).
  */
@@ -31,7 +33,7 @@ export function AppHeader({ focusMode }: { focusMode: boolean }) {
     const searchCollapsed = focusMode || isMobile || isTablet;
 
     return (
-        <header className="w-full border-b border-divider bg-background">
+        <header className={headerClass(focusMode)} data-sticky-header={focusMode ? undefined : ''}>
             <div className="max-w-5xl mx-auto px-4 md:px-6 h-14 md:h-16 flex items-center gap-3 md:gap-6">
                 <Link to="/" className="shrink-0 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
                     <Logo compact />

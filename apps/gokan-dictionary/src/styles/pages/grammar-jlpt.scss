@@ -1,9 +1,7 @@
 // A JLPT grammar list page (GrammarJlptPage.svelte, #293) only: each point's example sentence under
-// its row, smaller than on the point's own page so a row stays a row, and the app panel.
+// its row, smaller than on the point's own page so a row stays a row.
 
 @use '../tokens' as *;
-
-@include app-panel;
 
 // Under the row's link, in line with its text (the link's own inline padding).
 .grammar-list > li > p {

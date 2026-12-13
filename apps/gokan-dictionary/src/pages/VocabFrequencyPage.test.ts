@@ -83,7 +83,7 @@ describe('VocabCommonPage', () => {
 
     it('links each list as a tile, with its words and ranks, and says where the ranking comes from', () => {
         const body = html(VocabCommonPage, hub);
-        expect(hrefsIn(/<ul class="tiles"[^>]*>(.*?)<\/ul>/.exec(body)?.[1] ?? '')).toEqual(FREQUENCY_TIER_RANGES.map(tier => urls.vocabFrequencyPath(tier.top)));
+        expect(hrefsIn(/<ul class="tiles[^"]*"[^>]*>(.*?)<\/ul>/.exec(body)?.[1] ?? '')).toEqual(FREQUENCY_TIER_RANGES.map(tier => urls.vocabFrequencyPath(tier.top)));
         expect(text(body)).toContain('701 words, ranked 1,001\u00a0to\u00a02,000');
         expect(body).toContain('<a href="https://jpdb.io">JPDB</a>');
     });

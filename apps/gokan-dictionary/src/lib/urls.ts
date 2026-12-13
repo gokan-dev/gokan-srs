@@ -12,6 +12,7 @@
 // syncs into. See site.ts's BASE_PATH comment.
 
 import { kanjiOrderSlug, type KanjiOrderId } from '@gokan/dataset-schema';
+import { APP_SHOTS_DIR } from './appShots';
 import { localePrefix, type Locale } from './locale';
 import { BASE_PATH, SITE_ORIGIN } from './site';
 
@@ -151,6 +152,11 @@ export function assetPath(distRelativeFile: string): string {
  */
 export function faviconPath(): string {
     return `${BASE_PATH}/favicon.svg`;
+}
+
+/** A screenshot of the app (lib/appShots.ts), the file the asset build copied: the same in every locale. */
+export function appShotPath(file: string): string {
+    return `${BASE_PATH}/${APP_SHOTS_DIR}/${file}`;
 }
 
 /**

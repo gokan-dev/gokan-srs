@@ -36,8 +36,11 @@ export interface HomePageProps {
 /** VocabPage.svelte */
 export interface VocabPageProps {
   vocab: Vocabulary;
-  /** The step of an order the word comes in at, for the app panel (wordOrderStep); none when no order unlocks it. */
-  orderStep: OrderStep | null;
+  /**
+   * The step of an order the word comes in at (wordOrderStep), with its order's length for the
+   * step's link (stepHref): a header fact linking that step (#327). None when no order unlocks it.
+   */
+  orderStep: (OrderStep & { orderLength: number }) | null;
   components: VocabSummary[];
   parents: VocabSummary[];
   /** Already ordered and capped (lib/sentenceOrder.ts). */
@@ -143,12 +146,6 @@ export interface KanjiPageProps {
   kanjiWithPages: ReadonlySet<string>;
   /** Each learning order's length: a book position links to its range page when the book is an order. */
   orderLengths: ReadonlyMap<KanjiOrderId, number>;
-  /**
-   * The kanji's step in an order (kanjiOrderStep), for the app panel, with how many words a learner
-   * can read on reaching it; none when no order teaches it or its step unlocks no word yet (the panel
-   * then says its general sentence).
-   */
-  orderStep: (OrderStep & { unlocked: number }) | null;
 }
 
 /** KanjiIndexPage.svelte */
@@ -232,8 +229,6 @@ export interface GrammarJlptPageProps {
   level: number;
   /** This page's points in teaching order, under the chapter that teaches each, each with one example. */
   groups: LevelPageGroup<GrammarExampleRow>[];
-  /** The group the app panel follows: below the list's first screen (panelAfterGroup). */
-  panelAfter: number;
   /** The level's point count across every page. */
   total: number;
   page: number;
