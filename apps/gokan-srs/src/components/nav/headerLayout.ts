@@ -15,8 +15,12 @@ export function headerClass(focusMode: boolean): string {
     return `w-full border-b border-divider bg-background${focusMode ? '' : ' md:sticky md:top-0 md:z-30'}`;
 }
 
+/** The id of the app's `<main>` (`MAIN_CONTENT_PROPS`). */
+export const MAIN_CONTENT_ID = 'main-content';
+
 /**
  * The app's `<main>` (App.tsx), focusable from script only (`tabIndex={-1}`): where "Back to top"
  * (Pagination) moves focus, so the next Tab starts at the top of the page, not after the pager.
+ * The tests that stand in for it build theirs from these, so they hold what App.tsx draws.
  */
-export const MAIN_CONTENT_ID = 'main-content';
+export const MAIN_CONTENT_PROPS = { id: MAIN_CONTENT_ID, tabIndex: -1 } as const;

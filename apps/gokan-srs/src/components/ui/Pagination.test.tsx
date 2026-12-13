@@ -3,7 +3,7 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { MAIN_CONTENT_ID } from '../nav/headerLayout';
+import { MAIN_CONTENT_PROPS } from '../nav/headerLayout';
 import { Pagination } from './Pagination';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -29,8 +29,7 @@ describe('Pagination', () => {
         window.scrollTo = scrollTo;
         // The app's <main> (App.tsx), focusable from script only.
         const main = document.createElement('main');
-        main.id = MAIN_CONTENT_ID;
-        main.tabIndex = -1;
+        Object.assign(main, MAIN_CONTENT_PROPS);
         document.body.appendChild(main);
         const container = document.createElement('div');
         main.appendChild(container);
