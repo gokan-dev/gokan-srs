@@ -291,7 +291,7 @@ logo (enforced, `no-tracking-wide`); use `type-label` instead. Weights in use: 4
   - The tab row: Dict, Sentences, Synonyms, Kanji, Related, Study, each only when it has content,
     no counts in the labels (each panel's result line gives them). `TabNav` in its page mode.
     Scrolled past its place the row sticks: under the app header between `md` and `lg` (where the
-    header sticks, `md:top-[calc(4rem+1px)]`, its row and its border), at the viewport's top below
+    header sticks, `md:top-(--app-header-height)`, its row and its border), at the viewport's top below
     `md` (where the header has scrolled away), on the page background with its `divider` line; a
     tab chosen while it is stuck brings its panel's top just under the row, one chosen while it is
     in place does not scroll, and the open tab tapped again while it is stuck goes back to its
@@ -415,7 +415,7 @@ logo (enforced, `no-tracking-wide`); use `type-label` instead. Weights in use: 4
   button, so the URL's hash, a detail page's tab, is never touched); in the dictionary a link on
   every width, the page's last line after its level links, on any list page whose list is paged or
   runs past its first screen (`FIRST_SCREEN_ROWS`, section 8). What sticks under the header sticks
-  under it (`BELOW_HEADER`, `top-0 md:top-[calc(4rem+1px)]`, the header's row and its border: a
+  under it (`BELOW_HEADER`, `top-0 md:top-(--app-header-height)`, the header's row and its border: a
   detail page's tab row, the kanji grid's toolbar), and in-page jumps land below it
   (`scroll-padding-top` on the root at its height, from the same width). Popovers, the search's
   results and sheets (`z-50`) stay above it (`z-30` in the app). Rejected: a floating back-to-top

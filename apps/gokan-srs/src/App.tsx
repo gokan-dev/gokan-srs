@@ -9,6 +9,7 @@ import { Routes, Route, useNavigate, useLocation, Navigate } from 'react-router-
 import { AppHeader } from './components/nav/AppHeader';
 import { BottomTabBar } from './components/nav/BottomTabBar';
 import { AppFooter } from './components/nav/AppFooter';
+import { MAIN_CONTENT_ID } from './components/nav/headerLayout';
 import { isSessionPath, vocabPath, WHATS_NEW } from './utils/navigation.utils';
 import { ResumeSessionBar } from './components/ResumeSessionBar';
 import { StorageFullBanner } from './components/StorageFullBanner';
@@ -114,7 +115,8 @@ const AppScreens: React.FC<{ setupLink: SetupLink }> = ({ setupLink }) => {
 
             {/* Screen content */}
             {/* A session card is top-aligned on a phone, so it stays above the keyboard. */}
-            <main className={`flex-1 flex flex-col items-center ${focusMode ? 'p-4 md:px-6 md:pt-6 justify-start md:justify-center' : 'justify-start'}`}>
+            {/* Focusable from script only: "Back to top" (Pagination) moves focus here. */}
+            <main id={MAIN_CONTENT_ID} tabIndex={-1} className={`flex-1 flex flex-col items-center focus:outline-none ${focusMode ? 'p-4 md:px-6 md:pt-6 justify-start md:justify-center' : 'justify-start'}`}>
                 <Suspense fallback={<Loader title="Loading..." />}>
                     {/* Before setup the only routes are About and What's new: the route elements
                         below read progress, which does not exist yet. Nor does PageRenderedSignal
