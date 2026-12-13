@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
+import { MAIN_CONTENT_ID } from '../components/nav/headerLayout';
 import { isCardReplay, isReplayKey } from './useQuizFocusManagement';
 
 const key = (overrides: Partial<Parameters<typeof isReplayKey>[0]> = {}) =>
@@ -42,6 +43,18 @@ describe('isCardReplay', () => {
         expect(isCardReplay(pressFrom(overlay), card)).toBe(false);
         card.remove();
         overlay.remove();
+    });
+
+    it('replays from the app\'s <main>, which a click beside the card focuses', () => {
+        const main = document.createElement('main');
+        main.id = MAIN_CONTENT_ID;
+        main.tabIndex = -1;
+        const card = document.createElement('form');
+        main.appendChild(card);
+        document.body.append(main);
+
+        expect(isCardReplay(pressFrom(main), card)).toBe(true);
+        main.remove();
     });
 
     it('leaves a press something else already handled', () => {

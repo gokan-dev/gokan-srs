@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useRef } from 'react';
 import type { DependencyList } from 'react';
+import { MAIN_CONTENT_ID } from '../components/nav/headerLayout';
 
 interface UseQuizFocusManagementOptions {
     /** True once an answer has been submitted and feedback is being shown for the current question. */
@@ -33,14 +34,18 @@ export function isReplayKey(event: Pick<KeyboardEvent, 'altKey' | 'ctrlKey' | 'm
 
 /**
  * True when a replay key press is the card's: not already handled, and from inside the card (its
- * `root`) or from nowhere in particular (the page itself). A press in a lookup card, a sheet or a
- * menu opened over the card belongs to that overlay.
+ * `root`) or from nowhere in particular (the page itself: the body, or the app's `<main>`, which is
+ * focusable for Back to top, so a click beside the card focuses it). A press in a lookup card, a
+ * sheet or a menu opened over the card belongs to that overlay.
  */
 export function isCardReplay(event: KeyboardEvent, root: Element | null): boolean {
     if (!isReplayKey(event) || event.defaultPrevented) return false;
     const { target } = event;
     if (!root || !(target instanceof Node)) return true;
-    return root.contains(target) || target === document.body || target === document.documentElement;
+    return root.contains(target)
+        || target === document.body
+        || target === document.documentElement
+        || (target instanceof Element && target.id === MAIN_CONTENT_ID);
 }
 
 /**
