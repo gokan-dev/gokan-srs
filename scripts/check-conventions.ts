@@ -14,6 +14,7 @@ import { looseIssueReadLines } from './lib/releaseMembers';
 import { agentCiWaitProblems, missedEvents, strandedListenerKeys, workflowEvents } from './lib/workflowYaml';
 import { listItemDropsRole } from './lib/listItemRole';
 import { ENGLISH_TEXT, leadingTextOf } from './lib/leadingText';
+import { leafRules, sharedComponentRestyles } from './lib/pageSheetRules';
 
 interface Violation {
     file: string;
@@ -745,69 +746,13 @@ const ORDER_TABLE = /\bRecord<\s*KanjiOrderId\b/;
 const SCHEMA_DIR = 'packages/dataset-schema/src';
 const APP_SOURCE = /^apps\/(gokan-srs|gokan-dictionary)\/(src|scripts)\/.*\.(tsx?|svelte)$/;
 
-/**
- * Each innermost rule of a page sheet that declares something itself (not only `@include`s), keyed by its nesting path (`.kanji-rows > li`, `@include wide .x`)
- * and its declarations, with the line its block opens on. Comments and `#{...}` interpolation are
- * skipped, so a brace inside either opens no block.
- */
-function leafRules(scss: string): { key: string; line: number; path: string[]; declarations: string[] }[] {
-    const rules: { key: string; line: number; path: string[]; declarations: string[] }[] = [];
-    const stack: { selector: string; line: number; hasChild: boolean; body: string }[] = [];
-    let buffer = '';
-    let line = 1;
-    for (let i = 0; i < scss.length; i++) {
-        const c = scss[i];
-        if (c === '\n') line++;
-        if (c === '/' && scss[i + 1] === '/') {
-            const end = scss.indexOf('\n', i);
-            i = (end === -1 ? scss.length : end) - 1;
-            continue;
-        }
-        if (c === '/' && scss[i + 1] === '*') {
-            const end = scss.indexOf('*/', i + 2);
-            const stop = end === -1 ? scss.length : end + 2;
-            line += scss.slice(i, stop).split('\n').length - 1;
-            i = stop - 1;
-            continue;
-        }
-        if (c === '#' && scss[i + 1] === '{') {
-            const end = scss.indexOf('}', i);
-            buffer += scss.slice(i, end + 1);
-            i = end;
-            continue;
-        }
-        if (c === '{') {
-            const top = stack.at(-1);
-            if (top) top.hasChild = true;
-            const statements = buffer.split(';');
-            const selector = (statements.pop() ?? '').trim().replace(/\s+/g, ' ');
-            if (top) top.body += statements.join(';') + ';';
-            stack.push({ selector, line, hasChild: false, body: '' });
-            buffer = '';
-        } else if (c === '}') {
-            const block = stack.pop();
-            if (!block) continue;
-            block.body += buffer;
-            buffer = '';
-            const declarations = block.body.split(';').map(d => d.trim().replace(/\s+/g, ' ')).filter(Boolean);
-            // A block of mixin includes only is how DESIGN_SYSTEM section 8 shares a rule: one copy, in the mixin.
-            if (!block.hasChild && declarations.some(d => !d.startsWith('@include '))) {
-                const path = [...stack.map(b => b.selector), block.selector];
-                rules.push({ key: `${path.join(' ')} { ${declarations.join('; ')} }`, line: block.line, path, declarations });
-            }
-        } else {
-            buffer += c;
-        }
-    }
-    return rules;
-}
-
 function repeatedPageRuleViolations(): Violation[] {
     const seen = new Map<string, string>();
     const violations: Violation[] = [];
     for (const name of readdirSync(PAGE_SHEETS_DIR).filter(n => n.endsWith('.scss')).sort()) {
         const file = `${PAGE_SHEETS_DIR}/${name}`;
-        for (const { key, line } of leafRules(readFileSync(file, 'utf8'))) {
+        // A block of mixin includes only is how DESIGN_SYSTEM section 8 shares a rule: one copy, in the mixin.
+        for (const { key, line } of leafRules(readFileSync(file, 'utf8')).filter(r => r.declarations.some(d => !d.startsWith('@include ')))) {
             const first = seen.get(key);
             if (first === undefined) seen.set(key, file);
             else if (first !== file) violations.push({ file, line, rule: 'one-page-rule', message: `Repeats ${first}'s rule \`${key}\`. A rule two page types use goes in app.scss, or a _tokens.scss mixin each sheet includes (DESIGN_SYSTEM.md section 8, "Shared between page sheets").` });
@@ -816,23 +761,12 @@ function repeatedPageRuleViolations(): Violation[] {
     return violations;
 }
 
-/**
- * The shared components' own classes (pages/Tiles.svelte, Chip.svelte, Pager.svelte), styled in
- * app.scss only. A page sheet places one (its margin) but never restyles it: a page's own grid for
- * `.tiles` (#327's home page) forks the piece, and every other page keeps the bug it worked around.
- */
-const SHARED_COMPONENT_CLASS = /\.(?:tiles|tile|tile-title|tile-meta|tile-blurb|chip|pager)(?![\w-])/;
-
 function sharedComponentRuleViolations(): Violation[] {
     const violations: Violation[] = [];
     for (const name of readdirSync(PAGE_SHEETS_DIR).filter(n => n.endsWith('.scss')).sort()) {
         const file = `${PAGE_SHEETS_DIR}/${name}`;
-        for (const { path, declarations, line } of leafRules(readFileSync(file, 'utf8'))) {
-            const shared = path.filter(selector => !selector.startsWith('@')).map(selector => SHARED_COMPONENT_CLASS.exec(selector)?.[0]).find(Boolean);
-            const restyled = declarations.filter(d => !d.startsWith('@include ') && !/^margin(?:-[\w-]+)?\s*:/.test(d));
-            if (shared !== undefined && restyled.length > 0) {
-                violations.push({ file, line, rule: 'shared-component-style', message: `Restyles the shared component class \`${shared}\` from a page sheet (${restyled.join('; ')}). Give the component a parameter (a prop, a modifier class) and style it in app.scss, so every page gets it; a page sheet only places it (its margin).` });
-            }
+        for (const { line, shared, restyled } of sharedComponentRestyles(readFileSync(file, 'utf8'))) {
+            violations.push({ file, line, rule: 'shared-component-style', message: `Restyles the shared component class \`${shared}\` from a page sheet (${restyled.join('; ')}). Give the component a parameter (a prop, a modifier class) and style it in app.scss, so every page gets it; a page sheet only places it (its margin).` });
         }
     }
     return violations;
