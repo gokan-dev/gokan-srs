@@ -395,7 +395,8 @@ $motion: 150ms ease-in-out;
 
     // A fact that links (a word's kanji order step, #327): a 44px target, its label centred in it,
     // the box overhanging its line evenly, so the label stays on the row's line and the row keeps
-    // its height (check:layout, checkOrderStepFact).
+    // its height (check:layout, checkOrderStepFact). The link's words go in one span: a flex box
+    // drops the leading space of a text run after an inline element ("KKLC第", rc.6's zh fact).
     dd > a {
       display: inline-flex;
       align-items: center;

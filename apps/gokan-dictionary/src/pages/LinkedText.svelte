@@ -4,7 +4,7 @@
   import { pageLocale } from './pageLocale';
 
   /**
-   * A catalog's sentence in its own word order (the footer, the error page, the app panel): its
+   * A catalog's sentence in its own word order (the footer, the error page): its
    * links, a link into the app counted, and its runs in another language marked (lib/linkedText.ts).
    */
   interface Props {

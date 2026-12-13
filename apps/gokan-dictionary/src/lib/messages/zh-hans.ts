@@ -6,7 +6,7 @@
 
 import { headwordOf, secondaryForm } from '@gokan/dataset-schema';
 import type { GrammarChapter, GrammarPoint, KeigoKind, Kanji, KanjiOrder, Vocabulary } from '@gokan/dataset-schema';
-import { orderNameLang } from '../kanjiOrders';
+import { orderNameRun } from '../kanjiOrders';
 import type { RomajiSpoken } from '../romaji';
 import { searchablePattern, truncate } from '../seo';
 import { wordTextSummary } from '../senses';
@@ -227,11 +227,11 @@ export const zhHans: Messages = {
         rangeHeading: '学习这些步骤',
         app: '在 Gokan SRS 中',
         appOrder: order => ({
-            text: ['按 ', { text: order.searchName, lang: orderNameLang(order) }, ' 的顺序学词汇：认识一个词的所有汉字后，Gokan 就教这个词。'],
+            text: ['按 ', orderNameRun(order, 'searchName', 'zh-hans'), ' 的顺序学词汇：认识一个词的所有汉字后，Gokan 就教这个词。'],
             action: `开始学习${AFTER_LINK}`,
         }),
         appRange: ({ order, step }) => ({
-            text: ['已经学到 ', { text: order.searchName, lang: orderNameLang(order) }, ` 的第 ${step} 步了？Gokan（${ENGLISH_PAGES}）会从这些汉字能读的词开始。`],
+            text: ['已经学到 ', orderNameRun(order, 'searchName', 'zh-hans'), ` 的第 ${step} 步了？Gokan（${ENGLISH_PAGES}）会从这些汉字能读的词开始。`],
             action: `从第 ${step} 步之后开始`,
         }),
         anki: '在 Anki 中',
@@ -310,7 +310,7 @@ export const zhHans: Messages = {
         synonymsNotListed: n => `另有 ${count(n, 'synonym')}，较不接近，此处未列出。`,
         closeness: { interchangeable: '可以互换', close: '在此义上相近', distinct: '不可互换' },
         // An order's search name is English's (KKLC, Kanji frequency order), marked; its step page is English's, so the link says so.
-        kanjiOrder: { label: '汉字顺序', step: (order, step) => [{ text: order.searchName, lang: orderNameLang(order) }, ` 第 ${step} 步${AFTER_LINK}`] },
+        kanjiOrder: { label: '汉字顺序', step: (order, step) => [orderNameRun(order, 'searchName', 'zh-hans'), ` 第 ${step} 步${AFTER_LINK}`] },
         howCommon: {
             label: '常用程度',
             bands: { 'Very common': '非常常用', Common: '常用', 'Less common': '较少用', Rare: '罕用' },

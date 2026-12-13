@@ -4,7 +4,7 @@
 
 import { CLOSENESS_LABEL, FORM_LABELS, KEIGO_KIND_LABEL, KEIGO_WORDS, headwordOf, keigoListJoin, pitchAccentLabel, secondaryForm } from '@gokan/dataset-schema';
 import type { GrammarChapter, GrammarPoint, Kanji, KanjiOrder, Vocabulary } from '@gokan/dataset-schema';
-import { orderNameLang } from '../kanjiOrders';
+import { orderNameRun } from '../kanjiOrders';
 import { firstGloss, romajiOf } from '../romaji';
 import type { RomajiSpoken } from '../romaji';
 import { quotedGlosses, searchablePattern, sentenceCase, truncate } from '../seo';
@@ -63,22 +63,6 @@ const UNCHANGED_PLURAL: ReadonlySet<CountedNoun> = new Set(['kanji']);
 /** `n` with `noun` in the singular for exactly one, else with an s (none for "kanji"); the number grouped as in English. */
 function count(n: number, noun: CountedNoun): string {
     return `${n.toLocaleString('en')} ${noun}${n === 1 || UNCHANGED_PLURAL.has(noun) ? '' : 's'}`;
-}
-
-/**
- * An order named in a sentence: its prose name (`proseName`, "the kanji frequency order", "KKLC"),
- * never its short label ("Frequency") or its search name, which is capitalised for a title. A
- * name in another language (Maniette's French title) is a run marked with it.
- */
-function orderInProse(order: KanjiOrder): LinkedText {
-    const lang = orderNameLang(order);
-    return lang === 'en' ? [order.proseName] : [{ text: order.proseName, lang }];
-}
-
-/** An order by its search name ("Kanji frequency order"), a name in another language marked with it. */
-function orderNamed(order: KanjiOrder): LinkedText {
-    const lang = orderNameLang(order);
-    return lang === 'en' ? [order.searchName] : [{ text: order.searchName, lang }];
 }
 
 /** A sentence from its runs, the plain ones next to each other joined into one. */
@@ -273,11 +257,11 @@ export const en: Messages = {
         rangeHeading: 'Study these steps',
         app: 'In Gokan SRS',
         appOrder: order => ({
-            text: sentence('Study vocabulary with ', orderInProse(order), ': Gokan teaches each word once you know its kanji.'),
+            text: sentence('Study vocabulary with ', [orderNameRun(order, 'proseName', 'en')], ': Gokan teaches each word once you know its kanji.'),
             action: 'Start with this order',
         }),
         appRange: ({ order, step }) => ({
-            text: sentence('Know ', orderInProse(order), ` up to step ${step}? Gokan starts you with the words those kanji unlock.`),
+            text: sentence('Know ', [orderNameRun(order, 'proseName', 'en')], ` up to step ${step}? Gokan starts you with the words those kanji unlock.`),
             action: `Start after step ${step}`,
         }),
         anki: 'In Anki',
@@ -357,7 +341,7 @@ export const en: Messages = {
         // The app's own words (CLOSENESS_LABEL), so the two products label a pair alike.
         closeness: { interchangeable: CLOSENESS_LABEL.interchangeable.label, close: CLOSENESS_LABEL.close.label, distinct: CLOSENESS_LABEL.distinct.label },
         // The order's search name, never its label: "Frequency step 1873" beside How common reads as a rank.
-        kanjiOrder: { label: 'Kanji order', step: (order, step) => sentence(orderNamed(order), ` step ${step}`) },
+        kanjiOrder: { label: 'Kanji order', step: (order, step) => sentence([orderNameRun(order, 'searchName', 'en')], ` step ${step}`) },
         howCommon: {
             label: 'How common',
             bands: { 'Very common': 'Very common', Common: 'Common', 'Less common': 'Less common', Rare: 'Rare' },

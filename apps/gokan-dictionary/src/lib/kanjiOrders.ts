@@ -14,6 +14,16 @@ export function orderNameLang(order: Pick<KanjiOrder, 'id'>): 'en' | 'fr' {
     return order.id === 'maniette' ? 'fr' : 'en';
 }
 
+/**
+ * An order named in a catalog's sentence by one of its names (`proseName` in English prose,
+ * `searchName` beside a step): plain where the page is in the name's language, else a run marked
+ * with it (Maniette's French title, any English name on a Chinese page).
+ */
+export function orderNameRun(order: KanjiOrder, name: 'proseName' | 'searchName', pageLang: string): string | { text: string; lang: string } {
+    const lang = orderNameLang(order);
+    return lang === pageLang ? order[name] : { text: order[name], lang };
+}
+
 /** Steps on one range page. */
 export const KANJI_RANGE_SIZE = 100;
 

@@ -1,7 +1,15 @@
 import { describe, it, expect } from 'vitest';
 import { kanjiOrder, orderPositions } from '@gokan/dataset-schema';
-import { anyStepCapped, kanjiRanges, orderNameLang, rangeOfStep, stepHref, wordOrderStep } from './kanjiOrders';
+import { anyStepCapped, kanjiRanges, orderNameLang, orderNameRun, rangeOfStep, stepHref, wordOrderStep } from './kanjiOrders';
 import { localeUrls } from './urls';
+
+describe('orderNameRun', () => {
+    it('is plain where the page reads the name, else marked with its language', () => {
+        expect(orderNameRun(kanjiOrder('kklc'), 'searchName', 'en')).toBe(kanjiOrder('kklc').searchName);
+        expect(orderNameRun(kanjiOrder('kklc'), 'proseName', 'zh-hans')).toEqual({ text: kanjiOrder('kklc').proseName, lang: 'en' });
+        expect(orderNameRun(kanjiOrder('maniette'), 'proseName', 'en')).toEqual({ text: kanjiOrder('maniette').proseName, lang: 'fr' });
+    });
+});
 
 describe('orderNameLang', () => {
     it('reads Maniette\'s title as French, every other order\'s name as English', () => {
