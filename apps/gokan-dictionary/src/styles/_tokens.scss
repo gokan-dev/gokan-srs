@@ -220,29 +220,12 @@ $motion: 150ms ease-in-out;
   white-space: nowrap;
 }
 
-/// The app panel (pages/AppPanel.svelte), once per page after what the reader came for: a quiet accent edge, as
-/// the accent marks an action, and one button-styled link. A mixin each page sheet with a panel
-/// includes (vocab, kanji, grammar, kanji-orders, home) rather than an app.scss rule, so the
-/// stylesheet every page loads stays within its budget.
-@mixin app-panel {
-  .app-panel {
-    @include surface;
-    // A section's gap below, on every page type: the next element is a section on some, not on
-    // a word page (check:layout).
-    margin: $space-3 0 $space-5;
-    border-left: 3px solid var(--accent);
-
-    p {
-      margin: 0 0 $space-2;
-      max-width: 36rem;
-
-      [lang="ja"] {
-        @include whole-japanese;
-      }
-    }
-  }
-
-  .app-panel-action {
+/// The one filled button on a page, a way into the app (#327): the home page's app section and a
+/// kanji order's "In Gokan SRS" card (StudyWays.svelte). The accent fills it, as the accent marks an
+/// action. A mixin the two page sheets include rather than an app.scss rule, so the stylesheet every
+/// page loads stays within its budget.
+@mixin app-action {
+  .app-action {
     display: inline-flex;
     align-items: center;
     min-height: $target;
@@ -408,6 +391,17 @@ $motion: 150ms ease-in-out;
       align-items: center;
       gap: 0 $space-1;
       margin: 0;
+    }
+
+    // A fact that links (a word's kanji order step, #327): a 44px target, its label centred in it,
+    // the box overhanging its line evenly, so the label stays on the row's line and the row keeps
+    // its height (check:layout, checkOrderStepFact). The link's words go in one span: a flex box
+    // drops the leading space of a text run after an inline element ("KKLC第", rc.6's zh fact).
+    dd > a {
+      display: inline-flex;
+      align-items: center;
+      min-height: $target;
+      margin-block: calc((1lh - #{$target}) / 2);
     }
   }
 

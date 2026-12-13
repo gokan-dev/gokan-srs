@@ -2,7 +2,8 @@
 // words each step unlocks. Which words a step unlocks is never decided here: `kanjiStepIndex`
 // (@gokan/dataset-schema) is the rule the app's kanji-driven order follows too.
 
-import { unlockStep, type KanjiOrder, type KanjiOrderList, type KanjiStepIndex, type UnlockableWord } from '@gokan/dataset-schema';
+import { unlockStep, type KanjiOrder, type KanjiOrderId, type KanjiOrderList, type KanjiStepIndex, type UnlockableWord } from '@gokan/dataset-schema';
+import type { LocaleUrls } from './urls';
 
 /**
  * The language of an order's prose name (`searchName`), for a sentence that names it: every one is
@@ -11,6 +12,16 @@ import { unlockStep, type KanjiOrder, type KanjiOrderList, type KanjiStepIndex, 
  */
 export function orderNameLang(order: Pick<KanjiOrder, 'id'>): 'en' | 'fr' {
     return order.id === 'maniette' ? 'fr' : 'en';
+}
+
+/**
+ * An order named in a catalog's sentence by one of its names (`proseName` in English prose,
+ * `searchName` beside a step): plain where the page is in the name's language, else a run marked
+ * with it (Maniette's French title, any English name on a Chinese page).
+ */
+export function orderNameRun(order: KanjiOrder, name: 'proseName' | 'searchName', pageLang: string): string | { text: string; lang: string } {
+    const lang = orderNameLang(order);
+    return lang === pageLang ? order[name] : { text: order[name], lang };
 }
 
 /** Steps on one range page. */
@@ -54,6 +65,14 @@ export function rangeOfStep(step: number, orderLength: number, size = KANJI_RANG
     return { first, last: Math.min(first + size - 1, orderLength) };
 }
 
+/**
+ * A step's link on the range page that lists it, from its order's length: the one way a page
+ * links a book position (a word's fact, a kanji's book steps).
+ */
+export function stepHref(urls: Pick<LocaleUrls, 'kanjiStepPath'>, order: KanjiOrderId, step: number, orderLength: number): string {
+    return urls.kanjiStepPath(order, rangeOfStep(step, orderLength), step);
+}
+
 /** An order in consecutive ranges of `size` steps, each with the words its steps unlock. */
 export function kanjiRanges(order: KanjiOrderList, unlocked: KanjiStepIndex, size = KANJI_RANGE_SIZE): KanjiRange[] {
     const ranges: KanjiRange[] = [];
@@ -75,7 +94,7 @@ export interface PositionedOrder {
     positions: ReadonlyMap<string, number>;
 }
 
-/** Where a word or a kanji sits in an order: the step it comes in at. */
+/** Where a word sits in an order: the step it comes in at. */
 export interface OrderStep {
     order: KanjiOrder;
     step: number;
@@ -92,23 +111,4 @@ export function wordOrderStep(word: UnlockableWord, orders: readonly PositionedO
         if (step !== undefined) return { order, step };
     }
     return null;
-}
-
-/** A kanji's step in the first of `orders` that teaches it, as `wordOrderStep`; none when no order does. */
-export function kanjiOrderStep(character: string, orders: readonly PositionedOrder[]): OrderStep | null {
-    for (const { order, positions } of orders) {
-        const step = positions.get(character);
-        if (step !== undefined) return { order, step };
-    }
-    return null;
-}
-
-/**
- * How many words a learner can read on reaching each step: entry N counts the words steps 1 to N
- * unlock (entry 0 is none), so a kanji page says how many words knowing the order that far gives.
- */
-export function unlockedThrough(unlocked: KanjiStepIndex, orderLength: number): number[] {
-    const totals = [0];
-    for (let step = 1; step <= orderLength; step++) totals.push(totals[step - 1] + (unlocked[step]?.length ?? 0));
-    return totals;
 }

@@ -14,6 +14,7 @@ import { looseIssueReadLines } from './lib/releaseMembers';
 import { agentCiWaitProblems, missedEvents, strandedListenerKeys, workflowEvents } from './lib/workflowYaml';
 import { listItemDropsRole } from './lib/listItemRole';
 import { ENGLISH_TEXT, leadingTextOf } from './lib/leadingText';
+import { leafRules, sharedComponentRestyles } from './lib/pageSheetRules';
 
 interface Violation {
     file: string;
@@ -187,6 +188,12 @@ const TILES_COMPONENT = 'apps/gokan-dictionary/src/pages/Tiles.svelte';
 const TILE_CLASS = /\bclass=(?:"[^"]*|\{[^}]*)(?<![\w-])tiles?(?![\w-])/;
 const LEVEL_LINKS_COMPONENT = 'apps/gokan-dictionary/src/pages/LevelLinks.svelte';
 const LEVEL_NAV_CLASS = /\bclass=(?:"[^"]*|\{[^}]*)(?<![\w-])level-nav(?![\w-])/;
+/**
+ * The app panel (#244), gone from every page (#327): the dictionary presents the app once, on its
+ * home page, never in a panel in the reading flow. Its component and its classes (`app-panel`,
+ * `app-panel-action`) are refused anywhere in the dictionary, so it does not come back by copy.
+ */
+const APP_PANEL = /\bAppPanel\b|(?<![\w-])app-panel(?![\w])/;
 // Every list download's line is DownloadLine.svelte's: check-build finds a page's downloads by its
 // exact markup (listDownload.ts, linkedDownloadsOf), so a line written by hand could hide one (#321 review).
 const DOWNLOAD_LINE_COMPONENT = 'apps/gokan-dictionary/src/pages/DownloadLine.svelte';
@@ -739,72 +746,27 @@ const ORDER_TABLE = /\bRecord<\s*KanjiOrderId\b/;
 const SCHEMA_DIR = 'packages/dataset-schema/src';
 const APP_SOURCE = /^apps\/(gokan-srs|gokan-dictionary)\/(src|scripts)\/.*\.(tsx?|svelte)$/;
 
-/**
- * Each innermost rule of a page sheet that declares something itself (not only `@include`s), keyed by its nesting path (`.kanji-rows > li`, `@include wide .x`)
- * and its declarations, with the line its block opens on. Comments and `#{...}` interpolation are
- * skipped, so a brace inside either opens no block.
- */
-function leafRules(scss: string): { key: string; line: number }[] {
-    const rules: { key: string; line: number }[] = [];
-    const stack: { selector: string; line: number; hasChild: boolean; body: string }[] = [];
-    let buffer = '';
-    let line = 1;
-    for (let i = 0; i < scss.length; i++) {
-        const c = scss[i];
-        if (c === '\n') line++;
-        if (c === '/' && scss[i + 1] === '/') {
-            const end = scss.indexOf('\n', i);
-            i = (end === -1 ? scss.length : end) - 1;
-            continue;
-        }
-        if (c === '/' && scss[i + 1] === '*') {
-            const end = scss.indexOf('*/', i + 2);
-            const stop = end === -1 ? scss.length : end + 2;
-            line += scss.slice(i, stop).split('\n').length - 1;
-            i = stop - 1;
-            continue;
-        }
-        if (c === '#' && scss[i + 1] === '{') {
-            const end = scss.indexOf('}', i);
-            buffer += scss.slice(i, end + 1);
-            i = end;
-            continue;
-        }
-        if (c === '{') {
-            const top = stack.at(-1);
-            if (top) top.hasChild = true;
-            const statements = buffer.split(';');
-            const selector = (statements.pop() ?? '').trim().replace(/\s+/g, ' ');
-            if (top) top.body += statements.join(';') + ';';
-            stack.push({ selector, line, hasChild: false, body: '' });
-            buffer = '';
-        } else if (c === '}') {
-            const block = stack.pop();
-            if (!block) continue;
-            block.body += buffer;
-            buffer = '';
-            const declarations = block.body.split(';').map(d => d.trim().replace(/\s+/g, ' ')).filter(Boolean);
-            // A block of mixin includes only is how DESIGN_SYSTEM section 8 shares a rule: one copy, in the mixin.
-            if (!block.hasChild && declarations.some(d => !d.startsWith('@include '))) {
-                const path = [...stack.map(b => b.selector), block.selector].join(' ');
-                rules.push({ key: `${path} { ${declarations.join('; ')} }`, line: block.line });
-            }
-        } else {
-            buffer += c;
-        }
-    }
-    return rules;
-}
-
 function repeatedPageRuleViolations(): Violation[] {
     const seen = new Map<string, string>();
     const violations: Violation[] = [];
     for (const name of readdirSync(PAGE_SHEETS_DIR).filter(n => n.endsWith('.scss')).sort()) {
         const file = `${PAGE_SHEETS_DIR}/${name}`;
-        for (const { key, line } of leafRules(readFileSync(file, 'utf8'))) {
+        // A block of mixin includes only is how DESIGN_SYSTEM section 8 shares a rule: one copy, in the mixin.
+        for (const { key, line } of leafRules(readFileSync(file, 'utf8')).filter(r => r.declarations.some(d => !d.startsWith('@include ')))) {
             const first = seen.get(key);
             if (first === undefined) seen.set(key, file);
             else if (first !== file) violations.push({ file, line, rule: 'one-page-rule', message: `Repeats ${first}'s rule \`${key}\`. A rule two page types use goes in app.scss, or a _tokens.scss mixin each sheet includes (DESIGN_SYSTEM.md section 8, "Shared between page sheets").` });
+        }
+    }
+    return violations;
+}
+
+function sharedComponentRuleViolations(): Violation[] {
+    const violations: Violation[] = [];
+    for (const name of readdirSync(PAGE_SHEETS_DIR).filter(n => n.endsWith('.scss')).sort()) {
+        const file = `${PAGE_SHEETS_DIR}/${name}`;
+        for (const { line, shared, restyled } of sharedComponentRestyles(readFileSync(file, 'utf8'))) {
+            violations.push({ file, line, rule: 'shared-component-style', message: `Restyles the shared component class \`${shared}\` from a page sheet (${restyled.join('; ')}). Give the component a parameter (a prop, a modifier class) and style it in app.scss, so every page gets it; a page sheet only places it (its margin).` });
         }
     }
     return violations;
@@ -1012,6 +974,11 @@ function check(files: string[]): Violation[] {
         if (/^apps\/gokan-dictionary\/src\/.*\.svelte$/.test(file) && file !== TILES_COMPONENT) {
             eachLine(text, l => TILE_CLASS.test(l), line =>
                 add({ file, line, rule: 'one-tile', message: 'Writes a tile by hand. Render the row with Tiles (pages/Tiles.svelte; `columns`, `levels`, a tile\'s `hreflang`), so every tile looks and links alike.' }));
+        }
+
+        if (/^apps\/gokan-dictionary\//.test(file)) {
+            eachLine(text, l => APP_PANEL.test(l), line =>
+                add({ file, line, rule: 'no-app-panel', message: 'The app panel is gone (#327): the dictionary presents the app on its home page only (Study with Gokan SRS), and a kanji order\'s "Study this order". A way into the app is the button `app-action`, never a panel in the reading flow.' }));
         }
 
         if (/^apps\/gokan-dictionary\/src\/.*\.svelte$/.test(file) && file !== LEVEL_LINKS_COMPONENT) {
@@ -1315,6 +1282,7 @@ function check(files: string[]): Violation[] {
     }
     if (files.some(f => PAGE_SHEET.test(f))) {
         for (const v of repeatedPageRuleViolations()) add(v);
+        for (const v of sharedComponentRuleViolations()) add(v);
     }
     if (files.some(f => GITHUB_DIR_FILE.test(f))) {
         for (const v of dispatchedWorkflowRunViolations()) add(v);

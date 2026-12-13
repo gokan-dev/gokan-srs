@@ -33,7 +33,7 @@
 
   <StudyWays
     heading={messages.studyWays.rangeHeading}
-    app={{ link: appUrl({ placement: 'range', order: order.id, known: range.last }), copy: messages.appPanel.range({ order, step: range.last }) }}
+    app={{ link: appUrl({ placement: 'range', order: order.id, known: range.last }), copy: messages.studyWays.appRange({ order, step: range.last }) }}
     anki={{
       lead: messages.studyWays.ankiRange(range, ranges.at(current) ?? null),
       deck: { list: { type: 'kanjiRangeDeck', order: order.id, range }, wordCount: deckWordCount },

@@ -10,9 +10,8 @@
   import { VISIBLE_SENTENCES } from '../lib/sentenceOrder';
   import { PREVIEW_MEANINGS, PREVIEW_ROWS, type SynonymGroup } from '../lib/synonyms';
   import type { VocabSummary } from '../lib/types';
-  import { appUrl } from '../lib/appLinks';
   import { alsoReadTerms } from '../lib/romaji';
-  import AppPanel from './AppPanel.svelte';
+  import { stepHref } from '../lib/kanjiOrders';
   import LinkedText from './LinkedText.svelte';
   import PageLayout from './PageLayout.svelte';
   import PitchAccent from './PitchAccent.svelte';
@@ -47,8 +46,10 @@
   // The primary reading's pitch accent, drawn over the reading when the dataset has one (always on
   // here); a word learned in kana gets its reading so drawn on a line under the kanji-spelling note.
   const pitch = $derived(primaryPitchAccent(vocab));
-  // Into the app at the step the word comes in at, its own page open once setup is done.
-  const appLink = $derived(appUrl({ placement: 'word', vocabId: vocab.id, order: orderStep?.order.id, known: orderStep?.step }));
+  // The step of a kanji order the word comes in at, on its range page: what no other dictionary
+  // says, a fact of the header (#327). Kanji order pages are English's, so a page in another locale
+  // links English's, marked (linkLang).
+  const orderStepHref = $derived(orderStep && stepHref(urls, orderStep.order.id, orderStep.step, orderStep.orderLength));
   // The single most important fact on the page, beside the word: a reader who searched for it
   // wants the meaning immediately, not after scrolling to the Meanings section.
   // On a page in another language (text), its own: the first equivalents, else its first definition's first sense.
@@ -238,6 +239,10 @@
     <!-- The facts row, as the app's header: how common the word is in words (its band says "common"), and where textbooks teach it. -->
     <dl class="entry-facts">
       <HowCommon label={words.howCommon.label} bars={band.bars} band={words.howCommon.bands[band.name]} reference={words.howCommon.reference(band.ranked && rank ? frequencyTop(rank) : null)} />
+      {#if orderStep && orderStepHref}
+        <!-- The words in one span: the link is a flex box, where a run after a marked order name would be its own item and lose its leading space. -->
+        <div><dt>{words.kanjiOrder.label}</dt><dd><a href={orderStepHref} hreflang={linkLang(orderStepHref)}><span><LinkedText parts={words.kanjiOrder.step(orderStep.order, orderStep.step)} /></span></a></dd></div>
+      {/if}
       {#if vocab.textbooks?.length}
         <!-- A textbook's name is English's (Genki L3), marked so on a page in another language. -->
         <div><dt>{words.textbooks}</dt><dd lang={text ? 'en' : undefined}>{textbookLessonsLabel(vocab.textbooks)}</dd></div>
@@ -303,9 +308,6 @@
             </ul>
           </section>
         {/if}
-
-        <!-- After the meanings, never above them: a reader came for the definition, on a phone most of all. -->
-        <AppPanel link={appLink} copy={orderStep ? messages.appPanel.word(headword, orderStep) : messages.appPanel.general} />
 
         {#if examples.length > 0}
           <section class="section" class:detail-preview={examplesTabOnly}>

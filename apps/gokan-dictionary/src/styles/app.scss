@@ -886,6 +886,18 @@ a.chip {
   }
 }
 
+// A row of four or more (Tiles, `tiles--wide`): two to a row from a phone up to the wide measure,
+// where a quarter of a tablet's width breaks a title word by word ("Kanji learning orders", #327).
+.tiles--wide {
+  @include not-narrow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @include wide {
+    grid-template-columns: repeat(var(--tiles), minmax(0, 1fr));
+  }
+}
+
 // A row of the five JLPT levels' lists (the grammar and kanji indexes, Tiles' `levels`), above an
 // N5 to N1 row of the page's own: two to a row on a phone, not five full-width tiles filling the
 // first screen before any content. Not three: "1,232 kanji" does not fit a third of 320px on one line.
@@ -1122,7 +1134,7 @@ a.chip {
 // -- Print (#295) ------------------------------------------------------------
 //
 // A list page printed is its heading, its intro, the source's credit and its rows: no header,
-// footer, breadcrumb, pager, download line, app panel or links to other lists. Always the light
+// footer, breadcrumb, pager, download line or links to other lists. Always the light
 // colours on white, whatever the system theme, and links in ink, since paper cannot follow them.
 // The whole list, past the page printed, is the download's job.
 
@@ -1143,7 +1155,8 @@ a.chip {
   .pager,
   .list-download,
   .download-help,
-  .app-panel,
+  .app-action,
+  .home-app-shots,
   .level-nav {
     display: none;
   }

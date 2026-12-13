@@ -35,8 +35,11 @@ export const SETUP_LINK_PARAMS = { order: 'order', known: 'known' } as const;
 export const DICTIONARY_SOURCE = 'dictionary';
 
 /**
- * Where on a dictionary page a link into the app sits (its `utm_content`). `level` is a JLPT
- * grammar list page's panel (#293); a word list page has none.
+ * Where on a dictionary page a link into the app sits (its `utm_content`). `word`, `kanji`,
+ * `grammar` and `level` (a JLPT grammar list page, #293) were the app panel's, gone from the
+ * dictionary (#327): kept, since links to them stay in caches and search snippets, and the app
+ * still names a setup that came through one. Today's are `home` (the home page's app section),
+ * `order` and `range` (a kanji order's "Study this order"), `footer` and `about`.
  */
 export const DICTIONARY_PLACEMENTS = ['word', 'kanji', 'range', 'order', 'grammar', 'level', 'home', 'footer', 'about'] as const;
 

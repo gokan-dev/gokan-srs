@@ -1,6 +1,15 @@
 import { describe, it, expect } from 'vitest';
 import { kanjiOrder, orderPositions } from '@gokan/dataset-schema';
-import { anyStepCapped, kanjiOrderStep, kanjiRanges, orderNameLang, rangeOfStep, unlockedThrough, wordOrderStep } from './kanjiOrders';
+import { anyStepCapped, kanjiRanges, orderNameLang, orderNameRun, rangeOfStep, stepHref, wordOrderStep } from './kanjiOrders';
+import { localeUrls } from './urls';
+
+describe('orderNameRun', () => {
+    it('is plain where the page reads the name, else marked with its language', () => {
+        expect(orderNameRun(kanjiOrder('kklc'), 'searchName', 'en')).toBe(kanjiOrder('kklc').searchName);
+        expect(orderNameRun(kanjiOrder('kklc'), 'proseName', 'zh-hans')).toEqual({ text: kanjiOrder('kklc').proseName, lang: 'en' });
+        expect(orderNameRun(kanjiOrder('maniette'), 'proseName', 'en')).toEqual({ text: kanjiOrder('maniette').proseName, lang: 'fr' });
+    });
+});
 
 describe('orderNameLang', () => {
     it('reads Maniette\'s title as French, every other order\'s name as English', () => {
@@ -16,6 +25,14 @@ describe('rangeOfStep', () => {
         expect(rangeOfStep(100, 2300)).toEqual({ first: 1, last: 100 });
         expect(rangeOfStep(101, 2300)).toEqual({ first: 101, last: 200 });
         expect(rangeOfStep(1945, 1945)).toEqual({ first: 1901, last: 1945 });
+    });
+});
+
+describe('stepHref', () => {
+    it('links a step on the range page that lists it, the last range cut at the order end', () => {
+        const urls = localeUrls('en');
+        expect(stepHref(urls, 'kklc', 212, 2300)).toBe('/dictionary/kanji/orders/kklc/201-300/#step-212');
+        expect(stepHref(urls, 'henshall', 1945, 1945)).toBe('/dictionary/kanji/orders/henshall/1901-1945/#step-1945');
     });
 });
 
@@ -51,7 +68,7 @@ describe('anyStepCapped', () => {
     });
 });
 
-describe('wordOrderStep and kanjiOrderStep', () => {
+describe('wordOrderStep', () => {
     const kklc = { order: kanjiOrder('kklc'), positions: orderPositions(['一', '日', '学', '生']) };
     const rtk = { order: kanjiOrder('rtk'), positions: orderPositions(['海', '一', '日']) };
     const orders = [kklc, rtk];
@@ -59,20 +76,12 @@ describe('wordOrderStep and kanjiOrderStep', () => {
     it('names the first order that teaches it, at the step of its last kanji', () => {
         expect(wordOrderStep({ containedKanji: ['学', '生'] }, orders)).toEqual({ order: kklc.order, step: 4 });
         expect(wordOrderStep({ containedKanji: ['海', '日'] }, orders)).toEqual({ order: rtk.order, step: 3 });
-        expect(kanjiOrderStep('学', orders)).toEqual({ order: kklc.order, step: 3 });
-        expect(kanjiOrderStep('海', orders)).toEqual({ order: rtk.order, step: 1 });
     });
 
     it('is none when no order unlocks it', () => {
         expect(wordOrderStep({ containedKanji: [] }, orders)).toBeNull();
         expect(wordOrderStep({ containedKanji: ['日'], usuallyKana: true }, orders)).toBeNull();
         expect(wordOrderStep({ containedKanji: ['海', '学'] }, orders)).toBeNull();
-        expect(kanjiOrderStep('空', orders)).toBeNull();
     });
 });
 
-describe('unlockedThrough', () => {
-    it('counts the words every step up to each one unlocks', () => {
-        expect(unlockedThrough({ 2: ['ichinichi', 'nichi'], 4: ['gakusei'] }, 5)).toEqual([0, 0, 2, 2, 3, 3]);
-    });
-});
