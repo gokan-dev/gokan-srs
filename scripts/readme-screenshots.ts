@@ -1,9 +1,10 @@
 /**
- * Captures the README's images from a deployed site (production by default), issue #248.
+ * Captures the README's images from a deployed site (production by default), issue #248, and the
+ * dictionary home page's app stills (issue #336).
  *
  *   bun scripts/readme-screenshots.ts [--site https://gokan-srs.com] [--only <file>] [--force]
  *
- * Every shot is taken in a desktop tab at twice the pixel density, its clock pinned to UNTIL, in
+ * Every shot is taken in a desktop tab (the home page's stills at a phone's width) at twice the pixel density, its clock pinned to UNTIL, in
  * UTC, with analytics blocked (a run is not a visit). The app's shots show one learner, built by
  * simulating six weeks of study (scripts/lib/readmeLearner.ts) and seeded before the app loads.
  *
@@ -22,7 +23,7 @@ import type { UserSettings } from '../apps/gokan-srs/src/models/user.model';
 import { isRecord } from './lib/actions';
 import { launchChrome, type Chrome, type Tab } from './lib/chrome';
 import { afterMorningReadings, buildLearner, type LearnerInputs, type StoredLearner } from './lib/readmeLearner';
-import { README_SHOTS, type ShotName, type ShotPlan } from './lib/readmeShots';
+import { SHOTS as SHOT_PLANS, type ShotName, type ShotPlan } from './lib/readmeShots';
 import { pickAnswer, typedGloss, type WordAnswer } from './lib/readmeAnswers';
 import { alignCloze } from './lib/readmeCloze';
 import { decodePng, describeDifference, encodeGif, fingerprint, sameImage, type TimedFrame } from './lib/readmeImages';
@@ -34,6 +35,11 @@ const UNTIL = new Date('2026-12-01T09:00:00Z');
 const VIEWPORT = { width: 1280, height: 720 };
 /** A review card with its feedback under it: taller than a still, so the feedback is in the frame. */
 const GIF_VIEWPORT = { width: 1280, height: 900 };
+/**
+ * The dictionary home page's stills: the app's phone layout (the width alone gives it), viewport
+ * only, so a shot never reaches the footer and its version. 780 x 1688 at STILL_SCALE.
+ */
+const PHONE_VIEWPORT = { width: 390, height: 844 };
 /** Retina stills, and GIF frames at the CSS size: a GIF at twice the pixels is four times the bytes. */
 const STILL_SCALE = 2;
 const GIF_SCALE = 1;
@@ -71,6 +77,8 @@ interface ShotSteps {
      * a session asks every reading before any meaning, so only then does it reach a meaning card.
      */
     readingsLeft?: number;
+    /** The viewport, when not the desktop one of its kind (VIEWPORT, GIF_VIEWPORT). */
+    viewport?: { width: number; height: number };
     /** The viewport's height, when the page's subject does not fit the default. */
     height?: number;
     /** Reaches what the shot shows; a GIF's steps keep their frames. */
@@ -100,22 +108,35 @@ async function scrollToHeading(tab: Tab, heading: string): Promise<void> {
     await sleep(400);
 }
 
+/** The hub, with its Listening covers checked hidden. */
+async function openHub({ tab, origin }: Scene): Promise<void> {
+    await tab.goto(`${origin}/`, 'Start review');
+    // HIDDEN keeps the covers out only while its selector fits the hub's markup: once the
+    // row has its best match (its covers are in), no image of it may show, or the shot stops.
+    await tab.until(`document.body.innerText.includes('Best match')`, 'the Listening row');
+    const shown = await tab.evaluate<number>(`[...document.querySelectorAll('main section')]
+        .filter(section => section.querySelector('a[href="/listening"]'))
+        .flatMap(section => [...section.querySelectorAll('img')])
+        .filter(img => img.getClientRects().length > 0).length`);
+    if (shown > 0) throw new Error(`the hub shows ${shown} Listening cover(s): HIDDEN no longer fits its markup`);
+}
+
+/** The grammar library grouped by family, as the README describes it: near-synonyms side by side. */
+async function openGrammarFamilies({ tab, origin }: Scene): Promise<void> {
+    await tab.goto(`${origin}/grammar/browse`, 'N5');
+    await tab.click('Family');
+    await tab.until(`document.body.innerText.includes('Compare when to use each')`, 'the families');
+}
+
+/** The statistics at the knowledge curve and JLPT coverage, the charts the README names first. */
+async function openKnowledge({ tab, origin }: Scene): Promise<void> {
+    await tab.goto(`${origin}/stats`, 'Vocabulary');
+    await scrollToHeading(tab, 'Knowledge');
+}
+
 const STEPS: Record<ShotName, ShotSteps> = {
-    'gokan-srs-hub': {
-        // Down to the week's activity chart under the cards.
-        height: 960,
-        run: async ({ tab, origin }) => {
-            await tab.goto(`${origin}/`, 'Start review');
-            // HIDDEN keeps the covers out only while its selector fits the hub's markup: once the
-            // row has its best match (its covers are in), no image of it may show, or the shot stops.
-            await tab.until(`document.body.innerText.includes('Best match')`, 'the Listening row');
-            const shown = await tab.evaluate<number>(`[...document.querySelectorAll('main section')]
-                .filter(section => section.querySelector('a[href="/listening"]'))
-                .flatMap(section => [...section.querySelectorAll('img')])
-                .filter(img => img.getClientRects().length > 0).length`);
-            if (shown > 0) throw new Error(`the hub shows ${shown} Listening cover(s): HIDDEN no longer fits its markup`);
-        },
-    },
+    // Down to the week's activity chart under the cards.
+    'gokan-srs-hub': { height: 960, run: openHub },
     'gokan-srs-vocab-quiz': {
         // One reading card, then meaning cards asked in a sentence (the README's two schedules).
         // Production asks from English, which the GIF would have to reverse-look-up.
@@ -163,31 +184,21 @@ const STEPS: Record<ShotName, ShotSteps> = {
             await frame(2500);
         },
     },
-    'gokan-srs-grammar-library': {
-        // Grouped by family, as the README describes it: near-synonyms side by side.
-        run: async ({ tab, origin }) => {
-            await tab.goto(`${origin}/grammar/browse`, 'N5');
-            await tab.click('Family');
-            await tab.until(`document.body.innerText.includes('Compare when to use each')`, 'the families');
-        },
-    },
-    'gokan-srs-statistics': {
-        // The knowledge curve and JLPT coverage, the charts the README names first.
-        height: 1000,
-        run: async ({ tab, origin }) => {
-            await tab.goto(`${origin}/stats`, 'Vocabulary');
-            await scrollToHeading(tab, 'Knowledge');
-        },
-    },
+    'gokan-srs-grammar-library': { run: openGrammarFamilies },
+    'gokan-srs-statistics': { height: 1000, run: openKnowledge },
     'gokan-dictionary-home': {
         run: async ({ tab, origin }) => { await tab.goto(`${origin}/dictionary/`, 'Vocabulary'); },
     },
     'gokan-dictionary-vocab-page': {
         run: async ({ tab, origin }) => { await tab.goto(`${origin}/dictionary/vocab/1358280/`, 'Meanings'); },
     },
+    // The same pages at a phone's width, each where it says the most: the hub's top.
+    'gokan-home-hub': { viewport: PHONE_VIEWPORT, run: openHub },
+    'gokan-home-grammar-library': { viewport: PHONE_VIEWPORT, run: openGrammarFamilies },
+    'gokan-home-statistics': { viewport: PHONE_VIEWPORT, run: openKnowledge },
 };
 
-const SHOTS: Shot[] = README_SHOTS.map(plan => ({ ...plan, ...STEPS[plan.name] }));
+const SHOTS: Shot[] = SHOT_PLANS.map(plan => ({ ...plan, ...STEPS[plan.name] }));
 
 // ------------------------------------------------------------------ answering cards
 
@@ -415,7 +426,7 @@ const HIDDEN = `document.addEventListener('DOMContentLoaded', () => {
 });`;
 
 async function openShotTab(chrome: Chrome, shot: Shot, scheme: Scheme): Promise<Tab> {
-    const { width, height } = shot.kind === 'still' ? VIEWPORT : GIF_VIEWPORT;
+    const { width, height } = shot.viewport ?? (shot.kind === 'still' ? VIEWPORT : GIF_VIEWPORT);
     const tab = await chrome.openTab(width, shot.height ?? height, true, { scale: shot.kind === 'still' ? STILL_SCALE : GIF_SCALE, mobile: false });
     await tab.timezone('UTC');
     await tab.blockUrls(ANALYTICS);
