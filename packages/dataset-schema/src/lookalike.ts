@@ -33,7 +33,7 @@ export interface VocabLookalike extends LookalikeScores {
     id: string;
     /**
      * Its primary written form and reading. No gloss: take it from the word's own file. Unlike
-     * `SynonymEntry` and `KeigoLink`, there is no `u` flag and `headwordOf` does not apply: a word
+     * `VocabSynonym` and `KeigoLink`, there is no `u` flag and `headwordOf` does not apply: a word
      * learned in kana (`usuallyKana`) is never paired (LOOKALIKES.md, D14), so `w` is always the
      * form to show.
      */
