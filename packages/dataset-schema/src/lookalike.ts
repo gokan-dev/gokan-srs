@@ -31,7 +31,12 @@ export interface KanjiLookalike extends LookalikeScores {
 export interface VocabLookalike extends LookalikeScores {
     /** The other word's id. */
     id: string;
-    /** Its primary written form and reading. No gloss: take it from the word's own file. */
+    /**
+     * Its primary written form and reading. No gloss: take it from the word's own file. Unlike
+     * `SynonymEntry` and `KeigoLink`, there is no `u` flag and `headwordOf` does not apply: a word
+     * learned in kana (`usuallyKana`) is never paired (LOOKALIKES.md, D14), so `w` is always the
+     * form to show.
+     */
     w: string;
     r: string;
     /** The kanji the two words differ by: this word's, then the other's. */
