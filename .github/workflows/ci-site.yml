@@ -21,6 +21,9 @@ on:
     paths:
       - 'apps/**'
       - 'packages/**'
+      # The dictionary home page's app stills (apps/gokan-dictionary/src/lib/appShots.ts), which the
+      # README workflow refreshes: a commit that changes only them is measured too (layout, Lighthouse).
+      - 'ressources/*.png'
       - 'scripts/check-layout.ts'
       - 'scripts/check-lighthouse.ts'
       - 'scripts/lib/**'
