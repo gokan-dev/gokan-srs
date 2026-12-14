@@ -74,7 +74,9 @@
     came for. Both stills of each screenshot are in the markup, lazy, and the theme shows one
     (theme-image-light, theme-image-dark, app.scss). The app is English only, so are its stills.
     On a phone the stills are a row scrolled sideways (home.scss): the row takes the keyboard's
-    focus so it scrolls with the arrow keys too, there being nothing focusable inside it.
+    focus so it scrolls with the arrow keys too, there being nothing focusable inside it, and is
+    named by the section's heading. From 40rem up it does not scroll but is still a tab stop: with
+    no client runtime, whether it takes focus cannot depend on the screen's width.
   -->
   <section class="section" aria-labelledby="home-app-heading">
     <h2 id="home-app-heading">{home.app.heading}</h2>
@@ -85,7 +87,7 @@
       {/each}
     </ul>
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-    <ul class="home-app-shots" tabindex="0">
+    <ul class="home-app-shots" tabindex="0" aria-labelledby="home-app-heading">
       {#each APP_SHOT_NAMES as name (name)}
         <li>
           <figure>

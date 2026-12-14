@@ -74,8 +74,9 @@ $app-shot-max: 390px;
 }
 
 // Three portrait phone stills (#341, 780 x 1688): side by side from a tablet up, each at most half
-// its pixel width; on a phone a row the reader scrolls sideways, each still two thirds of the width
-// so the next one peeks in, snapping to each. The row scrolls inside itself: the page never does.
+// its pixel width; on a phone a row the reader scrolls sideways, each still 68% of the width (and
+// at most half its pixel width) so the next one peeks in, snapping to each. The row scrolls inside
+// itself: the page never does.
 // Each still is two images, the theme's shown (app.scss, theme-image-*).
 .home-app-shots {
   @include bare-list;
@@ -88,7 +89,7 @@ $app-shot-max: 390px;
   @include narrow {
     grid-template-columns: none;
     grid-auto-flow: column;
-    grid-auto-columns: 68%;
+    grid-auto-columns: min(68%, #{$app-shot-max});
     overflow-x: auto;
     scroll-snap-type: x mandatory;
     padding-bottom: $space-1;

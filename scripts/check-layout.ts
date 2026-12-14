@@ -3809,7 +3809,7 @@ const HOME_SHOTS = `(() => {
     return { theme, figures: figures.map(figure => [...figure.querySelectorAll('img')].filter(img => img.getBoundingClientRect().width > 0).map(img => img.className)) };
 })()`;
 async function checkHomePage(tab: Tab, page: string, width: number): Promise<void> {
-    const found = await tab.evaluate<{ row: { scrolls: boolean; tops: number[]; widest: number } | null; main: number; header: number; wideText: string[]; gaps: { app: number; other: number; heading: string } | null; images: { lazy: boolean; sized: boolean }[]; action: number | null } | null>(`(() => {
+    const found = await tab.evaluate<{ row: { scrolls: boolean; tops: number[]; widest: number; named: boolean } | null; main: number; header: number; wideText: string[]; gaps: { app: number; other: number; heading: string } | null; images: { lazy: boolean; sized: boolean }[]; action: number | null } | null>(`(() => {
         const main = document.querySelector('main .container');
         const header = document.querySelector('.site-header .container');
         const app = document.getElementById('home-app-heading')?.closest('section');
@@ -3821,7 +3821,7 @@ async function checkHomePage(tab: Tab, page: string, width: number): Promise<voi
         const action = app.querySelector('.app-action');
         const row = app.querySelector('.home-app-shots');
         return {
-            row: row ? { scrolls: getComputedStyle(row).overflowX === 'auto' && row.scrollWidth > row.clientWidth + 1, tops: [...row.children].map(li => Math.round(li.getBoundingClientRect().top)), widest: Math.max(0, ...[...row.querySelectorAll('img')].map(img => img.getBoundingClientRect().width)) } : null,
+            row: row ? { scrolls: getComputedStyle(row).overflowX === 'auto' && row.scrollWidth > row.clientWidth + 1, tops: [...row.children].map(li => Math.round(li.getBoundingClientRect().top)), widest: Math.max(0, ...[...row.querySelectorAll('img')].map(img => img.getBoundingClientRect().width)), named: (row.getAttribute('aria-label') ?? '').trim() !== '' || (row.getAttribute('aria-labelledby') ?? '').split(/\\s+/).some(id => (document.getElementById(id)?.textContent ?? '').trim() !== '') } : null,
             main: main.getBoundingClientRect().width,
             header: header.getBoundingClientRect().width,
             wideText: text.filter(el => el.getBoundingClientRect().width > ${HOME_TEXT_WIDTH} + 0.5).map(el => el.className || el.tagName),
@@ -3843,6 +3843,7 @@ async function checkHomePage(tab: Tab, page: string, width: number): Promise<voi
     else {
         if (found.row.widest > HOME_SHOT_MAX + 0.5) failures.push(`${width}px ${page}: a still of the app is drawn ${Math.round(found.row.widest)}px wide, over half its 780px (${HOME_SHOT_MAX}px)`);
         if (width < HOME_SHOTS_ROW_BELOW && !found.row.scrolls) failures.push(`${width}px ${page}: on a phone the stills of the app are not a row scrolled sideways (overflow-x auto, wider than the screen)`);
+        if (!found.row.named) failures.push(`${width}px ${page}: the row of stills of the app takes focus but has no accessible name (aria-label, or aria-labelledby an element with text)`);
         if (width >= HOME_SHOTS_ROW_BELOW && new Set(found.row.tops).size !== 1) failures.push(`${width}px ${page}: the stills of the app are not side by side on one row`);
     }
     if (found.images.some(image => !image.lazy || !image.sized)) failures.push(`${width}px ${page}: a screenshot of the app is not loading="lazy" with its width and height`);
@@ -3938,10 +3939,14 @@ try {
         await checkAnchorBelowHeader(desktop, `http://127.0.0.1:${dictionary.port}/dictionary${ANCHOR_PAGE.path}`, `dictionary ${ANCHOR_PAGE.path}#${ANCHOR_PAGE.anchor}`, width, ANCHOR_PAGE.anchor, ANCHOR_PAGE.ready);
     }
     await desktop.resize(DESKTOP.width, DESKTOP.height);
-    // The home page at 1280px too: its three stills of the app side by side (#341).
-    for (const home of HOME_PAGES) {
-        await desktop.goto(`http://127.0.0.1:${dictionary.port}/dictionary${home.path}`, home.ready);
-        await checkHomePage(desktop, `dictionary ${home.path}`, DESKTOP.width);
+    // The home page at 1280px too, its three stills of the app side by side (#341), and just under
+    // 40rem, where the phone's row is at its widest and its stills still keep their cap.
+    for (const width of [HOME_SHOTS_ROW_BELOW - 1, DESKTOP.width]) {
+        await desktop.resize(width, DESKTOP.height);
+        for (const home of HOME_PAGES) {
+            await desktop.goto(`http://127.0.0.1:${dictionary.port}/dictionary${home.path}`, home.ready);
+            await checkHomePage(desktop, `dictionary ${home.path}`, width);
+        }
     }
     for (const path of ASIDE_LIST_PAGES) {
         await desktop.goto(`http://127.0.0.1:${dictionary.port}/dictionary${path}`, 'JLPT');
