@@ -1,7 +1,8 @@
 /**
- * The README's images (issue #248): which shots scripts/readme-screenshots.ts takes, and the two
- * checks that keep them in step with the README and with the app. The script holds how each shot
- * is reached; this list holds what it is, so a test can read it without starting Chrome.
+ * The README's images (issue #248), and the dictionary home page's app stills (issue #336): which
+ * shots scripts/readme-screenshots.ts takes, and the two checks that keep the README's in step with
+ * the README and with the app. The script holds how each shot is reached; this list holds what it
+ * is, so a test can read it without starting Chrome.
  */
 import { isDestinationActive, type NavDestination } from '../../apps/gokan-srs/src/utils/navigation.utils';
 
@@ -12,20 +13,32 @@ export interface ShotPlan {
     kind: 'still' | 'gif';
     /** The page the shot ends on, as the site's path: what the coverage check reads. */
     shows: string;
+    /**
+     * Where it is shown: the README, or the dictionary's home page (its Study with Gokan SRS
+     * section, a phone's viewport). The README's two checks read only the README's.
+     */
+    shownIn: 'readme' | 'dictionary-home';
 }
 
-export const README_SHOTS = [
-    { name: 'gokan-srs-hub', site: 'srs', kind: 'still', shows: '/' },
-    { name: 'gokan-srs-vocab-quiz', site: 'srs', kind: 'gif', shows: '/quiz' },
-    { name: 'gokan-quiz-grammar-clauze', site: 'srs', kind: 'gif', shows: '/grammar' },
-    { name: 'gokan-srs-search-and-learn', site: 'srs', kind: 'gif', shows: '/vocab/' },
-    { name: 'gokan-srs-grammar-library', site: 'srs', kind: 'still', shows: '/grammar/browse' },
-    { name: 'gokan-srs-statistics', site: 'srs', kind: 'still', shows: '/stats' },
-    { name: 'gokan-dictionary-home', site: 'dictionary', kind: 'still', shows: '/dictionary/' },
-    { name: 'gokan-dictionary-vocab-page', site: 'dictionary', kind: 'still', shows: '/dictionary/vocab/1358280/' },
+export const SHOTS = [
+    { name: 'gokan-srs-hub', site: 'srs', kind: 'still', shows: '/', shownIn: 'readme' },
+    { name: 'gokan-srs-vocab-quiz', site: 'srs', kind: 'gif', shows: '/quiz', shownIn: 'readme' },
+    { name: 'gokan-quiz-grammar-clauze', site: 'srs', kind: 'gif', shows: '/grammar', shownIn: 'readme' },
+    { name: 'gokan-srs-search-and-learn', site: 'srs', kind: 'gif', shows: '/vocab/', shownIn: 'readme' },
+    { name: 'gokan-srs-grammar-library', site: 'srs', kind: 'still', shows: '/grammar/browse', shownIn: 'readme' },
+    { name: 'gokan-srs-statistics', site: 'srs', kind: 'still', shows: '/stats', shownIn: 'readme' },
+    { name: 'gokan-dictionary-home', site: 'dictionary', kind: 'still', shows: '/dictionary/', shownIn: 'readme' },
+    { name: 'gokan-dictionary-vocab-page', site: 'dictionary', kind: 'still', shows: '/dictionary/vocab/1358280/', shownIn: 'readme' },
+    // The README's three app stills again, at a phone's width: drawn 290 to 600px wide on the
+    // dictionary's home page, a desktop capture's text is a texture there.
+    { name: 'gokan-home-hub', site: 'srs', kind: 'still', shows: '/', shownIn: 'dictionary-home' },
+    { name: 'gokan-home-grammar-library', site: 'srs', kind: 'still', shows: '/grammar/browse', shownIn: 'dictionary-home' },
+    { name: 'gokan-home-statistics', site: 'srs', kind: 'still', shows: '/stats', shownIn: 'dictionary-home' },
 ] as const satisfies readonly ShotPlan[];
 
-export type ShotName = (typeof README_SHOTS)[number]['name'];
+export type ShotName = (typeof SHOTS)[number]['name'];
+
+const inReadme = (shot: Pick<ShotPlan, 'shownIn'>): boolean => shot.shownIn === 'readme';
 
 /**
  * The app's header destinations the README shows no image of, each with why. A new destination
@@ -42,23 +55,31 @@ export function shotFiles(shot: Pick<ShotPlan, 'name' | 'kind'>): string[] {
     return shot.kind === 'still' ? [`${shot.name}.png`, `${shot.name}-light.png`] : [`${shot.name}.gif`];
 }
 
-/** The README's images and the shots' files, both ways: a shot nobody shows, or an image no shot takes again. */
-export function readmeImageProblems(readme: string, shots: readonly Pick<ShotPlan, 'name' | 'kind'>[]): string[] {
+/**
+ * The README's images and its shots' files, both ways: a README shot nobody shows, or an image no
+ * README shot takes again. A shot shown elsewhere is not asked of the README, and is named if the
+ * README shows it.
+ */
+export function readmeImageProblems(readme: string, shots: readonly Pick<ShotPlan, 'name' | 'kind' | 'shownIn'>[]): string[] {
     const shown = new Set([...readme.matchAll(/ressources\/([\w.-]+\.(?:png|gif))/g)].map(match => match[1]));
-    const taken = new Set(shots.flatMap(shotFiles));
+    const taken = new Set(shots.filter(inReadme).flatMap(shotFiles));
+    const elsewhere = new Map(shots.filter(shot => !inReadme(shot)).flatMap(shot => shotFiles(shot).map(file => [file, shot.shownIn] as const)));
     return [
         ...[...taken].filter(file => !shown.has(file)).map(file => `${file} is taken by readme-screenshots.ts but the README does not show it`),
-        ...[...shown].filter(file => !taken.has(file)).map(file => `the README shows ${file}, which no shot in readmeShots.ts takes again`),
+        ...[...shown].filter(file => !taken.has(file)).map(file => {
+            const place = elsewhere.get(file);
+            return place ? `the README shows ${file}, a shot for ${place}, not the README` : `the README shows ${file}, which no shot in readmeShots.ts takes again`;
+        }),
     ];
 }
 
 /**
- * Every destination is shown by an app shot or named in `notShown`, and `notShown` names only
- * destinations no shot shows. A shot shows a destination when the app's header would mark it
- * active on the shot's page (isDestinationActive).
+ * Every destination is shown by a README app shot or named in `notShown`, and `notShown` names only
+ * destinations no README shot shows. A shot shows a destination when the app's header would mark it
+ * active on the shot's page (isDestinationActive). A shot shown elsewhere covers no README section.
  */
-export function navCoverageProblems(destinations: readonly NavDestination[], shots: readonly Pick<ShotPlan, 'site' | 'shows'>[], notShown: Readonly<Record<string, string>>): string[] {
-    const appPages = shots.filter(shot => shot.site === 'srs').map(shot => shot.shows);
+export function navCoverageProblems(destinations: readonly NavDestination[], shots: readonly Pick<ShotPlan, 'site' | 'shows' | 'shownIn'>[], notShown: Readonly<Record<string, string>>): string[] {
+    const appPages = shots.filter(shot => shot.site === 'srs' && inReadme(shot)).map(shot => shot.shows);
     const covered = (destination: NavDestination): boolean => appPages.some(page => isDestinationActive(page, destination));
     const labels = new Set(destinations.map(destination => destination.label));
     return [

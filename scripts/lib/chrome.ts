@@ -3,8 +3,9 @@
  * transports do not work under Bun on Windows, and this needs nothing installed. Shared by
  * scripts/check-layout.ts (a tab per viewport, in its own browser context) and
  * scripts/check-lighthouse.ts (one tab in the default context, so the localStorage it seeds is the
- * storage Lighthouse then audits over `--port`), and scripts/readme-screenshots.ts (a desktop tab
- * at twice the pixel density, its clock pinned and analytics blocked).
+ * storage Lighthouse then audits over `--port`), and scripts/readme-screenshots.ts (a desktop tab,
+ * or a phone-wide one for the dictionary home page's stills, at twice the pixel density, its clock
+ * pinned and analytics blocked).
  *
  * Chrome is found at the usual paths, or at CHROME_PATH.
  */
