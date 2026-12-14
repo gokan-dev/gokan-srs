@@ -4,8 +4,8 @@
  *
  *   bun scripts/readme-screenshots.ts [--site https://gokan-srs.com] [--only <file>] [--force]
  *
- * Every shot is taken in a desktop tab (the home page's stills at a phone's width) at twice the pixel density, its clock pinned to UNTIL, in
- * UTC, with analytics blocked (a run is not a visit). The app's shots show one learner, built by
+ * Every shot is taken in a desktop tab (the home page's stills at a phone's width) at twice the
+ * pixel density, its clock pinned to UNTIL, in UTC, with analytics blocked (a run is not a visit). The app's shots show one learner, built by
  * simulating six weeks of study (scripts/lib/readmeLearner.ts) and seeded before the app loads.
  *
  * An image is rewritten only when it shows something else than the committed one: each image's
