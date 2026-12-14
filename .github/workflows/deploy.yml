@@ -12,6 +12,9 @@ on:
       - 'apps/gokan-srs/**'
       - 'apps/gokan-dictionary/**'
       - 'packages/**'
+      # The dictionary home page's app stills (apps/gokan-dictionary/src/lib/appShots.ts), which the
+      # README workflow refreshes: a commit that changes only them deploys the dictionary too.
+      - 'ressources/*.png'
       - 'package.json'
       - 'bun.lock'
       - '.github/workflows/deploy.yml'

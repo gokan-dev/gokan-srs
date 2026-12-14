@@ -6,6 +6,9 @@ on:
     paths:
       - 'apps/gokan-dictionary/**'
       - 'packages/**'
+      # The dictionary home page's app stills (apps/gokan-dictionary/src/lib/appShots.ts), which the
+      # README workflow refreshes: a commit that changes only them builds the dictionary too.
+      - 'ressources/*.png'
       # The dataset pointer: a bump changes pages, and check:parity reports which.
       - 'apps/gokan-srs/dataset'
       - 'package.json'
