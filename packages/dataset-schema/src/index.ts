@@ -29,6 +29,7 @@ export * from './frequencyTiers';
 export * from './senses';
 export * from './synonyms';
 export * from './keigo';
+export * from './lookalike';
 export * from './sectionSearch';
 export * from './japaneseRuns';
 // Not pitchGraph: it is pitchPaths' layout step, and the apps draw pitchPaths.
