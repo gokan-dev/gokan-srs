@@ -149,7 +149,9 @@ jobs:
                 tokens, type scale, `font-mincho`/`font-gothic` for Japanese with `lang="ja"`, and real
                 dataset words, not placeholders. Static: no script.
               - Show the surrounding page only as far as it gives context (the header row, the card
-                around the new part).
+                around the new part). A screen with an open sheet, dialog or menu shows a page no
+                taller than one phone screen behind it: a taller page stretches its `vh` caps and
+                centres a dialog far down the page.
             Render and look at your work: `bun scripts/mockups.ts render ${{ env.DIR }}` writes
             `${{ env.DIR }}/shots/<name>-<narrow|phone|desktop>-<light|dark>.png` (320px, 375px and
             1280px; the comment shows the last two). Run it exactly so, alone (no `cd`, pipe or `&&`:
