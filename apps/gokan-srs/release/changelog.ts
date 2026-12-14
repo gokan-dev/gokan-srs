@@ -17,6 +17,12 @@ import type { ChangelogEntry } from '../src/models/release.model';
  */
 export const CHANGELOG: readonly ChangelogEntry[] = [
     {
+        version: '1.82.0',
+        date: '2026-12-14',
+        summary: 'The dictionary\'s home page shows screenshots of the app as it looks on a phone, and on a phone you swipe through them in a row.',
+        issue: 341,
+    },
+    {
         version: '1.81.0',
         date: '2026-12-13',
         summary: 'A calmer dictionary, with the app on its home page',

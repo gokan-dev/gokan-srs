@@ -3792,18 +3792,24 @@ async function checkCourseStepLinks(tab: Tab, page: string, width: number): Prom
  * section's content (docs/DESIGN_SYSTEM.md section 4: heading to content 16px); each screenshot
  * is two lazy images, of which the theme shows exactly one, the light one on the light theme and
  * the dark one on the dark theme, the reader's choice (data-theme) included; its one button is a
- * 44px target. In each locale's home page.
+ * 44px target. Its three portrait phone stills (#341) are never drawn wider than half their 780px:
+ * on one row past a phone, and on a phone a row that scrolls sideways inside itself. In each
+ * locale's home page.
  */
 const HOME_PAGES = DICTIONARY_PAGES.filter(page => page.path === '/' || page.path === '/zh-hans/');
 /** The reading width the home page's running text keeps, in px (36rem). */
 const HOME_TEXT_WIDTH = 36 * 16;
+/** A home still's widest, in px: half its 780px (home.scss, `$app-shot-max`). */
+const HOME_SHOT_MAX = 390;
+/** Below it (`$bp-narrow`, 40rem) the home stills are a row scrolled sideways. */
+const HOME_SHOTS_ROW_BELOW = 40 * 16;
 const HOME_SHOTS = `(() => {
     const theme = document.documentElement.dataset.theme ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     const figures = [...document.querySelectorAll('.home-app-shots figure')];
     return { theme, figures: figures.map(figure => [...figure.querySelectorAll('img')].filter(img => img.getBoundingClientRect().width > 0).map(img => img.className)) };
 })()`;
 async function checkHomePage(tab: Tab, page: string, width: number): Promise<void> {
-    const found = await tab.evaluate<{ main: number; header: number; wideText: string[]; gaps: { app: number; other: number; heading: string } | null; images: { lazy: boolean; sized: boolean }[]; action: number | null } | null>(`(() => {
+    const found = await tab.evaluate<{ row: { scrolls: boolean; tops: number[]; widest: number; named: boolean } | null; main: number; header: number; wideText: string[]; gaps: { app: number; other: number; heading: string } | null; images: { lazy: boolean; sized: boolean }[]; action: number | null } | null>(`(() => {
         const main = document.querySelector('main .container');
         const header = document.querySelector('.site-header .container');
         const app = document.getElementById('home-app-heading')?.closest('section');
@@ -3813,7 +3819,9 @@ async function checkHomePage(tab: Tab, page: string, width: number): Promise<voi
         const other = sections.find(section => section !== app);
         const text = [...document.querySelectorAll('.home-lede, .home-app-lead, .home-app-points, .home-about p')];
         const action = app.querySelector('.app-action');
+        const row = app.querySelector('.home-app-shots');
         return {
+            row: row ? { scrolls: getComputedStyle(row).overflowX === 'auto' && row.scrollWidth > row.clientWidth + 1, tops: [...row.children].map(li => Math.round(li.getBoundingClientRect().top)), widest: Math.max(0, ...[...row.querySelectorAll('img')].map(img => img.getBoundingClientRect().width)), named: (row.getAttribute('aria-label') ?? '').trim() !== '' || (row.getAttribute('aria-labelledby') ?? '').split(/\\s+/).some(id => (document.getElementById(id)?.textContent ?? '').trim() !== '') } : null,
             main: main.getBoundingClientRect().width,
             header: header.getBoundingClientRect().width,
             wideText: text.filter(el => el.getBoundingClientRect().width > ${HOME_TEXT_WIDTH} + 0.5).map(el => el.className || el.tagName),
@@ -3831,6 +3839,13 @@ async function checkHomePage(tab: Tab, page: string, width: number): Promise<voi
     if (found.gaps === null) failures.push(`${width}px ${page}: no other home section to compare the app section's heading gap with`);
     else if (Math.abs(found.gaps.app - found.gaps.other) > 0.5) failures.push(`${width}px ${page}: the app section's content sits ${found.gaps.app.toFixed(1)}px under its heading, the ${found.gaps.heading} section's ${found.gaps.other.toFixed(1)}px under its own: heading to content is one gap`);
     if (found.images.length === 0) failures.push(`${width}px ${page}: the app section shows no screenshot`);
+    if (found.row === null) failures.push(`${width}px ${page}: the app section has no row of stills (.home-app-shots)`);
+    else {
+        if (found.row.widest > HOME_SHOT_MAX + 0.5) failures.push(`${width}px ${page}: a still of the app is drawn ${Math.round(found.row.widest)}px wide, over half its 780px (${HOME_SHOT_MAX}px)`);
+        if (width < HOME_SHOTS_ROW_BELOW && !found.row.scrolls) failures.push(`${width}px ${page}: on a phone the stills of the app are not a row scrolled sideways (overflow-x auto, wider than the screen)`);
+        if (!found.row.named) failures.push(`${width}px ${page}: the row of stills of the app takes focus but has no accessible name (aria-label, or aria-labelledby an element with text)`);
+        if (width >= HOME_SHOTS_ROW_BELOW && new Set(found.row.tops).size !== 1) failures.push(`${width}px ${page}: the stills of the app are not side by side on one row`);
+    }
     if (found.images.some(image => !image.lazy || !image.sized)) failures.push(`${width}px ${page}: a screenshot of the app is not loading="lazy" with its width and height`);
     if (found.action === null) failures.push(`${width}px ${page}: the app section has no button (.app-action)`);
     else if (found.action < 43.5) failures.push(`${width}px ${page}: the app section's button is ${Math.round(found.action)}px tall, under a 44px target`);
@@ -3924,6 +3939,15 @@ try {
         await checkAnchorBelowHeader(desktop, `http://127.0.0.1:${dictionary.port}/dictionary${ANCHOR_PAGE.path}`, `dictionary ${ANCHOR_PAGE.path}#${ANCHOR_PAGE.anchor}`, width, ANCHOR_PAGE.anchor, ANCHOR_PAGE.ready);
     }
     await desktop.resize(DESKTOP.width, DESKTOP.height);
+    // The home page at 1280px too, its three stills of the app side by side (#341), and just under
+    // 40rem, where the phone's row is at its widest and its stills still keep their cap.
+    for (const width of [HOME_SHOTS_ROW_BELOW - 1, DESKTOP.width]) {
+        await desktop.resize(width, DESKTOP.height);
+        for (const home of HOME_PAGES) {
+            await desktop.goto(`http://127.0.0.1:${dictionary.port}/dictionary${home.path}`, home.ready);
+            await checkHomePage(desktop, `dictionary ${home.path}`, width);
+        }
+    }
     for (const path of ASIDE_LIST_PAGES) {
         await desktop.goto(`http://127.0.0.1:${dictionary.port}/dictionary${path}`, 'JLPT');
         await checkEntryGlossColumn(desktop, `dictionary ${path}, its aside`, DESKTOP.width, true, '.entry-list--stacked');

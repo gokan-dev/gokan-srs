@@ -77,7 +77,7 @@ describe('path builders', () => {
     });
 
     it('serves a screenshot of the app from its own directory, the same in every locale (#327)', () => {
-        expect(appShotPath('gokan-srs-hub-light.png')).toBe(`${BASE_PATH}/app-shots/gokan-srs-hub-light.png`);
+        expect(appShotPath('gokan-home-hub-light.png')).toBe(`${BASE_PATH}/app-shots/gokan-home-hub-light.png`);
     });
 });
 

@@ -870,10 +870,12 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   `check:conventions` refuses it (`no-app-panel`). The home page's **Study with Gokan SRS** is a
   plain section (no surface, no accent edge) after what is here: an h2, one sentence and three
   short lines on what the app adds (a bulleted list), in the secondary ink at the reading width
-  (36rem), then three screenshots of the app (the hub large on the left, the grammar library and
-  the statistics smaller, one above the other at its right; stacked on a phone), each with a
-  divider border, `rounded-md` and a tertiary caption under it, then one button-styled link
-  (`app-action`: accent fill, `accent-contrast` text, 44px tall, `rounded-md`) to the app's root.
+  (36rem), then three portrait screenshots of the app taken at a phone's width (#341: the hub,
+  the grammar library, the statistics), side by side and each at most half its 780px, and on a
+  phone a row scrolled sideways, each still at 68% of the width (at most 390px) so the next one
+  peeks in. Each has a divider border, `rounded-md` and a tertiary caption under it. Then one
+  button-styled link (`app-action`: accent fill, `accent-contrast` text, 44px tall, `rounded-md`)
+  to the app's root.
   Each screenshot is its light and dark still, both in the markup, lazy, with their sizes: the
   theme shown displays one (`theme-image-light`, `theme-image-dark`, below). A kanji order's and
   range's "Study this order" (below) keeps its "In Gokan SRS" card, with the same three lines and

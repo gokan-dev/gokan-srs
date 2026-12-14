@@ -14,8 +14,8 @@ function pngSize(bytes: Buffer): { width: number; height: number } {
 
 describe('app shots', () => {
     it('names the dark still <name>.png and the light one <name>-light.png', () => {
-        expect(appShotFile('gokan-srs-hub', 'dark')).toBe('gokan-srs-hub.png');
-        expect(appShotFile('gokan-srs-hub', 'light')).toBe('gokan-srs-hub-light.png');
+        expect(appShotFile('gokan-home-hub', 'dark')).toBe('gokan-home-hub.png');
+        expect(appShotFile('gokan-home-hub', 'light')).toBe('gokan-home-hub-light.png');
         expect(appShotFiles()).toHaveLength(APP_SHOT_NAMES.length * 2);
     });
 
