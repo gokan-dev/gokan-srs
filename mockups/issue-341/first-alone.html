@@ -1,0 +1,102 @@
+<!-- app: dictionary -->
+<!-- title: Study with Gokan SRS, alternative: on a phone the hub still alone, the desktop unchanged -->
+<style>
+  /* The proposed home.scss rules for .home-app-shots, written out as CSS for the drawing. */
+  .home-app-shots {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 1.5rem;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+    align-items: start;
+  }
+  /* A phone: the hub still alone, centred at about two thirds of the width, the other two not shown. */
+  @media (max-width: 39.99rem) {
+    .home-app-shots { grid-template-columns: minmax(0, 1fr); }
+    .home-app-shots > li:first-child { width: 68%; justify-self: center; }
+    .home-app-shots > li + li { display: none; }
+  }
+  /* Desktop: never wider than half the still's 780 px. */
+  .home-app-shots > li { max-width: 390px; }
+  .home-app-shots figure { margin: 0; }
+  .home-app-shots figcaption { margin-top: 0.5rem; color: var(--tertiary); font-size: 0.875rem; }
+
+  /* Stand-ins for the 780 x 1688 stills #336 captures: the drawing only. */
+  .still {
+    aspect-ratio: 780 / 1688;
+    border: 1px solid var(--divider);
+    border-radius: 0.375rem;
+    background: var(--background);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 6%;
+    padding: 6% 7%;
+    box-sizing: border-box;
+  }
+  .still .bar { height: 3%; border-radius: 999px; background: var(--divider); }
+  .still .bar.short { width: 45%; }
+  .still .bar.mid { width: 70%; }
+  .still .card { background: var(--surface); border: 1px solid var(--divider); border-radius: 0.375rem; padding: 8%; display: flex; flex-direction: column; gap: 0.4rem; }
+  .still .num { font-family: var(--font-sans); font-size: 1.5rem; color: var(--primary); line-height: 1; }
+  .still .lbl { font-size: 0.75rem; color: var(--tertiary); }
+  .still .btn { background: var(--accent); color: var(--accent-contrast); border-radius: 0.375rem; text-align: center; font-size: 0.75rem; padding: 0.4rem; }
+  .still .word { font-family: var(--font-mincho); font-size: 2rem; text-align: center; color: var(--primary); }
+  .still .field { border: 1px solid var(--divider); background: var(--surface); border-radius: 0.375rem; height: 1.8rem; }
+  .still .row { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--secondary); border-bottom: 1px solid var(--divider); padding: 0.35rem 0; }
+  .still .row span:first-child { font-family: var(--font-gothic); color: var(--primary); }
+</style>
+<main id="content">
+  <div class="container container--wide">
+    <section class="section" aria-labelledby="home-app-heading">
+      <h2 id="home-app-heading">Study with Gokan SRS</h2>
+      <p class="home-app-lead">Tell Gokan your kanji book and how far you are, and it schedules the words you can read.</p>
+      <ul class="home-app-points">
+        <li>You type the reading and the meaning, small typos forgiven.</li>
+        <li>Example sentences read aloud, and grammar practice.</li>
+        <li>New words come in the order of the kanji you know.</li>
+      </ul>
+      <ul class="home-app-shots">
+        <li>
+          <figure>
+            <div class="still" role="img" aria-label="Screenshot of the Gokan SRS hub on a phone">
+              <div class="bar short"></div>
+              <div class="card"><span class="num">24</span><span class="lbl">Reviews due</span><span class="btn">Start reviews</span></div>
+              <div class="card"><span class="num">10</span><span class="lbl">New words</span></div>
+              <div class="bar mid"></div>
+              <div class="bar short"></div>
+            </div>
+            <figcaption>Today's reviews and new words.</figcaption>
+          </figure>
+        </li>
+        <li>
+          <figure>
+            <div class="still" role="img" aria-label="Screenshot of a Gokan SRS quiz card on a phone">
+              <div class="bar"></div>
+              <div class="card"><span class="word" lang="ja">勉強</span><span class="lbl">Reading</span><span class="field"></span><span class="lbl">Meaning</span><span class="field"></span><span class="btn">Check</span></div>
+              <div class="bar short"></div>
+            </div>
+            <figcaption>A quiz card: you type the reading and the meaning.</figcaption>
+          </figure>
+        </li>
+        <li>
+          <figure>
+            <div class="still" role="img" aria-label="Screenshot of the Gokan SRS grammar library on a phone">
+              <div class="bar short"></div>
+              <div class="card">
+                <div class="row"><span lang="ja">〜てもいい</span><span>Learning</span></div>
+                <div class="row"><span lang="ja">〜なければならない</span><span>New</span></div>
+                <div class="row"><span lang="ja">〜たことがある</span><span>Mastered</span></div>
+                <div class="row"><span lang="ja">〜ながら</span><span>New</span></div>
+              </div>
+              <div class="bar mid"></div>
+            </div>
+            <figcaption>The grammar library, with your status on each point.</figcaption>
+          </figure>
+        </li>
+      </ul>
+      <a class="app-action" href="https://gokan.app/?utm_source=dictionary&amp;utm_content=home">Try Gokan SRS</a>
+    </section>
+  </div>
+</main>
