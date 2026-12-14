@@ -139,9 +139,9 @@ export const zhHans: Messages = {
             heading: '用 Gokan SRS 学习',
             lead: `告诉 Gokan（${ENGLISH_PAGES}）你用的汉字教材和学到哪里，它就安排你能读的词。`,
             shots: {
-                'gokan-srs-hub': { alt: 'Gokan SRS 主页的截图', caption: '今天的复习和新词。' },
-                'gokan-srs-grammar-library': { alt: 'Gokan SRS 语法库的截图', caption: '语法库，每个语法点都标出你的学习状态。' },
-                'gokan-srs-statistics': { alt: 'Gokan SRS 统计页的截图', caption: '你的统计：增长和 JLPT 覆盖率。' },
+                'gokan-home-hub': { alt: '手机上 Gokan SRS 主页的截图', caption: '今天的复习和新词。' },
+                'gokan-home-grammar-library': { alt: '手机上 Gokan SRS 语法库的截图', caption: '语法库，每个语法点都标出你的学习状态。' },
+                'gokan-home-statistics': { alt: '手机上 Gokan SRS 统计页的截图', caption: '你的统计：增长和 JLPT 覆盖率。' },
             },
             action: `试用 Gokan SRS${AFTER_LINK}`,
         },

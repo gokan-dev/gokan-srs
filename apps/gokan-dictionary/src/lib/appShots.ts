@@ -1,6 +1,6 @@
-// The screenshots of the app on the home page (#327): the README's stills, which the README
-// workflow takes from production (#248) into the repository's ressources/. The asset build copies
-// them byte for byte into the site (vite.assets.config.ts), so the README and the home page never
+// The screenshots of the app on the home page (#327): the phone-width stills the README workflow
+// takes from production (#248, #336) into the repository's ressources/, beside the README's own. The asset build copies
+// them byte for byte into the site (vite.assets.config.ts), so the stills and the home page never
 // drift and the build stays reproducible: PNG as they are, no conversion and no image tooling.
 // Loaded under Node by that config too, so this module imports nothing.
 
@@ -10,8 +10,11 @@ export const APP_SHOTS_SOURCE = 'ressources';
 /** Where the site serves them, under its base path: a directory with no dot, so CloudFront asks the bucket by the file's own. */
 export const APP_SHOTS_DIR = 'app-shots';
 
-/** The stills the home page shows: the hub large, the grammar library and the statistics beside it. */
-export const APP_SHOT_NAMES = ['gokan-srs-hub', 'gokan-srs-grammar-library', 'gokan-srs-statistics'] as const;
+/**
+ * The stills the home page shows, in order: the hub, the grammar library, the statistics, each at a
+ * phone's width (#341), since a desktop capture drawn a few hundred pixels wide is unreadable.
+ */
+export const APP_SHOT_NAMES = ['gokan-home-hub', 'gokan-home-grammar-library', 'gokan-home-statistics'] as const;
 
 export type AppShotName = (typeof APP_SHOT_NAMES)[number];
 
@@ -22,9 +25,9 @@ export type AppShotTheme = 'light' | 'dark';
  * it loads. A test reads them from the files, light and dark alike.
  */
 export const APP_SHOT_SIZES: Record<AppShotName, { width: number; height: number }> = {
-    'gokan-srs-hub': { width: 2560, height: 1920 },
-    'gokan-srs-grammar-library': { width: 2560, height: 1440 },
-    'gokan-srs-statistics': { width: 2560, height: 2000 },
+    'gokan-home-hub': { width: 780, height: 1688 },
+    'gokan-home-grammar-library': { width: 780, height: 1688 },
+    'gokan-home-statistics': { width: 780, height: 1688 },
 };
 
 /** A still's file: the dark one is `<name>.png`, the light one `<name>-light.png` (the README workflow's names). */

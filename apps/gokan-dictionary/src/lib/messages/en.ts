@@ -169,9 +169,9 @@ export const en: Messages = {
             heading: 'Study with Gokan SRS',
             lead: 'Tell Gokan your kanji book and how far you are, and it schedules the words you can read.',
             shots: {
-                'gokan-srs-hub': { alt: 'Screenshot of the Gokan SRS hub', caption: "Today's reviews and new words." },
-                'gokan-srs-grammar-library': { alt: 'Screenshot of the Gokan SRS grammar library', caption: 'The grammar library, with your status on each point.' },
-                'gokan-srs-statistics': { alt: 'Screenshot of the Gokan SRS statistics', caption: 'Your statistics: growth and JLPT coverage.' },
+                'gokan-home-hub': { alt: 'Screenshot of the Gokan SRS hub on a phone', caption: "Today's reviews and new words." },
+                'gokan-home-grammar-library': { alt: 'Screenshot of the Gokan SRS grammar library on a phone', caption: 'The grammar library, with your status on each point.' },
+                'gokan-home-statistics': { alt: 'Screenshot of the Gokan SRS statistics on a phone', caption: 'Your statistics: growth and JLPT coverage.' },
             },
             action: 'Try Gokan SRS',
         },

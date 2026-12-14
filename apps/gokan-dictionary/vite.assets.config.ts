@@ -20,9 +20,10 @@ const activeDeprecations = Object.keys(deprecations)
 const entry = (path: string) => fileURLToPath(new URL(path, import.meta.url))
 
 /**
- * The home page's screenshots of the app (#327, src/lib/appShots.ts): the README's stills, copied
- * byte for byte from the repository's ressources/ into dist/app-shots/, under their own names, so
- * the README and the site show the same files and an unchanged still is not uploaded again.
+ * The home page's screenshots of the app (#327, src/lib/appShots.ts): the phone-width stills the
+ * README workflow takes (#336), copied byte for byte from the repository's ressources/ into
+ * dist/app-shots/, under their own names, so the site shows the files the workflow wrote and an
+ * unchanged still is not uploaded again.
  */
 function appShots(): Plugin {
   return {
