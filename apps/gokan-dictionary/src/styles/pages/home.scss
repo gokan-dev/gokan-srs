@@ -4,6 +4,9 @@
 
 @include app-action;
 
+/// A home still's widest: half its 780px (#341), so it is never drawn coarser than a phone shows it.
+$app-shot-max: 390px;
+
 // The home page is on the wide measure, as its header and the other indexes (#327); its running
 // text keeps the reading width of an index's intro (36rem, check:layout).
 .home-lede,
@@ -70,21 +73,28 @@
   }
 }
 
-// The hub large, the grammar library and the statistics beside it, smaller, one above the other;
-// stacked on a phone. Each still is two images, the theme's shown (app.scss, theme-image-*).
+// Three portrait phone stills (#341, 780 x 1688): side by side from a tablet up, each at most half
+// its pixel width; on a phone a row the reader scrolls sideways, each still two thirds of the width
+// so the next one peeks in, snapping to each. The row scrolls inside itself: the page never does.
+// Each still is two images, the theme's shown (app.scss, theme-image-*).
 .home-app-shots {
   @include bare-list;
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: $space-3 $space-2;
+  grid-template-columns: repeat(3, minmax(0, $app-shot-max));
+  gap: $space-2;
   align-items: start;
   margin: 0 0 $space-3;
 
-  @include not-narrow {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  @include narrow {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 68%;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    padding-bottom: $space-1;
 
-    > li:first-child {
-      grid-row: span 2;
+    > li {
+      scroll-snap-align: start;
     }
   }
 

@@ -73,6 +73,8 @@
     The one place the dictionary presents the app (issue 327): a plain section, below what a visitor
     came for. Both stills of each screenshot are in the markup, lazy, and the theme shows one
     (theme-image-light, theme-image-dark, app.scss). The app is English only, so are its stills.
+    On a phone the stills are a row scrolled sideways (home.scss): the row takes the keyboard's
+    focus so it scrolls with the arrow keys too, there being nothing focusable inside it.
   -->
   <section class="section" aria-labelledby="home-app-heading">
     <h2 id="home-app-heading">{home.app.heading}</h2>
@@ -82,7 +84,8 @@
         <li>{point}</li>
       {/each}
     </ul>
-    <ul class="home-app-shots">
+    <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+    <ul class="home-app-shots" tabindex="0">
       {#each APP_SHOT_NAMES as name (name)}
         <li>
           <figure>

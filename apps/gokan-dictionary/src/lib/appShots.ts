@@ -1,7 +1,8 @@
 // The screenshots of the app on the home page (#327): the phone-width stills the README workflow
-// takes from production (#248, #336) into the repository's ressources/, beside the README's own. The asset build copies
-// them byte for byte into the site (vite.assets.config.ts), so the stills and the home page never
-// drift and the build stays reproducible: PNG as they are, no conversion and no image tooling.
+// takes from production (#248, #336) into the repository's ressources/, beside the README's own.
+// The asset build copies them byte for byte into the site (vite.assets.config.ts), so the stills
+// and the home page never drift and the build stays reproducible: PNG as they are, no conversion
+// and no image tooling.
 // Loaded under Node by that config too, so this module imports nothing.
 
 /** Where the stills live, from the repository's root. */
