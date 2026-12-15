@@ -8,6 +8,7 @@ import { KanjiReadings, ReadingList } from "../../components/KanjiReadings";
 import { Chip } from "../../components/ui/Chip";
 import { KanjiTile } from "../../components/KanjiTile";
 import { KanjiKnownStatus } from "../../components/KanjiKnownStatus";
+import { KanjiLookalikes } from "../../components/Lookalikes";
 import { useQuiz } from "../../context/useQuiz";
 import { VocabularyService } from "../../services/vocabulary.service";
 import { LoadingScreen } from "../../components/LoadingScreen";
@@ -153,6 +154,7 @@ function KanjiPage({ kanji, vocabIds, wordsSettled }: KanjiPageProps) {
                                 </ul>
                             </DetailSection>
                         )}
+                        <KanjiLookalikes kanji={kanji} />
                         {/* The tab's preview of Words; the full page has Words itself right below, so not twice. */}
                         {!preview && commonIds.length > 0 && (
                             <DetailSection
