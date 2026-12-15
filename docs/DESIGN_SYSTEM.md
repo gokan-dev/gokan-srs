@@ -259,7 +259,7 @@ logo (enforced, `no-tracking-wide`); use `type-label` instead. Weights in use: 4
   column: a header holding what a learner looks the word up for, then one row of tabs
   (`DetailBody` `tabs`), one tab open at a time (320, 375 and 768px alike). From 1024px
   `Page width="wide"`, the same header, then the full page (`DetailBody` `full`), no tab row:
-  - Main (8): Dict as in its tab (Meanings, Examples, Closest synonyms, its merged entries), then
+  - Main (8): Dict as in its tab (Meanings, Examples, Closest synonyms, Do not confuse with, its merged entries), then
     under a `divider` line Sentences and Synonyms, each a `type-section` heading (`DetailSection`)
     and its panel. Side (4): Study (Your study, Your mix-ups) for a word in study, Kanji, Related.
   - Previews, chosen on 取る, 輝く and 今 at 1280px: Sentences its tab's first 5 and "Show 5
@@ -343,16 +343,22 @@ logo (enforced, `no-tracking-wide`); use `type-label` instead. Weights in use: 4
     number in the learner's own method, "RTK #346"), then the facts row: How common (the
     `FrequencyMeter` and the band, on the kanji scale: the newspaper list's 2,500, "Top 500 kanji"
     in its `title`), School grade, Strokes, Radical; then Known / Not known and its button.
-  - Tabs: Kanji (Meanings, Components as `KanjiTile`s, Common words: the 5 most common, the
+  - Tabs: Kanji (Meanings, Components as `KanjiTile`s, Do not confuse with, Common words: the 5 most common, the
     learner's studied ones first, and "All N words →", which opens Words; under a `divider`
     line at its foot, Details folded), Words (`#words`: every word, searchable, 20 at a time),
     Study (`#study`, when the learner studies words with the kanji: "Your words with 学", their
     counts by status, the same list; a kanji only marked known has none: Known is in the header).
-  - Full page: main Kanji (Meanings, Components: no Common words, since Words, the next
+  - Full page: main Kanji (Meanings, Components, Do not confuse with: no Common words, since Words, the next
     section, opens with the same rows; the full page never shows a tab's preview of a section
     above that section), then under a `divider` line Words, 10 at a time; side Study (5 at a
     time, without the JLPT chip: the column is about 300px wide at 1024px), then Details
     unfolded (readings in names, the Kangxi radical's number, every other book's number). 一 (660 words) is about 1,650px tall at 1280px (`check:layout` holds it under 2,100px).
+  - **Do not confuse with** (`components/Lookalikes.tsx`, on the word page too, after Closest
+    synonyms): the look-alikes by `mixup`, the first 3, then "Show N more", the count beside the
+    title only when some are hidden. A kanji is a linking `KanjiTile` (caption Known when known),
+    its meaning and its reason line in `type-meta` beside it; a word is a `ListRow` (word, reading,
+    gloss, reason line, its `StatusDot` only when studied). The reason line is neutral metadata,
+    never accent; the heading names no meaning relation. Absent data, no section.
 - **Grammar page** (`pages/grammar/GrammarDetailScreen.tsx`, issue 169): the same two arrangements.
   - Header: the title, its romaji, the JLPT chip, then the facts row: Formality, Position (the
     chapter, "Chapter 18, point 3 of 5", a link to it), Kind (construction, inflection,
