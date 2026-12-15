@@ -39,8 +39,8 @@ interface DictTabProps {
 
 /**
  * A word page's first tab, what a dictionary entry holds: the meanings, its common patterns, two
- * examples, the closest synonyms, the words it looks like, then the entries it merges (its KKLC step and textbooks are in
- * the header).
+ * examples, the closest synonyms, the words it looks like, then the entries it merges (its KKLC
+ * step and textbooks are in the header).
  */
 export function DictTab({ vocab, sentences, synonymSections, onShowSentences, onCompareSynonyms, onShowPattern }: DictTabProps) {
     return (

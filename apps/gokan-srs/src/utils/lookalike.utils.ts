@@ -47,3 +47,16 @@ export function wordLookalikeReason(entry: VocabLookalike, synonymIds: ReadonlyS
         synonymIds.has(entry.id) && 'close in meaning',
     ]);
 }
+
+/** Shown before "Show N more": a list runs to 23, and the first few are the likeliest mix-ups. */
+export const LOOKALIKES_SHOWN = 3;
+
+/**
+ * How a list of `length` look-alikes shows, before (`all` false) and after "Show N more": how many
+ * rows, the count beside the title (only while some are hidden: "Show N more" says the rest), and
+ * how many are hidden.
+ */
+export function firstFew(length: number, all: boolean): { shown: number; count: number | undefined; hidden: number } {
+    const hidden = all ? 0 : Math.max(0, length - LOOKALIKES_SHOWN);
+    return { shown: length - hidden, count: hidden > 0 ? length : undefined, hidden };
+}

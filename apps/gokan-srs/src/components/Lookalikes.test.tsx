@@ -1,4 +1,7 @@
-import type { KanjiLookalike, VocabLookalike } from '@gokan/dataset-schema';
+// @vitest-environment happy-dom
+import type { KanjiLookalike, Vocabulary, VocabLookalike } from '@gokan/dataset-schema';
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
@@ -10,6 +13,15 @@ let progress: ProgressWithMetadata | null = null;
 
 vi.mock('../context/useQuiz', () => ({
     useQuiz: () => ({ state: { progress, settings: null, session: null, grammarSession: null }, actions: {} }),
+}));
+
+/** The other words' files, as a client render loads them. */
+let words: Vocabulary[] = [];
+vi.mock('../services/vocabulary.service', () => ({
+    VocabularyService: {
+        loadVocabs: (ids: readonly string[]) => Promise.resolve(words.filter(word => ids.includes(word.id))),
+        loadKanji: () => Promise.resolve(null),
+    },
 }));
 
 function kanjiEntry(character: string, overrides: Partial<KanjiLookalike> = {}): KanjiLookalike {
@@ -54,6 +66,13 @@ describe('KanjiLookalikes', () => {
         const html = render(<KanjiLookalikes kanji={kanji({ character: '検', lookalikes: [kanjiEntry('権'), kanjiEntry('険')] })} />);
         expect(html.match(/>Known</g)).toHaveLength(1);
         expect(html).toContain('Similar shape');
+        expect(html).not.toContain('Not known');
+    });
+
+    it('holds a line for each meaning while the kanji files load', () => {
+        progress = userProgress();
+        const html = render(<KanjiLookalikes kanji={kanji({ character: '検', lookalikes: [kanjiEntry('権'), kanjiEntry('険')] })} />);
+        expect(html.match(/data-skeleton/g)).toHaveLength(2);
     });
 });
 
@@ -73,5 +92,26 @@ describe('WordLookalikes', () => {
         expect(text).toContain('遺 instead of 意');
         expect(html.match(/Learning|Mastered/g)).toHaveLength(1);
         expect(html).not.toContain('Learn<');
+    });
+
+    it('names each word in the list style: its spelling as a headword, then its second form once its file loads', async () => {
+        progress = userProgress();
+        const koko = vocabulary({ id: '1288810', usuallyKana: true, writtenForm: { kanji: '此処', alternatives: [], containedKanji: ['此', '処'] }, reading: { primary: 'ここ', alternatives: [] } });
+        words = [koko];
+        const vocab = vocabulary({ id: '1000000', lookalikes: [wordEntry('1288810', '此処', { r: 'ここ' })] });
+        const before = render(<WordLookalikes vocab={vocab} />);
+        expect(before).toMatch(/<span lang="ja" class="jp-headword[^"]*">此処<\/span>/);
+        expect(before).toMatch(/<span lang="ja" class="font-gothic[^"]*">ここ<\/span>/);
+
+        const container = document.createElement('div');
+        const root = createRoot(container);
+        await act(async () => {
+            root.render(<MemoryRouter><WordLookalikes vocab={vocab} /></MemoryRouter>);
+            await Promise.resolve();
+        });
+        const second = container.querySelector('[data-lookalikes] .jp-headword + span');
+        expect(second?.textContent).toBe('此処');
+        expect(second?.className.split(' ')).toContain('font-mincho');
+        act(() => root.unmount());
     });
 });

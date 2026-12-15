@@ -5,33 +5,31 @@ import { useAsyncData } from "../hooks/useAsyncData";
 import { listedSynonymsOf } from "../services/exercise/wordRelation";
 import { VocabularyService } from "../services/vocabulary.service";
 import { vocabLearningStatus } from "../utils/learningStatus.utils";
-import { kanjiLookalikeReason, wordLookalikeReason } from "../utils/lookalike.utils";
-import { kanjiPath, vocabPath } from "../utils/navigation.utils";
+import { firstFew, kanjiLookalikeReason, wordLookalikeReason } from "../utils/lookalike.utils";
+import { vocabPath } from "../utils/navigation.utils";
 import { DetailSection } from "./detail/DetailSection";
-import { KanjiTile } from "./KanjiTile";
+import { KanjiSummary } from "./KanjiSummary";
 import { MixedText } from "./MixedText";
+import { ShowMoreButton } from "./search/ShowMore";
+import { SecondaryForm } from "./SecondaryForm";
 import { StatusDot } from "./StatusDot";
 import { ListRow } from "./ui/ListRow";
-import { TextButton } from "./ui/TextButton";
 
 /**
  * "Do not confuse with" on a kanji's and a word's page (issue #338): the dataset's look-alikes,
  * in its order (by `mixup`), each with why it is listed. Visual, apart from the Synonyms card.
  */
 
-/** Shown before "Show N more": a list runs to 23, and the first few are the likeliest mix-ups. */
-export const LOOKALIKES_SHOWN = 3;
-
 const TITLE = 'Do not confuse with';
 
-/** The first few, the rest behind one "Show N more"; the count beside the title when some are hidden. */
+/** The first few, the rest behind one "Show N more". */
 function useFirstFew<T>(items: readonly T[]) {
     const [all, setAll] = useState(false);
-    const hidden = all ? 0 : Math.max(0, items.length - LOOKALIKES_SHOWN);
+    const { shown, count, hidden } = firstFew(items.length, all);
     return {
-        shown: hidden > 0 ? items.slice(0, LOOKALIKES_SHOWN) : items,
-        count: items.length > LOOKALIKES_SHOWN ? items.length : undefined,
-        more: hidden > 0 ? <TextButton onClick={() => setAll(true)} className="mt-3">Show {hidden.toLocaleString('en-US')} more</TextButton> : null,
+        shown: items.slice(0, shown),
+        count,
+        more: hidden > 0 ? <ShowMoreButton count={hidden} onClick={() => setAll(true)} className="mt-3" /> : null,
     };
 }
 
@@ -46,10 +44,11 @@ export function KanjiLookalikes({ kanji }: { kanji: Kanji }) {
     const { shown, count, more } = useFirstFew(kanji.lookalikes ?? []);
     // Only the shown kanji's files: each names its meaning, and the reading and radical the two share.
     const key = shown.map(entry => entry.character).join('');
-    const others = useAsyncData(key || null, async () => {
+    const load = useAsyncData(key || null, async () => {
         const found = await Promise.all(shown.map(entry => VocabularyService.loadKanji(entry.character)));
         return new Map(found.flatMap(other => (other ? [[other.character, other] as const] : [])));
-    }, { keepPrevious: true }).data;
+    }, { keepPrevious: true });
+    const others = load.data;
     if (shown.length === 0) return null;
     return (
         <DetailSection title={TITLE} {...(count !== undefined ? { count } : {})}>
@@ -57,14 +56,17 @@ export function KanjiLookalikes({ kanji }: { kanji: Kanji }) {
                 {shown.map(entry => {
                     const other = others?.get(entry.character);
                     return (
-                        <li key={entry.character} className="flex items-start gap-4 min-w-0">
-                            <span className="shrink-0">
-                                <KanjiTile glyph={entry.character} to={kanjiPath(entry.character)} {...(known?.has(entry.character) ? { caption: 'Known' } : {})} />
-                            </span>
-                            <div className="min-w-0 flex-1">
-                                {other && <p className="type-body">{other.meanings.join(', ')}</p>}
+                        <li key={entry.character}>
+                            {/* No readings and no Not known line: the reason says what the two share. */}
+                            <KanjiSummary
+                                glyph={entry.character}
+                                kanji={other ?? (load.status === 'loading' ? 'loading' : null)}
+                                known={undefined}
+                                readings={false}
+                                {...(known?.has(entry.character) ? { caption: 'Known' } : {})}
+                            >
                                 <Reason text={kanjiLookalikeReason(kanji, entry, other)} />
-                            </div>
+                            </KanjiSummary>
                         </li>
                     );
                 })}
@@ -81,7 +83,7 @@ export function WordLookalikes({ vocab }: { vocab: Vocabulary }) {
     const synonymIds = useMemo(() => new Set(listedSynonymsOf(vocab).map(synonym => synonym.vocabId)), [vocab]);
     const ids = shown.map(entry => entry.id);
     const others = useAsyncData(ids.join(',') || null, () => VocabularyService.loadVocabs(ids), { keepPrevious: true }).data;
-    const glossOf = new Map((others ?? []).map(other => [other.id, summaryGloss(other.senses)]));
+    const byId = new Map((others ?? []).map(other => [other.id, other]));
     if (shown.length === 0) return null;
     const statusOf = (id: string): ReactNode => {
         const progress = state.progress?.learningQueue.find(p => p.vocabId === id);
@@ -92,12 +94,14 @@ export function WordLookalikes({ vocab }: { vocab: Vocabulary }) {
         <DetailSection title={TITLE} {...(count !== undefined ? { count } : {})}>
             <div className="flex flex-col -mx-3" data-lookalikes>
                 {shown.map(entry => {
-                    const gloss = glossOf.get(entry.id);
+                    const other = byId.get(entry.id);
+                    const gloss = other && summaryGloss(other.senses);
                     return (
                         <ListRow key={entry.id} to={vocabPath(entry.id)} lookup={{ kind: 'word', vocabId: entry.id }} trailing={statusOf(entry.id)}>
                             <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 min-w-0">
-                                <span lang="ja" className="font-mincho text-lg text-primary shrink-0">{entry.w}</span>
-                                <span lang="ja" className="font-gothic text-sm text-secondary truncate">{entry.r}</span>
+                                {/* Its spelling, not headwordOf: the reason names the kanji that differs, which a kana headword would hide. */}
+                                <span lang="ja" className="jp-headword shrink-0">{entry.w}</span>
+                                <SecondaryForm vocab={other} pending={entry.r} />
                             </div>
                             {gloss && <div className="type-support truncate">{gloss}</div>}
                             <Reason text={wordLookalikeReason(entry, synonymIds)} />

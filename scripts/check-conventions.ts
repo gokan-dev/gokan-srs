@@ -275,6 +275,8 @@ const KANA_GUARD = /usuallyKana|!== headwordOf\(/;
  */
 const RENDERED_SECONDARY_FORM = /(?<!\$)\{\s*secondaryForm\(/;
 const SECONDARY_FORM_COMPONENT = 'apps/gokan-srs/src/components/SecondaryForm.tsx';
+// A reading drawn in SecondaryForm's own style (a hand copy of its span), e.g. an index entry's `.r`.
+const COPIED_SECONDARY_FORM = /lang="ja"[^>]*(?:text-secondary|font-gothic text-sm)[^>]*>\{[^}]*\.(?:r|reading|reading\.primary)\}/;
 /**
  * A headword is always Japanese, and the face it inherits may be Source Serif 4 or Inter, neither of
  * which has CJK glyphs: an element that renders one names a Japanese face itself.
@@ -1064,6 +1066,8 @@ function check(files: string[]): Violation[] {
         if (GOKAN_SRS_SOURCE.test(file) && file.endsWith('.tsx') && file !== SECONDARY_FORM_COMPONENT) {
             eachLine(text, l => RENDERED_SECONDARY_FORM.test(l), line =>
                 add({ file, line, rule: 'one-secondary-form', message: 'Renders secondaryForm with its own markup. Use <SecondaryForm vocab={...} /> (components/SecondaryForm.tsx), so a kanji spelling is in mincho in every list.' }));
+            eachLine(text, l => COPIED_SECONDARY_FORM.test(l), line =>
+                add({ file, line, rule: 'one-secondary-form', message: 'Draws a reading in SecondaryForm\'s style with its own span. Use <SecondaryForm vocab={...} pending={reading} /> (components/SecondaryForm.tsx), so a word learned in kana shows its kanji spelling in mincho.' }));
         }
 
         if (GOKAN_SRS_SOURCE.test(file) && file.endsWith('.tsx') && !file.endsWith('.test.tsx')) {
