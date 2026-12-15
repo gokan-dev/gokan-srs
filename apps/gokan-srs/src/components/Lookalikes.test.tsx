@@ -94,14 +94,19 @@ describe('WordLookalikes', () => {
         expect(html).not.toContain('Learn<');
     });
 
-    it('names each word in the list style: its spelling as a headword, then its second form once its file loads', async () => {
+    it('names each word in the list style: its spelling as a headword, its reading beside it before and after its file loads', async () => {
         progress = userProgress();
-        const koko = vocabulary({ id: '1288810', usuallyKana: true, writtenForm: { kanji: '此処', alternatives: [], containedKanji: ['此', '処'] }, reading: { primary: 'ここ', alternatives: [] } });
-        words = [koko];
-        const vocab = vocabulary({ id: '1000000', lookalikes: [wordEntry('1288810', '此処', { r: 'ここ' })] });
+        const ishi = vocabulary({
+            id: '1156610',
+            writtenForm: { kanji: '意思', alternatives: [], containedKanji: ['意', '思'] },
+            reading: { primary: 'いし', alternatives: [] },
+            senses: [{ pos: ['n'], misc: { rawTags: [] }, glosses: ['intention', 'purpose'], related: { compounds: [] } }],
+        });
+        words = [ishi];
+        const vocab = vocabulary({ id: '1156560', lookalikes: [wordEntry('1156610', '意思')] });
         const before = render(<WordLookalikes vocab={vocab} />);
-        expect(before).toMatch(/<span lang="ja" class="jp-headword[^"]*">此処<\/span>/);
-        expect(before).toMatch(/<span lang="ja" class="font-gothic[^"]*">ここ<\/span>/);
+        expect(before).toMatch(/<span lang="ja" class="jp-headword[^"]*">意思<\/span>/);
+        expect(before).toMatch(/<span lang="ja" class="font-gothic[^"]*">いし<\/span>/);
 
         const container = document.createElement('div');
         const root = createRoot(container);
@@ -109,9 +114,11 @@ describe('WordLookalikes', () => {
             root.render(<MemoryRouter><WordLookalikes vocab={vocab} /></MemoryRouter>);
             await Promise.resolve();
         });
+        expect(container.querySelector('[data-lookalikes] .jp-headword')?.textContent).toBe('意思');
         const second = container.querySelector('[data-lookalikes] .jp-headword + span');
-        expect(second?.textContent).toBe('此処');
-        expect(second?.className.split(' ')).toContain('font-mincho');
+        expect(second?.textContent).toBe('いし');
+        expect(second?.className.split(' ')).toContain('font-gothic');
+        expect(container.textContent).toContain('intention, purpose');
         act(() => root.unmount());
     });
 });

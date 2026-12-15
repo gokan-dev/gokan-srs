@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { summaryGloss, type Kanji, type Vocabulary } from "@gokan/dataset-schema";
+import type { Kanji, Vocabulary } from "@gokan/dataset-schema";
 import { useQuiz } from "../context/useQuiz";
 import { useAsyncData } from "../hooks/useAsyncData";
 import { listedSynonymsOf } from "../services/exercise/wordRelation";
@@ -95,11 +95,12 @@ export function WordLookalikes({ vocab }: { vocab: Vocabulary }) {
             <div className="flex flex-col -mx-3" data-lookalikes>
                 {shown.map(entry => {
                     const other = byId.get(entry.id);
-                    const gloss = other && summaryGloss(other.senses);
+                    // The first sense, comma-joined, like every other word row (Related, a kanji's Words).
+                    const gloss = other?.senses[0]?.glosses.join(', ');
                     return (
                         <ListRow key={entry.id} to={vocabPath(entry.id)} lookup={{ kind: 'word', vocabId: entry.id }} trailing={statusOf(entry.id)}>
                             <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 min-w-0">
-                                {/* Its spelling, not headwordOf: the reason names the kanji that differs, which a kana headword would hide. */}
+                                {/* `w`, not headwordOf: a word learned in kana is never paired (LOOKALIKES.md, D14), so `w` is always the form to show. */}
                                 <span lang="ja" className="jp-headword shrink-0">{entry.w}</span>
                                 <SecondaryForm vocab={other} pending={entry.r} />
                             </div>
