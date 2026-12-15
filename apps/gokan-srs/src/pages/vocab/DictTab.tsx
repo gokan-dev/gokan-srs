@@ -13,6 +13,7 @@ import { ListRow } from "../../components/ui/ListRow";
 import { Disclosure } from "../../components/ui/Disclosure";
 import { TextButton } from "../../components/ui/TextButton";
 import { WordTile } from "../../components/WordTile";
+import { WordLookalikes } from "../../components/Lookalikes";
 import { useQuiz } from "../../context/useQuiz";
 import { CLOSENESS_LABEL, closenessOf } from "../../services/exercise/wordRelation";
 import { indexLearnerVocab } from "../../utils/sentenceRanking";
@@ -38,8 +39,8 @@ interface DictTabProps {
 
 /**
  * A word page's first tab, what a dictionary entry holds: the meanings, its common patterns, two
- * examples, the closest synonyms, then the entries it merges (its KKLC step and textbooks are in
- * the header).
+ * examples, the closest synonyms, the words it looks like, then the entries it merges (its KKLC
+ * step and textbooks are in the header).
  */
 export function DictTab({ vocab, sentences, synonymSections, onShowSentences, onCompareSynonyms, onShowPattern }: DictTabProps) {
     return (
@@ -49,6 +50,7 @@ export function DictTab({ vocab, sentences, synonymSections, onShowSentences, on
             <CommonPatterns vocab={vocab} onShow={onShowPattern} />
             <ExamplesSection vocab={vocab} sentences={sentences} onShowAll={onShowSentences} />
             <ClosestSynonyms vocab={vocab} sections={synonymSections} onCompare={onCompareSynonyms} />
+            <WordLookalikes vocab={vocab} />
             <MergedEntries vocab={vocab} />
         </div>
     );
