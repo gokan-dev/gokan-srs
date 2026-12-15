@@ -1,3 +1,5 @@
+import type { KanjiLookalike } from './lookalike';
+
 /** One kanji, from `compiled/kanji.json` (or `kanji/{character}.json`). */
 export interface Kanji {
     character: string;
@@ -17,6 +19,8 @@ export interface Kanji {
     radical?: KanjiRadical;
     /** Visual components, as drawn: 海 is 氵 母 毋 𠂉. */
     components: string[];
+    /** The kanji that look like it, by mixup (gokan-dataset's docs/LOOKALIKES.md). Absent when none qualifies. */
+    lookalikes?: KanjiLookalike[];
 }
 
 /**

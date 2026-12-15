@@ -145,6 +145,14 @@ summary ("Largest tool results"), which is where a whole read shows.
   an investigation's result, why the obvious approach was rejected, or an interaction a later
   change could silently undo.
 - Line endings are LF everywhere (`.gitattributes`).
+- **A decision that shapes what the dataset says is recorded, with its evidence.** A source taken
+  or rejected, a threshold, a filter, an inclusion or an exclusion goes in that model's design doc
+  (`apps/gokan-srs/dataset/docs/<MODEL>.md`): dated, what it rules out, why, backed whenever
+  possible by evidence (a study cited precisely, from the source itself with its errata applied; a
+  measurement on the dataset; a source's documented behaviour), and marked a judgement call when
+  there is none. The full rule is the dataset README's "How decisions are recorded". Not
+  mechanised (no check tells a decision from a detail): a reviewer checks every threshold, filter,
+  inclusion or exclusion the diff introduces against its doc.
 - Dataset changes belong in the `gokan-dataset` repo: commit and push inside the submodule
   first, then, once its CI has committed `compiled/`, commit the new pointer here (at the bot's
   commit, below).

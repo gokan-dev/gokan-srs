@@ -1,5 +1,6 @@
 import type { AudioRef } from './audio';
 import type { KeigoEntry, KeigoForms } from './keigo';
+import type { VocabLookalike } from './lookalike';
 
 /** One vocabulary entry, `compiled/vocab/{id}.json`. */
 export interface Vocabulary {
@@ -97,6 +98,9 @@ export interface Vocabulary {
 
     /** A plain word's keigo forms, by the senses they stand for. Read only through keigo.ts. */
     keigoForms?: KeigoForms[];
+
+    /** The words one look-alike kanji apart, by mixup (gokan-dataset's docs/LOOKALIKES.md). Absent when none qualifies. */
+    lookalikes?: VocabLookalike[];
 }
 
 /** Where a word's pitch accent comes from: Wiktionary (CC BY-SA 4.0), else UniDic (New BSD). */
