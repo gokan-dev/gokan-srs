@@ -17,6 +17,12 @@ import type { ChangelogEntry } from '../src/models/release.model';
  */
 export const CHANGELOG: readonly ChangelogEntry[] = [
     {
+        version: '1.83.0',
+        date: '2026-12-15',
+        summary: 'A kanji\'s page and a word\'s page list the kanji and words that look like them, under "Do not confuse with", each with what to watch for, such as the same reading.',
+        issue: 338,
+    },
+    {
         version: '1.82.0',
         date: '2026-12-14',
         summary: 'The dictionary\'s home page shows screenshots of the app as it looks on a phone, and on a phone you swipe through them in a row.',
