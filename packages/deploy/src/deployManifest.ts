@@ -30,12 +30,19 @@ export interface SiteConfig {
      * is its own file. Decides which file's date a sitemap URL carries (`datedSitemap`).
      */
     fallback: string | null;
+    /**
+     * Routes that have a file of their own instead of the fallback, by pathname: the app's public
+     * pages, written by its build with their own description and <h1> (issue #351). The CloudFront
+     * function on the app's default behavior (terraform/modules/spa-fallback) sends each of these
+     * paths to its file, and every other path with no extension to the fallback.
+     */
+    pages?: Readonly<Record<string, string>>;
     /** Which files under `dist` are deployed, when not all of them are. */
     include?: (file: string) => boolean;
 }
 
 export const SITES: Record<Site, SiteConfig> = {
-    srs: { dist: 'apps/gokan-srs/dist', prefix: '', fallback: 'index.html' },
+    srs: { dist: 'apps/gokan-srs/dist', prefix: '', fallback: 'index.html', pages: { '/': 'home.html', '/about': 'about.html' } },
     dictionary: { dist: 'apps/gokan-dictionary/dist', prefix: 'dictionary', fallback: null },
     // The compiled dataset as it is, straight from the submodule checkout (no copy, no build):
     // core files plus the text of the languages the apps read (publishedDataset.ts). Its own
@@ -310,8 +317,21 @@ export function sitemapFilesOf(files: readonly string[]): string[] {
 }
 
 /**
- * The dist file a sitemap URL is served from: a directory URL is its index.html, and a URL with
- * no file of its own is the site's fallback (gokan-srs's /about is the SPA shell). A URL that
+ * The file a site serves a route from when it has one of its own (`SiteConfig.pages`), from the
+ * request's decoded pathname, with or without the trailing slash a visitor may type; null for
+ * every other path.
+ */
+export function ownPageFile(site: Site, pathname: string): string | null {
+    const { pages } = SITES[site];
+    if (pages === undefined) return null;
+    const path = pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
+    return Object.hasOwn(pages, path) ? pages[path] : null;
+}
+
+/**
+ * The dist file a sitemap URL is served from: a page the site maps to its own file is that file
+ * (gokan-srs's /about is about.html), a directory URL is its index.html, and a URL with no file of
+ * its own is the site's fallback (the SPA shell). A URL that
  * resolves to nothing throws: a sitemap listing a page the build does not have is a build bug.
  */
 export function sitemapUrlFile(site: Site, loc: string, files: ReadonlySet<string>): string {
@@ -322,6 +342,11 @@ export function sitemapUrlFile(site: Site, loc: string, files: ReadonlySet<strin
         throw new Error(`[deploy] sitemap URL ${loc} is outside ${base}`);
     }
     const relative = pathname.slice(base.length);
+    const page = ownPageFile(site, pathname);
+    if (page !== null) {
+        if (files.has(page)) return page;
+        throw new Error(`[deploy] sitemap URL ${loc} is served from ${page}, which the build does not have`);
+    }
     const file = relative === '' || relative.endsWith('/') ? `${relative}index.html` : relative;
     if (files.has(file)) return file;
     if (fallback !== null && files.has(fallback)) return fallback;
