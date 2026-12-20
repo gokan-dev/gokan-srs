@@ -417,7 +417,7 @@ describe('pagesOf: the most common words lists (#297)', () => {
         expect(await split.pageEntries.vocabFrequencyPage()).toEqual([{ top: '5000', page: '2' }]);
         const second = await split.vocabFrequencyPage(5_000, 2);
         expect(second.props).toMatchObject({ page: 2, pageCount: 2, firstRow: FREQUENCY_PAGE_SIZE + 1, total: FREQUENCY_PAGE_SIZE + 3 });
-        expect(second.document.title).toBe('5000 Most Common Japanese Words with Meanings and Examples, page 2');
+        expect(second.document.title).toBe('5000 Most Common Japanese Words with Meanings, page 2');
         const paths = await split.sitemapPaths();
         const at = paths.indexOf(urls.vocabCommonPath());
         expect(paths.slice(at)).toEqual([

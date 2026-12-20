@@ -17,7 +17,7 @@ import { DATASET_PATHS } from '../src/lib/datasetPaths';
 import { expectedDownloadCount, isListPageFile, linkedDownloadsOf } from '../src/lib/listDownload';
 import { isListDownloadPath } from '../src/lib/listDownloadFiles';
 import { misroutedPaths } from '../src/lib/servedPaths';
-import { datasetLanguageOf, htmlLang, localePrefix, SERVED_LOCALES, type ServedLocale } from '../src/lib/locale';
+import { datasetLanguageOf, htmlLang, localeOfHtmlLang, localePrefix, SERVED_LOCALES, type ServedLocale } from '../src/lib/locale';
 import { inSection, linkUrls } from '../src/lib/localeLinks';
 import { BASE_PATH, SITE_ORIGIN } from '../src/lib/site';
 import { sitemapProblems as sitemapFileProblems } from '../src/lib/sitemap';
@@ -27,6 +27,7 @@ import type { TextFile } from '@gokan/dataset-schema/text';
 import { fromColumns } from '../src/lib/searchIndex';
 import { firstGloss, ROMAJI_PAGE_CAP, romajiOf } from '../src/lib/romaji';
 import { prepareIndex, search, TIER, type PreparedIndex } from '../src/lib/searchQuery';
+import { titleProblem } from '../src/lib/seo';
 import type { SearchIndexFile, SearchWordRow } from '../src/lib/types';
 
 const APP_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -538,6 +539,27 @@ function alternatesProblems(): string[] {
 }
 
 /**
+ * Every built page's title within its locale's limit (TITLE_LIMITS, lib/seo.ts, #349): a title
+ * past it is cut in a result, or flagged "Title too long" by Bing. The word, kanji and grammar
+ * pages are held to it over the whole dataset by lib/titleCoverage.test.ts, since a build that
+ * serves them on request has none of them here.
+ */
+function titleProblems(): string[] {
+    const problems: string[] = [];
+    const pages = pagesUnder('');
+    if (pages.length === 0) problems.push('no built page found to check its title');
+    for (const page of pages) {
+        const html = readBuilt(page) ?? '';
+        const title = decodeEntities(/<title>([^<]*)<\/title>/.exec(html)?.[1] ?? '');
+        // The page's locale as it says it, as the search script reads it.
+        const locale = localeOfHtmlLang(/<html lang="([^"]*)"/.exec(html)?.[1] ?? '');
+        const problem = title === '' ? 'no title' : titleProblem(title, locale);
+        if (problem) problems.push(`${page}: ${problem}`);
+    }
+    return problems.slice(0, 10);
+}
+
+/**
  * Every source a word page in another language may credit (its words' and sentences' text files)
  * has a name in the locale's catalog: a word page with one it cannot name fails to render, so a
  * source the dataset adds is named here first, never printed as its id.
@@ -599,7 +621,7 @@ async function unmatchedPathProblems(): Promise<string[]> {
     }
 }
 
-const problems = [...over.map(m => `over budget: ${describe(m)}`), ...modeProblems(), ...unmeasuredStylesheetProblems(manifest, measuredSheets), ...assetProblems(), ...searchProblems(), ...localeSearches.flatMap(found => found.problems), ...sitemapProblems(), ...romajiProblems(), ...routingProblems(), ...linkProblems(), ...downloadProblems(), ...alternatesProblems(), ...sourceNameProblems(), ...(await unmatchedPathProblems())];
+const problems = [...over.map(m => `over budget: ${describe(m)}`), ...modeProblems(), ...unmeasuredStylesheetProblems(manifest, measuredSheets), ...assetProblems(), ...searchProblems(), ...localeSearches.flatMap(found => found.problems), ...sitemapProblems(), ...romajiProblems(), ...routingProblems(), ...linkProblems(), ...downloadProblems(), ...alternatesProblems(), ...titleProblems(), ...sourceNameProblems(), ...(await unmatchedPathProblems())];
 
 // A budget over many pages reports its heaviest.
 const MANY_PAGES: Partial<Record<BudgetName, string>> = { jlptPage: 'JLPT list pages', frequencyPage: 'most common words pages', kanjiOrderPage: 'kanji order pages' };

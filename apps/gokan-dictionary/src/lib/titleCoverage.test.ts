@@ -6,9 +6,11 @@ import { titleProblem } from './seo';
 import type { DictionaryData } from './types';
 
 // Every word, kanji and grammar page's title within its locale's limit (TITLE_LIMITS, #349), and
-// every grammar description in the shape search engines use, over the whole dataset: those pages
-// render on request in CI's build, so check-build, which holds every built page's title to the
-// same limit, never sees them. A title over its limit is a template to rework, never an exemption.
+// every grammar description in the shape search engines use, over the whole dataset. Those pages
+// render on request in CI's build, so check-build, which holds every built page's title to the same
+// limit (the list pages, in each locale), never sees them; the list pages are its alone, since
+// building them all here takes minutes. A title over its limit is a template to rework, never an
+// exemption.
 const english: DictionaryData = checkoutData(resolveCompiledDir(), 'en');
 const chinese: DictionaryData = checkoutData(resolveCompiledDir(), 'zh-hans');
 

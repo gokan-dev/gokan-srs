@@ -563,7 +563,8 @@ export const en: Messages = {
         vocabFrequency(first: number, top: number, wordCount: number, page = 1) {
             const pageLabel = page > 1 ? `, page ${page}` : '';
             return {
-                title: `${top} Most Common Japanese Words with Meanings and Examples${pageLabel}`,
+                // A later page names less of what it holds, so "10000 ... page 7" stays within the limit.
+                title: `${top} Most Common Japanese Words with Meanings${page > 1 ? pageLabel : ' and Examples'}`,
                 description: `The Japanese words ranked ${grouped(first)} to ${grouped(top)} by frequency${pageLabel}: ${count(wordCount, 'word')}, most frequent first, each with its reading, English meaning, JLPT level and example sentences.`,
             };
         },
