@@ -129,8 +129,8 @@ describe('index.html', () => {
     });
 
     // Link-preview scrapers (Facebook, X, Slack, Discord) run no JavaScript, so they see only
-    // these: the homepage's pair, once each. A shared /about link previews as the homepage until
-    // About is prerendered; a JavaScript client gets the route's own pair from RouteSeo.
+    // these: the homepage's pair, once each. / and /about are served from their own files, with
+    // their own pair (publicPageHtml); a JavaScript client gets the route's own from RouteSeo.
     it('declares the homepage title and description for link previews, once each', () => {
         expect(PUBLIC_HOME).toBeDefined();
         const tags: [string, string | undefined][] = [
