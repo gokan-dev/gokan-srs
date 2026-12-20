@@ -27,6 +27,8 @@
  * - a dictionary pager link's spoken name contains its visible text (WCAG 2.5.3, Label in Name):
  *   no `aria-label` that replaces "301-400" with other words;
  * - About before setup shows a visible dictionary link, in a footer aligned with the header;
+ * - `/` and `/about`'s own files show their <h1> where the rendered page then draws it (320px and
+ *   1280px, scripts blocked, then rendered: checkStaticHeadingPosition);
  * - the update banner, shown by a server whose version.json names a newer version, has Reload and
  *   Dismiss at least 44px tall, like ResumeSessionBar in the same slot;
  * - setup's "Vocabulary order" heading and "Start learning" button sit within about two screens of
@@ -122,6 +124,7 @@ import { messagesFor } from '../apps/gokan-dictionary/src/lib/messages/index';
 import { THEME_KEY } from '../apps/gokan-dictionary/src/lib/theme';
 import { CONSTANTS } from '../apps/gokan-srs/src/commons/constants';
 import { ENDING_KEPT_WHOLE, stemChange } from '../apps/gokan-srs/src/utils/stemEnding.utils';
+import { publicPageHeading } from '../apps/gokan-srs/src/utils/seo.utils';
 
 const VIEWPORTS = [{ width: 320, height: 720 }, { width: 375, height: 812 }];
 const DESKTOP = { width: 1280, height: 800 };
@@ -2433,6 +2436,59 @@ async function checkWelcomeDesktop(chrome: Chrome, app: string): Promise<void> {
     await tab.close();
 }
 /**
+ * `/` and `/about` are served from files of their own (home.html, about.html, issue #351) whose
+ * <h1> shows before the app runs, drawn as its page draws it (publicPageHtml). It must also start
+ * where the rendered page then draws it: without the space its page's header takes, it dropped
+ * 73 to 94px as the app rendered (staging review of rc.6). Each page is loaded once with every
+ * script blocked (the file as it first paints) and once rendered, in a fresh learner's storage,
+ * and the heading's top compared.
+ */
+const STATIC_HEADING_PAGES = [{ path: '/', rendered: 'I already know some kanji' }, { path: '/about', rendered: 'Why I Built This' }] as const;
+const STATIC_HEADING_WIDTHS = [{ width: 320, height: 720 }, DESKTOP];
+const STATIC_HEADING_TOLERANCE = 3;
+const HEADING_TOP = `(() => { const h1 = document.querySelector('#root h1'); return h1 ? Math.round(h1.getBoundingClientRect().top + scrollY) : null; })()`;
+/**
+ * From `md` the app header's height is written twice: its row and border (`APP_HEADER_SPACE`,
+ * commons/layout.ts, what the static About heading reserves) and `--app-header-height` (index.css,
+ * where sticky rows stick). The rendered header is held equal to the variable, read through a probe.
+ */
+const APP_HEADER_TOLERANCE = 0.5;
+const APP_HEADER_SPACE = `(() => {
+    const header = document.querySelector('#root header');
+    if (!header) return null;
+    const probe = document.createElement('div');
+    probe.style.height = 'var(--app-header-height)';
+    document.body.appendChild(probe);
+    const variable = probe.getBoundingClientRect().height;
+    probe.remove();
+    return { header: header.getBoundingClientRect().height, variable };
+})()`;
+async function checkStaticHeadingPosition(chrome: Chrome, app: string): Promise<void> {
+    for (const { width, height } of STATIC_HEADING_WIDTHS) {
+        for (const { path, rendered } of STATIC_HEADING_PAGES) {
+            const page = `${width}px srs ${path}`;
+            const before = await chrome.openTab(width, height);
+            await before.blockUrls(['*.js']);
+            await before.goto(`${app}${path}`, publicPageHeading(path).text);
+            const ran = await before.evaluate<boolean>(`document.querySelector('#root header') !== null`);
+            const staticTop = await before.evaluate<number | null>(HEADING_TOP);
+            await before.close();
+            const after = await chrome.openTab(width, height);
+            await after.goto(`${app}${path}`, rendered);
+            const renderedTop = await after.evaluate<number | null>(HEADING_TOP);
+            const headerSpace = width === DESKTOP.width && path === '/about' ? await after.evaluate<{ header: number; variable: number } | null>(APP_HEADER_SPACE) : null;
+            await after.close();
+            if (headerSpace === null && width === DESKTOP.width && path === '/about') failures.push(`${page}: no app header to compare with --app-header-height`);
+            else if (headerSpace && Math.abs(headerSpace.header - headerSpace.variable) > APP_HEADER_TOLERANCE) failures.push(`${page}: the app header is ${headerSpace.header}px tall but --app-header-height is ${headerSpace.variable}px (APP_HEADER_SPACE, commons/layout.ts, reserves the one and sticky rows sit under the other): they must agree`);
+            if (ran) failures.push(`${page}: the app rendered with its scripts blocked, so its file's own heading was not measured`);
+            else if (staticTop === null || renderedTop === null) failures.push(`${page}: no <h1> in #root (${staticTop === null ? 'its file' : 'the rendered page'})`);
+            else if (Math.abs(staticTop - renderedTop) > STATIC_HEADING_TOLERANCE) failures.push(`${page}: the heading its file shows before the app runs starts at ${staticTop}px, the rendered page's at ${renderedTop}px (at most ${STATIC_HEADING_TOLERANCE}px apart): it jumps as the app renders`);
+            checked++;
+        }
+    }
+}
+
+/**
  * A dictionary link with a count ("Start after step 103") opens setup with that order and count
  * in view (initialOnboardingStep, issue 243): the count sits under the method cards, below every
  * phone's first screen, and some 1,500px down for an order behind "More methods", so setup scrolls
@@ -4026,6 +4082,7 @@ try {
     await openWordTab(desktop, `srs /vocab/${LONG_SYNONYMS_WORD}`, TABLET_WIDTH, 'Dict');
     await desktop.close();
     await checkWelcomeDesktop(chrome, `http://127.0.0.1:${srs.port}`);
+    await checkStaticHeadingPosition(chrome, `http://127.0.0.1:${srs.port}`);
     for (const { width, height } of SETUP_LINK_SCREENS) await checkSetupLinkCount(chrome, `http://127.0.0.1:${srs.port}`, width, height);
     for (const { width, height } of VIEWPORTS) {
         const tab = await chrome.openTab(width, height);

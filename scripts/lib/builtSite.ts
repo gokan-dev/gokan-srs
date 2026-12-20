@@ -13,6 +13,7 @@ import { extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { brotliCompressSync, constants } from 'node:zlib';
 import { publishedDatasetFile } from '@gokan/deploy/published-dataset';
+import { ownPageFile } from '@gokan/deploy/deploy-manifest';
 import { checkoutData } from '../../apps/gokan-dictionary/src/lib/dataset.server';
 import { KANJI_ORDERS, kanjiOrderSlug } from '@gokan/dataset-schema';
 import { KANJI_RANGE_SIZE } from '../../apps/gokan-dictionary/src/lib/kanjiOrders';
@@ -88,11 +89,14 @@ const namesFile = (pathname: string): boolean => (pathname.split('/').at(-1) ?? 
 
 /**
  * The SRS as its routing function serves it (terraform/modules/spa-fallback): /dataset/ with the
- * published files, a file as itself or a 404, any other path (a route) with the app's index.
+ * published files, a public page (/, /about) with its own file, a file as itself or a 404, any
+ * other path (a route) with the app's index.
  */
 export function srsFile(pathname: string): string | null {
     const dataset = publishedDatasetFile(pathname);
     if (dataset !== null && isFile(join(DATASET_DIR, dataset))) return join(DATASET_DIR, dataset);
+    const page = ownPageFile('srs', pathname);
+    if (page !== null) return join(SRS_DIST, page);
     const direct = join(SRS_DIST, pathname);
     if (within(SRS_DIST, direct) && isFile(direct)) return direct;
     return namesFile(pathname) ? null : join(SRS_DIST, 'index.html');

@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
 import { ArrowRight } from "lucide-react";
+import { WELCOME_COLUMN } from "../../../commons/layout";
 
-/** The welcome page's content column: 1120px, a 20px gutter on phones and 40px from `sm`. */
+/** The welcome page's content column (`WELCOME_COLUMN`). */
 export function WelcomeWrap({ className = "", children }: { className?: string; children: ReactNode }) {
-    return <div className={`mx-auto w-full max-w-[1120px] px-5 sm:px-10 ${className}`}>{children}</div>;
+    return <div className={`${WELCOME_COLUMN} ${className}`}>{children}</div>;
 }
 
 interface WelcomeBandProps {

@@ -66,7 +66,7 @@ function stepTab(index: number, count: number, key: string): number | null {
  * - page tabs (`selected`), panels of one page (a word's Dict, Sentences...), so ARIA tabs:
  *   buttons with `role="tab"`, the arrow keys, Home and End moving between them. A row too wide
  *   for a phone scrolls sideways inside itself, the open tab kept in view; the page never does.
- *   A page bleeds the row to the screen's edges (`PAGE_BLEED_INSET` from Page), so the tabs
+ *   A page bleeds the row to the screen's edges (`PAGE_BLEED_INSET` from commons/layout.ts), so the tabs
  *   scroll under the edge and a tab cut there shows the row goes on. The gap is narrower on a
  *   phone: a wide one landing on the screen's edge would hide the next tab whole; choosing a tab
  *   scrolls the row so a tab is cut at each edge with more behind it (`tabRowScroll`; check:layout

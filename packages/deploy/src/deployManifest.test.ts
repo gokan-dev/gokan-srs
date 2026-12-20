@@ -14,6 +14,7 @@ import {
     isSite,
     manifestFromListing,
     objectKey,
+    ownPageFile,
     pageContentHash,
     parseManifest,
     planUploads,
@@ -300,8 +301,14 @@ describe('sitemapUrlFile', () => {
     });
 
     it('serves an app route with no file of its own from the SPA shell', () => {
-        expect(sitemapUrlFile('srs', 'https://gokan-srs.com/', files)).toBe('index.html');
-        expect(sitemapUrlFile('srs', 'https://gokan-srs.com/about', files)).toBe('index.html');
+        expect(sitemapUrlFile('srs', 'https://gokan-srs.com/settings', files)).toBe('index.html');
+    });
+
+    it('dates the app\'s public pages by their own files, and fails loudly without them', () => {
+        const withPages = new Set([...files, 'home.html', 'about.html']);
+        expect(sitemapUrlFile('srs', 'https://gokan-srs.com/', withPages)).toBe('home.html');
+        expect(sitemapUrlFile('srs', 'https://gokan-srs.com/about', withPages)).toBe('about.html');
+        expect(() => sitemapUrlFile('srs', 'https://gokan-srs.com/about', files)).toThrow(/about\.html/);
     });
 
     it('fails loudly on a dictionary URL the build has no page for', () => {
@@ -338,7 +345,7 @@ describe('datedSitemap', () => {
 
     it("dates gokan-srs's own sitemap, which is static and carries no dates", () => {
         const xml = fs.readFileSync(path.join(import.meta.dirname, '../../../apps/gokan-srs/public/sitemap.xml'), 'utf-8');
-        const dated = datedSitemap('srs', xml, { 'index.html': '2026-10-17' });
+        const dated = datedSitemap('srs', xml, { 'index.html': '2026-10-12', 'home.html': '2026-10-17', 'about.html': '2026-10-17' });
         expect(dated.match(/<lastmod>2026-10-17<\/lastmod>/g)).toHaveLength(xml.match(/<loc>/g)?.length ?? -1);
     });
 
@@ -455,5 +462,19 @@ describe('renderedPageCacheControl', () => {
         expect(renderedPageCacheControl(404)).toBe('public, max-age=0, must-revalidate, s-maxage=300');
         expect(renderedPageCacheControl(500)).toBe('no-store');
         expect(renderedPageCacheControl(503)).toBe('no-store');
+    });
+});
+
+describe('ownPageFile', () => {
+    it('names the app\'s public pages\' own files, with or without a trailing slash', () => {
+        expect(ownPageFile('srs', '/')).toBe('home.html');
+        expect(ownPageFile('srs', '/about')).toBe('about.html');
+        expect(ownPageFile('srs', '/about/')).toBe('about.html');
+    });
+
+    it('leaves every other route to the fallback, and a site with no pages alone', () => {
+        expect(ownPageFile('srs', '/settings')).toBeNull();
+        expect(ownPageFile('srs', '/about/x')).toBeNull();
+        expect(ownPageFile('dictionary', '/')).toBeNull();
     });
 });

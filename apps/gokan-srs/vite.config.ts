@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { analyticsScriptTag } from '@gokan/analytics';
 import { publishedDatasetFile } from '@gokan/deploy/published-dataset';
+import { APP_PAGES } from '@gokan/deploy/app-pages';
 import { CHANGELOG } from './release/changelog';
 import { changelogProblems } from './src/utils/changelog.utils';
 import type { LiveVersion } from './src/models/release.model';
@@ -110,6 +111,34 @@ const releasePlugin: Plugin = {
     },
 };
 
+// The public pages' own files (issue #351): / and /about with their title, description, canonical
+// and <h1> in the HTML, for crawlers and link previews that run no JavaScript, written from the
+// built shell (so they load the same bundle) by the same table RouteSeo reads. Which file each
+// one is, is the deploy's (APP_PAGES), which CloudFront's routing function mirrors; the
+// build refuses a public route with no file, or a file for a route that is not public. Their
+// canonical names the site's origin, VITE_SITE_ORIGIN as the dictionary's does, production's
+// when unset: the app replaces them with its own page's once it runs (RouteSeo).
+const siteOrigin = process.env.VITE_SITE_ORIGIN || 'https://gokan-srs.com';
+const publicPagesPlugin: Plugin = {
+    name: 'gokan-public-pages',
+    enforce: 'post',
+    async generateBundle(_options, bundle) {
+        const shell = bundle['index.html'];
+        if (shell?.type !== 'asset' || typeof shell.source !== 'string') throw new Error('gokan-public-pages: the build has no index.html to write the public pages from');
+        // Loaded through Vite, as the search index's writer is: it imports a workspace package.
+        const seo = fileURLToPath(new URL('./src/utils/seo.utils.ts', import.meta.url));
+        const { module } = await runnerImport<typeof import('./src/utils/seo.utils')>(seo, { configFile: false, logLevel: 'error' });
+        const unmapped = [
+            ...module.PUBLIC_PATHS.filter(path => !Object.hasOwn(APP_PAGES, path)),
+            ...Object.keys(APP_PAGES).filter(path => !module.PUBLIC_PATHS.includes(path)),
+        ];
+        if (unmapped.length) throw new Error(`gokan-public-pages: the public pages and their files (APP_PAGES) disagree on ${unmapped.join(', ')}`);
+        for (const [path, fileName] of Object.entries(APP_PAGES)) {
+            this.emitFile({ type: 'asset', fileName, source: module.publicPageHtml(shell.source, path, siteOrigin) });
+        }
+    },
+};
+
 // Empty outside the production deploy, which is the only build that sets the website id.
 const analyticsTag = analyticsScriptTag(process.env.VITE_UMAMI_WEBSITE_ID);
 
@@ -123,6 +152,7 @@ export default defineConfig({
         react(),
         tailwindcss(),
         releasePlugin,
+        publicPagesPlugin,
         datasetPlugin,
         searchEntriesPlugin,
         {
