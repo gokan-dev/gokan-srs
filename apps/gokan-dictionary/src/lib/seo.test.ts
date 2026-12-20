@@ -91,6 +91,12 @@ describe('shortenedList and truncateList', () => {
         expect(shortenedList('想、认为', candidate => candidate.length <= 2, item => item)).toBe('想');
     });
 
+    it('never cuts inside parentheses', () => {
+        expect(truncateList('to take (a photograph, etc.), to snap', 30)).toBe('to take (a photograph, etc.)');
+        // One item too long alone is cut at a word, as any other.
+        expect(truncateList('to take (a photograph, a picture, etc.)', 25)).toBe('to take (a photograph, a…');
+    });
+
     it('cuts a first item too long alone at a word', () => {
         expect(truncateList('to be thoroughly exhausted, tired', 20)).toBe('to be thoroughly…');
     });

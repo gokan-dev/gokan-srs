@@ -8,7 +8,7 @@ import { orderNameRun } from '../kanjiOrders';
 import { politeFormOf } from '../politeForm';
 import { firstGloss, romajiOf } from '../romaji';
 import type { RomajiSpoken } from '../romaji';
-import { explanationSentence, fitTitle, glossCopy, quotedGlosses, searchableRomaji, searchablePattern, sentenceCase, truncate, truncateList } from '../seo';
+import { explanationSentence, fitTitle, glossCopy, quotedGlosses, searchableRomaji, searchablePattern, sentenceCase, titleProblem, truncate, truncateList } from '../seo';
 import type { VocabSummary } from '../types';
 import type { CountedNoun, LinkedText, Messages } from './index';
 import { linkedList } from './linkedList';
@@ -656,7 +656,7 @@ export const en: Messages = {
             const named: string[] = [];
             for (const word of words) {
                 const next = [...named, wordWithGloss(word)].join(', ');
-                if (named.length >= 2 && fitTitle('en', { lead: `${romaji} in Japanese`, joiner: ': ', middle: next }).endsWith('…')) break;
+                if (named.length >= 2 && titleProblem(`${romaji} in Japanese: ${next}`, 'en') !== null) break;
                 named.push(wordWithGloss(word));
             }
             // "橋 (はし, bridge)": the kana for a word written with kanji, then its first gloss.

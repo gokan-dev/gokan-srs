@@ -13,14 +13,18 @@ export function truncate(value: string, maxLength: number): string {
 /** The separators of a list of glosses: "to think, to consider", "想；认为", "思う、考える". */
 const LIST_SEPARATOR = /\s*(?:[,;、，；])\s*/;
 
+/** Whether `text` closes every parenthesis it opens: a list is never cut inside "(a photograph, etc.)". */
+const balanced = (text: string) => (text.match(/[(（]/g)?.length ?? 0) === (text.match(/[)）]/g)?.length ?? 0);
+
 /**
  * A list of glosses shortened to fit `fits`: its last items dropped while more than one is left
- * ("to think, to consider" -> "to think"), so a cut never falls inside a word, and only a first item
- * too long alone cut, an ellipsis marking the cut (`cut`). Empty when not even that fits.
+ * ("to think, to consider" -> "to think"), so a cut never falls inside a word nor inside
+ * parentheses, and only a first item too long alone cut, an ellipsis marking the cut (`cut`).
+ * Empty when not even that fits.
  */
 export function shortenedList(value: string, fits: (candidate: string) => boolean, cut: (item: string) => string): string {
     if (fits(value)) return value;
-    const separators = [...value.matchAll(new RegExp(LIST_SEPARATOR, 'g'))];
+    const separators = [...value.matchAll(new RegExp(LIST_SEPARATOR, 'g'))].filter(separator => balanced(value.slice(0, separator.index)));
     for (const separator of separators.reverse()) {
         const shorter = value.slice(0, separator.index);
         if (fits(shorter)) return shorter;
@@ -173,9 +177,9 @@ const fitted = (value: string, room: number, locale: Locale) => cutAtWord(value,
 
 /**
  * A title from a fixed `lead`, a `middle` cut to whatever room the limit leaves (a meaning, a list
- * of words: whole items dropped first, shortenedList), and a fixed `tail`. A middle with no room left is dropped with what joins it
- * (`joiner`, such as ": "); a lead and tail too long even alone lose the tail and the lead is cut,
- * so no title is ever over its locale's limit.
+ * of words: whole items dropped first, shortenedList), and a fixed `tail`. A middle with no room
+ * left is dropped with what joins it (`joiner`, such as ": "); a lead and tail too long even alone
+ * lose the tail and the lead is cut, so no title is ever over its locale's limit.
  */
 export function fitTitle(locale: Locale, parts: { lead: string; joiner?: string; middle?: string; tail?: string }): string {
     const { lead, joiner = '', middle = '', tail = '' } = parts;
