@@ -2,6 +2,8 @@
 // a grammar pattern or explanation as a learner searches it. Kept apart from the catalogs so each
 // is tested once, whatever locale writes with it.
 
+import type { Locale } from './servedLocales';
+
 /** `value` cut to `maxLength`, an ellipsis marking the cut. */
 export function truncate(value: string, maxLength: number): string {
     if (value.length <= maxLength) return value;
@@ -36,6 +38,44 @@ export function searchablePattern(pattern: string): string {
         .replace(/^[\s\-:、,]+|[\s\-:、,]+$/g, '');
 }
 
+/** Japanese script and the punctuation that goes with it. */
+const JAPANESE = /[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}ー、。・]+/gu;
+
+/**
+ * A grammar point's romaji as a learner types it: its placeholders gone as searchablePattern drops
+ * them ("〜ni moraimasu" -> "ni moraimasu", "Verb-te aru" -> "te aru"), and any kana written beside
+ * it ("つづける, tsuzukeru" -> "tsuzukeru").
+ */
+export function searchableRomaji(romaji: string): string {
+    return searchablePattern(romaji)
+        .replace(JAPANESE, ' ')
+        .replace(/\s+/g, ' ')
+        .replace(/^[\s\-:,.]+|[\s\-:,.]+$/g, '');
+}
+
+/** A clause that only lists quoted glosses ("'sometimes', 'occasionally'"): nothing left once they are gone. */
+const onlyGlosses = (clause: string) => /'/.test(clause) && clause.replace(/(?<![A-Za-z])'.+?'(?![A-Za-z])/g, '').replace(/\b(?:or|and|e\.g\.)\b|[\s,.]/g, '') === '';
+
+/**
+ * A grammar point's short explanation as one sentence of a description, which is learner-facing
+ * text: no "～" (an ellipsis in its place: "not difficult to ~" -> "not difficult to..."), no ";"
+ * (its clauses joined by commas), a clause that only lists the glosses the description already
+ * quotes left out ("Used to indicate the frequency of an event; 'sometimes', 'occasionally'" ->
+ * "Used to indicate the frequency of an event."), capitalised and ending in a stop.
+ */
+export function explanationSentence(explanation: string): string {
+    const clauses = explanation
+        .replace(/\s*[～〜~]\s*/g, '... ')
+        .replace(/\s+/g, ' ')
+        .split(/\s*[;；]\s*/)
+        .map(clause => clause.trim().replace(/[.。]$/, ''))
+        .filter(clause => clause !== '');
+    const kept = clauses.filter(clause => !onlyGlosses(clause));
+    const text = (kept.length > 0 ? kept : clauses).join(', ').replace(/\.\.\. ([,.'])/g, '...$1').trim();
+    if (text === '') return '';
+    return sentenceCase(/[.!?…]$/.test(text) ? text : `${text}.`);
+}
+
 /**
  * The quoted English equivalents in a short explanation ("Means 'regardless of' or
  * 'irrespective of'." -> "regardless of, irrespective of"), at most two. The lookarounds keep
@@ -49,18 +89,59 @@ export function quotedGlosses(explanation: string): string | undefined {
     return glosses.length > 0 ? glosses.join(', ') : undefined;
 }
 
+/**
+ * How long a title may be in each locale, and how it is measured (#349). A result line is cut by
+ * its width in pixels, which no engine documents as a count. English: 65 characters, a third-party
+ * checker's reading of Bing's guideline (PowerMapper; Bing Webmaster Tools flagged "Title too long"
+ * on titles past it), each character counted once, Japanese in an English title too, as that
+ * checker counts. Chinese: 60, each Chinese or Japanese character counted twice (`wide`): a CJK
+ * character is about twice the width of an average Latin one in the fonts results are set in
+ * (20px Arial: about 9px for a Latin letter, 20px for a CJK character), so 30 Chinese characters
+ * fill about the width 60 Latin ones do, inside the ~600px Google shows before its ellipsis.
+ */
+export const TITLE_LIMITS: Record<Locale, { max: number; wide: 1 | 2 }> = {
+    en: { max: 65, wide: 1 },
+    'zh-hans': { max: 60, wide: 2 },
+};
 
+/** A wide character: Chinese or Japanese script, CJK punctuation, a fullwidth form. */
+const WIDE = /[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\u3000-\u303f\uff00-\uffef]/u;
 
+/** A title's length as its locale measures it (TITLE_LIMITS): code points, a wide one counted `wide` times. */
+export function titleLength(title: string, locale: Locale): number {
+    const { wide } = TITLE_LIMITS[locale];
+    let length = 0;
+    for (const character of title) length += WIDE.test(character) ? wide : 1;
+    return length;
+}
 
+/** Why a title is too long for its locale, or null when it fits. */
+export function titleProblem(title: string, locale: Locale): string | null {
+    const length = titleLength(title, locale);
+    const { max } = TITLE_LIMITS[locale];
+    return length > max ? `"${title}" is ${length} long, over ${locale}'s ${max}` : null;
+}
 
+/** `value` cut, an ellipsis marking the cut, to at most `room` as `locale` measures a title. */
+function fitted(value: string, room: number, locale: Locale): string {
+    if (titleLength(value, locale) <= room) return value;
+    const characters = [...value];
+    while (characters.length > 0 && titleLength(`${characters.join('').trimEnd()}…`, locale) > room) characters.pop();
+    return characters.length > 0 ? `${characters.join('').trimEnd()}…` : '';
+}
 
-
-
-
-
-
-
-
-
-
-
+/**
+ * A title from a fixed `lead`, a `middle` cut to whatever room the limit leaves (a meaning, a list
+ * of words), and a fixed `tail`. A middle with no room left is dropped with what joins it
+ * (`joiner`, such as ": "); a lead and tail too long even alone lose the tail and the lead is cut,
+ * so no title is ever over its locale's limit.
+ */
+export function fitTitle(locale: Locale, parts: { lead: string; joiner?: string; middle?: string; tail?: string }): string {
+    const { lead, joiner = '', middle = '', tail = '' } = parts;
+    const { max } = TITLE_LIMITS[locale];
+    const room = max - titleLength(`${lead}${joiner}${tail}`, locale);
+    // Fewer than a few characters of meaning say nothing: the title goes without it.
+    const cut = middle === '' || room < 8 ? '' : fitted(middle, room, locale);
+    const title = cut === '' ? `${lead}${tail}` : `${lead}${joiner}${cut}${tail}`;
+    return titleLength(title, locale) <= max ? title : fitted(lead, max, locale);
+}
