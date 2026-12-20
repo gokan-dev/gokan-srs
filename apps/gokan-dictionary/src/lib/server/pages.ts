@@ -23,7 +23,7 @@ import { listDownloadFileName } from '../listDownloadFiles';
 import { wordsByTier, type RankedWord } from '../frequencyLists';
 import { FREQUENCY_PAGE_SIZE, GRAMMAR_JLPT_PAGE_SIZE, JLPT_PAGE_SIZE, KANJI_JLPT_PAGE_SIZE, paginate } from '../pagination';
 import { searchGrammarRow, searchKanjiRow, searchWordRow, splitSearchIndex } from '../searchIndex';
-import { datasetLanguageOf, DEFAULT_LOCALE, LOCALES, type ServedLocale } from '../locale';
+import { datasetLanguageOf, DEFAULT_LOCALE, SERVED_LOCALES, type ServedLocale } from '../locale';
 import { messagesFor, type Messages, type PageMeta } from '../messages';
 import { romajiGroups, romajiOf } from '../romaji';
 import { wordTextSummary } from '../senses';
@@ -779,7 +779,7 @@ export function pagesOf(source: DictionaryData, locale: ServedLocale) {
                     '@context': 'https://schema.org',
                     '@type': 'WebSite',
                     name: messages.siteName,
-                    alternateName: LOCALES.filter(other => other !== locale).map(other => messagesFor(other).siteName),
+                    alternateName: SERVED_LOCALES.filter(other => other !== locale).map(other => messagesFor(other).siteName),
                     url: absoluteUrl(urls.homePath()),
                 },
             }),

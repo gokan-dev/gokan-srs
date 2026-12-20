@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { grammarPoint } from '../test/fixtures';
-import { HAS_JAPANESE, conjugationForm, explanationSentence, fitProse, fitTitle, glossCopy, grammarSaid, kanaRomaji, quotedGlosses, searchableRomaji, searchablePattern, sentenceCase, shortenedList, titleLength, titleProblem, truncate, truncateAtWord, truncateList } from './seo';
+import { HAS_JAPANESE, conjugationForm, explanationSentence, fitProse, fitTitle, glossCopy, grammarSaid, kanaRomaji, quotedGlosses, searchableRomaji, searchablePattern, sentenceCase, shortenedList, titleLength, titleProblem, truncate, truncateAtWord, truncateList, withoutNotes } from './seo';
 
 describe('truncate', () => {
     it('keeps a value that fits, and cuts a longer one at a word boundary with an ellipsis', () => {
@@ -38,6 +38,13 @@ describe('searchablePattern', () => {
 
     it('returns an empty string for a pattern made only of placeholders', () => {
         expect(searchablePattern('Verb')).toBe('');
+    });
+});
+
+describe('withoutNotes', () => {
+    it('drops every note in parentheses, keeping the glosses', () => {
+        expect(withoutNotes('student council (details vary), board (of a school)')).toBe('student council, board');
+        expect(withoutNotes('to eat')).toBe('to eat');
     });
 });
 

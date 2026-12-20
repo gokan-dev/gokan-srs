@@ -167,6 +167,15 @@ export const TITLE_LIMITS: Record<Locale, { max: number; wide: 1 | 2 }> = {
     'zh-hans': { max: 60, wide: 2 },
 };
 
+/**
+ * About what a result shows of a description (#349): a word's or a grammar point's is cut to it,
+ * its meaning or explanation giving way.
+ */
+export const DESCRIPTION_LENGTH = 160;
+
+/** Glosses without their notes in parentheses: "student council (details vary...)" -> "student council". */
+export const withoutNotes = (glosses: string) => glosses.replace(/\s*\([^()]*\)/g, '').trim();
+
 /** A wide character: Chinese or Japanese script, CJK punctuation, a fullwidth form. */
 const WIDE = new RegExp(`[${SCRIPT}\\u3000-\\u303f\\uff00-\\uffef]`, 'u');
 

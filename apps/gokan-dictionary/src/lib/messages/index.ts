@@ -63,7 +63,7 @@ export interface Messages {
      */
     siteName: string;
     count: (n: number, noun: CountedNoun) => string;
-    /** A kanji range page's heading, also its title. */
+    /** A kanji range page's heading (English's title is its own, meta.kanjiRange: zh-hans's is this heading). */
     kanjiRangeHeading: (order: KanjiOrder, range: { first: number; last: number }) => string;
     /** A kanji order page's heading, also its download's name (#295). */
     kanjiOrderHeading: (order: KanjiOrder) => string;

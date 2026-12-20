@@ -8,7 +8,7 @@ import { orderNameRun } from '../kanjiOrders';
 import { politeFormOf } from '../politeForm';
 import { firstGloss, romajiOf } from '../romaji';
 import type { RomajiSpoken } from '../romaji';
-import { HAS_JAPANESE, conjugationForm, explanationSentence, fitProse, fitTitle, glossCopy, grammarSaid, quotedGlosses, sentenceCase, shortenedList, titleProblem, truncate, truncateAtWord, truncateList } from '../seo';
+import { DESCRIPTION_LENGTH, HAS_JAPANESE, conjugationForm, explanationSentence, fitProse, fitTitle, glossCopy, grammarSaid, quotedGlosses, sentenceCase, shortenedList, titleProblem, truncate, truncateAtWord, truncateList, withoutNotes } from '../seo';
 import type { VocabSummary } from '../types';
 import type { CountedNoun, LinkedText, Messages } from './index';
 import { linkedList } from './linkedList';
@@ -29,12 +29,6 @@ const nonBreakingPitch = (words: string) => words.replaceAll(' ', '\u00a0').repl
 // the big Japanese dictionaries win. No title carries the site's name (#349): a result already
 // shows it above the title, so it only pushed the meaning out. Each stays within English's limit
 // (TITLE_LIMITS, lib/seo.ts), a meaning or a list of words cut to the room left (fitTitle).
-
-/**
- * About what a result shows of a description (#349): a word's or a grammar point's is cut to it,
- * its meaning or explanation giving way.
- */
-const DESCRIPTION_LENGTH = 160;
 
 /**
  * The end of a romaji page's intro: what tells its words apart when spoken. Words whose kana differ
@@ -93,9 +87,6 @@ function wordWithGloss(word: VocabSummary): string {
     const gloss = firstGloss(word.gloss);
     return gloss ? `${word.word} (${gloss})` : word.word;
 }
-
-/** Glosses without their notes in parentheses: "student council (details vary...)" -> "student council". */
-const withoutNotes = (glosses: string) => glosses.replace(/\s*\([^()]*\)/g, '').trim();
 
 /** A range page's heading; its title says the same in fewer words (meta.kanjiRange). */
 function kanjiRangeHeading(order: KanjiOrder, range: { first: number; last: number }): string {

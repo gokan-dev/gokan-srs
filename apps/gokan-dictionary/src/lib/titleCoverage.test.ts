@@ -4,7 +4,7 @@ import { checkoutData, resolveCompiledDir } from './dataset.server';
 import { messagesFor } from './messages';
 import { politeFormOf } from './politeForm';
 import { romajiOf } from './romaji';
-import { QUOTE, explanationSentence, glossCopy, quotedGlosses, titleProblem } from './seo';
+import { DESCRIPTION_LENGTH, QUOTE, explanationSentence, glossCopy, quotedGlosses, titleProblem, withoutNotes } from './seo';
 import type { DictionaryData } from './types';
 
 // Every word, kanji and grammar page's title within its locale's limit (TITLE_LIMITS, #349), and
@@ -15,9 +15,6 @@ import type { DictionaryData } from './types';
 // exemption.
 const english: DictionaryData = checkoutData(resolveCompiledDir(), 'en');
 const chinese: DictionaryData = checkoutData(resolveCompiledDir(), 'zh-hans');
-
-/** A search result's description, cut to it (en.ts's DESCRIPTION_LENGTH). */
-const DESCRIPTION_LENGTH = 160;
 
 /**
  * Why a title's cut meaning was cut inside a word, or null: the part kept before "…" is followed in
@@ -56,7 +53,7 @@ describe('titles fit their locale over the whole dataset', () => {
             // with no polite form nor tail, is over the length.
             const word = `${headwordOf(vocab)} (${secondaryForm(vocab)}, ${romajiOf(vocab.reading.primary)})`;
             const firstGloss = vocab.senses[0]?.glosses[0] ?? '';
-            const shortest = `${word} means "${firstGloss.replace(/\s*\([^()]*\)/g, '').trim()}".`;
+            const shortest = `${word} means "${withoutNotes(firstGloss)}".`;
             if (description.includes('…"') && shortest.length <= DESCRIPTION_LENGTH) problems.push(`${id}: "${description}" quotes its meaning cut`);
             const polite = politeFormOf(vocab);
             if (polite) {
