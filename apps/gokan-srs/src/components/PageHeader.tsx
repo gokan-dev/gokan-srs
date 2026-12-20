@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { BackLink } from "./BackLink";
+import { PAGE_TITLE } from "../commons/layout";
 
 interface PageHeaderProps {
     title: ReactNode;
@@ -24,7 +25,7 @@ export function PageHeader({ title, subtitle, parentPath, actions, className = '
             {parentPath !== undefined && <BackLink parentPath={parentPath} />}
             <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-3">
                 <div className="min-w-0">
-                    <h1 className="type-page-title">{title}</h1>
+                    <h1 className={PAGE_TITLE}>{title}</h1>
                     {subtitle && <p className="type-support mt-1">{subtitle}</p>}
                 </div>
                 {actions && <div className="flex items-center gap-2 shrink-0">{actions}</div>}

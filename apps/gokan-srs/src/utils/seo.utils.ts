@@ -1,4 +1,5 @@
 import { DICTIONARY_BASE_PATH } from '@gokan/dataset-schema';
+import { HERO_HEADING, HERO_TOP, PAGE_TITLE, WELCOME_COLUMN, pageFrame } from '../commons/layout';
 import { WHATS_NEW } from './navigation.utils';
 
 /**
@@ -19,10 +20,23 @@ export interface PageMeta {
     description: string;
 }
 
+/**
+ * A public page's <h1>, as its page renders it: its text and classes, and the classes of the
+ * frame it sits in (the build draws the static copy inside the same frame, so the swap to the
+ * rendered page barely moves it).
+ */
+export interface PublicPageHeading {
+    text: string;
+    className: string;
+    frame: string;
+}
+
 /** A public page: what it says in search results and previews, and the <h1> its page renders. */
 interface PublicPage extends PageMeta {
-    heading: string;
+    heading: PublicPageHeading;
 }
+
+type PublicPath = '/' | '/about';
 
 /**
  * Routes whose content is the same for every visitor, indexed under their own URL, each with
@@ -32,21 +46,30 @@ interface PublicPage extends PageMeta {
  * previews, which no scraper that runs JavaScript relies on. The build also writes each one its
  * own HTML file from these (`publicPageHtml`), for crawlers that run no JavaScript.
  */
-const PUBLIC_PAGES: Record<string, PublicPage> = {
+const PUBLIC_PAGES: Record<PublicPath, PublicPage> = {
     '/': {
         title: 'Gokan: Japanese vocabulary for the kanji you know (free SRS)',
         description: 'Free spaced repetition for Japanese vocabulary that follows your kanji book: KKLC, RTK, Kanji in Context and more. Learn the words you can now read. No account.',
-        heading: 'Japanese vocabulary for the kanji you know',
+        heading: { text: 'Japanese vocabulary for the kanji you know', className: HERO_HEADING, frame: `${WELCOME_COLUMN} ${HERO_TOP}` },
     },
     '/about': {
         title: 'About Gokan: why I built it',
         description: 'Why I built Gokan, what it does, and where its data comes from.',
-        heading: 'About Gokan SRS',
+        heading: { text: 'About Gokan SRS', className: PAGE_TITLE, frame: pageFrame('narrow') },
     },
 };
 
 /** The public routes, each with an HTML file of its own in the build. */
 export const PUBLIC_PATHS: readonly string[] = Object.keys(PUBLIC_PAGES);
+
+function isPublicPath(path: string): path is PublicPath {
+    return Object.hasOwn(PUBLIC_PAGES, path);
+}
+
+/** The <h1> a public page renders, the one its built file shows before the app runs. */
+export function publicPageHeading(path: PublicPath): PublicPageHeading {
+    return PUBLIC_PAGES[path].heading;
+}
 
 /** The title index.html declares, every route's until React places the route's own before it. */
 export const DEFAULT_TITLE = PUBLIC_PAGES['/'].title;
@@ -79,7 +102,7 @@ function replaceOnce(html: string, pattern: string | RegExp, replacement: string
  * is not public, or a shell missing what it replaces.
  */
 export function publicPageHtml(shell: string, path: string, origin: string): string {
-    if (!Object.hasOwn(PUBLIC_PAGES, path)) throw new Error(`publicPageHtml: ${path} is not a public page`);
+    if (!isPublicPath(path)) throw new Error(`publicPageHtml: ${path} is not a public page`);
     const page = PUBLIC_PAGES[path];
     const url = new URL(path, origin).toString();
     const title = escapeHtml(page.title);
@@ -100,7 +123,10 @@ export function publicPageHtml(shell: string, path: string, origin: string): str
         html = replaceOnce(html, new RegExp(`<meta ${attribute} content="[^"]*"`), `<meta ${attribute} content="${content}"`, attribute);
     }
     html = replaceOnce(html, /<h1>[^<]*<\/h1>\s*/, '', '<noscript> h1');
-    return replaceOnce(html, '<div id="root">', `<div id="root">\n    <h1>${escapeHtml(page.heading)}</h1>`, '#root');
+    // A reader without JavaScript on About is not sent to the page it is on.
+    if (path === '/about') html = replaceOnce(html, /\s*<p>\s*<a href="\/about">[^<]*<\/a>\s*<\/p>/, '', '<noscript> link to /about');
+    const { text, className, frame } = page.heading;
+    return replaceOnce(html, '<div id="root">', `<div id="root">\n    <div class="${escapeHtml(frame)}"><h1 class="${escapeHtml(className)}">${escapeHtml(text)}</h1></div>`, '#root');
 }
 
 /**
@@ -110,18 +136,28 @@ export function publicPageHtml(shell: string, path: string, origin: string): str
 interface PageHead {
     head: {
         querySelectorAll(selectors: string): Iterable<{ remove(): void }>;
-        querySelector(selectors: string): { textContent: string | null } | null;
+        querySelector(selectors: string): { textContent: string | null; setAttribute(name: string, value: string): void } | null;
     };
 }
 
 /**
- * Removes the tags a public page's file added to <head> and gives its <title> back the shell's
- * default, before the app renders: from then on RouteSeo owns them, for whichever route is shown.
+ * Removes the tags a public page's file added to <head>, and gives its <title> and link-preview
+ * pair back the shell's (the homepage's), before the app renders, so the document is the shell's
+ * again: from then on RouteSeo owns them, for whichever route is shown.
  */
 export function removeStaticRouteSeo(page: PageHead): void {
     for (const element of page.head.querySelectorAll(`[${STATIC_SEO_ATTRIBUTE}]`)) element.remove();
     const title = page.head.querySelector('title');
     if (title !== null) title.textContent = DEFAULT_TITLE;
+    const home = PUBLIC_PAGES['/'];
+    for (const [selector, content] of [
+        ['meta[property="og:title"]', home.title],
+        ['meta[property="og:description"]', home.description],
+        ['meta[name="twitter:title"]', home.title],
+        ['meta[name="twitter:description"]', home.description],
+    ]) {
+        page.head.querySelector(selector)?.setAttribute('content', content);
+    }
 }
 
 /**
@@ -169,7 +205,7 @@ const APP_SCREENS: Record<string, ReadonlySet<string>> = {
  */
 export function routeSeo(pathname: string): RouteSeo {
     const path = normalizePath(pathname);
-    if (Object.hasOwn(PUBLIC_PAGES, path)) return { kind: 'canonical', path, page: PUBLIC_PAGES[path] };
+    if (isPublicPath(path)) return { kind: 'canonical', path, page: PUBLIC_PAGES[path] };
 
     for (const { prefix, page } of DICTIONARY_ROUTES) {
         if (!path.startsWith(prefix)) continue;

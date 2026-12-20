@@ -1,10 +1,8 @@
 // @vitest-environment happy-dom
 import { describe, it, expect } from 'vitest';
-import { DEFAULT_TITLE, PUBLIC_PATHS, isAboutPath, isWhatsNewPath, publicPageHtml, removeStaticRouteSeo, routeSeo } from './seo.utils';
+import { DEFAULT_TITLE, PUBLIC_PATHS, isAboutPath, isWhatsNewPath, publicPageHeading, publicPageHtml, removeStaticRouteSeo, routeSeo } from './seo.utils';
 import html from '../../index.html?raw';
 import appSource from '../App.tsx?raw';
-import aboutSource from '../pages/about/AboutScreen.tsx?raw';
-import welcomeHeroSource from '../pages/setup/welcome/WelcomeHero.tsx?raw';
 import alsoInGokanSource from '../pages/setup/welcome/AlsoInGokan.tsx?raw';
 
 const home = routeSeo('/');
@@ -215,16 +213,36 @@ describe('publicPageHtml', () => {
         expect(crawled('/').headingsOutsideNoscript).toEqual(['Japanese vocabulary for the kanji you know']);
         expect(crawled('/about').headings).toEqual(['About Gokan SRS']);
         expect(crawled('/about').headingsOutsideNoscript).toEqual(['About Gokan SRS']);
-        // The heading shown before the app runs is the one it then renders.
-        expect(welcomeHeroSource).toContain('>Japanese vocabulary for the kanji you know</h1>');
-        expect(aboutSource).toContain('title="About Gokan SRS"');
+        // The heading shown before the app runs is the one it then renders (WelcomeHero and
+        // AboutScreen render publicPageHeading's text).
+        expect(publicPageHeading('/').text).toBe('Japanese vocabulary for the kanji you know');
+        expect(publicPageHeading('/about').text).toBe('About Gokan SRS');
+    });
+
+    // Before the app renders, the heading is drawn with the app's stylesheet as its page draws it,
+    // not as bare body text in the corner.
+    it('draws each public page\'s <h1> with its page\'s type class, inside its page\'s frame', () => {
+        for (const [path, typeClass] of [['/', 'type-hero'], ['/about', 'type-page-title']] as const) {
+            const h1 = crawled(path).page.querySelector('#root > div > h1');
+            expect(h1?.classList.contains(typeClass), path).toBe(true);
+            expect(h1?.className, path).toBe(publicPageHeading(path).className);
+            expect(h1?.parentElement?.className, path).toBe(publicPageHeading(path).frame);
+        }
+        expect(publicPageHeading('/').frame).toContain('max-w-[1120px]');
+        expect(publicPageHeading('/about').frame).toContain('max-w-3xl');
+    });
+
+    it('drops About\'s no-JavaScript link to itself, and keeps the homepage\'s', () => {
+        const selfLinks = (path: string) => [...crawled(path).page.querySelectorAll('noscript a[href="/about"]')].map(a => a.textContent);
+        expect(selfLinks('/about')).not.toContain('Learn more about Gokan SRS →');
+        expect(selfLinks('/')).toContain('Learn more about Gokan SRS →');
     });
 
     it('keeps the rest of the shell: its bundle and its <noscript> content', () => {
         const { page } = crawled('/about');
         expect(page.querySelector('script[type="module"]')?.getAttribute('src')).toBe('/src/main');
         expect(page.querySelector('#root noscript')?.textContent).toContain('Key Features');
-        expect(page.querySelector('#root > h1')?.textContent).toBe('About Gokan SRS');
+        expect(page.querySelector('#root > div > h1')?.textContent).toBe('About Gokan SRS');
     });
 
     it('fails rather than write a file the shell no longer matches', () => {
@@ -244,8 +262,13 @@ describe('removeStaticRouteSeo', () => {
         expect(page.querySelector('link[rel="canonical"]')).toBeNull();
         expect(page.querySelector('meta[property="og:url"]')).toBeNull();
         expect([...page.querySelectorAll('title')].map(title => title.textContent)).toEqual([DEFAULT_TITLE]);
-        // The link-preview tags stay: RouteSeo writes its own beside them, as it does on the shell.
-        expect(page.querySelector('meta[property="og:title"]')).not.toBeNull();
+        // The link-preview pair is the shell's again (the homepage's): RouteSeo writes the route's
+        // own beside it, as it does on the shell.
+        const content = (selector: string) => page.querySelector(selector)?.getAttribute('content');
+        expect(content('meta[property="og:title"]')).toBe(DEFAULT_TITLE);
+        expect(content('meta[name="twitter:title"]')).toBe(DEFAULT_TITLE);
+        expect(content('meta[property="og:description"]')).toBe(PUBLIC_HOME?.description);
+        expect(content('meta[name="twitter:description"]')).toBe(PUBLIC_HOME?.description);
     });
 });
 

@@ -4,9 +4,11 @@
 #
 # The app's two public pages are the exception (issue #351): its build writes each one a file of
 # its own, with its description, canonical and <h1> in the HTML for crawlers and link previews that
-# run no JavaScript, so / is /home.html and /about (or /about/) is /about.html. The same map is
-# the deploy's SITES.srs.pages (packages/deploy/src/deployManifest.ts), which a test holds equal
-# to the one below.
+# run no JavaScript, so / is /home.html and /about (or /about/) is /about.html. A request for one
+# of those files by its own name is redirected (301) to its route, so each page has one URL (the
+# function runs once per viewer request, so the rewrite of / to /home.html does not loop). The
+# map is APP_PAGES (packages/deploy/src/appPages.ts), which appPages.test.ts holds equal to the one
+# below by running this code.
 #
 # This replaces the distribution-wide custom_error_response (403 and 404 -> /index.html at 200),
 # which also answered for the dictionary: its server's 404 page, and a missing /dataset/ file,
@@ -30,7 +32,15 @@ resource "aws_cloudfront_function" "spa_fallback" {
       var request = event.request;
       var uri = request.uri;
       var pages = { '/': '/home.html', '/about': '/about.html', '/about/': '/about.html' };
+      // Each file's route, the first that names it (without the trailing slash).
+      var routes = {};
+      for (var route in pages) {
+        if (!routes.hasOwnProperty(pages[route])) routes[pages[route]] = route;
+      }
 
+      if (routes.hasOwnProperty(uri)) {
+        return { statusCode: 301, statusDescription: 'Moved Permanently', headers: { location: { value: routes[uri] } } };
+      }
       if (uri === '/dictionary') {
         return { statusCode: 301, statusDescription: 'Moved Permanently', headers: { location: { value: '/dictionary/' } } };
       }
