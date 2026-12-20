@@ -28,3 +28,22 @@ export const HERO_TOP = 'pt-6 sm:pt-10 lg:pt-16';
 
 /** The welcome hero's <h1>. */
 export const HERO_HEADING = 'type-hero max-w-[13em] mb-6';
+
+/**
+ * The welcome header's height: its brand's 33px line (22px type, the body's 1.5 line height) with
+ * 20px above and below on phones, 28px from `sm`. Fixed, so the static copy of the hero's heading
+ * can reserve it (`publicPageHtml`) and start where the rendered page draws it.
+ */
+export const WELCOME_HEADER_HEIGHT = 'h-[73px] sm:h-[89px]';
+
+/** The app header's row (`components/nav/AppHeader.tsx`), above its 1px bottom border. */
+export const APP_HEADER_ROW = 'h-14 md:h-16';
+
+/**
+ * The app header's whole height, its row and its 1px border (what `--app-header-height` in
+ * index.css is from `md`), as an empty box: what the static About heading reserves above itself.
+ */
+export const APP_HEADER_SPACE = `${APP_HEADER_ROW} box-content border-b border-transparent`;
+
+/** Back's row (`components/BackLink.tsx`): one 20px line of `text-sm` and the 8px under it. */
+export const BACK_ROW = 'h-5 mb-2';

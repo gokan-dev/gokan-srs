@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, it, expect } from 'vitest';
 import { DEFAULT_TITLE, PUBLIC_PATHS, isAboutPath, isWhatsNewPath, publicPageHeading, publicPageHtml, removeStaticRouteSeo, routeSeo } from './seo.utils';
+import { APP_HEADER_SPACE, BACK_ROW, WELCOME_HEADER_HEIGHT } from '../commons/layout';
 import html from '../../index.html?raw';
 import appSource from '../App.tsx?raw';
 import alsoInGokanSource from '../pages/setup/welcome/AlsoInGokan.tsx?raw';
@@ -230,6 +231,23 @@ describe('publicPageHtml', () => {
         }
         expect(publicPageHeading('/').frame).toContain('max-w-[1120px]');
         expect(publicPageHeading('/about').frame).toContain('max-w-3xl');
+    });
+
+    // Without the space its page's header takes above it, the static heading dropped 73 to 94px
+    // when the app rendered (staging review of rc.6): it starts under empty boxes of that height.
+    it('reserves the height of what its page draws above the <h1>, with nothing in it', () => {
+        for (const [path, spaces] of [['/', [WELCOME_HEADER_HEIGHT]], ['/about', [APP_HEADER_SPACE, BACK_ROW]]] as const) {
+            const frame = crawled(path).page.querySelector('#root > div');
+            const children = [...(frame?.children ?? [])];
+            expect(children.map(child => child.tagName), path).toEqual([...spaces.map(() => 'DIV'), 'H1']);
+            for (const [index, classes] of spaces.entries()) {
+                const spacer = children[index];
+                expect(spacer.className, path).toBe(classes);
+                expect(spacer.getAttribute('aria-hidden'), path).toBe('true');
+                expect(spacer.textContent, path).toBe('');
+            }
+            expect(publicPageHeading(path).above, path).toEqual(spaces);
+        }
     });
 
     it('drops About\'s no-JavaScript link to itself, and keeps the homepage\'s', () => {

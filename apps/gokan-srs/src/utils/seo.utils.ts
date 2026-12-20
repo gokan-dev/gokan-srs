@@ -1,5 +1,5 @@
 import { DICTIONARY_BASE_PATH } from '@gokan/dataset-schema';
-import { HERO_HEADING, HERO_TOP, PAGE_TITLE, WELCOME_COLUMN, pageFrame } from '../commons/layout';
+import { APP_HEADER_SPACE, BACK_ROW, HERO_HEADING, HERO_TOP, PAGE_TITLE, WELCOME_COLUMN, WELCOME_HEADER_HEIGHT, pageFrame } from '../commons/layout';
 import { WHATS_NEW } from './navigation.utils';
 
 /**
@@ -21,14 +21,18 @@ export interface PageMeta {
 }
 
 /**
- * A public page's <h1>, as its page renders it: its text and classes, and the classes of the
- * frame it sits in (the build draws the static copy inside the same frame, so the swap to the
- * rendered page barely moves it).
+ * A public page's <h1>, as its page renders it: its text and classes, the classes of the frame it
+ * sits in, and the height of what the page draws above it in that frame (the welcome header; the
+ * app header and Back). The build draws the static copy inside the same frame, under an empty box
+ * of that height, so the heading starts where the rendered page draws it: the swap moves neither
+ * its type nor its position.
  */
 export interface PublicPageHeading {
     text: string;
     className: string;
     frame: string;
+    /** The classes of each empty box the static copy reserves above the heading, top first. */
+    above: readonly string[];
 }
 
 /** A public page: what it says in search results and previews, and the <h1> its page renders. */
@@ -50,12 +54,12 @@ const PUBLIC_PAGES: Record<PublicPath, PublicPage> = {
     '/': {
         title: 'Gokan: Japanese vocabulary for the kanji you know (free SRS)',
         description: 'Free spaced repetition for Japanese vocabulary that follows your kanji book: KKLC, RTK, Kanji in Context and more. Learn the words you can now read. No account.',
-        heading: { text: 'Japanese vocabulary for the kanji you know', className: HERO_HEADING, frame: `${WELCOME_COLUMN} ${HERO_TOP}` },
+        heading: { text: 'Japanese vocabulary for the kanji you know', className: HERO_HEADING, frame: `${WELCOME_COLUMN} ${HERO_TOP}`, above: [WELCOME_HEADER_HEIGHT] },
     },
     '/about': {
         title: 'About Gokan: why I built it',
         description: 'Why I built Gokan, what it does, and where its data comes from.',
-        heading: { text: 'About Gokan SRS', className: PAGE_TITLE, frame: pageFrame('narrow') },
+        heading: { text: 'About Gokan SRS', className: PAGE_TITLE, frame: pageFrame('narrow'), above: [APP_HEADER_SPACE, BACK_ROW] },
     },
 };
 
@@ -97,8 +101,9 @@ function replaceOnce(html: string, pattern: string | RegExp, replacement: string
  * A public route's own HTML file, from the built shell (index.html): its title (in <title>, og:
  * and twitter:), its description, canonical and og:url on `origin`, and its <h1> in #root, where
  * crawlers that run no JavaScript and ignore <noscript> find it (Bing flagged both missing,
- * issue #351). The <noscript> content's own <h1> goes, so the page has one. React replaces #root's
- * content when it renders, so the heading shows only until the app does. Throws for a path that
+ * issue #351), in its page's frame and under the space its page's header takes, so it shows
+ * where and as the page then draws it. The <noscript> content's own <h1> goes, so the page has
+ * one. React replaces #root's content when it renders, so the heading shows only until the app does. Throws for a path that
  * is not public, or a shell missing what it replaces.
  */
 export function publicPageHtml(shell: string, path: string, origin: string): string {
@@ -125,8 +130,10 @@ export function publicPageHtml(shell: string, path: string, origin: string): str
     html = replaceOnce(html, /<h1>[^<]*<\/h1>\s*/, '', '<noscript> h1');
     // A reader without JavaScript on About is not sent to the page it is on.
     if (path === '/about') html = replaceOnce(html, /\s*<p>\s*<a href="\/about">[^<]*<\/a>\s*<\/p>/, '', '<noscript> link to /about');
-    const { text, className, frame } = page.heading;
-    return replaceOnce(html, '<div id="root">', `<div id="root">\n    <div class="${escapeHtml(frame)}"><h1 class="${escapeHtml(className)}">${escapeHtml(text)}</h1></div>`, '#root');
+    const { text, className, frame, above } = page.heading;
+    // The boxes hold no text: the file still says one thing for a crawler, its <h1>.
+    const spacers = above.map(classes => `<div aria-hidden="true" class="${escapeHtml(classes)}"></div>`).join('');
+    return replaceOnce(html, '<div id="root">', `<div id="root">\n    <div class="${escapeHtml(frame)}">${spacers}<h1 class="${escapeHtml(className)}">${escapeHtml(text)}</h1></div>`, '#root');
 }
 
 /**
