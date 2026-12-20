@@ -51,6 +51,7 @@ export function documentOf(rendered: string, locals: App.Locals, pathname: strin
     const html = renderDocument({
         ...shell,
         lang: htmlLang(locale),
+        siteName: messagesFor(locale).siteName,
         // x-default: English's page, for a reader in any other language.
         ...(alternates.length > 0 ? { alternates: [...alternates.map(alternate => ({ hreflang: htmlLang(alternate.locale), path: alternate.path })), ...(english ? [{ hreflang: 'x-default', path: english.path }] : [])] } : {}),
         ...(style ? { pageStylesheetHref: pageStylesheetHref(style) } : {}),

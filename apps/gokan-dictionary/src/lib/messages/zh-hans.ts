@@ -8,17 +8,15 @@ import { headwordOf, secondaryForm } from '@gokan/dataset-schema';
 import type { GrammarChapter, GrammarPoint, KeigoKind, Kanji, KanjiOrder, Vocabulary } from '@gokan/dataset-schema';
 import { orderNameRun } from '../kanjiOrders';
 import type { RomajiSpoken } from '../romaji';
-import { searchablePattern, truncate } from '../seo';
+import { fitTitle, searchablePattern, truncate } from '../seo';
 import { wordTextSummary } from '../senses';
 import type { VocabSummary, WordText } from '../types';
 import type { CountedNoun, LinkedText, Messages } from './index';
 import { linkedList } from './linkedList';
 
-/** The site's name in a Chinese title: the brand as it is, with what it is. */
-const SITE_NAME = 'Gokan 日语词典';
-
-/** Titles keep the meaning short: everything past ~30 Chinese characters may be cut. */
-const TITLE_MEANING_LENGTH = 24;
+// No title carries the site's name (#349): a result already shows it above the title. Each stays
+// within Chinese's limit (TITLE_LIMITS, lib/seo.ts: about 30 Chinese characters), a meaning or a
+// name cut to the room left (fitTitle).
 
 /** The end of a romaji page's intro, as English's SPOKEN_APART: what tells its words apart when spoken. */
 const SPOKEN_APART: Record<RomajiSpoken, string> = {
@@ -72,6 +70,8 @@ function meaningOf(vocab: Vocabulary, text: WordText | undefined): string {
 }
 
 export const zhHans: Messages = {
+    // The brand as it is, with what it is.
+    siteName: 'Gokan 日语词典',
     count,
     kanjiRangeHeading,
     kanjiOrderHeading: order => `${order.searchName} 按汉字进度的词汇表`,
@@ -431,26 +431,24 @@ export const zhHans: Messages = {
     meta: {
         home() {
             return {
-                title: `按你会的汉字查日语词典：KKLC、RTK 和 JLPT - ${SITE_NAME}`,
+                title: '按你会的汉字查日语词典：KKLC、RTK 和 JLPT',
                 description: '免费日语词典，跟着你的汉字教材走：KKLC、RTK 等教材每一步能读的词。附读音、中文释义、JLPT 级别和真实例句。',
             };
         },
         search() {
-            return { title: `搜索 - ${SITE_NAME}`, description: '用汉字、假名、罗马字或中文搜索日语词典。' };
+            return { title: '搜索日语词典', description: '用汉字、假名、罗马字或中文搜索日语词典。' };
         },
         error(status: number) {
             return status === 404
-                ? { title: `找不到页面 - ${SITE_NAME}`, description: '日语词典中没有这个地址的页面。' }
-                : { title: `页面暂时无法显示 - ${SITE_NAME}`, description: '日语词典的这个页面暂时无法显示。' };
+                ? { title: '找不到页面', description: '日语词典中没有这个地址的页面。' }
+                : { title: '页面暂时无法显示', description: '日语词典的这个页面暂时无法显示。' };
         },
         // Searched as "思う 意思" or "思う 中文": the word, both spellings, then its meaning in Chinese.
         vocab(vocab: Vocabulary, text?: WordText) {
             const meaning = meaningOf(vocab, text);
             const jlpt = vocab.jlptLevel ? ` | ${jlptLabel(vocab.jlptLevel)}` : '';
             const label = `${headwordOf(vocab)}（${secondaryForm(vocab)}）`;
-            const title = meaning
-                ? `${label}的中文意思：${truncate(meaning, TITLE_MEANING_LENGTH)}${jlpt} - ${SITE_NAME}`
-                : `${label}的中文意思${jlpt} - ${SITE_NAME}`;
+            const title = fitTitle('zh-hans', { lead: `${label}的中文意思`, joiner: '：', middle: meaning, tail: jlpt });
             const description = meaning
                 ? `${label}的中文意思是“${meaning}”。读音、全部释义、JLPT 级别，以及每个词都有链接的例句。`
                 : `${label}：日语词条，附读音、释义和例句。`;
@@ -459,97 +457,98 @@ export const zhHans: Messages = {
         kanji(kanji: Kanji, vocabCount: number) {
             const jlpt = kanji.steps.jlpt ? `（${jlptLabel(kanji.steps.jlpt)}）` : '';
             return {
-                title: `${kanji.character} 汉字的读音和用法${jlpt} - ${SITE_NAME}`,
+                title: `${kanji.character} 汉字的读音和用法${jlpt}`,
                 description: `日语汉字 ${kanji.character}：${count(kanji.strokeCount, 'stroke')}，部件、读音，以及使用它的 ${count(vocabCount, 'word')}。`,
             };
         },
         grammar(point: GrammarPoint) {
             const pattern = searchablePattern(point.title) || point.title;
             return {
-                title: `${pattern} 的意思和用法 | ${jlptLabel(point.jlptLevel)} 语法 - ${SITE_NAME}`,
-                description: `${point.title}：${jlptLabel(point.jlptLevel)} 日语语法，附接续、讲解和例句。`,
+                title: fitTitle('zh-hans', { lead: pattern, tail: ` 的意思和用法 | ${jlptLabel(point.jlptLevel)} 语法` }),
+                // The pattern as searched, never its "～" (#349).
+                description: `${pattern}：${jlptLabel(point.jlptLevel)} 日语语法，附接续、讲解和例句。`,
             };
         },
         vocabIndex(vocabCount: number) {
             return {
-                title: `日语词汇词典 - ${SITE_NAME}`,
+                title: '日语词汇词典',
                 description: `${grouped(vocabCount)} 个有中文释义的日语单词，附读音、JLPT 级别和例句。可按 JLPT 级别浏览，或直接搜索。`,
             };
         },
         vocabJlpt(level: number, wordCount: number, page = 1) {
             const pageLabel = page > 1 ? `，第 ${page} 页` : '';
             return {
-                title: `${jlptLabel(level)} 词汇表（${grouped(wordCount)} 个词）${pageLabel} - ${SITE_NAME}`,
+                title: `${jlptLabel(level)} 词汇表（${grouped(wordCount)} 个词）${pageLabel}`,
                 description: `${jlptLabel(level)} 词汇表${pageLabel}：${grouped(wordCount)} 个词，按使用频率排列，每个词附读音、中文释义和例句。`,
             };
         },
         vocabCommon(tiers: readonly number[]) {
             return {
-                title: `最常用的日语单词：前 ${tiers.join('、')} 词 - ${SITE_NAME}`,
+                title: `最常用的日语单词：前 ${tiers.join('、')} 词`,
                 description: `最常用的日语单词，按使用频率排列，分成 ${tiers.length} 个列表，直到前 ${grouped(tiers[tiers.length - 1] ?? 0)} 个词，每个词附读音、中文释义和 JLPT 级别。`,
             };
         },
         vocabFrequency(first: number, top: number, wordCount: number, page = 1) {
             const pageLabel = page > 1 ? `，第 ${page} 页` : '';
             return {
-                title: `最常用的 ${top} 个日语单词（附释义和例句）${pageLabel} - ${SITE_NAME}`,
+                title: `最常用的 ${top} 个日语单词（附释义和例句）${pageLabel}`,
                 description: `使用频率排名第 ${grouped(first)} 至 ${grouped(top)} 的日语单词${pageLabel}：${count(wordCount, 'word')}，按频率排列，每个词附读音、中文释义、JLPT 级别和例句。`,
             };
         },
         kanjiIndex(kanjiCount: number) {
-            return { title: `按 JLPT 级别排列的汉字表 - ${SITE_NAME}`, description: `全部 ${grouped(kanjiCount)} 个汉字，按 JLPT 级别分组，附使用每个汉字的词。` };
+            return { title: '按 JLPT 级别排列的汉字表', description: `全部 ${grouped(kanjiCount)} 个汉字，按 JLPT 级别分组，附使用每个汉字的词。` };
         },
         kanjiJlpt(level: number, kanjiCount: number, page = 1) {
             const pageLabel = page > 1 ? `，第 ${page} 页` : '';
             return {
-                title: `${jlptLabel(level)} 汉字表（${count(kanjiCount, 'kanji')}，附意思和读音）${pageLabel} - ${SITE_NAME}`,
+                title: `${jlptLabel(level)} 汉字表（${count(kanjiCount, 'kanji')}，附意思和读音）${pageLabel}`,
                 description: `${jlptLabel(level)} 全部 ${count(kanjiCount, 'kanji')}${pageLabel}，最常用的在前，每个附意思、音读和训读、至多两个常用词，以及它在 KKLC 和 RTK 中的步数。`,
             };
         },
         kanjiOrders(orders: readonly KanjiOrder[]) {
             const named = orders.slice(0, 2).map(order => order.label).join('、');
-            return { title: `按汉字学习顺序排列的词汇：${named}等 - ${SITE_NAME}`, description: `${orders.length} 种汉字学习顺序，列出每一步能读的词。` };
+            return { title: `按汉字学习顺序排列的词汇：${named}等`, description: `${orders.length} 种汉字学习顺序，列出每一步能读的词。` };
         },
         kanjiOrder(order: KanjiOrder, kanjiCount: number, wordCount: number) {
             return {
-                title: `${order.searchName} 按汉字进度的词汇表 - ${SITE_NAME}`,
+                title: `${order.searchName} 按汉字进度的词汇表`,
                 description: `${order.searchName}：${grouped(kanjiCount)} 个汉字，每 100 个一组，以及学完每一步后能读的 ${count(wordCount, 'word')}。`,
             };
         },
         kanjiRange(order: KanjiOrder, range: { first: number; last: number }, wordCount: number) {
             return {
-                title: `${kanjiRangeHeading(order, range)} - ${SITE_NAME}`,
+                title: kanjiRangeHeading(order, range),
                 description: `${order.searchName} 第 ${range.first} 至 ${range.last} 个汉字，以及它们带来的 ${count(wordCount, 'word')}。`,
             };
         },
         grammarIndex(pointCount: number) {
-            return { title: `按 JLPT 级别排列的日语语法 - ${SITE_NAME}`, description: `全部 ${pointCount} 个日语语法点，从 N5 到 N1，附接续、讲解和例句。` };
+            return { title: '按 JLPT 级别排列的日语语法', description: `全部 ${pointCount} 个日语语法点，从 N5 到 N1，附接续、讲解和例句。` };
         },
         grammarJlpt(level: number, pointCount: number, page = 1) {
             const pageLabel = page > 1 ? `，第 ${page} 页` : '';
             return {
-                title: `${jlptLabel(level)} 语法表（${grouped(pointCount)} 个语法点，附例句）${pageLabel} - ${SITE_NAME}`,
+                title: `${jlptLabel(level)} 语法表（${grouped(pointCount)} 个语法点，附例句）${pageLabel}`,
                 description: `${jlptLabel(level)} 全部 ${count(pointCount, 'grammar point')}${pageLabel}，每个附意思和一个例句，按教学顺序逐章排列。`,
             };
         },
         grammarFamiliesIndex(familyCount: number) {
-            return { title: `日语近义语法比较 - ${SITE_NAME}`, description: `${familyCount} 组日语近义语法，每组在单独的页面上比较。` };
+            return { title: '日语近义语法比较', description: `${familyCount} 组日语近义语法，每组在单独的页面上比较。` };
         },
         grammarFamily(familyName: string, memberCount: number) {
-            return { title: `${familyName} - 日语语法比较 - ${SITE_NAME}`, description: `${familyName}：${memberCount} 个相关的日语语法点并列比较。` };
+            return { title: fitTitle('zh-hans', { lead: familyName, tail: '：日语语法比较' }), description: `${familyName}：${memberCount} 个相关的日语语法点并列比较。` };
         },
         grammarChaptersIndex(chapterCount: number, pointCount: number) {
-            return { title: `日语语法课程：${chapterCount} 章 - ${SITE_NAME}`, description: `从 N5 到 N1 的语法教学顺序：${chapterCount} 章，共 ${pointCount} 个语法点。` };
+            return { title: `日语语法课程：${chapterCount} 章`, description: `从 N5 到 N1 的语法教学顺序：${chapterCount} 章，共 ${pointCount} 个语法点。` };
         },
         grammarChapter(chapter: GrammarChapter) {
-            return { title: `${chapter.title} - 语法章节 - ${SITE_NAME}`, description: `${chapter.title}：本章一起讲解的 ${count(chapter.points.length, 'grammar point')}。` };
+            return { title: fitTitle('zh-hans', { lead: chapter.title, tail: '：语法章节' }), description: `${chapter.title}：本章一起讲解的 ${count(chapter.points.length, 'grammar point')}。` };
         },
         grammarConjugationsIndex(formCount: number, pointCount: number) {
-            return { title: `日语动词和形容词活用表 - ${SITE_NAME}`, description: `${formCount} 种活用形，共 ${pointCount} 个活用句型，每种附完整的例词表。` };
+            return { title: '日语动词和形容词活用表', description: `${formCount} 种活用形，共 ${pointCount} 个活用句型，每种附完整的例词表。` };
         },
         romaji(romaji: string, words: readonly VocabSummary[]) {
             const listed = words.map(word => word.word).join('、');
-            return { title: `${romaji} 的日语词：${truncate(listed, 30)} - ${SITE_NAME}`, description: `${romaji} 可以是 ${count(words.length, 'word')}：${truncate(listed, 100)}。` };
+            return { title: fitTitle('zh-hans', { lead: `${romaji} 的日语词`, joiner: '：', middle: listed }), description: `${romaji} 可以是 ${count(words.length, 'word')}：${truncate(listed, 100)}。` };
         },
     },
 };

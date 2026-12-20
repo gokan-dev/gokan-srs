@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { kanjiOrder } from '@gokan/dataset-schema';
 import { appCopyPerOrder, vocabulary, wordText } from '../../test/fixtures';
+import { titleProblem } from '../seo';
 import { en } from './en';
 import { catalogStrings } from './index';
 import { zhHans } from './zh-hans';
@@ -19,8 +20,20 @@ describe('zhHans', () => {
     });
 
     it('titles a word page with its meaning in Chinese, else its English one', () => {
-        expect(zhHans.meta.vocab(vocabulary({ jlptLevel: 4 }), wordText()).title).toBe('思う（おもう）的中文意思：想、认为 | JLPT N4 - Gokan 日语词典');
+        expect(zhHans.meta.vocab(vocabulary({ jlptLevel: 4 }), wordText()).title).toBe('思う（おもう）的中文意思：想、认为 | JLPT N4');
         expect(zhHans.meta.vocab(vocabulary()).description).toContain('to think');
+    });
+
+    it('carries no site name in a title, and cuts a long meaning to the limit, a Chinese character counted twice (#349)', () => {
+        expect(zhHans.meta.error(404).title).toBe('找不到页面');
+        const glosses = ['非常非常非常非常非常非常非常非常非常地想', '认为'];
+        const long = wordText({
+            definitions: wordText().definitions.map(definition => ({ ...definition, senses: [{ glosses }] })),
+            equivalents: glosses.map(text => ({ text, sources: [{ source: 'jawiktionary', ref: '思う' }] })),
+        });
+        const title = zhHans.meta.vocab(vocabulary({ jlptLevel: 4 }), long).title;
+        expect(titleProblem(title, 'zh-hans')).toBeNull();
+        expect(title).toBe('思う（おもう）的中文意思：非常非常非常非常非常非… | JLPT N4');
     });
 
     it('writes no line break into its text, which would read as a space between two characters', () => {
