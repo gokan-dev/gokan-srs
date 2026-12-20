@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { Button } from "../../../components/ui/Button";
 import { dictionaryLinkEvent, dictionaryPaths } from "../../../utils/dictionaryLinks.utils";
-import { HERO_TOP, WELCOME_HEADER_HEIGHT } from "../../../commons/layout";
+import { HERO_TOP, WELCOME_HEADER_MIN_HEIGHT } from "../../../commons/layout";
 import { publicPageHeading } from "../../../utils/seo.utils";
 import { RestorePrompt } from "./GoogleLoginButton";
 import { ForwardArrow, WelcomeWrap } from "./WelcomeSection";
@@ -17,7 +17,7 @@ interface WelcomeHeroProps {
 export function WelcomeHeader() {
     return (
         <WelcomeWrap>
-            <header className={`flex items-center justify-between gap-4 ${WELCOME_HEADER_HEIGHT}`}>
+            <header className={`flex items-center justify-between gap-4 ${WELCOME_HEADER_MIN_HEIGHT}`}>
                 <div className="flex items-baseline gap-2 font-serif text-[22px] font-semibold text-primary">
                     Gokan <span lang="ja" className="font-mincho text-[15px] font-normal text-tertiary">語感</span>
                 </div>

@@ -28,16 +28,17 @@ resource "aws_cloudfront_function" "spa_fallback" {
   publish = true
 
   code = <<-EOT
+    // Built once per function instance, not on every request.
+    var pages = { '/': '/home.html', '/about': '/about.html', '/about/': '/about.html' };
+    // Each file's route, the first that names it (without the trailing slash).
+    var routes = {};
+    for (var route in pages) {
+      if (!routes.hasOwnProperty(pages[route])) routes[pages[route]] = route;
+    }
+
     function handler(event) {
       var request = event.request;
       var uri = request.uri;
-      var pages = { '/': '/home.html', '/about': '/about.html', '/about/': '/about.html' };
-      // Each file's route, the first that names it (without the trailing slash).
-      var routes = {};
-      for (var route in pages) {
-        if (!routes.hasOwnProperty(pages[route])) routes[pages[route]] = route;
-      }
-
       if (routes.hasOwnProperty(uri)) {
         return { statusCode: 301, statusDescription: 'Moved Permanently', headers: { location: { value: routes[uri] } } };
       }

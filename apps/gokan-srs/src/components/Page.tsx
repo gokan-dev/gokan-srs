@@ -10,12 +10,6 @@ interface PageProps {
     data?: Record<`data-${string}`, string>;
 }
 
-/** Pulls an element out over the page's padding (`PAGE_INSET`, commons/layout.ts) to its edges. */
-export const PAGE_BLEED = '-mx-(--page-inset)';
-
-/** Puts the page's padding back inside a bled element (and its scroll padding), so its content lines up with the page's. */
-export const PAGE_BLEED_INSET = 'px-(--page-inset) scroll-px-(--page-inset)';
-
 /**
  * The one page frame: a content width, top padding, and bottom padding that
  * clears the mobile bottom tab bar. Every routed page uses this except the
