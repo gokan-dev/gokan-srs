@@ -23,14 +23,13 @@ import { listDownloadFileName } from '../listDownloadFiles';
 import { wordsByTier, type RankedWord } from '../frequencyLists';
 import { FREQUENCY_PAGE_SIZE, GRAMMAR_JLPT_PAGE_SIZE, JLPT_PAGE_SIZE, KANJI_JLPT_PAGE_SIZE, paginate } from '../pagination';
 import { searchGrammarRow, searchKanjiRow, searchWordRow, splitSearchIndex } from '../searchIndex';
-import { datasetLanguageOf, DEFAULT_LOCALE, type ServedLocale } from '../locale';
+import { datasetLanguageOf, DEFAULT_LOCALE, LOCALES, type ServedLocale } from '../locale';
 import { messagesFor, type Messages, type PageMeta } from '../messages';
 import { romajiGroups, romajiOf } from '../romaji';
 import { wordTextSummary } from '../senses';
 import { orderSentences } from '../sentenceOrder';
 import { wordSynonyms } from '../synonyms';
 import type { Alternate, DictionaryData, EntityData, GrammarSummary, LocaleText, PageKey, SearchIndexFile, SearchWordRow, VocabSummary, WordText } from '../types';
-import { SITE_NAME } from '../site';
 import { absoluteUrl, kanjiRangeSlug, localeUrls } from '../urls';
 import { vocabSummaryFrom } from '../vocabSummary';
 import type { PageScript, PageStyle } from './assets';
@@ -773,8 +772,16 @@ export function pagesOf(source: DictionaryData, locale: ServedLocale) {
             document: documentOf(urls.homePath(), meta.home(), {
                 key: { type: 'home' },
                 style: 'home',
-                // The site's name, which no title carries (#349): search engines read it from here.
-                structuredData: { '@context': 'https://schema.org', '@type': 'WebSite', name: SITE_NAME, url: absoluteUrl(urls.homePath()) },
+                // The site's name, which no title carries (#349), in the page's language and the others'.
+                // It names the site for engines that read it on a subfolder: Google takes a site name
+                // only from a domain's root, so on gokan-srs.com/dictionary/ it keeps the root's.
+                structuredData: {
+                    '@context': 'https://schema.org',
+                    '@type': 'WebSite',
+                    name: messages.siteName,
+                    alternateName: LOCALES.filter(other => other !== locale).map(other => messagesFor(other).siteName),
+                    url: absoluteUrl(urls.homePath()),
+                },
             }),
         };
     }

@@ -5,13 +5,14 @@
 // every page's head byte for byte what it was under the static generator this replaced.
 
 import { analyticsScriptTag } from '@gokan/analytics';
-import { SITE_NAME } from './site';
 import { storedThemeLine } from './theme';
 import { absoluteUrl, faviconPath } from './urls';
 
 export interface DocumentShellOptions {
     /** <html lang>: the page's locale as a BCP 47 tag (htmlLang). */
     lang: string;
+    /** The site's name in the page's language (Messages.siteName), for og:site_name: no title carries it (#349). */
+    siteName: string;
     title: string;
     description: string;
     /** Site-relative path, e.g. "/vocab/1589350/" - used for the canonical link and og:url. */
@@ -315,7 +316,7 @@ ${(options.alternates ?? []).map(alternate => `<link rel="alternate" hreflang="$
 <meta property="og:title" content="${title}" />
 <meta property="og:description" content="${description}" />
 <meta property="og:url" content="${canonical}" />
-<meta property="og:site_name" content="${SITE_NAME}" />
+<meta property="og:site_name" content="${escapeHtml(options.siteName)}" />
 <meta name="twitter:card" content="summary" />
 ${prePaintScript(options.prePaintClasses ?? [])}\n<link rel="stylesheet" href="${options.stylesheetHref}" />
 ${options.localeStylesheetHref ? `<link rel="stylesheet" href="${options.localeStylesheetHref}" />\n` : ''}${options.pageStylesheetHref ? `<link rel="stylesheet" href="${options.pageStylesheetHref}" />\n` : ''}${options.scriptHref ? `<script type="module" src="${options.scriptHref}"></script>\n` : ''}${options.extraScriptHref ? `<script type="module" src="${options.extraScriptHref}"></script>\n` : ''}${options.playerScriptHref ? `<script type="module" src="${options.playerScriptHref}"></script>\n` : ''}${options.structuredData ? `<script type="application/ld+json">${JSON.stringify(options.structuredData)}</script>\n` : ''}${analyticsScriptTag(options.analyticsWebsiteId)}</head>

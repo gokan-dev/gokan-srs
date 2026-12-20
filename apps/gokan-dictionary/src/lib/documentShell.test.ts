@@ -1,6 +1,7 @@
 import { runInNewContext } from 'node:vm';
 import { describe, it, expect } from 'vitest';
 import { chineseWithoutLang, englishChromeOn, englishWithoutLang, escapeHtml, japaneseWithoutLang, latinInJapaneseRows, langOf, langOnChinesePage, linksLeavingSection, renderDocument, stripHydrationMarkers } from './documentShell';
+import { messagesFor } from './messages';
 import { absoluteUrl, localeUrls } from './urls';
 import { THEME_KEY, applyStoredTheme, storedThemeLine } from './theme';
 
@@ -32,6 +33,7 @@ describe('escapeHtml', () => {
 describe('renderDocument', () => {
     const base = {
         lang: 'en',
+        siteName: 'Gokan Dictionary',
         title: '思う (おもう) meaning: to think, to consider | JLPT N5',
         description: 'to think, to consider',
         canonicalPath: localeUrls('en').vocabPath('1589350'),
@@ -98,6 +100,7 @@ describe('renderDocument', () => {
 
     it('names the site in og:site_name, the titles no longer carrying it (#349)', () => {
         expect(renderDocument(base)).toContain('<meta property="og:site_name" content="Gokan Dictionary" />');
+        expect(renderDocument({ ...base, lang: 'zh-Hans', siteName: messagesFor('zh-hans').siteName })).toContain('<meta property="og:site_name" content="Gokan 日语词典" />');
     });
 
     it('has no analytics script unless the build has a website id', () => {
@@ -141,6 +144,7 @@ describe('renderDocument', () => {
 describe('extraScriptHref', () => {
     const base = {
         lang: 'en',
+        siteName: 'Gokan Dictionary',
         title: 'Grammar',
         description: 'Grammar points',
         canonicalPath: '/dictionary/grammar/',
@@ -170,7 +174,7 @@ describe('extraScriptHref', () => {
 });
 
 describe('noindex', () => {
-    const base = { lang: 'en', title: 'Search', description: 'd', canonicalPath: '/dictionary/search/', bodyHtml: '', stylesheetHref: '/s.css' };
+    const base = { lang: 'en', siteName: 'Gokan Dictionary', title: 'Search', description: 'd', canonicalPath: '/dictionary/search/', bodyHtml: '', stylesheetHref: '/s.css' };
 
     it('keeps a page out of search engines when asked', () => {
         expect(renderDocument({ ...base, noindex: true })).toContain('<meta name="robots" content="noindex" />');
@@ -184,7 +188,7 @@ describe('stripHydrationMarkers', () => {
     });
 
     it('is applied to the rendered body', () => {
-        const html = renderDocument({ lang: 'en', title: 't', description: 'd', canonicalPath: '/', bodyHtml: '<p><!--[-->x<!--]--></p>', stylesheetHref: '/s.css' });
+        const html = renderDocument({ lang: 'en', siteName: 'Gokan Dictionary', title: 't', description: 'd', canonicalPath: '/', bodyHtml: '<p><!--[-->x<!--]--></p>', stylesheetHref: '/s.css' });
         expect(html).toContain('<p>x</p>');
     });
 });

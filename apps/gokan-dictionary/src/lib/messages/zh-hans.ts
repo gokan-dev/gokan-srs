@@ -70,6 +70,8 @@ function meaningOf(vocab: Vocabulary, text: WordText | undefined): string {
 }
 
 export const zhHans: Messages = {
+    // The brand as it is, with what it is.
+    siteName: 'Gokan 日语词典',
     count,
     kanjiRangeHeading,
     kanjiOrderHeading: order => `${order.searchName} 按汉字进度的词汇表`,

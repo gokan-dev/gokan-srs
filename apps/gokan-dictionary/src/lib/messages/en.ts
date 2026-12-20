@@ -8,7 +8,7 @@ import { orderNameRun } from '../kanjiOrders';
 import { politeFormOf } from '../politeForm';
 import { firstGloss, romajiOf } from '../romaji';
 import type { RomajiSpoken } from '../romaji';
-import { explanationSentence, fitTitle, glossCopy, quotedGlosses, searchableRomaji, searchablePattern, sentenceCase, titleProblem, truncate, truncateList } from '../seo';
+import { HAS_JAPANESE, conjugationForm, explanationSentence, fitProse, fitTitle, glossCopy, grammarSaid, quotedGlosses, sentenceCase, shortenedList, titleProblem, truncate, truncateAtWord, truncateList } from '../seo';
 import type { VocabSummary } from '../types';
 import type { CountedNoun, LinkedText, Messages } from './index';
 import { linkedList } from './linkedList';
@@ -94,44 +94,16 @@ function wordWithGloss(word: VocabSummary): string {
     return gloss ? `${word.word} (${gloss})` : word.word;
 }
 
+/** Glosses without their notes in parentheses: "student council (details vary...)" -> "student council". */
+const withoutNotes = (glosses: string) => glosses.replace(/\s*\([^()]*\)/g, '').trim();
+
 /** A range page's heading; its title says the same in fewer words (meta.kanjiRange). */
 function kanjiRangeHeading(order: KanjiOrder, range: { first: number; last: number }): string {
     return `${order.searchName} vocabulary: words you can read after kanji ${range.first} to ${range.last}`;
 }
 
-/** Japanese script: a pattern that has none is no pattern a learner types (an inflection named in English). */
-const HAS_JAPANESE = /[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}]/u;
-
-/**
- * A pattern's romaji from its kana, for a point the dataset gives none: each kana run spelled in
- * Hepburn ("A とか B とか" -> "A toka B toka", "よう／おう" -> "you/ou"), or nothing for a pattern
- * with kanji, whose reading it does not know.
- */
-function kanaRomaji(pattern: string): string {
-    if (/\p{sc=Han}/u.test(pattern)) return '';
-    const spelled = pattern.replace(/[\p{sc=Hiragana}\p{sc=Katakana}ー]+/gu, run => romajiOf(run)).replace(/／/g, '/').replace(/[。、]/g, ' ').replace(/\s+/g, ' ').trim();
-    return /^[\x20-\x7e]+$/.test(spelled) ? spelled : '';
-}
-
-/**
- * A grammar point as a title and a description name it: its pattern as a learner searches it, its
- * romaji, and for a conjugation the form it makes ("polite past negative (ませんでした)"). A
- * conjugation's title is "Polite past negative: Verb ませんでした": its pattern is what follows the
- * colon. A romaji written in the title ("～という (〜to iu) Noun") is taken out of the pattern; the
- * romaji is the dataset's, else that one, else its kana's (kanaRomaji).
- */
-function grammarSaid(point: GrammarPoint): { pattern: string; romaji: string; derives?: string } {
-    const derives = point.kind === 'inflection' ? point.derives : undefined;
-    const written = derives ? point.title.split(': ').at(-1) ?? point.title : point.title;
-    const inTitle = /\(([^)]*[A-Za-z][^)]*)\)/.exec(written)?.[1];
-    const searched = searchablePattern(inTitle === undefined ? written : written.replace(`(${inTitle})`, ' '));
-    const pattern = searched || point.title;
-    const romaji = [point.romaji, inTitle].map(said => (said ? searchableRomaji(said) : '')).find(said => /[a-z]/i.test(said))
-        ?? (HAS_JAPANESE.test(pattern) ? kanaRomaji(pattern) : '');
-    return { pattern, romaji, ...(derives ? { derives } : {}) };
-}
-
 export const en: Messages = {
+    siteName: 'Gokan Dictionary',
     count,
     kanjiRangeHeading,
     kanjiOrderHeading: order => `${order.searchName} vocabulary by kanji step`,
@@ -486,15 +458,29 @@ export const en: Messages = {
             // by (#278): "勉強 (べんきょう, benkyou)"; a verb's with its polite form, searched as
             // much as the dictionary form ("modorimasu in english", #349).
             const polite = politeFormOf(vocab);
-            const described = `${headwordOf(vocab)} (${secondaryForm(vocab)}, ${romajiOf(vocab.reading.primary)})${polite ? `, polite ${polite.written} (${polite.romaji})` : ''}`;
-            if (!meaning) return { title, description: `${described}: Japanese dictionary entry with readings, meanings, and example sentences.` };
-            const opening = `${described}${polite ? ',' : ''} means "`;
+            const word = `${headwordOf(vocab)} (${secondaryForm(vocab)}, ${romajiOf(vocab.reading.primary)})`;
+            if (!meaning) return { title, description: `${word}: Japanese dictionary entry with readings, meanings, and example sentences.` };
             // A verb's polite form takes the room of the JLPT level: its page's forms are named instead.
-            const tail = polite
-                ? '" in English. Its forms, readings, every meaning, and example sentences.'
-                : '" in English. Readings, every meaning, JLPT level, and example sentences with each word linked.';
-            const room = DESCRIPTION_LENGTH - opening.length - tail.length;
-            return { title, description: `${opening}${truncateList(meaning, Math.max(room, 20))}${tail}` };
+            const tails = polite
+                ? ['" in English. Its forms, readings, every meaning, and example sentences.', '" in English. Forms, readings and examples.', '" in English.']
+                : ['" in English. Readings, every meaning, JLPT level, and example sentences with each word linked.', '" in English. Readings, meanings and examples.', '" in English.'];
+            // The polite form in full, then its romaji alone (what the searches type), then none.
+            const politeSaid = polite ? [`, polite ${polite.written} (${polite.romaji}),`, `, polite ${polite.romaji},`, ''] : [''];
+            const openings = politeSaid.map(said => `${word}${said} means "`);
+            // Within DESCRIPTION_LENGTH, the meaning quoted whole (its first gloss at least): the
+            // tail shortened first, then the polite form; then a gloss's notes in parentheses left
+            // out ("student council (details vary...)"); cut inside the quote only when nothing fits.
+            const shapes = openings.flatMap(opening => tails.map(tail => ({ opening, tail, room: DESCRIPTION_LENGTH - opening.length - tail.length })));
+            const lastResort = { opening: openings[openings.length - 1], tail: '".' };
+            const meanings = [meaning, withoutNotes(meaning)];
+            for (const said of meanings) {
+                for (const { opening, tail, room } of [...shapes, { ...lastResort, room: DESCRIPTION_LENGTH - lastResort.opening.length - lastResort.tail.length }]) {
+                    const quoted = shortenedList(said, candidate => candidate.length <= room, () => '');
+                    if (quoted !== '') return { title, description: `${opening}${quoted}${tail}` };
+                }
+            }
+            const room = DESCRIPTION_LENGTH - lastResort.opening.length - lastResort.tail.length;
+            return { title, description: `${lastResort.opening}${truncateList(withoutNotes(meaning), room)}${lastResort.tail}` };
         },
         kanji(kanji: Kanji, vocabCount: number) {
             const jlpt = kanji.steps.jlpt ? ` (${jlptLabel(kanji.steps.jlpt)})` : '';
@@ -524,20 +510,30 @@ export const en: Messages = {
                 // A conjugation is searched by its name ("causative form", "te-form"), not its pattern.
                 ? fitTitle('en', { lead: `${sentenceCase(derives)} conjugation and usage`, tail: level })
                 : gloss
-                    ? fitTitle('en', { lead: `${label} meaning`, joiner: ': ', middle: gloss, tail: level })
+                    ? fitTitle('en', { lead: `${label} meaning`, joiner: ': ', middle: gloss, tail: level, alone: `${label} meaning and usage` })
                     : fitTitle('en', { lead: `${label} meaning and usage`, tail: level });
 
             // In a word page's shape, the one search engines show as written (#349): the pattern, its
             // romaji (the queries are in romaji: "nanika meaning in english") and what it means, then
-            // the short explanation as a sentence, then its level. A conjugation means its form.
-            const form = derives?.replace(/\s*\(.*\)$/, '');
+            // the short explanation as a sentence, then its level. A conjugation means its form, named in words (conjugationForm); one whose pattern is
+            // English alone ("Negative Polite Form") is named by its form only.
+            const form = derives ? conjugationForm(derives) : undefined;
             const opening = form
-                ? `${label} means the ${/form$/.test(form) ? form : `${form} form`} in Japanese.`
+                ? HAS_JAPANESE.test(pattern) ? `${label} means the ${form} in Japanese.` : `${sentenceCase(`the ${form}`)} in Japanese.`
                 : gloss ? `${label} means "${gloss}" in Japanese.` : `${label} means, in Japanese:`;
-            const closing = `${jlptLabel(point.jlptLevel)} grammar with examples.`;
-            const room = DESCRIPTION_LENGTH - opening.length - closing.length - 2;
-            const explanation = room >= 20 ? truncate(explanationSentence(point.shortExplanation), room) : '';
-            return { title, description: [opening, explanation, closing].filter(part => part !== '').join(' ') };
+            // The explanation within what is left of DESCRIPTION_LENGTH: its last sentences or
+            // clauses dropped (fitProse), then the closing shortened. One that still does not fit is
+            // left out where the opening says what the point means, and only where the explanation
+            // is all it means cut at a word: never inside a word nor with a bracket left open.
+            const explanation = explanationSentence(point.shortExplanation);
+            const closings = [`${jlptLabel(point.jlptLevel)} grammar with examples.`, `${jlptLabel(point.jlptLevel)} grammar.`];
+            const described = (said: string, closing: string) => ({ title, description: [opening, said, closing].filter(part => part !== '').join(' ') });
+            const roomBefore = (closing: string) => DESCRIPTION_LENGTH - opening.length - closing.length - 2;
+            for (const closing of closings) {
+                const fitted = fitProse(explanation, roomBefore(closing));
+                if (fitted !== '') return described(fitted, closing);
+            }
+            return gloss || form ? described('', closings[0]) : described(truncateAtWord(explanation, roomBefore(closings[1])), closings[1]);
         },
         vocabIndex(vocabCount: number) {
             return {

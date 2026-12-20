@@ -71,15 +71,22 @@ describe('meta.vocab', () => {
         expect(title).toMatch(/^思う \(おもう\) meaning: to think, to consider/);
     });
 
-    it('cuts a long meaning in the title to the limit, and in the description to about what a result shows', () => {
+    it('cuts a long meaning in the title to the limit, and keeps it whole in the description, its tail shortened (#349)', () => {
         const long = 'to be thoroughly and completely exhausted after a long day of work in the fields';
         const vocab = vocabulary({
             senses: [{ pos: ['v5u'], misc: { rawTags: [] }, glosses: [long], related: { compounds: [] } }],
         });
         const { title, description } = en.meta.vocab(vocab);
         expect(title).toBe('思う (おもう) meaning: to be thoroughly and completely exhausted…');
+        expect(description).toBe(`思う (おもう, omou), polite 思います (omoimasu), means "${long}" in English.`);
         expect(description.length).toBeLessThanOrEqual(160);
-        expect(description).toContain('means "to be thoroughly and completely…" in English.');
+    });
+
+    it("keeps a verb's meaning whole: the short tail first, then the polite form's romaji alone", () => {
+        const verb = (gloss: string) => en.meta.vocab(vocabulary({ senses: [{ pos: ['v5u'], misc: { rawTags: [] }, glosses: [gloss], related: { compounds: [] } }] })).description;
+        expect(verb('to think about something for a long time before deciding')).toBe('思う (おもう, omou), polite 思います (omoimasu), means "to think about something for a long time before deciding" in English. Forms, readings and examples.');
+        const longer = 'to be thoroughly and completely exhausted after a long day of hard work out in the wide open rice fields';
+        expect(verb(longer)).toBe(`思う (おもう, omou), polite omoimasu, means "${longer}" in English.`);
     });
 
     it('drops a whole gloss rather than cutting one, so a cut never falls inside a word', () => {
@@ -188,6 +195,27 @@ describe('meta.grammar', () => {
             title: 'Polite past negative (ませんでした) conjugation and usage',
             description: 'ませんでした (masendeshita) means the polite past negative form in Japanese. The polite past negative: 書きませんでした. JLPT N5 grammar with examples.',
         });
+    });
+
+    it('names a conjugation by the form it makes in words, and one whose pattern is English by its form alone', () => {
+        const zuNi = grammarPoint({ title: '～ずに', romaji: '〜zu ni', jlptLevel: 3, kind: 'inflection', derives: 'ず (negative adverbial)', shortExplanation: "Express 'without doing' something." });
+        expect(en.meta.grammar(zuNi).description).toMatch(/^ずに \(zu ni\) means the negative adverbial form \(ず\) in Japanese\./);
+        const english = grammarPoint({ title: 'い-Adjective: Negative Polite Form', romaji: undefined, jlptLevel: 5, kind: 'inflection', derives: 'i-adjective negative polite', shortExplanation: 'Change an い-adjective into a polite negative form.' });
+        expect(en.meta.grammar(english).description).toMatch(/^The i-adjective negative polite form in Japanese\./);
+    });
+
+    it('keeps the gap of a placeholder in the middle of a pattern: を…として, never をとして', () => {
+        const point = grammarPoint({ title: '～を～として', romaji: '〜wo〜toshite', shortExplanation: "Express 'as', 'in the capacity of'." });
+        expect(en.meta.grammar(point).description).toMatch(/^を…として \(wo toshite\) means "as, in the capacity of"/);
+    });
+
+    it('drops the last clauses of an explanation too long, never cutting inside a word', () => {
+        const point = grammarPoint({
+            title: 'A は B が～', romaji: 'A wa B ga～', jlptLevel: 5,
+            shortExplanation: 'Indicates that there is something unique or different about A and describes what is specific about B within the context of A.',
+        });
+        expect(en.meta.grammar(point).description)
+            .toBe('A は B が (A wa B ga) means, in Japanese: Indicates that there is something unique or different about A. JLPT N5 grammar with examples.');
     });
 
     it('omits the romaji when the point has none', () => {

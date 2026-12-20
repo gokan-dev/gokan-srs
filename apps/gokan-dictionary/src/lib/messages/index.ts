@@ -57,6 +57,11 @@ export interface Tile {
 }
 
 export interface Messages {
+    /**
+     * The site's name in this locale: og:site_name on every page and the home page's WebSite, since
+     * no title carries it (#349). Chinese keeps the brand with what it is ("Gokan 日语词典").
+     */
+    siteName: string;
     count: (n: number, noun: CountedNoun) => string;
     /** A kanji range page's heading, also its title. */
     kanjiRangeHeading: (order: KanjiOrder, range: { first: number; last: number }) => string;
