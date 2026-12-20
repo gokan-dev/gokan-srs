@@ -5,10 +5,10 @@
 import { CLOSENESS_LABEL, FORM_LABELS, KEIGO_KIND_LABEL, KEIGO_WORDS, headwordOf, keigoListJoin, pitchAccentLabel, secondaryForm } from '@gokan/dataset-schema';
 import type { GrammarChapter, GrammarPoint, Kanji, KanjiOrder, Vocabulary } from '@gokan/dataset-schema';
 import { orderNameRun } from '../kanjiOrders';
+import { politeFormOf } from '../politeForm';
 import { firstGloss, romajiOf } from '../romaji';
 import type { RomajiSpoken } from '../romaji';
-import { quotedGlosses, searchablePattern, sentenceCase, truncate } from '../seo';
-import { SITE_NAME } from '../site';
+import { explanationSentence, fitTitle, quotedGlosses, searchableRomaji, searchablePattern, sentenceCase, truncate } from '../seo';
 import type { VocabSummary } from '../types';
 import type { CountedNoun, LinkedText, Messages } from './index';
 import { linkedList } from './linkedList';
@@ -26,14 +26,15 @@ const nonBreakingPitch = (words: string) => words.replaceAll(' ', '\u00a0').repl
 // Titles lead with the words a learner types ("思う meaning", "を問わず meaning", "て-form
 // conjugation") and put the English meaning on the result line itself: Search Console showed
 // the old Japanese-only titles surfacing almost solely for Japanese-language queries, where
-// the big Japanese dictionaries win. Everything past ~60 chars may be cut, so the site name
-// goes last.
-const TITLE_MEANING_LENGTH = 40;
+// the big Japanese dictionaries win. No title carries the site's name (#349): a result already
+// shows it above the title, so it only pushed the meaning out. Each stays within English's limit
+// (TITLE_LIMITS, lib/seo.ts), a meaning or a list of words cut to the room left (fitTitle).
+
 /**
- * What a romaji page's title lists words up to, past its first two (the point of the page is that
- * there are several): about what a result shows, the site name past it allowed to be cut.
+ * About what a result shows of a description (#349): a word's or a grammar point's is cut to it,
+ * its meaning or explanation giving way.
  */
-const ROMAJI_TITLE_LENGTH = 70;
+const DESCRIPTION_LENGTH = 160;
 
 /**
  * The end of a romaji page's intro: what tells its words apart when spoken. Words whose kana differ
@@ -93,9 +94,23 @@ function wordWithGloss(word: VocabSummary): string {
     return gloss ? `${word.word} (${gloss})` : word.word;
 }
 
-/** A range page's heading, and its title without the site name: the two say the same thing. */
+/** A range page's heading; its title says the same in fewer words (meta.kanjiRange). */
 function kanjiRangeHeading(order: KanjiOrder, range: { first: number; last: number }): string {
     return `${order.searchName} vocabulary: words you can read after kanji ${range.first} to ${range.last}`;
+}
+
+/**
+ * A grammar point as a title and a description name it: its pattern as a learner searches it, its
+ * romaji, and for a conjugation the form it makes ("polite past negative (ませんでした)"). A
+ * conjugation's title is "Polite past negative: Verb ませんでした": its pattern is what follows the
+ * colon, and its romaji, which the dataset does not write, is its kana's.
+ */
+function grammarSaid(point: GrammarPoint): { pattern: string; romaji: string; derives?: string } {
+    if (point.kind === 'inflection' && point.derives) {
+        const pattern = searchablePattern(point.title.split(': ').at(-1) ?? point.title) || point.title;
+        return { pattern, romaji: /^[\p{sc=Hiragana}\p{sc=Katakana}ー]+$/u.test(pattern) ? romajiOf(pattern) : '', derives: point.derives };
+    }
+    return { pattern: searchablePattern(point.title) || point.title, romaji: point.romaji ? searchableRomaji(point.romaji) : '' };
 }
 
 export const en: Messages = {
@@ -425,48 +440,48 @@ export const en: Messages = {
     meta: {
         home() {
             return {
-                title: `Japanese Dictionary by the Kanji You Know: KKLC, RTK and JLPT - ${SITE_NAME}`,
+                title: 'Japanese Dictionary by the Kanji You Know: KKLC, RTK and JLPT',
                 description: 'Free Japanese dictionary that follows your kanji book: the words you can read at each step of KKLC, RTK and more. Readings, English meanings, JLPT levels and example sentences.',
             };
         },
         /** The search results page: kept out of search engines (noindex), but it still needs a title. */
         search() {
             return {
-                title: `Search - ${SITE_NAME}`,
+                title: 'Search the Japanese dictionary',
                 description: 'Search the Japanese dictionary in kanji, kana, romaji or English.',
             };
         },
         /** A page that could not be shown: no such page (404), or a failure (any other status). Never indexed. */
         error(status: number) {
             return status === 404
-                ? { title: `Page not found - ${SITE_NAME}`, description: 'There is no page at this address in the Japanese dictionary.' }
-                : { title: `Page unavailable - ${SITE_NAME}`, description: 'This page of the Japanese dictionary could not be shown.' };
+                ? { title: 'Page not found', description: 'There is no page at this address in the Japanese dictionary.' }
+                : { title: 'Page unavailable', description: 'This page of the Japanese dictionary could not be shown.' };
         },
         vocab(vocab: Vocabulary) {
             const meaning = vocab.senses[0]?.glosses.slice(0, 2).join(', ');
             const jlpt = vocab.jlptLevel ? ` | ${jlptLabel(vocab.jlptLevel)}` : '';
             // "思う (おもう)", or "ここ (此処)" for a word learned in kana: both spellings stay searchable.
             const label = `${headwordOf(vocab)} (${secondaryForm(vocab)})`;
+            const title = fitTitle('en', { lead: `${label} meaning`, joiner: ': ', middle: meaning, tail: jlpt });
+
             // The description opens with the romaji too, which learners who do not read kana search
-            // by (#278): "勉強 (べんきょう, benkyou)". The title stays as it is, at its length limit.
-            const described = `${headwordOf(vocab)} (${secondaryForm(vocab)}, ${romajiOf(vocab.reading.primary)})`;
-
-            const title = meaning
-                ? `${label} meaning: ${truncate(meaning, TITLE_MEANING_LENGTH)}${jlpt} - ${SITE_NAME}`
-                : `${label} meaning${jlpt} - ${SITE_NAME}`;
-            const description = meaning
-                ? `${described} means "${meaning}" in English. Readings, every meaning, JLPT level, and example sentences with each word linked.`
-                : `${described}: Japanese dictionary entry with readings, meanings, and example sentences.`;
-
-            return { title, description };
+            // by (#278): "勉強 (べんきょう, benkyou)"; a verb's with its polite form, searched as
+            // much as the dictionary form ("modorimasu in english", #349).
+            const polite = politeFormOf(vocab);
+            const described = `${headwordOf(vocab)} (${secondaryForm(vocab)}, ${romajiOf(vocab.reading.primary)})${polite ? `, polite ${polite.written} (${polite.romaji})` : ''}`;
+            if (!meaning) return { title, description: `${described}: Japanese dictionary entry with readings, meanings, and example sentences.` };
+            const opening = `${described}${polite ? ',' : ''} means "`;
+            const tail = '" in English. Readings, every meaning, JLPT level, and example sentences with each word linked.';
+            const room = DESCRIPTION_LENGTH - opening.length - tail.length;
+            return { title, description: `${opening}${truncate(meaning, Math.max(room, 20))}${tail}` };
         },
         kanji(kanji: Kanji, vocabCount: number) {
             const jlpt = kanji.steps.jlpt ? ` (${jlptLabel(kanji.steps.jlpt)})` : '';
             // Searched as "学 kanji meaning": the character, the word "kanji", then what it means.
             const meaning = kanji.meanings.slice(0, 3).join(', ');
             const title = meaning
-                ? `${kanji.character} kanji meaning: ${truncate(meaning, TITLE_MEANING_LENGTH)}${jlpt} - ${SITE_NAME}`
-                : `${kanji.character} kanji${jlpt} - ${SITE_NAME}`;
+                ? fitTitle('en', { lead: `${kanji.character} kanji meaning`, joiner: ': ', middle: meaning, tail: jlpt })
+                : `${kanji.character} kanji${jlpt}`;
 
             // Readings as typed into a search box: まな.ぶ is まなぶ, a suffix reading's dash dropped.
             const readings = [...new Set([...kanji.readings.on, ...kanji.readings.kun.map(reading => reading.replace(/[.-]/g, ''))])].slice(0, 4);
@@ -479,32 +494,32 @@ export const en: Messages = {
             return { title, description };
         },
         grammar(point: GrammarPoint) {
-            const level = `${jlptLabel(point.jlptLevel)} grammar`;
-            let title: string;
-            if (point.kind === 'inflection' && point.derives) {
+            const level = ` | ${jlptLabel(point.jlptLevel)} grammar`;
+            const gloss = quotedGlosses(point.shortExplanation);
+            const { pattern, romaji, derives } = grammarSaid(point);
+            const label = romaji ? `${pattern} (${romaji})` : pattern;
+            const title = derives
                 // A conjugation is searched by its name ("causative form", "te-form"), not its pattern.
-                title = `${sentenceCase(point.derives)} conjugation and usage | ${level} - ${SITE_NAME}`;
-            } else {
-                const pattern = searchablePattern(point.title) || point.title;
-                const romaji = point.romaji ? searchablePattern(point.romaji) : '';
-                const gloss = quotedGlosses(point.shortExplanation);
-                const label = romaji ? `${pattern} (${romaji})` : pattern;
-                title = gloss
-                    ? `${label} meaning: ${truncate(gloss, TITLE_MEANING_LENGTH)} | ${level} - ${SITE_NAME}`
-                    : `${label} meaning and usage | ${level} - ${SITE_NAME}`;
-            }
+                ? fitTitle('en', { lead: `${sentenceCase(derives)} conjugation and usage`, tail: level })
+                : gloss
+                    ? fitTitle('en', { lead: `${label} meaning`, joiner: ': ', middle: gloss, tail: level })
+                    : fitTitle('en', { lead: `${label} meaning and usage`, tail: level });
 
-            // The short explanation is already a one-line summary written for a learner, so it makes a
-            // better meta description than anything synthesised from the other fields. Trimmed to keep
-            // the whole description inside the ~155 chars Google typically renders.
-            const summary = point.shortExplanation.replace(/\s+/g, ' ').trim();
-            const description = `${point.title}: ${truncate(summary, 120)} ${jlptLabel(point.jlptLevel)} Japanese grammar with formation and example sentences.`;
-
-            return { title, description };
+            // In a word page's shape, the one search engines show as written (#349): the pattern, its
+            // romaji (the queries are in romaji: "nanika meaning in english") and what it means, then
+            // the short explanation as a sentence, then its level. A conjugation means its form.
+            const form = derives?.replace(/\s*\(.*\)$/, '');
+            const opening = form
+                ? `${label} means the ${/form$/.test(form) ? form : `${form} form`} in Japanese.`
+                : gloss ? `${label} means "${gloss}" in Japanese.` : `${label} means, in Japanese:`;
+            const closing = `${jlptLabel(point.jlptLevel)} grammar with examples.`;
+            const room = DESCRIPTION_LENGTH - opening.length - closing.length - 2;
+            const explanation = room >= 20 ? truncate(explanationSentence(point.shortExplanation), room) : '';
+            return { title, description: [opening, explanation, closing].filter(part => part !== '').join(' ') };
         },
         vocabIndex(vocabCount: number) {
             return {
-                title: `Japanese Vocabulary Dictionary - ${SITE_NAME}`,
+                title: 'Japanese Vocabulary Dictionary',
                 description: `${vocabCount.toLocaleString('en')} Japanese words with readings, English meanings, JLPT levels, and example sentences. Browse by JLPT level or search.`,
             };
         },
@@ -512,13 +527,13 @@ export const en: Messages = {
         vocabJlpt(level: number, wordCount: number, page = 1) {
             const pageLabel = page > 1 ? `, page ${page}` : '';
             return {
-                title: `${jlptLabel(level)} Vocabulary List (${wordCount.toLocaleString('en')} words)${pageLabel} - ${SITE_NAME}`,
+                title: `${jlptLabel(level)} Vocabulary List (${wordCount.toLocaleString('en')} words)${pageLabel}`,
                 description: `The complete ${jlptLabel(level)} vocabulary list${pageLabel}: ${wordCount.toLocaleString('en')} words ordered by frequency, each with its reading, English meaning, and example sentences.`,
             };
         },
         vocabCommon(tiers: readonly number[]) {
             return {
-                title: `Most Common Japanese Words: Top ${tiers.join(', ')} Lists - ${SITE_NAME}`,
+                title: `Most Common Japanese Words: Top ${tiers.join(', ')} Lists`,
                 description: `The most common Japanese words, most frequent first, in ${tiers.length} lists up to the top ${grouped(tiers[tiers.length - 1] ?? 0)}, each word with its reading, English meaning and JLPT level.`,
             };
         },
@@ -526,13 +541,13 @@ export const en: Messages = {
         vocabFrequency(first: number, top: number, wordCount: number, page = 1) {
             const pageLabel = page > 1 ? `, page ${page}` : '';
             return {
-                title: `${top} Most Common Japanese Words (with Meanings and Examples)${pageLabel} - ${SITE_NAME}`,
+                title: `${top} Most Common Japanese Words with Meanings and Examples${pageLabel}`,
                 description: `The Japanese words ranked ${grouped(first)} to ${grouped(top)} by frequency${pageLabel}: ${count(wordCount, 'word')}, most frequent first, each with its reading, English meaning, JLPT level and example sentences.`,
             };
         },
         kanjiIndex(kanjiCount: number) {
             return {
-                title: `Kanji List by JLPT Level - ${SITE_NAME}`,
+                title: 'Kanji List by JLPT Level',
                 description: `All ${kanjiCount.toLocaleString('en')} kanji, grouped by JLPT level, each with its KKLC step and the vocabulary that uses it.`,
             };
         },
@@ -540,21 +555,22 @@ export const en: Messages = {
         kanjiJlpt(level: number, kanjiCount: number, page = 1) {
             const pageLabel = page > 1 ? `, page ${page}` : '';
             return {
-                title: `${jlptLabel(level)} Kanji List (${count(kanjiCount, 'kanji')}) with Meanings and Readings${pageLabel} - ${SITE_NAME}`,
+                title: `${jlptLabel(level)} Kanji List (${grouped(kanjiCount)}) with Meanings and Readings${pageLabel}`,
                 description: `All ${count(kanjiCount, 'kanji')} of ${jlptLabel(level)}${pageLabel}, most common first, each with its meanings, on and kun readings, up to two common words and its step in KKLC and RTK.`,
             };
         },
         kanjiOrders(orders: readonly KanjiOrder[]) {
             const named = orders.slice(0, 2).map(order => order.label).join(', ');
             return {
-                title: `Vocabulary by kanji learning order: ${named} and more - ${SITE_NAME}`,
+                title: `Vocabulary by kanji learning order: ${named} and more`,
                 description: `${orders.length} kanji learning orders, ${named} among them, with the words you can read at each step: every word listed at the step of its last kanji.`,
             };
         },
         kanjiOrder(order: KanjiOrder, kanjiCount: number, wordCount: number) {
             const name = order.searchName;
             return {
-                title: `${name} vocabulary list by kanji step - ${SITE_NAME}`,
+                // The page's heading (kanjiOrderHeading): "list" said nothing the result's line does not.
+                title: `${name} vocabulary by kanji step`,
                 description: `${name} (${order.description}): ${kanjiCount.toLocaleString('en')} kanji in steps of 100, and the ${count(wordCount, 'word')} you can read after each, every word at the step of its last kanji.`,
             };
         },
@@ -562,13 +578,13 @@ export const en: Messages = {
             const name = order.searchName;
             const kanjiCount = range.last - range.first + 1;
             return {
-                title: `${kanjiRangeHeading(order, range)} - ${SITE_NAME}`,
+                title: `${name} vocabulary for kanji ${range.first} to ${range.last}`,
                 description: `The ${kanjiCount} kanji of ${name} steps ${range.first} to ${range.last} and the ${count(wordCount, 'word')} they unlock, under the kanji that completes each, most frequent first, with readings and meanings.`,
             };
         },
         grammarIndex(pointCount: number) {
             return {
-                title: `Japanese Grammar Points by JLPT Level - ${SITE_NAME}`,
+                title: 'Japanese Grammar Points by JLPT Level',
                 description: `All ${pointCount} Japanese grammar points, organized from JLPT N5 to N1, each with its formation pattern, explanation, and example sentences.`,
             };
         },
@@ -576,30 +592,30 @@ export const en: Messages = {
         grammarJlpt(level: number, pointCount: number, page = 1) {
             const pageLabel = page > 1 ? `, page ${page}` : '';
             return {
-                title: `${jlptLabel(level)} Grammar List (${pointCount.toLocaleString('en')} points) with Examples${pageLabel} - ${SITE_NAME}`,
+                title: `${jlptLabel(level)} Grammar List (${pointCount.toLocaleString('en')} points) with Examples${pageLabel}`,
                 description: `All ${count(pointCount, 'grammar point')} of ${jlptLabel(level)}${pageLabel}, each with its meaning and an example sentence, in the order they are taught, chapter by chapter.`,
             };
         },
         grammarFamiliesIndex(familyCount: number) {
             return {
-                title: `Japanese Grammar Families: Near-Synonyms Compared - ${SITE_NAME}`,
+                title: 'Japanese Grammar Families: Near-Synonyms Compared',
                 description: `${familyCount} groups of Japanese grammar near-synonyms, such as でも, しかし and けれども, each compared on its own page.`,
             };
         },
         grammarFamily(familyName: string, memberCount: number) {
             return {
-                title: `${familyName} - Japanese Grammar Comparison - ${SITE_NAME}`,
+                title: fitTitle('en', { lead: familyName, tail: ': Japanese Grammar Comparison' }),
                 description: `${familyName}: ${memberCount} related Japanese grammar points compared side by side, with guidance on which one to reach for and why.`,
             };
         },
         grammarChaptersIndex(chapterCount: number, pointCount: number) {
             return {
-                title: `Japanese Grammar Curriculum - ${chapterCount} Chapters - ${SITE_NAME}`,
+                title: `Japanese Grammar Curriculum: ${chapterCount} Chapters`,
                 description: `The full JLPT N5-N1 grammar teaching order: ${chapterCount} chapters covering ${pointCount} grammar points, grouped the way they are actually taught together.`,
             };
         },
         grammarChapter(chapter: GrammarChapter) {
-            const title = `${chapter.title} - Grammar Chapter ${chapter.jlptLevel ? `(N${chapter.jlptLevel})` : ''} - ${SITE_NAME}`;
+            const title = fitTitle('en', { lead: chapter.title, tail: ` | Grammar Chapter${chapter.jlptLevel ? ` (${jlptLevel(chapter.jlptLevel)})` : ''}` });
             const summary = chapter.summary.replace(/\s+/g, ' ').trim();
             const description = `${chapter.title}: ${truncate(summary, 120)} ${count(chapter.points.length, 'grammar point')} taught together in this chapter.`;
 
@@ -607,18 +623,17 @@ export const en: Messages = {
         },
         grammarConjugationsIndex(formCount: number, pointCount: number) {
             return {
-                title: `Japanese Verb and Adjective Conjugation Reference - ${SITE_NAME}`,
+                title: 'Japanese Verb and Adjective Conjugation Reference',
                 description: `${formCount} conjugation forms across ${pointCount} inflection patterns (te-form, potential, causative, and more), each with a full table of example verbs and adjectives.`,
             };
         },
         romaji(romaji: string, words: readonly VocabSummary[]) {
-            // The two most frequent words, then as many more as fit (ROMAJI_TITLE_LENGTH).
-            const lead = `${romaji} in Japanese: `;
-            const tail = ` - ${SITE_NAME}`;
+            // The most frequent words first, as many as fit: the first two always, the point of the
+            // page being that there are several, cut to the limit when even they are too long.
             const named: string[] = [];
             for (const word of words) {
                 const next = [...named, wordWithGloss(word)].join(', ');
-                if (named.length >= 2 && lead.length + next.length + tail.length > ROMAJI_TITLE_LENGTH) break;
+                if (named.length >= 2 && fitTitle('en', { lead: `${romaji} in Japanese`, joiner: ': ', middle: next }).endsWith('…')) break;
                 named.push(wordWithGloss(word));
             }
             // "橋 (はし, bridge)": the kana for a word written with kanji, then its first gloss.
@@ -627,7 +642,7 @@ export const en: Messages = {
                 return said ? `${word.word} (${said})` : word.word;
             }).join(', ');
             return {
-                title: `${lead}${named.join(', ')}${tail}`,
+                title: fitTitle('en', { lead: `${romaji} in Japanese`, joiner: ': ', middle: named.join(', ') }),
                 description: `${romaji} can be ${count(words.length, 'word')} in Japanese: ${truncate(listed, 100)}. Their meanings, JLPT levels, how common each is, and their pitch accent.`,
             };
         },
