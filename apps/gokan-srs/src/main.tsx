@@ -10,11 +10,15 @@ import { ResponsiveProvider } from "./context/Responsive/ResponsiveProvider";
 import { BrowserRouter } from "react-router-dom";
 import { installChunkLoadGuard } from "./services/chunkLoadGuard";
 import { takeSetupLink } from "./services/setupLink";
+import { removeStaticRouteSeo } from "./utils/seo.utils";
 
 // Before the first lazy page loads, so a tab left open across a deploy recovers on its own.
 installChunkLoadGuard();
 // Before the router reads the address, so it never sees the parameters it no longer carries.
 const setupLink = takeSetupLink();
+// A public page's file (/, /about) carries its route's tags for crawlers that run no JavaScript;
+// RouteSeo writes them from here on, for whichever route is shown.
+removeStaticRouteSeo(document);
 
 createRoot(document.getElementById('root')!).render(
     <StrictMode>

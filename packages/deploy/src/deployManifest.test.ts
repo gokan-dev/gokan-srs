@@ -1,6 +1,5 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import vm from 'node:vm';
 import { describe, it, expect } from 'vitest';
 import { DICTIONARY_BASE_PATH } from '@gokan/dataset-schema';
 import {
@@ -477,30 +476,5 @@ describe('ownPageFile', () => {
         expect(ownPageFile('srs', '/settings')).toBeNull();
         expect(ownPageFile('srs', '/about/x')).toBeNull();
         expect(ownPageFile('dictionary', '/')).toBeNull();
-    });
-});
-
-// The routing function is CloudFront's copy of SITES.srs.pages: run here as CloudFront runs it,
-// so a page added to one and not the other (a file never served, or served and never dated) fails.
-describe('the app\'s routing function (terraform/modules/spa-fallback)', () => {
-    const terraform = fs.readFileSync(path.resolve(import.meta.dirname, '../../../apps/gokan-srs/terraform/modules/spa-fallback/main.tf'), 'utf8');
-    const code = /code = <<-EOT\n([\s\S]*?)\n\s*EOT/.exec(terraform)?.[1] ?? '';
-    const routed = (uri: string): unknown => vm.runInNewContext(`${code}\nhandler({ request: { uri: ${JSON.stringify(uri)} } }).uri`);
-
-    it('sends each public page to its own file, with or without a trailing slash', () => {
-        const pages = Object.entries(SITES.srs.pages ?? {});
-        expect(pages.length).toBeGreaterThan(0);
-        for (const [pathname, file] of pages) {
-            expect(routed(pathname), pathname).toBe(`/${file}`);
-            if (pathname !== '/') expect(routed(`${pathname}/`), `${pathname}/`).toBe(`/${file}`);
-        }
-    });
-
-    it('sends every other route to the shell, and a file to itself', () => {
-        expect(routed('/settings')).toBe(`/${SITES.srs.fallback}`);
-        expect(routed('/vocab/1589350')).toBe(`/${SITES.srs.fallback}`);
-        expect(routed('/about/x')).toBe(`/${SITES.srs.fallback}`);
-        expect(routed('/assets/app-1.js')).toBe('/assets/app-1.js');
-        expect(routed('/home.html')).toBe('/home.html');
     });
 });

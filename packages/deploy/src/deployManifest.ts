@@ -16,6 +16,7 @@
 
 import crypto from 'node:crypto';
 
+import { APP_PAGES } from './appPages';
 import { isPublishedDatasetFile } from './publishedDataset';
 
 export type Site = 'srs' | 'dictionary' | 'data';
@@ -30,19 +31,14 @@ export interface SiteConfig {
      * is its own file. Decides which file's date a sitemap URL carries (`datedSitemap`).
      */
     fallback: string | null;
-    /**
-     * Routes that have a file of their own instead of the fallback, by pathname: the app's public
-     * pages, written by its build with their own description and <h1> (issue #351). The CloudFront
-     * function on the app's default behavior (terraform/modules/spa-fallback) sends each of these
-     * paths to its file, and every other path with no extension to the fallback.
-     */
+    /** Routes that have a file of their own instead of the fallback, by pathname (`APP_PAGES`). */
     pages?: Readonly<Record<string, string>>;
     /** Which files under `dist` are deployed, when not all of them are. */
     include?: (file: string) => boolean;
 }
 
 export const SITES: Record<Site, SiteConfig> = {
-    srs: { dist: 'apps/gokan-srs/dist', prefix: '', fallback: 'index.html', pages: { '/': 'home.html', '/about': 'about.html' } },
+    srs: { dist: 'apps/gokan-srs/dist', prefix: '', fallback: 'index.html', pages: APP_PAGES },
     dictionary: { dist: 'apps/gokan-dictionary/dist', prefix: 'dictionary', fallback: null },
     // The compiled dataset as it is, straight from the submodule checkout (no copy, no build):
     // core files plus the text of the languages the apps read (publishedDataset.ts). Its own
