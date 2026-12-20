@@ -1,7 +1,10 @@
+// @vitest-environment happy-dom
 import { describe, it, expect } from 'vitest';
-import { isAboutPath, isWhatsNewPath, routeSeo } from './seo.utils';
+import { DEFAULT_TITLE, PUBLIC_PATHS, isAboutPath, isWhatsNewPath, publicPageHtml, removeStaticRouteSeo, routeSeo } from './seo.utils';
 import html from '../../index.html?raw';
 import appSource from '../App.tsx?raw';
+import aboutSource from '../pages/about/AboutScreen.tsx?raw';
+import welcomeHeroSource from '../pages/setup/welcome/WelcomeHero.tsx?raw';
 import alsoInGokanSource from '../pages/setup/welcome/AlsoInGokan.tsx?raw';
 
 const home = routeSeo('/');
@@ -150,6 +153,99 @@ describe('index.html', () => {
         // The welcome page says it too, in "Also in Gokan".
         const welcomeCounts = [...alsoInGokanSource.matchAll(/(\d+,\d{3}) words/g)].map(match => match[1]);
         expect(welcomeCounts).toEqual(['36,000']);
+    });
+});
+
+/** Parsed without loading what it links (a template's content is inert). */
+function inert(file: string): DocumentFragment {
+    const template = document.createElement('template');
+    template.innerHTML = file;
+    return template.content;
+}
+
+/** A public page's built file, read as a crawler that runs no JavaScript and skips <noscript> does. */
+function crawled(path: string, origin = 'https://gokan-srs.com') {
+    const file = publicPageHtml(html, path, origin);
+    const page = inert(file);
+    const content = (selector: string) => [...page.querySelectorAll(selector)].map(element => element.getAttribute('content') ?? element.getAttribute('href'));
+    const outside = inert(file);
+    for (const noscript of outside.querySelectorAll('noscript')) noscript.remove();
+    return {
+        page,
+        titles: [...page.querySelectorAll('title')].map(title => title.textContent),
+        description: content('meta[name="description"]'),
+        canonical: content('link[rel="canonical"]'),
+        ogUrl: content('meta[property="og:url"]'),
+        previews: ['meta[property="og:title"]', 'meta[property="og:description"]', 'meta[name="twitter:title"]', 'meta[name="twitter:description"]'].map(content),
+        headings: [...page.querySelectorAll('h1')].map(h1 => h1.textContent),
+        headingsOutsideNoscript: [...outside.querySelectorAll('h1')].map(h1 => h1.textContent),
+    };
+}
+
+// Bing flagged / and /about for a missing description and <h1> (issue #351): the build writes each
+// its own file from the shell (vite.config.ts), with what RouteSeo would add once JavaScript runs.
+describe('publicPageHtml', () => {
+    it('writes a file for the homepage and About, and refuses any other route', () => {
+        expect(PUBLIC_PATHS).toEqual(['/', '/about']);
+        expect(() => publicPageHtml(html, '/settings', 'https://gokan-srs.com')).toThrow(/not a public page/);
+    });
+
+    it('gives each public page its own title, description, canonical and og:url, once each', () => {
+        for (const path of PUBLIC_PATHS) {
+            const seo = routeSeo(path);
+            if (seo.kind !== 'canonical' || seo.page === undefined) throw new Error(`${path} has no page of its own`);
+            const { title, description } = seo.page;
+            const url = `https://gokan-srs.com${path}`;
+            expect(crawled(path), path).toMatchObject({
+                titles: [title],
+                description: [description],
+                canonical: [url],
+                ogUrl: [url],
+                previews: [[title], [description], [title], [description]],
+            });
+        }
+    });
+
+    it('names the origin it is built for', () => {
+        expect(crawled('/about', 'https://staging.gokan-srs.com').canonical).toEqual(['https://staging.gokan-srs.com/about']);
+    });
+
+    it('gives each public page one <h1>, outside <noscript>, the one its page renders', () => {
+        expect(crawled('/').headings).toEqual(['Japanese vocabulary for the kanji you know']);
+        expect(crawled('/').headingsOutsideNoscript).toEqual(['Japanese vocabulary for the kanji you know']);
+        expect(crawled('/about').headings).toEqual(['About Gokan SRS']);
+        expect(crawled('/about').headingsOutsideNoscript).toEqual(['About Gokan SRS']);
+        // The heading shown before the app runs is the one it then renders.
+        expect(welcomeHeroSource).toContain('>Japanese vocabulary for the kanji you know</h1>');
+        expect(aboutSource).toContain('title="About Gokan SRS"');
+    });
+
+    it('keeps the rest of the shell: its bundle and its <noscript> content', () => {
+        const { page } = crawled('/about');
+        expect(page.querySelector('script[type="module"]')?.getAttribute('src')).toBe('/src/main');
+        expect(page.querySelector('#root noscript')?.textContent).toContain('Key Features');
+        expect(page.querySelector('#root > h1')?.textContent).toBe('About Gokan SRS');
+    });
+
+    it('fails rather than write a file the shell no longer matches', () => {
+        expect(() => publicPageHtml(html.replace(/<title>[^<]*<\/title>/, '<title>Other</title>'), '/about', 'https://gokan-srs.com')).toThrow(/default title/);
+        expect(() => publicPageHtml(html.replace('<div id="root">', '<div id="app">'), '/about', 'https://gokan-srs.com')).toThrow(/#root/);
+    });
+});
+
+describe('removeStaticRouteSeo', () => {
+    it('leaves the page to RouteSeo: no static description, canonical or og:url, the default title', () => {
+        const page = document.implementation.createHTMLDocument();
+        // Its <noscript> font stylesheet left out: a live document would try to load it.
+        const file = publicPageHtml(html, '/about', 'https://gokan-srs.com').replace(/<noscript>[\s\S]*?<\/noscript>/g, '');
+        page.documentElement.innerHTML = /<html[^>]*>([\s\S]*)<\/html>/.exec(file)?.[1] ?? '';
+        removeStaticRouteSeo(page);
+        expect(page.querySelector('meta[name="description"]')).toBeNull();
+        expect(page.querySelector('link[rel="canonical"]')).toBeNull();
+        expect(page.querySelector('meta[property="og:url"]')).toBeNull();
+        expect([...page.querySelectorAll('title')].map(title => title.textContent)).toEqual([DEFAULT_TITLE]);
+        // The link-preview tags stay: RouteSeo writes its own beside them, as it does on the shell.
+        expect(page.querySelector('meta[property="og:title"]')).not.toBeNull();
     });
 });
 

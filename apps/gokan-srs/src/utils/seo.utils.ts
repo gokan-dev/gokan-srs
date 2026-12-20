@@ -104,10 +104,21 @@ export function publicPageHtml(shell: string, path: string, origin: string): str
 }
 
 /**
+ * The part of a Document `removeStaticRouteSeo` touches, spelled out: this module is also loaded
+ * by vite.config.ts, typed without the DOM.
+ */
+interface PageHead {
+    head: {
+        querySelectorAll(selectors: string): Iterable<{ remove(): void }>;
+        querySelector(selectors: string): { textContent: string | null } | null;
+    };
+}
+
+/**
  * Removes the tags a public page's file added to <head> and gives its <title> back the shell's
  * default, before the app renders: from then on RouteSeo owns them, for whichever route is shown.
  */
-export function removeStaticRouteSeo(page: Document): void {
+export function removeStaticRouteSeo(page: PageHead): void {
     for (const element of page.head.querySelectorAll(`[${STATIC_SEO_ATTRIBUTE}]`)) element.remove();
     const title = page.head.querySelector('title');
     if (title !== null) title.textContent = DEFAULT_TITLE;
