@@ -8,7 +8,7 @@ import { orderNameRun } from '../kanjiOrders';
 import { politeFormOf } from '../politeForm';
 import { firstGloss, romajiOf } from '../romaji';
 import type { RomajiSpoken } from '../romaji';
-import { explanationSentence, fitTitle, quotedGlosses, searchableRomaji, searchablePattern, sentenceCase, truncate } from '../seo';
+import { explanationSentence, fitTitle, glossCopy, quotedGlosses, searchableRomaji, searchablePattern, sentenceCase, truncate, truncateList } from '../seo';
 import type { VocabSummary } from '../types';
 import type { CountedNoun, LinkedText, Messages } from './index';
 import { linkedList } from './linkedList';
@@ -99,18 +99,36 @@ function kanjiRangeHeading(order: KanjiOrder, range: { first: number; last: numb
     return `${order.searchName} vocabulary: words you can read after kanji ${range.first} to ${range.last}`;
 }
 
+/** Japanese script: a pattern that has none is no pattern a learner types (an inflection named in English). */
+const HAS_JAPANESE = /[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}]/u;
+
+/**
+ * A pattern's romaji from its kana, for a point the dataset gives none: each kana run spelled in
+ * Hepburn ("A とか B とか" -> "A toka B toka", "よう／おう" -> "you/ou"), or nothing for a pattern
+ * with kanji, whose reading it does not know.
+ */
+function kanaRomaji(pattern: string): string {
+    if (/\p{sc=Han}/u.test(pattern)) return '';
+    const spelled = pattern.replace(/[\p{sc=Hiragana}\p{sc=Katakana}ー]+/gu, run => romajiOf(run)).replace(/／/g, '/').replace(/[。、]/g, ' ').replace(/\s+/g, ' ').trim();
+    return /^[\x20-\x7e]+$/.test(spelled) ? spelled : '';
+}
+
 /**
  * A grammar point as a title and a description name it: its pattern as a learner searches it, its
  * romaji, and for a conjugation the form it makes ("polite past negative (ませんでした)"). A
  * conjugation's title is "Polite past negative: Verb ませんでした": its pattern is what follows the
- * colon, and its romaji, which the dataset does not write, is its kana's.
+ * colon. A romaji written in the title ("～という (〜to iu) Noun") is taken out of the pattern; the
+ * romaji is the dataset's, else that one, else its kana's (kanaRomaji).
  */
 function grammarSaid(point: GrammarPoint): { pattern: string; romaji: string; derives?: string } {
-    if (point.kind === 'inflection' && point.derives) {
-        const pattern = searchablePattern(point.title.split(': ').at(-1) ?? point.title) || point.title;
-        return { pattern, romaji: /^[\p{sc=Hiragana}\p{sc=Katakana}ー]+$/u.test(pattern) ? romajiOf(pattern) : '', derives: point.derives };
-    }
-    return { pattern: searchablePattern(point.title) || point.title, romaji: point.romaji ? searchableRomaji(point.romaji) : '' };
+    const derives = point.kind === 'inflection' ? point.derives : undefined;
+    const written = derives ? point.title.split(': ').at(-1) ?? point.title : point.title;
+    const inTitle = /\(([^)]*[A-Za-z][^)]*)\)/.exec(written)?.[1];
+    const searched = searchablePattern(inTitle === undefined ? written : written.replace(`(${inTitle})`, ' '));
+    const pattern = searched || point.title;
+    const romaji = [point.romaji, inTitle].map(said => (said ? searchableRomaji(said) : '')).find(said => /[a-z]/i.test(said))
+        ?? (HAS_JAPANESE.test(pattern) ? kanaRomaji(pattern) : '');
+    return { pattern, romaji, ...(derives ? { derives } : {}) };
 }
 
 export const en: Messages = {
@@ -473,7 +491,7 @@ export const en: Messages = {
             const opening = `${described}${polite ? ',' : ''} means "`;
             const tail = '" in English. Readings, every meaning, JLPT level, and example sentences with each word linked.';
             const room = DESCRIPTION_LENGTH - opening.length - tail.length;
-            return { title, description: `${opening}${truncate(meaning, Math.max(room, 20))}${tail}` };
+            return { title, description: `${opening}${truncateList(meaning, Math.max(room, 20))}${tail}` };
         },
         kanji(kanji: Kanji, vocabCount: number) {
             const jlpt = kanji.steps.jlpt ? ` (${jlptLabel(kanji.steps.jlpt)})` : '';
@@ -495,7 +513,8 @@ export const en: Messages = {
         },
         grammar(point: GrammarPoint) {
             const level = ` | ${jlptLabel(point.jlptLevel)} grammar`;
-            const gloss = quotedGlosses(point.shortExplanation);
+            const quoted = quotedGlosses(point.shortExplanation);
+            const gloss = quoted === undefined ? undefined : glossCopy(quoted);
             const { pattern, romaji, derives } = grammarSaid(point);
             const label = romaji ? `${pattern} (${romaji})` : pattern;
             const title = derives

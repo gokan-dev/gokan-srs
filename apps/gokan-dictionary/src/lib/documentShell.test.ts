@@ -32,7 +32,7 @@ describe('escapeHtml', () => {
 describe('renderDocument', () => {
     const base = {
         lang: 'en',
-        title: '思う - Gokan Dictionary',
+        title: '思う (おもう) meaning: to think, to consider | JLPT N5',
         description: 'to think, to consider',
         canonicalPath: localeUrls('en').vocabPath('1589350'),
         bodyHtml: '<main>hello</main>',
@@ -94,6 +94,10 @@ describe('renderDocument', () => {
         expect(canonical).toContain('/dictionary/vocab/1589350/');
         expect(html).toContain(`<link rel="canonical" href="${canonical}" />`);
         expect(html).toContain(`<meta property="og:url" content="${canonical}" />`);
+    });
+
+    it('names the site in og:site_name, the titles no longer carrying it (#349)', () => {
+        expect(renderDocument(base)).toContain('<meta property="og:site_name" content="Gokan Dictionary" />');
     });
 
     it('has no analytics script unless the build has a website id', () => {

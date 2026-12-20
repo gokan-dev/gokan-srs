@@ -5,6 +5,7 @@
 // every page's head byte for byte what it was under the static generator this replaced.
 
 import { analyticsScriptTag } from '@gokan/analytics';
+import { SITE_NAME } from './site';
 import { storedThemeLine } from './theme';
 import { absoluteUrl, faviconPath } from './urls';
 
@@ -314,6 +315,7 @@ ${(options.alternates ?? []).map(alternate => `<link rel="alternate" hreflang="$
 <meta property="og:title" content="${title}" />
 <meta property="og:description" content="${description}" />
 <meta property="og:url" content="${canonical}" />
+<meta property="og:site_name" content="${SITE_NAME}" />
 <meta name="twitter:card" content="summary" />
 ${prePaintScript(options.prePaintClasses ?? [])}\n<link rel="stylesheet" href="${options.stylesheetHref}" />
 ${options.localeStylesheetHref ? `<link rel="stylesheet" href="${options.localeStylesheetHref}" />\n` : ''}${options.pageStylesheetHref ? `<link rel="stylesheet" href="${options.pageStylesheetHref}" />\n` : ''}${options.scriptHref ? `<script type="module" src="${options.scriptHref}"></script>\n` : ''}${options.extraScriptHref ? `<script type="module" src="${options.extraScriptHref}"></script>\n` : ''}${options.playerScriptHref ? `<script type="module" src="${options.playerScriptHref}"></script>\n` : ''}${options.structuredData ? `<script type="application/ld+json">${JSON.stringify(options.structuredData)}</script>\n` : ''}${analyticsScriptTag(options.analyticsWebsiteId)}</head>

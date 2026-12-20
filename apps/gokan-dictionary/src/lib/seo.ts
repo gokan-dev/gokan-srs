@@ -10,6 +10,29 @@ export function truncate(value: string, maxLength: number): string {
     return `${value.slice(0, maxLength - 1).trimEnd()}…`;
 }
 
+/** The separators of a list of glosses: "to think, to consider", "想；认为", "思う、考える". */
+const LIST_SEPARATOR = /\s*(?:[,;、，；])\s*/;
+
+/**
+ * A list of glosses shortened to fit `fits`: its last items dropped while more than one is left
+ * ("to think, to consider" -> "to think"), so a cut never falls inside a word, and only a first item
+ * too long alone cut, an ellipsis marking the cut (`cut`). Empty when not even that fits.
+ */
+export function shortenedList(value: string, fits: (candidate: string) => boolean, cut: (item: string) => string): string {
+    if (fits(value)) return value;
+    const separators = [...value.matchAll(new RegExp(LIST_SEPARATOR, 'g'))];
+    for (const separator of separators.reverse()) {
+        const shorter = value.slice(0, separator.index);
+        if (fits(shorter)) return shorter;
+    }
+    return cut(separators.length > 0 ? value.slice(0, separators[separators.length - 1].index) : value);
+}
+
+/** `value`, a list of glosses, shortened to `maxLength` characters (shortenedList). */
+export function truncateList(value: string, maxLength: number): string {
+    return shortenedList(value, candidate => candidate.length <= maxLength, item => truncate(item, maxLength));
+}
+
 /**
  * Entry titles are sentence case: "causative (させる)" -> "Causative (させる)". "i-adjective" and
  * "na-adjective" stay lowercase, as learners write them ("I-adjective" reads as a typo), and a
@@ -35,7 +58,7 @@ export function searchablePattern(pattern: string): string {
         .replace(/[～〜~+]/g, ' ')
         .replace(/\s+/g, ' ')
         .replace(/(?<=[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}ー、。]) (?=[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}ー、。])/gu, '')
-        .replace(/^[\s\-:、,]+|[\s\-:、,]+$/g, '');
+        .replace(/^[\s\-:、,?？]+|[\s\-:、,?？]+$/g, '');
 }
 
 /** Japanese script and the punctuation that goes with it. */
@@ -53,6 +76,14 @@ export function searchableRomaji(romaji: string): string {
         .replace(/^[\s\-:,.]+|[\s\-:,.]+$/g, '');
 }
 
+/** A "～" in English text as an ellipsis: "not difficult to ~" -> "not difficult to...". */
+const withoutTilde = (text: string) => text.replace(/\s*[～〜~]\s*/g, '... ').replace(/\.\.\. ([,.'"])/g, '...$1').replace(/\s+/g, ' ').trim();
+
+/** Quoted glosses as a description quotes them: no "～" (withoutTilde), a ";" between two a comma. */
+export function glossCopy(gloss: string): string {
+    return withoutTilde(gloss).replace(/\s*[;；]\s*/g, ', ').replace(/,\s*$/, '');
+}
+
 /** A clause that only lists quoted glosses ("'sometimes', 'occasionally'"): nothing left once they are gone. */
 const onlyGlosses = (clause: string) => /'/.test(clause) && clause.replace(/(?<![A-Za-z])'.+?'(?![A-Za-z])/g, '').replace(/\b(?:or|and|e\.g\.)\b|[\s,.]/g, '') === '';
 
@@ -64,14 +95,12 @@ const onlyGlosses = (clause: string) => /'/.test(clause) && clause.replace(/(?<!
  * "Used to indicate the frequency of an event."), capitalised and ending in a stop.
  */
 export function explanationSentence(explanation: string): string {
-    const clauses = explanation
-        .replace(/\s*[～〜~]\s*/g, '... ')
-        .replace(/\s+/g, ' ')
+    const clauses = withoutTilde(explanation)
         .split(/\s*[;；]\s*/)
         .map(clause => clause.trim().replace(/[.。]$/, ''))
         .filter(clause => clause !== '');
     const kept = clauses.filter(clause => !onlyGlosses(clause));
-    const text = (kept.length > 0 ? kept : clauses).join(', ').replace(/\.\.\. ([,.'])/g, '...$1').trim();
+    const text = (kept.length > 0 ? kept : clauses).join(', ').trim();
     if (text === '') return '';
     return sentenceCase(/[.!?…]$/.test(text) ? text : `${text}.`);
 }
@@ -132,7 +161,7 @@ function fitted(value: string, room: number, locale: Locale): string {
 
 /**
  * A title from a fixed `lead`, a `middle` cut to whatever room the limit leaves (a meaning, a list
- * of words), and a fixed `tail`. A middle with no room left is dropped with what joins it
+ * of words: whole items dropped first, shortenedList), and a fixed `tail`. A middle with no room left is dropped with what joins it
  * (`joiner`, such as ": "); a lead and tail too long even alone lose the tail and the lead is cut,
  * so no title is ever over its locale's limit.
  */
@@ -141,7 +170,7 @@ export function fitTitle(locale: Locale, parts: { lead: string; joiner?: string;
     const { max } = TITLE_LIMITS[locale];
     const room = max - titleLength(`${lead}${joiner}${tail}`, locale);
     // Fewer than a few characters of meaning say nothing: the title goes without it.
-    const cut = middle === '' || room < 8 ? '' : fitted(middle, room, locale);
+    const cut = middle === '' || room < 8 ? '' : shortenedList(middle, candidate => titleLength(candidate, locale) <= room, item => fitted(item, room, locale));
     const title = cut === '' ? `${lead}${tail}` : `${lead}${joiner}${cut}${tail}`;
     return titleLength(title, locale) <= max ? title : fitted(lead, max, locale);
 }

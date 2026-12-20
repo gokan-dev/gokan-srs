@@ -30,6 +30,7 @@ import { wordTextSummary } from '../senses';
 import { orderSentences } from '../sentenceOrder';
 import { wordSynonyms } from '../synonyms';
 import type { Alternate, DictionaryData, EntityData, GrammarSummary, LocaleText, PageKey, SearchIndexFile, SearchWordRow, VocabSummary, WordText } from '../types';
+import { SITE_NAME } from '../site';
 import { absoluteUrl, kanjiRangeSlug, localeUrls } from '../urls';
 import { vocabSummaryFrom } from '../vocabSummary';
 import type { PageScript, PageStyle } from './assets';
@@ -769,7 +770,12 @@ export function pagesOf(source: DictionaryData, locale: ServedLocale) {
                 // easiest level is the closest thing the dataset has to "words a visitor will know".
                 featured: await inLanguageOf((levels.find(group => group.level === 5)?.words ?? []).slice(0, FEATURED_WORDS), text),
             },
-            document: documentOf(urls.homePath(), meta.home(), { key: { type: 'home' }, style: 'home' }),
+            document: documentOf(urls.homePath(), meta.home(), {
+                key: { type: 'home' },
+                style: 'home',
+                // The site's name, which no title carries (#349): search engines read it from here.
+                structuredData: { '@context': 'https://schema.org', '@type': 'WebSite', name: SITE_NAME, url: absoluteUrl(urls.homePath()) },
+            }),
         };
     }
 
