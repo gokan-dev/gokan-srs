@@ -6,6 +6,7 @@ import { WHATS_NEW } from "../../utils/navigation.utils";
 import { useAsyncData } from "../../hooks/useAsyncData";
 import { loadAudioIndex } from "../../services/audio.service";
 import { VoiceCredit } from "./VoiceCredit";
+import { publicPageHeading } from "../../utils/seo.utils";
 
 export function AboutScreen() {
     // Lenient on purpose: #178's player treats a failed loadAudioIndex as fatal (ARCHITECTURE.md, Audio).
@@ -13,7 +14,7 @@ export function AboutScreen() {
 
     return (
         <Page width="narrow">
-            <PageHeader title="About Gokan SRS" parentPath="/" className="mb-8" />
+            <PageHeader title={publicPageHeading('/about').text} parentPath="/" className="mb-8" />
 
             <article className="w-full space-y-8">
                 {/* Introduction */}

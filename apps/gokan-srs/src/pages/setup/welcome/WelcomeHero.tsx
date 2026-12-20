@@ -1,6 +1,8 @@
 import { Link } from "react-router-dom";
 import { Button } from "../../../components/ui/Button";
 import { dictionaryLinkEvent, dictionaryPaths } from "../../../utils/dictionaryLinks.utils";
+import { HERO_TOP, WELCOME_HEADER_MIN_HEIGHT } from "../../../commons/layout";
+import { publicPageHeading } from "../../../utils/seo.utils";
 import { RestorePrompt } from "./GoogleLoginButton";
 import { ForwardArrow, WelcomeWrap } from "./WelcomeSection";
 
@@ -15,7 +17,7 @@ interface WelcomeHeroProps {
 export function WelcomeHeader() {
     return (
         <WelcomeWrap>
-            <header className="flex items-center justify-between gap-4 py-5 sm:py-7">
+            <header className={`flex items-center justify-between gap-4 ${WELCOME_HEADER_MIN_HEIGHT}`}>
                 <div className="flex items-baseline gap-2 font-serif text-[22px] font-semibold text-primary">
                     Gokan <span lang="ja" className="font-mincho text-[15px] font-normal text-tertiary">語感</span>
                 </div>
@@ -29,6 +31,8 @@ export function WelcomeHeader() {
     );
 }
 
+const HEADING = publicPageHeading('/');
+
 /**
  * The way in. The <h1> says what the page is: it is the homepage a crawler renders, and it never
  * has a setup.
@@ -36,9 +40,9 @@ export function WelcomeHeader() {
 export function WelcomeHero({ onSelectBeginner, onSelectLearner }: WelcomeHeroProps) {
     return (
         <WelcomeWrap>
-            <div className="grid grid-cols-1 items-center gap-20 pt-6 pb-[72px] sm:pt-10 sm:pb-[88px] lg:grid-cols-[minmax(0,1fr)_auto] lg:pt-16 lg:pb-28">
+            <div className={`grid grid-cols-1 items-center gap-20 ${HERO_TOP} pb-[72px] sm:pb-[88px] lg:grid-cols-[minmax(0,1fr)_auto] lg:pb-28`}>
                 <div className="min-w-0">
-                    <h1 className="type-hero max-w-[13em] mb-6">Japanese vocabulary for the kanji you know</h1>
+                    <h1 className={HEADING.className}>{HEADING.text}</h1>
                     <p className="type-body text-secondary sm:text-lg max-w-[31em] mb-8 sm:mb-10">
                         Gokan finds words made from the kanji you've already studied, then helps you remember them with spaced repetition. It follows the kanji book you're working through, whether that's KKLC, RTK or another one.
                     </p>

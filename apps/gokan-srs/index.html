@@ -37,7 +37,8 @@
     file is every route, so any of them would sit beside a route's own, or claim every route is
     the homepage. The og:/twitter: title and description below are the one exception: link-preview
     scrapers run no JavaScript and would otherwise see none (utils/seo.utils.test.ts checks they
-    equal the homepage's).
+    equal the homepage's). / and /about are served from files the build writes from this one, with
+    their own title, description, canonical and <h1> (publicPageHtml in utils/seo.utils.ts).
   -->
   <title>Gokan: Japanese vocabulary for the kanji you know (free SRS)</title>
   <meta name="author" content="Gokan SRS" />

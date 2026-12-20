@@ -1,5 +1,6 @@
 import { ArrowLeft } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { BACK_ROW_MIN } from "../commons/layout";
 
 /**
  * The one Back. It pops history when the previous entry is inside this app,
@@ -19,7 +20,7 @@ export function BackLink({ parentPath }: { parentPath: string }) {
         <button
             type="button"
             onClick={handleBack}
-            className="inline-flex items-center gap-1 font-sans text-sm text-accent hover:text-accent-hover mb-2 cursor-pointer"
+            className={`flex w-fit items-center gap-1 font-sans text-sm text-accent hover:text-accent-hover ${BACK_ROW_MIN} cursor-pointer`}
         >
             <ArrowLeft size={14} aria-hidden="true" />
             Back
