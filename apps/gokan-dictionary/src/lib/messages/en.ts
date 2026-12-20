@@ -489,7 +489,10 @@ export const en: Messages = {
             const described = `${headwordOf(vocab)} (${secondaryForm(vocab)}, ${romajiOf(vocab.reading.primary)})${polite ? `, polite ${polite.written} (${polite.romaji})` : ''}`;
             if (!meaning) return { title, description: `${described}: Japanese dictionary entry with readings, meanings, and example sentences.` };
             const opening = `${described}${polite ? ',' : ''} means "`;
-            const tail = '" in English. Readings, every meaning, JLPT level, and example sentences with each word linked.';
+            // A verb's polite form takes the room of the JLPT level: its page's forms are named instead.
+            const tail = polite
+                ? '" in English. Its forms, readings, every meaning, and example sentences.'
+                : '" in English. Readings, every meaning, JLPT level, and example sentences with each word linked.';
             const room = DESCRIPTION_LENGTH - opening.length - tail.length;
             return { title, description: `${opening}${truncateList(meaning, Math.max(room, 20))}${tail}` };
         },

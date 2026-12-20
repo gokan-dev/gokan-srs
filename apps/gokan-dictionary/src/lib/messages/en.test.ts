@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { KANJI_ORDERS, kanjiOrder, type GrammarChapter, type KanjiOrder } from '@gokan/dataset-schema';
 import { grammarPoint, kanji, appCopyPerOrder, vocabulary } from '../../test/fixtures';
 import { en } from './en';
+import { titleProblem } from '../seo';
 import type { LinkedText } from './index';
 import { zhHans } from './zh-hans';
 
@@ -32,8 +33,10 @@ describe('count', () => {
     it('writes "kanji" the same in the plural: "80 kanji", never "80 kanjis"', () => {
         expect(en.count(1, 'kanji')).toBe('1 kanji');
         expect(en.kanjiJlpt.tileMeta(1232)).toBe('1,232 kanji');
-        expect(en.meta.kanjiJlpt(5, 79).title).toBe('JLPT N5 Kanji List (79 kanji) with Meanings and Readings - Gokan Dictionary');
-        expect(en.meta.kanjiJlpt(1, 1232, 2).title).toMatch(/^JLPT N1 Kanji List \(1,232 kanji\) with Meanings and Readings, page 2 - /);
+        expect(en.meta.kanjiJlpt(5, 79).description).toMatch(/^All 79 kanji of JLPT N5,/);
+        // The title gives the count alone, "kanji" already in it: "(1,232 kanji)" put a later page over the limit.
+        expect(en.meta.kanjiJlpt(5, 79).title).toBe('JLPT N5 Kanji List (79) with Meanings and Readings');
+        expect(en.meta.kanjiJlpt(1, 1232, 2).title).toBe('JLPT N1 Kanji List (1,232) with Meanings and Readings, page 2');
     });
 
     // A row shows its most common words up to two, and none for a kanji only rare words use (#294 review).
@@ -68,14 +71,33 @@ describe('meta.vocab', () => {
         expect(title).toMatch(/^思う \(おもう\) meaning: to think, to consider/);
     });
 
-    it('truncates a long meaning in the title but not in the description', () => {
-        const long = 'to be thoroughly and completely exhausted after a long day';
+    it('cuts a long meaning in the title to the limit, and in the description to about what a result shows', () => {
+        const long = 'to be thoroughly and completely exhausted after a long day of work in the fields';
         const vocab = vocabulary({
-            senses: [{ pos: ['v1'], misc: { rawTags: [] }, glosses: [long], related: { compounds: [] } }],
+            senses: [{ pos: ['v5u'], misc: { rawTags: [] }, glosses: [long], related: { compounds: [] } }],
         });
-        expect(en.meta.vocab(vocab).title).not.toContain(long);
-        expect(en.meta.vocab(vocab).title).toContain('…');
-        expect(en.meta.vocab(vocab).description).toContain(long);
+        const { title, description } = en.meta.vocab(vocab);
+        expect(title).toBe('思う (おもう) meaning: to be thoroughly and completely exhausted…');
+        expect(description.length).toBeLessThanOrEqual(160);
+        expect(description).toContain('means "to be thoroughly and completely…" in English.');
+    });
+
+    it('drops a whole gloss rather than cutting one, so a cut never falls inside a word', () => {
+        const vocab = vocabulary({
+            senses: [{ pos: ['n'], misc: { rawTags: [] }, glosses: ['the act of thinking about something', 'consideration'], related: { compounds: [] } }],
+        });
+        expect(en.meta.vocab(vocab).title).toBe('思う (おもう) meaning: the act of thinking about something');
+    });
+
+    it("names a verb's polite form with its romaji, as learners search it (#349)", () => {
+        expect(en.meta.vocab(vocabulary({ jlptLevel: 4 })).description)
+            .toBe('思う (おもう, omou), polite 思います (omoimasu), means "to think, to consider" in English. Its forms, readings, every meaning, and example sentences.');
+        const noun = vocabulary({ senses: [{ pos: ['n'], misc: { rawTags: [] }, glosses: ['thought'], related: { compounds: [] } }] });
+        expect(en.meta.vocab(noun).description).toMatch(/^思う \(おもう, omou\) means "thought"/);
+    });
+
+    it('carries no site name, and stays within the limit (#349)', () => {
+        expect(en.meta.vocab(vocabulary({ jlptLevel: 4 })).title).toBe('思う (おもう) meaning: to think, to consider | JLPT N4');
     });
 
     it('appends the JLPT level when present', () => {
@@ -106,7 +128,7 @@ describe('meta.vocab', () => {
 
 describe('meta.kanji', () => {
     it('titles the kanji by its meaning, as it is searched', () => {
-        expect(en.meta.kanji(kanji(), 3).title).toMatch(/^学 kanji meaning: study, learning, science \(JLPT N5\) - /);
+        expect(en.meta.kanji(kanji(), 3).title).toBe('学 kanji meaning: study, learning, science (JLPT N5)');
     });
 
     it('describes the meaning, the readings as typed and the words that use it', () => {
@@ -121,19 +143,51 @@ describe('meta.kanji', () => {
 
     it('falls back to the character alone for a kanji with no meaning', () => {
         const zero = kanji({ character: '〇', meanings: [], readings: { on: [], kun: [], nanori: [] }, strokeCount: 1, steps: {} });
-        expect(en.meta.kanji(zero, 0)).toEqual({ title: '〇 kanji - Gokan Dictionary', description: 'The kanji 〇. Its 1 stroke, components and readings.' });
+        expect(en.meta.kanji(zero, 0)).toEqual({ title: '〇 kanji', description: 'The kanji 〇. Its 1 stroke, components and readings.' });
     });
 });
 
 describe('meta.grammar', () => {
     it('titles a construction by its searchable pattern, romaji and quoted meaning', () => {
         const { title } = en.meta.grammar(grammarPoint());
-        expect(title).toMatch(/^を問わず \(wo towazu\) meaning: regardless of, irrespective of \| JLPT N2 grammar/);
+        // Both meanings would put it over the limit: the second is dropped whole, never cut.
+        expect(title).toBe('を問わず (wo towazu) meaning: regardless of | JLPT N2 grammar');
     });
 
     it('falls back to "meaning and usage" when the explanation quotes no equivalent', () => {
         const { title } = en.meta.grammar(grammarPoint({ shortExplanation: 'Indicates a contrast.' }));
         expect(title).toContain('を問わず (wo towazu) meaning and usage');
+    });
+
+    it("describes a point in a word page's shape: pattern, romaji, what it means, the explanation, its level (#349)", () => {
+        const tokidoki = grammarPoint({
+            id: 'n5-100', title: 'ときどき～', romaji: 'tokidoki～', jlptLevel: 5,
+            shortExplanation: "Used to indicate the frequency of an event; 'sometimes', 'occasionally', 'now and then'.",
+        });
+        expect(en.meta.grammar(tokidoki).description)
+            .toBe('ときどき (tokidoki) means "sometimes, occasionally" in Japanese. Used to indicate the frequency of an event. JLPT N5 grammar with examples.');
+        const nanika = grammarPoint({ id: 'n5-116', title: 'なにか～', romaji: 'nanika～', jlptLevel: 5, shortExplanation: "Indicates 'something' or 'some kind of'." });
+        expect(en.meta.grammar(nanika).description)
+            .toBe('なにか (nanika) means "something, some kind of" in Japanese. Indicates \'something\' or \'some kind of\'. JLPT N5 grammar with examples.');
+    });
+
+    it('says what a point with no quoted meaning means through its explanation, its "～" and ";" rewritten', () => {
+        const point = grammarPoint({ title: '～に関して', romaji: '〜ni kanshite', jlptLevel: 3, shortExplanation: 'Regarding; concerning ~ something.' });
+        expect(en.meta.grammar(point).description)
+            .toBe('に関して (ni kanshite) means, in Japanese: Regarding, concerning... something. JLPT N3 grammar with examples.');
+    });
+
+    it("spells a point's romaji from its kana when the dataset has none, and names a conjugation's form", () => {
+        expect(en.meta.grammar(grammarPoint({ title: 'A とか B とか', romaji: undefined, shortExplanation: "Lists examples; 'such as'." })).description)
+            .toMatch(/^A とか B とか \(A toka B toka\) means "such as" in Japanese\./);
+        const polite = grammarPoint({
+            title: 'Polite past negative: Verb ませんでした', romaji: undefined, kind: 'inflection', derives: 'polite past negative (ませんでした)', jlptLevel: 5,
+            shortExplanation: 'The polite past negative: 書きませんでした.',
+        });
+        expect(en.meta.grammar(polite)).toEqual({
+            title: 'Polite past negative (ませんでした) conjugation and usage',
+            description: 'ませんでした (masendeshita) means the polite past negative form in Japanese. The polite past negative: 書きませんでした. JLPT N5 grammar with examples.',
+        });
     });
 
     it('omits the romaji when the point has none', () => {
@@ -215,8 +269,8 @@ describe('meta.grammarConjugationsIndex', () => {
 
 describe('meta.vocabJlpt', () => {
     it('names the page after the first, so every list page has its own title', () => {
-        expect(en.meta.vocabJlpt(1, 2817).title).toContain('JLPT N1 Vocabulary List (2,817 words) - ');
-        expect(en.meta.vocabJlpt(1, 2817, 3).title).toContain('(2,817 words), page 3 - ');
+        expect(en.meta.vocabJlpt(1, 2817).title).toBe('JLPT N1 Vocabulary List (2,817 words)');
+        expect(en.meta.vocabJlpt(1, 2817, 3).title).toBe('JLPT N1 Vocabulary List (2,817 words), page 3');
         expect(en.meta.vocabJlpt(1, 2817, 3).title).not.toBe(en.meta.vocabJlpt(1, 2817, 2).title);
     });
 });
@@ -230,23 +284,30 @@ describe('meta.grammarFamiliesIndex and searchMeta', () => {
 
 describe('kanji order pages', () => {
     it('lead the titles with what a learner types', () => {
-        expect(en.meta.kanjiOrder(kanjiOrder('kklc'), 2300, 34187).title).toBe('KKLC vocabulary list by kanji step - Gokan Dictionary');
-        expect(en.meta.kanjiRange(kanjiOrder('kklc'), { first: 1, last: 100 }, 412).title)
-            .toBe('KKLC vocabulary: words you can read after kanji 1 to 100 - Gokan Dictionary');
-        expect(en.meta.kanjiOrders(KANJI_ORDERS).title).toBe('Vocabulary by kanji learning order: KKLC, RTK and more - Gokan Dictionary');
+        expect(en.meta.kanjiOrder(kanjiOrder('kklc'), 2300, 34187).title).toBe('KKLC vocabulary by kanji step');
+        expect(en.meta.kanjiRange(kanjiOrder('kklc'), { first: 1, last: 100 }, 412).title).toBe('KKLC vocabulary for kanji 1 to 100');
+        expect(en.meta.kanjiOrders(KANJI_ORDERS).title).toBe('Vocabulary by kanji learning order: KKLC, RTK and more');
     });
 
     it('name an order that is not a book, or an older edition, as it is searched', () => {
-        expect(en.meta.kanjiOrder(kanjiOrder('jlpt'), 2211, 32186).title).toBe('JLPT kanji order vocabulary list by kanji step - Gokan Dictionary');
-        expect(en.meta.kanjiOrder(kanjiOrder('rtkLegacy'), 3007, 34694).title).toBe('RTK 1st to 5th editions vocabulary list by kanji step - Gokan Dictionary');
+        expect(en.meta.kanjiOrder(kanjiOrder('jlpt'), 2211, 32186).title).toBe('JLPT kanji order vocabulary by kanji step');
+        expect(en.meta.kanjiOrder(kanjiOrder('rtkLegacy'), 3007, 34694).title).toBe('RTK 1st to 5th editions vocabulary by kanji step');
     });
 
-    it('head a range page with its title, for every order, never naming kanji twice', () => {
+    it('head a range page with what its title says, for every order, never naming kanji twice in a row', () => {
         for (const order of KANJI_ORDERS) {
             const range = { first: 301, last: 400 };
             const heading = en.kanjiRangeHeading(order, range);
             expect(heading).not.toContain(`${order.searchName} kanji`);
-            expect(`${heading} - Gokan Dictionary`).toBe(en.meta.kanjiRange(order, range, 10).title);
+            expect(heading).toContain(`${order.searchName} vocabulary`);
+            expect(en.meta.kanjiRange(order, range, 10).title).toBe(`${order.searchName} vocabulary for kanji 301 to 400`);
+        }
+    });
+
+    it('title every order and range within the limit, the order with the page heading (#349)', () => {
+        for (const order of KANJI_ORDERS) {
+            expect(en.meta.kanjiOrder(order, 3000, 30000).title).toBe(en.kanjiOrderHeading(order));
+            expect(titleProblem(en.meta.kanjiRange(order, { first: 2901, last: 3000 }, 10).title, 'en')).toBeNull();
         }
     });
 
@@ -261,9 +322,9 @@ describe('kanji order pages', () => {
 });
 
 describe('meta.error', () => {
-    it('names a missing page and a failure apart, each under the site name', () => {
-        expect(en.meta.error(404).title).toBe('Page not found - Gokan Dictionary');
-        expect(en.meta.error(500).title).toBe('Page unavailable - Gokan Dictionary');
+    it('names a missing page and a failure apart', () => {
+        expect(en.meta.error(404).title).toBe('Page not found');
+        expect(en.meta.error(500).title).toBe('Page unavailable');
         expect(en.meta.error(503)).toEqual(en.meta.error(500));
     });
 });

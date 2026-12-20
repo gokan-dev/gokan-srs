@@ -28,9 +28,10 @@ export function shortenedList(value: string, fits: (candidate: string) => boolea
     return cut(separators.length > 0 ? value.slice(0, separators[separators.length - 1].index) : value);
 }
 
-/** `value`, a list of glosses, shortened to `maxLength` characters (shortenedList). */
+/** `value`, a list of glosses, shortened to `maxLength` characters (shortenedList), a cut at a word. */
 export function truncateList(value: string, maxLength: number): string {
-    return shortenedList(value, candidate => candidate.length <= maxLength, item => truncate(item, maxLength));
+    const fits = (candidate: string) => candidate.length <= maxLength;
+    return shortenedList(value, fits, item => cutAtWord(item, fits));
 }
 
 /**
@@ -151,13 +152,24 @@ export function titleProblem(title: string, locale: Locale): string | null {
     return length > max ? `"${title}" is ${length} long, over ${locale}'s ${max}` : null;
 }
 
-/** `value` cut, an ellipsis marking the cut, to at most `room` as `locale` measures a title. */
-function fitted(value: string, room: number, locale: Locale): string {
-    if (titleLength(value, locale) <= room) return value;
+/**
+ * `value` cut, an ellipsis marking the cut, as far as `fits` allows of the cut with its ellipsis:
+ * whole words dropped from its end while one is left, then, for one word too long alone (or
+ * Chinese, written without spaces), characters. Empty when not even a character fits.
+ */
+function cutAtWord(value: string, fits: (candidate: string) => boolean): string {
+    if (fits(value)) return value;
+    const ended = (kept: string) => `${kept.replace(/[\s,;:、，；：]+$/u, '')}…`;
+    const words = value.split(' ');
+    while (words.length > 1 && !fits(ended(words.join(' ')))) words.pop();
+    if (words.length > 1) return ended(words.join(' '));
     const characters = [...value];
-    while (characters.length > 0 && titleLength(`${characters.join('').trimEnd()}…`, locale) > room) characters.pop();
-    return characters.length > 0 ? `${characters.join('').trimEnd()}…` : '';
+    while (characters.length > 0 && !fits(ended(characters.join('')))) characters.pop();
+    return characters.length > 0 ? ended(characters.join('')) : '';
 }
+
+/** `value` cut at a word to at most `room` as `locale` measures a title (cutAtWord). */
+const fitted = (value: string, room: number, locale: Locale) => cutAtWord(value, candidate => titleLength(candidate, locale) <= room);
 
 /**
  * A title from a fixed `lead`, a `middle` cut to whatever room the limit leaves (a meaning, a list
