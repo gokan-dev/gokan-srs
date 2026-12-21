@@ -31,18 +31,24 @@ const panelsOf = (body: string) => Array.from(body.matchAll(/id="([a-z]+)" class
 
 describe('KanjiPage', () => {
     // 学's look-alikes: three shown, the rest in a disclosure, one with no page unlinked.
-    const lookalike = (character: string, linked = true): Lookalike => ({ row: { id: character, word: character, reading: 'ガク', gloss: `${character} meaning` }, linked, reason: [{ kind: 'shape', route: 'visual' }, { kind: 'reading', readings: ['ガク'] }] });
+    const lookalike = (character: string, linked = true): Lookalike => ({ row: { id: character, word: character, gloss: `${character} meaning` }, readings: ['ガク'], linked, reason: [{ kind: 'shape', route: 'visual' }, { kind: 'reading', readings: ['ガク'] }] });
 
     it('lists Do not confuse with after Components and before Common words, each row why, the rest in a disclosure', () => {
         const body = kanjiHtml({ ...kanjiProps(10, ['覚', '挙', '栄', '誉'].map(character => lookalike(character))), kanji: kanji({ components: ['子'] }) });
         const section = body.slice(body.indexOf('<h2>Do not confuse with</h2>'), body.indexOf('<h2>Common words</h2>'));
         expect(body.indexOf('<h2>Components</h2>')).toBeLessThan(body.indexOf('<h2>Do not confuse with</h2>'));
-        expect(section).toContain('<li><a href="/dictionary/kanji/%E8%A6%9A/" lang="ja">覚<span>ガク</span><span lang="en">覚 meaning</span><small lang="en">Similar shape · same reading <span lang="ja">ガク</span></small></a></li>');
+        expect(section).toContain('<li><a href="/dictionary/kanji/%E8%A6%9A/" lang="ja">覚<span><span class="kanji-reading" data-kanji-reading="">ガク</span></span><span lang="en">覚 meaning</span><small lang="en">Similar shape · same reading <span lang="ja">ガク</span></small></a></li>');
         expect(section).toMatch(/<details class="disclosure"><summary>Show 1 more<\/summary>\s*<ul class="entry-list"><li><a href="[^"]+" lang="ja">誉/);
     });
 
+    it("shows a kanji look-alike's on readings each whole, breaking only after a 、", () => {
+        const body = kanjiHtml(kanjiProps(10, [{ ...lookalike('上'), readings: ['ジョウ', 'ショウ', 'シャン'] }]));
+        const section = body.slice(body.indexOf('<h2>Do not confuse with</h2>'), body.indexOf('<h2>Common words</h2>'));
+        expect(section).toContain('上<span><span class="kanji-reading" data-kanji-reading="">ジョウ、</span><wbr/><span class="kanji-reading" data-kanji-reading="">ショウ、</span><wbr/><span class="kanji-reading" data-kanji-reading="">シャン</span></span><span lang="en">');
+    });
+
     it('shows a look-alike with no page unlinked, and no section for a kanji with none', () => {
-        expect(kanjiHtml(kanjiProps(10, [lookalike('𣏐', false)]))).toContain('<li><div lang="ja">𣏐<span>ガク</span>');
+        expect(kanjiHtml(kanjiProps(10, [lookalike('𣏐', false)]))).toContain('<li><div lang="ja">𣏐<span><span class="kanji-reading" data-kanji-reading="">ガク</span></span>');
         expect(kanjiHtml(kanjiProps(10))).not.toContain('Do not confuse with');
     });
 

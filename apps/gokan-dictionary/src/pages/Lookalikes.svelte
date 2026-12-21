@@ -2,6 +2,7 @@
   import { LOOKALIKES_SHOWN } from '@gokan/dataset-schema';
   import type { Lookalike } from '../lib/lookalikes';
   import type { VocabSummary } from '../lib/types';
+  import KanjiReadingList from './KanjiReadingList.svelte';
   import { pageLocale } from './pageLocale';
   import VocabEntryList from './VocabEntryList.svelte';
 
@@ -21,18 +22,22 @@
 
   let { lookalikes, path }: Props = $props();
 
-  // Each row beside where it links, read off `linked` as the row is made.
-  const rows = $derived(new Map(lookalikes.map(({ row, reason, linked }): [VocabSummary, string | undefined] => [
+  // Each row beside where it links, read off `linked` as the row is made, and a kanji's readings:
+  // shown each whole, breaking only after a 、 as its page's header does (`reading`, below). A word
+  // row's reading is shown as any list's.
+  const rows = $derived(new Map(lookalikes.map(({ row, reason, linked, readings }): [VocabSummary, { link: string | undefined; readings: string[] | undefined }] => [
     { ...row, note: messages.lookalikes.reason(reason) },
-    linked ? path(row.id) : undefined,
+    { link: linked ? path(row.id) : undefined, readings },
   ])));
   const entries = $derived([...rows.keys()]);
-  const href = (entry: VocabSummary) => rows.get(entry);
+  const href = (entry: VocabSummary) => rows.get(entry)?.link;
 </script>
+
+{#snippet reading(entry: VocabSummary)}{@const readings = rows.get(entry)?.readings}{#if readings}<span><KanjiReadingList {readings} /></span>{:else if entry.reading}<span>{entry.reading}</span>{/if}{/snippet}
 
 {#if entries.length > 0}
   <section class="section">
     <h2>{messages.lookalikes.title}</h2>
-    <VocabEntryList {entries} visible={LOOKALIKES_SHOWN} more={messages.lookalikes.showMore} {href} />
+    <VocabEntryList {entries} visible={LOOKALIKES_SHOWN} more={messages.lookalikes.showMore} {href} {reading} />
   </section>
 {/if}

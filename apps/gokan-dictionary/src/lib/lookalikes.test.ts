@@ -14,10 +14,11 @@ describe('kanjiLookalikes', () => {
     const 権 = kanji({ character: '権', readings: { on: ['ケン', 'ゴン'], kun: [], nanori: [] }, radical: { number: 75, character: '木' }, meanings: ['authority', 'power', 'rights', 'privilege'] });
     const byCharacter = new Map<string, Kanji>([['権', 権]]);
 
-    it('lists each in the dataset\'s order, named from its own entry: its on readings and first meanings, linked', () => {
+    it('lists each in the dataset\'s order, named from its own entry: its on readings as a list (each shown whole) and first meanings, linked', () => {
         const [first] = kanjiLookalikes(検, byCharacter);
         expect(first).toEqual({
-            row: { id: '権', word: '権', reading: 'ケン、ゴン', gloss: 権.meanings.slice(0, LOOKALIKE_MEANINGS).join(', ') },
+            row: { id: '権', word: '権', gloss: 権.meanings.slice(0, LOOKALIKE_MEANINGS).join(', ') },
+            readings: ['ケン', 'ゴン'],
             linked: true,
             reason: [{ kind: 'reading', readings: ['ケン'] }, { kind: 'radical', radical: '木' }],
         });
