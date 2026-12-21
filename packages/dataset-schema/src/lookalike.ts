@@ -1,3 +1,5 @@
+import type { Kanji } from './kanji';
+
 /**
  * Look-alikes (gokan-dataset's docs/LOOKALIKES.md): the kanji and words that look like a kanji or
  * word, each with two scores. `look` says how alike they look, `mixup` how likely a learner is to
@@ -52,3 +54,58 @@ export interface VocabLookalike extends LookalikeScores {
     /** The other word's frequency rank. */
     f: number;
 }
+
+/**
+ * Why a look-alike is listed (issue #338, shared with the dictionary in #352): what to watch for
+ * when telling the two apart, as parts each app words in its own language (gokan-srs's
+ * `utils/lookalike.utils.ts`, the dictionary's catalogs), in the order a line says them.
+ */
+export type LookalikeReason =
+    /** How the pair was admitted, when that says something (`reading` says nothing its flag does not). */
+    | { kind: 'shape'; route: Exclude<LookalikeRoute, 'reading'> }
+    /** A kanji pair shares an on reading: the shared ones, when the other kanji's readings are known. */
+    | { kind: 'reading'; readings: string[] }
+    /** The only part a kanji pair shares is the radical: which one, when the other kanji's is known. */
+    | { kind: 'radical'; radical: string | null }
+    /** A word pair differs by one kanji: the other word's, in place of this word's. */
+    | { kind: 'kanji'; other: string; own: string }
+    /** The two words are read the same. */
+    | { kind: 'sameSound'; reading: string }
+    /** The two words are read alike. */
+    | { kind: 'closeSound' }
+    | { kind: 'closeMeaning' };
+
+/** The parts of a kanji a kanji look-alike's reason reads. */
+export type LookalikeKanji = Pick<Kanji, 'readings' | 'radical'>;
+
+/**
+ * A kanji look-alike's reason on `kanji`'s page. `other` is the look-alike's own file, when loaded:
+ * it names the reading and the radical the two share (the entry carries only flags).
+ */
+export function kanjiLookalikeReason(kanji: LookalikeKanji, entry: KanjiLookalike, other?: LookalikeKanji | null): LookalikeReason[] {
+    const readings = other ? kanji.readings.on.filter(reading => other.readings.on.includes(reading)) : [];
+    const radical = kanji.radical && other?.radical?.character === kanji.radical.character ? kanji.radical.character : null;
+    const reason: LookalikeReason[] = [];
+    if (entry.route !== 'reading') reason.push({ kind: 'shape', route: entry.route });
+    if (entry.sharedReading === true) reason.push({ kind: 'reading', readings });
+    if (entry.radicalOnly === true) reason.push({ kind: 'radical', radical });
+    if (entry.sharedMeaning === true) reason.push({ kind: 'closeMeaning' });
+    return reason;
+}
+
+/**
+ * A word look-alike's reason: the kanji that differs, the sound, the meaning. `synonymIds` are the
+ * page's word's synonyms (`synonymEntriesOf`): a pair is close in meaning when the Synonyms section
+ * lists it, not from the entry's own copy of that flag.
+ */
+export function wordLookalikeReason(entry: VocabLookalike, synonymIds: ReadonlySet<string>): LookalikeReason[] {
+    const [own, other] = entry.kanji;
+    const reason: LookalikeReason[] = [{ kind: 'kanji', other, own }];
+    if (entry.homophone === true) reason.push({ kind: 'sameSound', reading: entry.r });
+    else if (entry.closeReading === true) reason.push({ kind: 'closeSound' });
+    if (synonymIds.has(entry.id)) reason.push({ kind: 'closeMeaning' });
+    return reason;
+}
+
+/** Shown before "Show N more", in both apps: a list runs to 23, and the first few are the likeliest mix-ups. */
+export const LOOKALIKES_SHOWN = 3;

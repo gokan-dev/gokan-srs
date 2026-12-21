@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
-import type { KanjiLookalike, VocabLookalike } from "@gokan/dataset-schema";
+import { kanjiLookalikeReason as kanjiReason, LOOKALIKES_SHOWN, wordLookalikeReason as wordReason, type KanjiLookalike, type VocabLookalike } from "@gokan/dataset-schema";
 import { kanji } from "../test/fixtures";
-import { firstFew, kanjiLookalikeReason, LOOKALIKES_SHOWN, wordLookalikeReason } from "./lookalike.utils";
+import { firstFew, lookalikeReasonText } from "./lookalike.utils";
+
+// The shared reasons (@gokan/dataset-schema, tested there) as this app words them.
+const kanjiLookalikeReason = (...args: Parameters<typeof kanjiReason>) => lookalikeReasonText(kanjiReason(...args));
+const wordLookalikeReason = (...args: Parameters<typeof wordReason>) => lookalikeReasonText(wordReason(...args));
 
 const 検 = kanji({ character: '検', readings: { on: ['ケン'], kun: ['しら.べる'], nanori: [] }, radical: { number: 75, character: '木' } });
 
@@ -13,7 +17,7 @@ function wordEntry(overrides: Partial<VocabLookalike> = {}): VocabLookalike {
     return { id: '1156610', w: '意思', r: 'いし', look: 0.7, mixup: 0.86, route: 'reading', kanji: ['志', '思'], f: 1888, ...overrides };
 }
 
-describe('kanjiLookalikeReason', () => {
+describe('lookalikeReasonText, a kanji pair', () => {
     it('names the reading and the radical the two share, from the other kanji\'s file', () => {
         const 権 = kanji({ character: '権', readings: { on: ['ケン', 'ゴン'], kun: [], nanori: [] }, radical: { number: 75, character: '木' } });
         expect(kanjiLookalikeReason(検, kanjiEntry({ sharedReading: true, radicalOnly: true }), 権)).toBe('Same reading ケン · same radical 木');
@@ -32,7 +36,7 @@ describe('kanjiLookalikeReason', () => {
     });
 });
 
-describe('wordLookalikeReason', () => {
+describe('lookalikeReasonText, a word pair', () => {
     it('names the kanji that differs, then the sound, and the meaning when the words are listed synonyms', () => {
         expect(wordLookalikeReason(wordEntry({ homophone: true }), new Set(['1156610']))).toBe('思 instead of 志 · same sound いし · close in meaning');
     });
