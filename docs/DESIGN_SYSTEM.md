@@ -765,7 +765,7 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   when the dataset has one, as the app's rows: the sign, word and reading the row's one-line heading
   in the secondary colour (a reading too long for it cut with an ellipsis, held by check:layout), the line under it in body text, each Japanese run its own `lang="ja"`
   span in gothic, unbroken (`japaneseRuns`); Do not confuse with, right after it (#352): the
-  look-alikes as word list rows (`VocabEntryList`), the first 3 (`LOOKALIKES_SHOWN`) then the rest
+  look-alikes as word list rows (`pages/Lookalikes.svelte`, the kanji page's too, over `VocabEntryList`), the first 3 (`LOOKALIKES_SHOWN`) then the rest
   in a "Show N more" disclosure (every row in the HTML), each row's reason line ("志 instead of 思 ·
   same sound いし") its note, a `small` in the tertiary colour under the gloss, in the page's
   language with each Japanese run its own `lang="ja"` span; a look-alike the page cannot link (no
@@ -836,7 +836,7 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   `entry-facts` mixin, shared with the word page): How common (the four-bar meter and the band on
   the kanji scale, "Top 100 kanji", as the app's), School grade, Strokes, Radical. Sections, in the
   app's names and order: **Kanji** (Components; Do not confuse with (#352), the word page's
-  section in kanji rows: the glyph, its on readings, its first 3 meanings, the reason line,
+  section (`Lookalikes.svelte`) in kanji rows: the glyph, its on readings, its first 3 meanings, the reason line,
   rows rather than tiles since a tile has no room for the reason; Common words, the 5 most common and
   "All N words →" to Words, in tabs only; In kanji courses: each book, its step under it reading
   "Step 212" on every row, linked to the range page of that order holding it when the book has

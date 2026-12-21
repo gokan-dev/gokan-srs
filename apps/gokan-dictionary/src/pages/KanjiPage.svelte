@@ -1,8 +1,7 @@
 <script lang="ts">
   import type { KanjiPageProps as Props } from '../lib/pageProps';
-  import { LOOKALIKES_SHOWN, frequencyBand, isKanjiOrderId, kanjiBookPositions, kanjiGradeLabel, kunReadingLabel } from '@gokan/dataset-schema';
+  import { frequencyBand, isKanjiOrderId, kanjiBookPositions, kanjiGradeLabel, kunReadingLabel } from '@gokan/dataset-schema';
   import type { KanjiBook } from '@gokan/dataset-schema';
-  import type { VocabSummary } from '../lib/types';
   import { stepHref } from '../lib/kanjiOrders';
   import { pageLocale } from './pageLocale';
   import PageLayout from './PageLayout.svelte';
@@ -11,6 +10,7 @@
   import HowCommon from './HowCommon.svelte';
   import KanjiReadingList from './KanjiReadingList.svelte';
   import SectionSearch from './SectionSearch.svelte';
+  import Lookalikes from './Lookalikes.svelte';
   import VocabEntryList from './VocabEntryList.svelte';
 
   const { urls, messages } = pageLocale();
@@ -35,11 +35,6 @@
   const anyLinked = $derived(courses.some(({ book, position }) => rangeHref(book, position) !== undefined));
   const band = $derived(frequencyBand(kanji.newspaperFrequency, 'kanji'));
   const hasDetails = $derived(kanji.readings.nanori.length > 0 || kanji.radical !== undefined);
-
-  // Do not confuse with (#352): each look-alike a row (its glyph, on readings, meanings), its reason line as its note.
-  const lookalikeEntries = $derived(lookalikes.map(({ row, reason }): VocabSummary => ({ ...row, note: messages.lookalikes.reason(reason) })));
-  const linkedLookalikes = $derived(new Set(lookalikes.filter(lookalike => lookalike.linked).map(lookalike => lookalike.row.id)));
-  const lookalikeHref = (entry: VocabSummary) => (linkedLookalikes.has(entry.id) ? urls.kanjiPath(entry.id) : undefined);
 
   /** The sections, in the app kanji page's names and order (DetailTabs). */
   const tabs = $derived([
@@ -99,12 +94,7 @@
       {/if}
 
       <!-- After Components, before Common words, as the app's: rows, not tiles, since a tile has no room for the reason. -->
-      {#if lookalikeEntries.length > 0}
-        <section class="section">
-          <h2>{messages.lookalikes.title}</h2>
-          <VocabEntryList entries={lookalikeEntries} visible={LOOKALIKES_SHOWN} more={messages.lookalikes.showMore} href={lookalikeHref} />
-        </section>
-      {/if}
+      <Lookalikes {lookalikes} path={(id: string) => urls.kanjiPath(id)} />
 
       {#if words.length > 0}
         <!-- The tab's preview of Words; the full page has Words itself below, so not twice. -->

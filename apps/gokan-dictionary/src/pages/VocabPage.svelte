@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { VocabPageProps as Props } from '../lib/pageProps';
-  import { CLOSENESS_LABEL, LOOKALIKES_SHOWN, formsClassOf, keigoLinesOf, keigoTagsSaid, japaneseRuns, shortGloss, frequencyBand, synonymsSearchable, frequencyTop, headwordOf, primaryPitchAccent, secondaryForm, summaryGloss, textbookLessonsLabel, wordFrequencyRank } from '@gokan/dataset-schema';
+  import { CLOSENESS_LABEL, formsClassOf, keigoLinesOf, keigoTagsSaid, japaneseRuns, shortGloss, frequencyBand, synonymsSearchable, frequencyTop, headwordOf, primaryPitchAccent, secondaryForm, summaryGloss, textbookLessonsLabel, wordFrequencyRank } from '@gokan/dataset-schema';
   import type { KeigoLine, Sentence } from '@gokan/dataset-schema';
   import { valueText, type DefinitionSense } from '@gokan/dataset-schema/text';
   import { pageLocale } from './pageLocale';
@@ -15,6 +15,7 @@
   import LinkedText from './LinkedText.svelte';
   import PageLayout from './PageLayout.svelte';
   import PitchAccent from './PitchAccent.svelte';
+  import Lookalikes from './Lookalikes.svelte';
   import VocabEntryList from './VocabEntryList.svelte';
   import Chip from './Chip.svelte';
   import DetailTabs from './DetailTabs.svelte';
@@ -115,10 +116,6 @@
     gloss: word.shared,
     note: [`${CLOSENESS_LABEL[word.closeness].sign} ${words.closeness[word.closeness]}`],
   }));
-  // Do not confuse with (#352): each look-alike a word row, its reason line as its note, in the page's language.
-  const lookalikeEntries = $derived(lookalikes.map(({ row, reason }): VocabSummary => ({ ...row, note: messages.lookalikes.reason(reason) })));
-  const linkedLookalikes = $derived(new Set(lookalikes.filter(lookalike => lookalike.linked).map(lookalike => lookalike.row.id)));
-  const lookalikeHref = (entry: VocabSummary) => (linkedLookalikes.has(entry.id) ? urls.vocabPath(entry.id) : undefined);
   // The word's frequent forms (不思議に思う), as text with their counts: the dictionary has no filtered Sentences view.
   const patterns = $derived(vocab.patterns ?? []);
   // Closest synonyms as rows, each its word over the line saying how the two differ, once any pair has one (the app's rows).
@@ -350,12 +347,7 @@
         {/if}
 
         <!-- Right after Closest synonyms, apart from it: a look-alike is about the written form, a synonym about the meaning. -->
-        {#if lookalikeEntries.length > 0}
-          <section class="section">
-            <h2>{messages.lookalikes.title}</h2>
-            <VocabEntryList entries={lookalikeEntries} visible={LOOKALIKES_SHOWN} more={messages.lookalikes.showMore} href={lookalikeHref} />
-          </section>
-        {/if}
+        <Lookalikes {lookalikes} path={(id: string) => urls.vocabPath(id)} />
       </div>
 
       {#if sentences.length > 0}
