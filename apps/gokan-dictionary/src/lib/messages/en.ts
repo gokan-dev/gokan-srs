@@ -2,8 +2,8 @@
 // tabs, the error page) and of its titles and descriptions. The site's first locale; another is
 // one more module like this one, held to the same Messages type (./index.ts).
 
-import { CLOSENESS_LABEL, FORM_LABELS, KEIGO_KIND_LABEL, KEIGO_WORDS, headwordOf, keigoListJoin, pitchAccentLabel, secondaryForm } from '@gokan/dataset-schema';
-import type { GrammarChapter, GrammarPoint, Kanji, KanjiOrder, Vocabulary } from '@gokan/dataset-schema';
+import { CLOSENESS_LABEL, FORM_LABELS, KEIGO_KIND_LABEL, KEIGO_WORDS, headwordOf, keigoListJoin, lookalikeEnglishRuns, pitchAccentLabel, secondaryForm } from '@gokan/dataset-schema';
+import type { GrammarChapter, GrammarPoint, Kanji, KanjiOrder, LookalikeReason, Vocabulary } from '@gokan/dataset-schema';
 import { orderNameRun } from '../kanjiOrders';
 import { politeFormOf } from '../politeForm';
 import { firstGloss, romajiOf } from '../romaji';
@@ -12,6 +12,7 @@ import { DESCRIPTION_LENGTH, HAS_JAPANESE, conjugationForm, explanationSentence,
 import type { VocabSummary } from '../types';
 import type { CountedNoun, LinkedText, Messages } from './index';
 import { linkedList } from './linkedList';
+import { lookalikeLinkedText } from './lookalikeReason';
 
 const jlptLevel = (level: number) => `N${level}`;
 const jlptLabel = (level: number) => `JLPT ${jlptLevel(level)}`;
@@ -48,6 +49,12 @@ const SPOKEN_APART: Record<RomajiSpoken, string> = {
 
 /** A number grouped as in English: 1,000. */
 const grouped = (n: number) => n.toLocaleString('en');
+
+/** A capped list's disclosure: "Show 4 more". */
+const showMore = (n: number) => `Show ${grouped(n)} more`;
+
+/** A look-alike's reason line, worded as the app's (`lookalikeEnglishRuns`), each Japanese run marked. */
+const lookalikeReason = (reason: readonly LookalikeReason[]): LinkedText => lookalikeLinkedText(lookalikeEnglishRuns(reason));
 
 /** A most common words list's name, by its last rank (lib/frequencyLists.ts). */
 const tierLabel = (top: number) => `Top ${grouped(top)}`;
@@ -314,6 +321,7 @@ export const en: Messages = {
     kanji: {
         wordsSearch: { label: 'Search the words', placeholder: 'Search the words', note: englishRows => `English searches the first ${englishRows.toLocaleString('en')} words.` },
     },
+    lookalikes: { title: 'Do not confuse with', showMore, reason: lookalikeReason },
     grammar: {
         allExamples: n => `All ${n.toLocaleString('en')} examples`,
         examplesSearch: { label: 'Search the examples', placeholder: 'English or Japanese' },
@@ -330,7 +338,7 @@ export const en: Messages = {
         },
         showAllMeanings: n => `Show all ${n} meanings`,
         rareMeanings: n => `Rare and archaic meanings (${n})`,
-        showMore: n => `Show ${n.toLocaleString('en')} more`,
+        showMore,
         showMoreMeanings: n => `Show ${n} more ${n === 1 ? 'meaning' : 'meanings'}`,
         forMeaning: n => `For meaning ${n}`,
         synonymsNotListed: n => `${count(n, 'synonym')} more, less close, not listed here.`,

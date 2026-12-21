@@ -4,8 +4,8 @@
 // grammar or kanji order page is English's, so the words for those pages here are its titles in
 // Chinese for the day the section serves them, and its links to them say they lead to English.
 
-import { headwordOf, secondaryForm } from '@gokan/dataset-schema';
-import type { GrammarChapter, GrammarPoint, KeigoKind, Kanji, KanjiOrder, Vocabulary } from '@gokan/dataset-schema';
+import { headwordOf, lookalikeLine, secondaryForm } from '@gokan/dataset-schema';
+import type { GrammarChapter, GrammarPoint, KeigoKind, Kanji, KanjiOrder, LookalikeReason, LookalikeRoute, LookalikeRun, Vocabulary } from '@gokan/dataset-schema';
 import { orderNameRun } from '../kanjiOrders';
 import type { RomajiSpoken } from '../romaji';
 import { fitTitle, searchablePattern, truncate } from '../seo';
@@ -13,6 +13,7 @@ import { wordTextSummary } from '../senses';
 import type { VocabSummary, WordText } from '../types';
 import type { CountedNoun, LinkedText, Messages } from './index';
 import { linkedList } from './linkedList';
+import { japanese, lookalikeLinkedText } from './lookalikeReason';
 
 // No title carries the site's name (#349): a result already shows it above the title. Each stays
 // within Chinese's limit (TITLE_LIMITS, lib/seo.ts: about 30 Chinese characters), a meaning or a
@@ -50,6 +51,24 @@ const pitchAccentWords = (downsteps: readonly number[]) => `音调：${downsteps
 
 /** How common a word is, by its round top (a word page's facts, a romaji page's rows). */
 const frequencyReference = (top: { top: number; beyond: boolean } | null) => (top === null ? '不在词频表中' : top.beyond ? `前 ${grouped(top.top)} 名以外` : `前 ${grouped(top.top)} 个词`);
+
+/** A capped list's disclosure: "再显示 4 个". */
+const showMore = (n: number) => `再显示 ${grouped(n)} 个`;
+
+const LOOKALIKE_ROUTE: Record<Exclude<LookalikeRoute, 'reading'>, string> = { visual: '字形相似', identical: '笔画相同', sharedPart: '有相同部件' };
+
+/** One part of a look-alike's reason. */
+function lookalikePart(part: LookalikeReason): LookalikeRun[] {
+    switch (part.kind) {
+        case 'shape': return [{ text: LOOKALIKE_ROUTE[part.route] }];
+        case 'reading': return part.readings.length > 0 ? [{ text: '音读相同 ' }, japanese(part.readings.join('、'))] : [{ text: '音读相同' }];
+        case 'radical': return part.radical ? [{ text: '部首相同 ' }, japanese(part.radical)] : [{ text: '部首相同' }];
+        case 'kanji': return [japanese(part.other), { text: ' 而非 ' }, japanese(part.own)];
+        case 'sameSound': return [{ text: '同音 ' }, japanese(part.reading)];
+        case 'closeSound': return [{ text: '读音相近' }];
+        case 'closeMeaning': return [{ text: '意思相近' }];
+    }
+}
 
 /** A most common words list's name, by its last rank (lib/frequencyLists.ts). */
 const tierLabel = (top: number) => `前 ${grouped(top)} 词`;
@@ -289,6 +308,7 @@ export const zhHans: Messages = {
     kanji: {
         wordsSearch: { label: '搜索词语', placeholder: '搜索词语', note: englishRows => `英文只搜索前 ${grouped(englishRows)} 个词。` },
     },
+    lookalikes: { title: '易混淆的词', showMore, reason: reason => lookalikeLinkedText(lookalikeLine(reason, lookalikePart)) },
     grammar: {
         allExamples: n => `全部 ${grouped(n)} 个例句`,
         examplesSearch: { label: '搜索例句', placeholder: '用英文或日文搜索' },
@@ -304,7 +324,7 @@ export const zhHans: Messages = {
         },
         showAllMeanings: n => `显示全部 ${n} 个英文释义`,
         rareMeanings: n => `罕用和古旧释义（${n}）`,
-        showMore: n => `再显示 ${grouped(n)} 个`,
+        showMore,
         showMoreMeanings: n => `再显示 ${n} 个词义`,
         forMeaning: n => `词义 ${n}`,
         synonymsNotListed: n => `另有 ${count(n, 'synonym')}，较不接近，此处未列出。`,

@@ -3828,6 +3828,44 @@ async function checkDictionaryDetailFullPages(tab: Tab, base: string): Promise<v
 }
 
 /**
+ * A kanji's look-alikes (#352) show each on reading whole, as its header does: 王's 上 row once broke
+ * ジョウ、ショウ、シャ / ン in the 160px reading column at 1280px (rc.12 review). Every row with readings
+ * draws them as [data-kanji-reading] spans (one plain string has no boundaries), checked with the
+ * disclosure open, so its rows count. Its reason line sits directly under its gloss however many lines
+ * the reading takes: whole, 上's readings still wrapped, and the note started under their second line,
+ * 27px below the gloss (rc.13 review), so the reading spans the note's grid row (app.scss).
+ */
+const LOOKALIKE_KANJI = '王';
+async function checkLookalikeReadings(tab: Tab, base: string, width: number): Promise<void> {
+    const page = `dictionary /kanji/${LOOKALIKE_KANJI}/`;
+    await tab.goto(`${base}/kanji/${encodeURIComponent(LOOKALIKE_KANJI)}/`, 'Do not confuse with');
+    const rows = await tab.evaluate<{ rows: number; plain: string[]; apart: string[] } | null>(`(() => {
+        const section = [...document.querySelectorAll('section')].find(el => el.querySelector(':scope > h2')?.textContent.trim() === 'Do not confuse with');
+        if (!section) return null;
+        for (const details of section.querySelectorAll('details')) details.open = true;
+        const rows = [...section.querySelectorAll('.entry-list > li > a, .entry-list > li > div')];
+        // A row's reading is its span with no lang (the gloss has one): each reading a span of its own.
+        const plain = rows.filter(row => { const reading = row.querySelector(':scope > span:not([lang])'); return reading && !reading.querySelector('[data-kanji-reading]'); });
+        // A row's note (its small) starts within a few px of its gloss's bottom (the gloss: its lang child that is not the small).
+        const apart = rows.flatMap(row => {
+            const note = row.querySelector(':scope > small');
+            const gloss = row.querySelector(':scope > [lang]:not(small)');
+            if (!note || !gloss) return [];
+            const gap = note.getBoundingClientRect().top - gloss.getBoundingClientRect().bottom;
+            return gap > 4 ? [row.firstChild.textContent.trim() + ' (' + Math.round(gap) + 'px)'] : [];
+        });
+        return { rows: rows.length, plain: plain.slice(0, 3).map(row => row.textContent.trim()), apart: apart.slice(0, 3) };
+    })()`);
+    if (!rows || rows.rows === 0) {
+        failures.push(`${width}px ${page}: no Do not confuse with rows to check`);
+        return;
+    }
+    for (const text of rows.apart) failures.push(`${width}px ${page}: a look-alike's reason line starts below its gloss, not directly under it: ${text}`);
+    for (const text of rows.plain) failures.push(`${width}px ${page}: a look-alike's readings are one plain string, not each a [data-kanji-reading], so a line may break inside one: ${text}`);
+    await checkKanjiReadingsUnbroken(tab, `${page}, Do not confuse with open`, width);
+}
+
+/**
  * A kanji's linked course step is underlined at rest (docs/DESIGN_SYSTEM.md sections 2 and 8):
  * a plain "Step 66" (a book with no range page) sits among linked ones, and the accent alone was
  * too close to the ink to tell them apart. 学 has both.
@@ -4026,6 +4064,7 @@ try {
     await checkSearchPage(desktop, `http://127.0.0.1:${dictionary.port}/dictionary`, DESKTOP.width);
     await desktop.resize(DESKTOP.width, DESKTOP.height);
     await checkDictionaryDetailFullPages(desktop, `http://127.0.0.1:${dictionary.port}/dictionary`);
+    await checkLookalikeReadings(desktop, `http://127.0.0.1:${dictionary.port}/dictionary`, DESKTOP.width);
     await checkDictionaryPlayButtons(desktop, `http://127.0.0.1:${dictionary.port}/dictionary`, DESKTOP.width);
     for (const path of SWITCHER_PAGES) {
         await desktop.goto(`http://127.0.0.1:${dictionary.port}/dictionary${path}`, 'JLPT');

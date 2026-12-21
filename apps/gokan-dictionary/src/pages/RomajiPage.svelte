@@ -24,7 +24,7 @@
   const readings = $derived([...new Set(words.map(word => word.summary.reading ?? word.summary.word))]);
   const entries = $derived(words.map((word): VocabSummary => ({
     ...word.summary,
-    note: page.note({ jlpt: word.jlpt, top: frequencyBand(word.rank).ranked ? frequencyTop(word.rank) : null, downsteps: word.pitch?.downsteps }),
+    note: [page.note({ jlpt: word.jlpt, top: frequencyBand(word.rank).ranked ? frequencyTop(word.rank) : null, downsteps: word.pitch?.downsteps })],
   })));
 </script>
 

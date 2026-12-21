@@ -3,6 +3,7 @@ import { render } from 'svelte/server';
 import type { GrammarExample } from '@gokan/dataset-schema';
 import { appLinkPlacements, grammarPoint, kanji } from '../test/fixtures';
 import Localized from '../test/Localized.svelte';
+import type { Lookalike } from '../lib/lookalikes';
 import type { GrammarPageProps, KanjiPageProps } from '../lib/pageProps';
 import type { VocabSummary } from '../lib/types';
 import GrammarPage from './GrammarPage.svelte';
@@ -11,8 +12,8 @@ import KanjiPage from './KanjiPage.svelte';
 const word = (id: string): VocabSummary => ({ id, word: `${id}学`, gloss: `gloss ${id}` });
 const example = (i: number): GrammarExample => ({ jp: `例${i}`, romaji: `rei ${i}`, en: `Example ${i}.`, words: [{ surface: `例${i}`, vocabId: null }], patternWordIndices: [] });
 
-function kanjiProps(words: number): KanjiPageProps {
-    return { kanji: kanji(), words: Array.from({ length: words }, (_, i) => word(`${i + 1}`)), kanjiWithPages: new Set(['学', '子']), orderLengths: new Map() };
+function kanjiProps(words: number, lookalikes: Lookalike[] = []): KanjiPageProps {
+    return { kanji: kanji(), words: Array.from({ length: words }, (_, i) => word(`${i + 1}`)), lookalikes, kanjiWithPages: new Set(['学', '子']), orderLengths: new Map() };
 }
 function grammarProps(examples: number, mined: number, related = true, minedTotal = mined): GrammarPageProps {
     return {
@@ -29,6 +30,28 @@ const tabsOf = (body: string) => Array.from(body.matchAll(/data-tab="([a-z]+)"/g
 const panelsOf = (body: string) => Array.from(body.matchAll(/id="([a-z]+)" class="[^"]*detail-panel/g), match => match[1]);
 
 describe('KanjiPage', () => {
+    // 学's look-alikes: three shown, the rest in a disclosure, one with no page unlinked.
+    const lookalike = (character: string, linked = true): Lookalike => ({ row: { id: character, word: character, gloss: `${character} meaning` }, readings: ['ガク'], linked, reason: [{ kind: 'shape', route: 'visual' }, { kind: 'reading', readings: ['ガク'] }] });
+
+    it('lists Do not confuse with after Components and before Common words, each row why, the rest in a disclosure', () => {
+        const body = kanjiHtml({ ...kanjiProps(10, ['覚', '挙', '栄', '誉'].map(character => lookalike(character))), kanji: kanji({ components: ['子'] }) });
+        const section = body.slice(body.indexOf('<h2>Do not confuse with</h2>'), body.indexOf('<h2>Common words</h2>'));
+        expect(body.indexOf('<h2>Components</h2>')).toBeLessThan(body.indexOf('<h2>Do not confuse with</h2>'));
+        expect(section).toContain('<li><a href="/dictionary/kanji/%E8%A6%9A/" lang="ja">覚<span><span class="kanji-reading" data-kanji-reading="">ガク</span></span><span lang="en">覚 meaning</span><small lang="en">Similar shape · same reading <span lang="ja">ガク</span></small></a></li>');
+        expect(section).toMatch(/<details class="disclosure"><summary>Show 1 more<\/summary>\s*<ul class="entry-list"><li><a href="[^"]+" lang="ja">誉/);
+    });
+
+    it("shows a kanji look-alike's on readings each whole, breaking only after a 、", () => {
+        const body = kanjiHtml(kanjiProps(10, [{ ...lookalike('上'), readings: ['ジョウ', 'ショウ', 'シャン'] }]));
+        const section = body.slice(body.indexOf('<h2>Do not confuse with</h2>'), body.indexOf('<h2>Common words</h2>'));
+        expect(section).toContain('上<span><span class="kanji-reading" data-kanji-reading="">ジョウ、</span><wbr/><span class="kanji-reading" data-kanji-reading="">ショウ、</span><wbr/><span class="kanji-reading" data-kanji-reading="">シャン</span></span><span lang="en">');
+    });
+
+    it('shows a look-alike with no page unlinked, and no section for a kanji with none', () => {
+        expect(kanjiHtml(kanjiProps(10, [lookalike('𣏐', false)]))).toContain('<li><div lang="ja">𣏐<span><span class="kanji-reading" data-kanji-reading="">ガク</span></span>');
+        expect(kanjiHtml(kanjiProps(10))).not.toContain('Do not confuse with');
+    });
+
     it("has the app kanji page's tabs, each a panel, Kanji the default", () => {
         const body = kanjiHtml(kanjiProps(40));
         expect(tabsOf(body)).toEqual(['kanji', 'words']);

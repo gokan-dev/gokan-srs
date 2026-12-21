@@ -6,7 +6,7 @@
 // Text the dataset holds (meanings, explanations, examples) is the dataset's, read in the
 // locale's language (lib/locale.ts, datasetLanguageOf); this is everything else.
 
-import type { Closeness, FormLabel, FrequencyBandName, GrammarChapter, GrammarPoint, KeigoKind, KeigoSide, Kanji, KanjiOrder, Vocabulary } from '@gokan/dataset-schema';
+import type { Closeness, FormLabel, LookalikeReason, FrequencyBandName, GrammarChapter, GrammarPoint, KeigoKind, KeigoSide, Kanji, KanjiOrder, Vocabulary } from '@gokan/dataset-schema';
 import type { DictionaryPlacement } from '@gokan/analytics';
 import type { AppLink } from '../appLinks';
 import type { AppShotName } from '../appShots';
@@ -315,6 +315,16 @@ export interface Messages {
          * placeholder: it shows at every width, and still after the reader types.
          */
         wordsSearch: { label: string; placeholder: string; note: (englishRows: number) => string };
+    };
+    /**
+     * "Do not confuse with" on a kanji's and a word's page (#352): its title, the disclosure past
+     * its first rows, and a row's reason line, the shared parts (@gokan/dataset-schema's
+     * `kanjiLookalikeReason`, `wordLookalikeReason`) in the catalog's words, its Japanese runs marked.
+     */
+    lookalikes: {
+        title: string;
+        showMore: (n: number) => string;
+        reason: (reason: readonly LookalikeReason[]) => LinkedText;
     };
     /** A grammar point page's words. */
     grammar: {

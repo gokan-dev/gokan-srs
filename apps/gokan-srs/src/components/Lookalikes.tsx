@@ -1,11 +1,11 @@
 import { useMemo, useState, type ReactNode } from "react";
-import type { Kanji, Vocabulary } from "@gokan/dataset-schema";
+import { kanjiLookalikeReason, wordLookalikeReason, type Kanji, type Vocabulary } from "@gokan/dataset-schema";
 import { useQuiz } from "../context/useQuiz";
 import { useAsyncData } from "../hooks/useAsyncData";
 import { listedSynonymsOf } from "../services/exercise/wordRelation";
 import { VocabularyService } from "../services/vocabulary.service";
 import { vocabLearningStatus } from "../utils/learningStatus.utils";
-import { firstFew, kanjiLookalikeReason, wordLookalikeReason } from "../utils/lookalike.utils";
+import { firstFew, lookalikeReasonText } from "../utils/lookalike.utils";
 import { vocabPath } from "../utils/navigation.utils";
 import { DetailSection } from "./detail/DetailSection";
 import { KanjiSummary } from "./KanjiSummary";
@@ -65,7 +65,7 @@ export function KanjiLookalikes({ kanji }: { kanji: Kanji }) {
                                 readings={false}
                                 {...(known?.has(entry.character) ? { caption: 'Known' } : {})}
                             >
-                                <Reason text={kanjiLookalikeReason(kanji, entry, other)} />
+                                <Reason text={lookalikeReasonText(kanjiLookalikeReason(kanji, entry, other))} />
                             </KanjiSummary>
                         </li>
                     );
@@ -105,7 +105,7 @@ export function WordLookalikes({ vocab }: { vocab: Vocabulary }) {
                                 <SecondaryForm vocab={other} pending={entry.r} />
                             </div>
                             {gloss && <div className="type-support truncate">{gloss}</div>}
-                            <Reason text={wordLookalikeReason(entry, synonymIds)} />
+                            <Reason text={lookalikeReasonText(wordLookalikeReason(entry, synonymIds))} />
                         </ListRow>
                     );
                 })}

@@ -176,7 +176,8 @@ $motion: 150ms ease-in-out;
 /// An .entry-list in narrow columns (a phone, the word page's aside): headword and reading on
 /// one line, the gloss under them.
 @mixin stacked-entries {
-  a {
+  a,
+  li > div {
     grid-template-columns: auto minmax(0, 1fr);
 
     > [lang] {
