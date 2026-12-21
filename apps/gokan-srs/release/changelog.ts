@@ -17,6 +17,15 @@ import type { ChangelogEntry } from '../src/models/release.model';
  */
 export const CHANGELOG: readonly ChangelogEntry[] = [
     {
+        version: '1.84.0',
+        date: '2026-12-21',
+        summary: 'Look-alikes in the dictionary, and verb forms in romaji',
+        changes: [
+            { summary: 'Dictionary pages have shorter titles that fit in a search result, grammar points are described by their romaji and meaning, and a verb by its polite form too.', issue: 349 },
+            { summary: 'The dictionary\'s kanji and word pages list the kanji and words easily confused with them, each with why.', issue: 352 },
+        ],
+    },
+    {
         version: '1.83.0',
         date: '2026-12-15',
         summary: 'A kanji\'s page and a word\'s page list the kanji and words that look like them, under "Do not confuse with", each with what to watch for, such as the same reading.',
