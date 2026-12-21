@@ -810,6 +810,19 @@ a.chip {
     }
   }
 
+  // A reading that wraps (a kanji look-alike's ジョウ、ショウ、 / シャン) spans the note's grid row too,
+  // so the note sits directly under the gloss rather than under the reading's last line (rc.13 review).
+  // The note's row is 1fr, so it, not the gloss's, takes the reading's extra height.
+  &:not(.entry-list--stacked) :is(a, li > div):has(> span:not([lang]) ~ small) {
+    @include not-narrow {
+      grid-template-rows: auto 1fr;
+
+      > span:not([lang]) {
+        grid-row: span 2;
+      }
+    }
+  }
+
   li > div {
     padding: $space-1 $space-half;
   }

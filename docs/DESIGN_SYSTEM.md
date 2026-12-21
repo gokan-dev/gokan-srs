@@ -767,7 +767,8 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   span in gothic, unbroken (`japaneseRuns`); Do not confuse with, right after it (#352): the
   look-alikes as word list rows (`pages/Lookalikes.svelte`, the kanji page's too, over `VocabEntryList`), the first 3 (`LOOKALIKES_SHOWN`) then the rest
   in a "Show N more" disclosure (every row in the HTML), each row's reason line ("志 instead of 思 ·
-  same sound いし") its note, a `small` in the tertiary colour under the gloss, in the page's
+  same sound いし") its note, a `small` in the tertiary colour directly under the gloss however many lines the
+  reading takes (the reading spans the note's grid row on wide layouts, held by check:layout), in the page's
   language with each Japanese run its own `lang="ja"` span; a look-alike the page cannot link (no
   page in its locale) is the same row in a `div`, unlinked), **Sentences** (5, then "Show N more"),
   **Synonyms**, **Kanji**, **Related** (Made of, Used in, 5 rows each
