@@ -1,4 +1,4 @@
-import { LOOKALIKES_SHOWN, type LookalikeReason, type LookalikeRoute } from "@gokan/dataset-schema";
+import { LOOKALIKE_WORDS as WORDS, LOOKALIKES_SHOWN, type LookalikeReason } from "@gokan/dataset-schema";
 
 /**
  * Why a look-alike is listed, in a few words (issue #338): the reason's parts, decided by
@@ -6,22 +6,15 @@ import { LOOKALIKES_SHOWN, type LookalikeReason, type LookalikeRoute } from "@go
  * dictionary), worded here. Neutral metadata, drawn in `type-meta`, its Japanese runs set by `MixedText`.
  */
 
-/** How the route that admitted a kanji pair reads. */
-const ROUTE_REASON: Record<Exclude<LookalikeRoute, 'reading'>, string> = {
-    visual: 'similar shape',
-    identical: 'same strokes',
-    sharedPart: 'shared part',
-};
-
 function partText(part: LookalikeReason): string {
     switch (part.kind) {
-        case 'shape': return ROUTE_REASON[part.route];
-        case 'reading': return part.readings.length > 0 ? `same reading ${part.readings.join('、')}` : 'same reading';
-        case 'radical': return part.radical ? `same radical ${part.radical}` : 'same radical';
-        case 'kanji': return `${part.other} instead of ${part.own}`;
-        case 'sameSound': return `same sound ${part.reading}`;
-        case 'closeSound': return 'similar sound';
-        case 'closeMeaning': return 'close in meaning';
+        case 'shape': return WORDS.shape[part.route];
+        case 'reading': return part.readings.length > 0 ? `${WORDS.reading} ${part.readings.join('、')}` : WORDS.reading;
+        case 'radical': return part.radical ? `${WORDS.radical} ${part.radical}` : WORDS.radical;
+        case 'kanji': return `${part.other} ${WORDS.insteadOf} ${part.own}`;
+        case 'sameSound': return `${WORDS.sameSound} ${part.reading}`;
+        case 'closeSound': return WORDS.closeSound;
+        case 'closeMeaning': return WORDS.closeMeaning;
     }
 }
 

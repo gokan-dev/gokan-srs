@@ -107,5 +107,19 @@ export function wordLookalikeReason(entry: VocabLookalike, synonymIds: ReadonlyS
     return reason;
 }
 
+/**
+ * The English words for each part, gokan-srs's and the dictionary's English catalog's, so the two
+ * never drift: a route that says something, then a part's words before what it names.
+ */
+export const LOOKALIKE_WORDS = {
+    shape: { visual: 'similar shape', identical: 'same strokes', sharedPart: 'shared part' } satisfies Record<Exclude<LookalikeRoute, 'reading'>, string>,
+    reading: 'same reading',
+    radical: 'same radical',
+    insteadOf: 'instead of',
+    sameSound: 'same sound',
+    closeSound: 'similar sound',
+    closeMeaning: 'close in meaning',
+};
+
 /** Shown before "Show N more", in both apps: a list runs to 23, and the first few are the likeliest mix-ups. */
 export const LOOKALIKES_SHOWN = 3;

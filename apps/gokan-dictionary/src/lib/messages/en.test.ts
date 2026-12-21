@@ -497,3 +497,21 @@ describe('romajiPage note (#278)', () => {
         expect(en.vocab.pitchAccent([1])).toBe('Pitch accent: drop after mora 1');
     });
 });
+
+describe('lookalikes.reason', () => {
+    it('says the app\'s line, its first word capitalized and its Japanese runs marked', () => {
+        expect(en.lookalikes.reason([{ kind: 'shape', route: 'sharedPart' }, { kind: 'reading', readings: ['ケン'] }, { kind: 'closeMeaning' }]))
+            .toEqual(['Shared part · same reading ', { text: 'ケン', lang: 'ja' }, ' · close in meaning']);
+        expect(en.lookalikes.reason([{ kind: 'radical', radical: null }])).toEqual(['Same radical']);
+    });
+
+    it('opens on the kanji that differs, with nothing to capitalize', () => {
+        expect(en.lookalikes.reason([{ kind: 'kanji', other: '志', own: '思' }, { kind: 'sameSound', reading: 'いし' }]))
+            .toEqual([{ text: '志', lang: 'ja' }, ' instead of ', { text: '思', lang: 'ja' }, ' · same sound ', { text: 'いし', lang: 'ja' }]);
+    });
+
+    it('says each part in Chinese on a Chinese page, the Japanese runs marked', () => {
+        expect(zhHans.lookalikes.reason([{ kind: 'kanji', other: '味', own: '思' }, { kind: 'closeSound' }, { kind: 'closeMeaning' }]))
+            .toEqual([{ text: '味', lang: 'ja' }, ' 而非 ', { text: '思', lang: 'ja' }, ' · 读音相近 · 意思相近']);
+    });
+});
