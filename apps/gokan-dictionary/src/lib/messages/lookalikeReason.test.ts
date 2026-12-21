@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { japanese, lookalikeReasonLine } from './lookalikeReason';
+import { japanese, lookalikeLinkedText } from './lookalikeReason';
 
-describe('lookalikeReasonLine', () => {
-    it('joins the worded parts with a middle dot, keeping each Japanese run marked and joining the plain ones', () => {
-        expect(lookalikeReasonLine([{ kind: 'kanji', other: '志', own: '思' }, { kind: 'closeMeaning' }], part => (part.kind === 'kanji' ? [japanese(part.other), ' for ', japanese(part.own)] : ['close'])))
+describe('lookalikeLinkedText', () => {
+    it('marks each Japanese run lang="ja" and keeps the plain ones as text', () => {
+        expect(lookalikeLinkedText([japanese('志'), { text: ' for ' }, japanese('思'), { text: ' · close' }]))
             .toEqual([{ text: '志', lang: 'ja' }, ' for ', { text: '思', lang: 'ja' }, ' · close']);
     });
 
-    it('says nothing for a reason with no parts', () => {
-        expect(lookalikeReasonLine([], () => ['never'])).toEqual([]);
+    it('says nothing for a line with no runs', () => {
+        expect(lookalikeLinkedText([])).toEqual([]);
     });
 });

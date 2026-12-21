@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { kanjiLookalikeReason, lookalikeEnglishRuns, wordLookalikeReason, type KanjiLookalike, type LookalikeKanji, type VocabLookalike } from './lookalike';
+import { kanjiLookalikeReason, lookalikeEnglishRuns, lookalikeLine, wordLookalikeReason, type KanjiLookalike, type LookalikeKanji, type VocabLookalike } from './lookalike';
 
 const 検: LookalikeKanji = { readings: { on: ['ケン'], kun: ['しら.べる'], nanori: [] }, radical: { number: 75, character: '木' } };
 
@@ -83,5 +83,16 @@ describe('lookalikeEnglishRuns', () => {
 
     it('says nothing for a reason with no parts', () => {
         expect(lookalikeEnglishRuns([])).toEqual([]);
+    });
+});
+
+describe('lookalikeLine', () => {
+    it("joins any catalog's worded parts with a middle dot, keeping each Japanese run apart and joining the plain ones", () => {
+        expect(lookalikeLine([{ kind: 'kanji', other: '志', own: '思' }, { kind: 'closeMeaning' }], part => (part.kind === 'kanji' ? [{ text: part.other, ja: true }, { text: ' for ' }, { text: part.own, ja: true }] : [{ text: 'close' }])))
+            .toEqual([{ text: '志', ja: true }, { text: ' for ' }, { text: '思', ja: true }, { text: ' · close' }]);
+    });
+
+    it('says nothing for a reason with no parts', () => {
+        expect(lookalikeLine([], () => [{ text: 'never' }])).toEqual([]);
     });
 });

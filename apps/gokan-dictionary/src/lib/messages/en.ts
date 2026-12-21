@@ -12,7 +12,7 @@ import { DESCRIPTION_LENGTH, HAS_JAPANESE, conjugationForm, explanationSentence,
 import type { VocabSummary } from '../types';
 import type { CountedNoun, LinkedText, Messages } from './index';
 import { linkedList } from './linkedList';
-import { japanese } from './lookalikeReason';
+import { lookalikeLinkedText } from './lookalikeReason';
 
 const jlptLevel = (level: number) => `N${level}`;
 const jlptLabel = (level: number) => `JLPT ${jlptLevel(level)}`;
@@ -54,7 +54,7 @@ const grouped = (n: number) => n.toLocaleString('en');
 const showMore = (n: number) => `Show ${grouped(n)} more`;
 
 /** A look-alike's reason line, worded as the app's (`lookalikeEnglishRuns`), each Japanese run marked. */
-const lookalikeReason = (reason: readonly LookalikeReason[]): LinkedText => lookalikeEnglishRuns(reason).map(run => (run.ja ? japanese(run.text) : run.text));
+const lookalikeReason = (reason: readonly LookalikeReason[]): LinkedText => lookalikeLinkedText(lookalikeEnglishRuns(reason));
 
 /** A most common words list's name, by its last rank (lib/frequencyLists.ts). */
 const tierLabel = (top: number) => `Top ${grouped(top)}`;

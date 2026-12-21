@@ -137,18 +137,28 @@ function englishPart(part: LookalikeReason): LookalikeRun[] {
 }
 
 /**
- * A look-alike's reason line in English, gokan-srs's and the dictionary's English catalog's alike
- * (#352 review: the two each wrote it, so its order and joiners could drift): the parts joined by a
- * middle dot, the plain runs next to each other joined into one, its first word capitalized ("Similar
- * shape · same reading ケン", "思 instead of 志 · same sound いし"), each Japanese run marked `ja`.
+ * A look-alike's reason line in any language, from each part's words (`word`): the parts joined by a
+ * middle dot, the plain runs next to each other joined into one. The English line below and the
+ * dictionary's other catalogs (#352 review: each joined its own) share it, so the line is built alike.
  */
-export function lookalikeEnglishRuns(reason: readonly LookalikeReason[]): LookalikeRun[] {
+export function lookalikeLine(reason: readonly LookalikeReason[], word: (part: LookalikeReason) => LookalikeRun[]): LookalikeRun[] {
     const runs: LookalikeRun[] = [];
-    for (const run of reason.flatMap((part, index) => [...(index === 0 ? [] : [{ text: ' · ' }]), ...englishPart(part)])) {
+    for (const run of reason.flatMap((part, index) => [...(index === 0 ? [] : [{ text: ' · ' }]), ...word(part)])) {
         const last = runs.at(-1);
         if (last && !last.ja && !run.ja) runs[runs.length - 1] = { text: last.text + run.text };
         else runs.push(run);
     }
+    return runs;
+}
+
+/**
+ * A look-alike's reason line in English, gokan-srs's and the dictionary's English catalog's alike
+ * (#352 review: the two each wrote it, so its order and joiners could drift): `lookalikeLine` over the
+ * English words, its first word capitalized ("Similar shape · same reading ケン", "思 instead of 志 ·
+ * same sound いし"), each Japanese run marked `ja`.
+ */
+export function lookalikeEnglishRuns(reason: readonly LookalikeReason[]): LookalikeRun[] {
+    const runs = lookalikeLine(reason, englishPart);
     const [first] = runs;
     // A line opening on a kanji ("志 instead of 思") has no first word to capitalize.
     if (first && !first.ja) runs[0] = { text: first.text.charAt(0).toUpperCase() + first.text.slice(1) };

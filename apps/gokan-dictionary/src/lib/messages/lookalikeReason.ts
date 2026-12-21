@@ -1,24 +1,13 @@
-// A look-alike's reason line (#352) for a catalog in another language than English (./zh-hans.ts):
-// the shared parts (`kanjiLookalikeReason`, `wordLookalikeReason` in @gokan/dataset-schema, the
-// app's too) each worded by the catalog, joined as the app joins them. English is worded once, for
-// both apps, by the package's `lookalikeEnglishRuns` (./en.ts). Apart from ./index.ts, as ./linkedList.ts.
+// A look-alike's reason line (#352) as a catalog's `LinkedText`. The line itself is built in
+// @gokan/dataset-schema, for every language: English by `lookalikeEnglishRuns` (./en.ts, worded once for
+// both apps), another catalog's by `lookalikeLine` over its own words for each part (./zh-hans.ts), so
+// the joiner and the order are written once. Apart from ./index.ts, as ./linkedList.ts.
 
-import type { LookalikeReason } from '@gokan/dataset-schema';
+import type { LookalikeRun } from '@gokan/dataset-schema';
 import type { LinkedText } from './index';
 
-/** A Japanese run inside the line, which is in the page's language. */
-export const japanese = (text: string) => ({ text, lang: 'ja' });
+/** A Japanese run of a part's words, which are in the catalog's language. */
+export const japanese = (text: string): LookalikeRun => ({ text, ja: true });
 
-/**
- * The parts, each worded by `word`, joined by a middle dot as the app's line ("Similar shape · same
- * reading ケン"), the plain runs next to each other joined into one.
- */
-export function lookalikeReasonLine(reason: readonly LookalikeReason[], word: (part: LookalikeReason) => LinkedText): LinkedText {
-    const line: LinkedText[number][] = [];
-    for (const run of reason.flatMap((part, index) => [...(index === 0 ? [] : [' · ']), ...word(part)])) {
-        const last = line.at(-1);
-        if (typeof run === 'string' && typeof last === 'string') line[line.length - 1] = last + run;
-        else line.push(run);
-    }
-    return line;
-}
+/** The line's runs as the page renders them, each Japanese run marked `lang="ja"`. */
+export const lookalikeLinkedText = (runs: readonly LookalikeRun[]): LinkedText => runs.map(run => (run.ja ? { text: run.text, lang: 'ja' } : run.text));

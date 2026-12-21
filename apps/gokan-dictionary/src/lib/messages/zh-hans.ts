@@ -4,8 +4,8 @@
 // grammar or kanji order page is English's, so the words for those pages here are its titles in
 // Chinese for the day the section serves them, and its links to them say they lead to English.
 
-import { headwordOf, secondaryForm } from '@gokan/dataset-schema';
-import type { GrammarChapter, GrammarPoint, KeigoKind, Kanji, KanjiOrder, LookalikeReason, LookalikeRoute, Vocabulary } from '@gokan/dataset-schema';
+import { headwordOf, lookalikeLine, secondaryForm } from '@gokan/dataset-schema';
+import type { GrammarChapter, GrammarPoint, KeigoKind, Kanji, KanjiOrder, LookalikeReason, LookalikeRoute, LookalikeRun, Vocabulary } from '@gokan/dataset-schema';
 import { orderNameRun } from '../kanjiOrders';
 import type { RomajiSpoken } from '../romaji';
 import { fitTitle, searchablePattern, truncate } from '../seo';
@@ -13,7 +13,7 @@ import { wordTextSummary } from '../senses';
 import type { VocabSummary, WordText } from '../types';
 import type { CountedNoun, LinkedText, Messages } from './index';
 import { linkedList } from './linkedList';
-import { japanese, lookalikeReasonLine } from './lookalikeReason';
+import { japanese, lookalikeLinkedText } from './lookalikeReason';
 
 // No title carries the site's name (#349): a result already shows it above the title. Each stays
 // within Chinese's limit (TITLE_LIMITS, lib/seo.ts: about 30 Chinese characters), a meaning or a
@@ -58,15 +58,15 @@ const showMore = (n: number) => `再显示 ${grouped(n)} 个`;
 const LOOKALIKE_ROUTE: Record<Exclude<LookalikeRoute, 'reading'>, string> = { visual: '字形相似', identical: '笔画相同', sharedPart: '有相同部件' };
 
 /** One part of a look-alike's reason. */
-function lookalikePart(part: LookalikeReason): LinkedText {
+function lookalikePart(part: LookalikeReason): LookalikeRun[] {
     switch (part.kind) {
-        case 'shape': return [LOOKALIKE_ROUTE[part.route]];
-        case 'reading': return part.readings.length > 0 ? ['音读相同 ', japanese(part.readings.join('、'))] : ['音读相同'];
-        case 'radical': return part.radical ? ['部首相同 ', japanese(part.radical)] : ['部首相同'];
-        case 'kanji': return [japanese(part.other), ' 而非 ', japanese(part.own)];
-        case 'sameSound': return ['同音 ', japanese(part.reading)];
-        case 'closeSound': return ['读音相近'];
-        case 'closeMeaning': return ['意思相近'];
+        case 'shape': return [{ text: LOOKALIKE_ROUTE[part.route] }];
+        case 'reading': return part.readings.length > 0 ? [{ text: '音读相同 ' }, japanese(part.readings.join('、'))] : [{ text: '音读相同' }];
+        case 'radical': return part.radical ? [{ text: '部首相同 ' }, japanese(part.radical)] : [{ text: '部首相同' }];
+        case 'kanji': return [japanese(part.other), { text: ' 而非 ' }, japanese(part.own)];
+        case 'sameSound': return [{ text: '同音 ' }, japanese(part.reading)];
+        case 'closeSound': return [{ text: '读音相近' }];
+        case 'closeMeaning': return [{ text: '意思相近' }];
     }
 }
 
@@ -308,7 +308,7 @@ export const zhHans: Messages = {
     kanji: {
         wordsSearch: { label: '搜索词语', placeholder: '搜索词语', note: englishRows => `英文只搜索前 ${grouped(englishRows)} 个词。` },
     },
-    lookalikes: { title: '易混淆的词', showMore, reason: reason => lookalikeReasonLine(reason, lookalikePart) },
+    lookalikes: { title: '易混淆的词', showMore, reason: reason => lookalikeLinkedText(lookalikeLine(reason, lookalikePart)) },
     grammar: {
         allExamples: n => `全部 ${grouped(n)} 个例句`,
         examplesSearch: { label: '搜索例句', placeholder: '用英文或日文搜索' },
