@@ -107,11 +107,8 @@ export function wordLookalikeReason(entry: VocabLookalike, synonymIds: ReadonlyS
     return reason;
 }
 
-/**
- * The English words for each part, gokan-srs's and the dictionary's English catalog's, so the two
- * never drift: a route that says something, then a part's words before what it names.
- */
-export const LOOKALIKE_WORDS = {
+/** The English words for each part: a route that says something, then a part's words before what it names. */
+const LOOKALIKE_WORDS = {
     shape: { visual: 'similar shape', identical: 'same strokes', sharedPart: 'shared part' } satisfies Record<Exclude<LookalikeRoute, 'reading'>, string>,
     reading: 'same reading',
     radical: 'same radical',
@@ -120,6 +117,43 @@ export const LOOKALIKE_WORDS = {
     closeSound: 'similar sound',
     closeMeaning: 'close in meaning',
 };
+
+/** A run of an English reason line: its text, and whether it is Japanese (a kanji, a reading). */
+export interface LookalikeRun {
+    text: string;
+    ja?: true;
+}
+
+function englishPart(part: LookalikeReason): LookalikeRun[] {
+    switch (part.kind) {
+        case 'shape': return [{ text: LOOKALIKE_WORDS.shape[part.route] }];
+        case 'reading': return part.readings.length > 0 ? [{ text: `${LOOKALIKE_WORDS.reading} ` }, { text: part.readings.join('、'), ja: true }] : [{ text: LOOKALIKE_WORDS.reading }];
+        case 'radical': return part.radical ? [{ text: `${LOOKALIKE_WORDS.radical} ` }, { text: part.radical, ja: true }] : [{ text: LOOKALIKE_WORDS.radical }];
+        case 'kanji': return [{ text: part.other, ja: true }, { text: ` ${LOOKALIKE_WORDS.insteadOf} ` }, { text: part.own, ja: true }];
+        case 'sameSound': return [{ text: `${LOOKALIKE_WORDS.sameSound} ` }, { text: part.reading, ja: true }];
+        case 'closeSound': return [{ text: LOOKALIKE_WORDS.closeSound }];
+        case 'closeMeaning': return [{ text: LOOKALIKE_WORDS.closeMeaning }];
+    }
+}
+
+/**
+ * A look-alike's reason line in English, gokan-srs's and the dictionary's English catalog's alike
+ * (#352 review: the two each wrote it, so its order and joiners could drift): the parts joined by a
+ * middle dot, the plain runs next to each other joined into one, its first word capitalized ("Similar
+ * shape · same reading ケン", "思 instead of 志 · same sound いし"), each Japanese run marked `ja`.
+ */
+export function lookalikeEnglishRuns(reason: readonly LookalikeReason[]): LookalikeRun[] {
+    const runs: LookalikeRun[] = [];
+    for (const run of reason.flatMap((part, index) => [...(index === 0 ? [] : [{ text: ' · ' }]), ...englishPart(part)])) {
+        const last = runs.at(-1);
+        if (last && !last.ja && !run.ja) runs[runs.length - 1] = { text: last.text + run.text };
+        else runs.push(run);
+    }
+    const [first] = runs;
+    // A line opening on a kanji ("志 instead of 思") has no first word to capitalize.
+    if (first && !first.ja) runs[0] = { text: first.text.charAt(0).toUpperCase() + first.text.slice(1) };
+    return runs;
+}
 
 /** Shown before "Show N more", in both apps: a list runs to 23, and the first few are the likeliest mix-ups. */
 export const LOOKALIKES_SHOWN = 3;

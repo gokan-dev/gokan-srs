@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { kanjiLookalikeReason, wordLookalikeReason, type KanjiLookalike, type LookalikeKanji, type VocabLookalike } from './lookalike';
+import { kanjiLookalikeReason, lookalikeEnglishRuns, wordLookalikeReason, type KanjiLookalike, type LookalikeKanji, type VocabLookalike } from './lookalike';
 
 const 検: LookalikeKanji = { readings: { on: ['ケン'], kun: ['しら.べる'], nanori: [] }, radical: { number: 75, character: '木' } };
 
@@ -53,5 +53,35 @@ describe('wordLookalikeReason', () => {
             { kind: 'kanji', other: '聞', own: '開' },
             { kind: 'closeSound' },
         ]);
+    });
+});
+
+describe('lookalikeEnglishRuns', () => {
+    it('words every part, joined by a middle dot, the first word capitalized', () => {
+        expect(lookalikeEnglishRuns([{ kind: 'shape', route: 'visual' }, { kind: 'reading', readings: ['ケン', 'ゴン'] }, { kind: 'radical', radical: '木' }, { kind: 'closeMeaning' }])).toEqual([
+            { text: 'Similar shape · same reading ' },
+            { text: 'ケン、ゴン', ja: true },
+            { text: ' · same radical ' },
+            { text: '木', ja: true },
+            { text: ' · close in meaning' },
+        ]);
+        expect(lookalikeEnglishRuns([{ kind: 'shape', route: 'identical' }, { kind: 'reading', readings: [] }, { kind: 'radical', radical: null }]))
+            .toEqual([{ text: 'Same strokes · same reading · same radical' }]);
+        expect(lookalikeEnglishRuns([{ kind: 'shape', route: 'sharedPart' }, { kind: 'closeSound' }])).toEqual([{ text: 'Shared part · similar sound' }]);
+    });
+
+    it('marks every Japanese run of a word pair, leaving a line that opens on a kanji as it is', () => {
+        expect(lookalikeEnglishRuns([{ kind: 'kanji', other: '思', own: '志' }, { kind: 'sameSound', reading: 'いし' }, { kind: 'closeMeaning' }])).toEqual([
+            { text: '思', ja: true },
+            { text: ' instead of ' },
+            { text: '志', ja: true },
+            { text: ' · same sound ' },
+            { text: 'いし', ja: true },
+            { text: ' · close in meaning' },
+        ]);
+    });
+
+    it('says nothing for a reason with no parts', () => {
+        expect(lookalikeEnglishRuns([])).toEqual([]);
     });
 });

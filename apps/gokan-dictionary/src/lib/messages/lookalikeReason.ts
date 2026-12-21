@@ -1,6 +1,7 @@
-// A look-alike's reason line (#352), for every catalog (./en.ts, ./zh-hans.ts): the shared parts
-// (`kanjiLookalikeReason`, `wordLookalikeReason` in @gokan/dataset-schema, the app's too) each
-// worded by the catalog, joined as the app joins them. Apart from ./index.ts, as ./linkedList.ts.
+// A look-alike's reason line (#352) for a catalog in another language than English (./zh-hans.ts):
+// the shared parts (`kanjiLookalikeReason`, `wordLookalikeReason` in @gokan/dataset-schema, the
+// app's too) each worded by the catalog, joined as the app joins them. English is worded once, for
+// both apps, by the package's `lookalikeEnglishRuns` (./en.ts). Apart from ./index.ts, as ./linkedList.ts.
 
 import type { LookalikeReason } from '@gokan/dataset-schema';
 import type { LinkedText } from './index';
