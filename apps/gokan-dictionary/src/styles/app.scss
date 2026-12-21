@@ -773,7 +773,9 @@ a.chip {
 // class would push a kanji page's 660 rows past its budget. A kanji page lists up to 660.
 
 .entry-list {
-  a {
+  // A row with no page to link (a look-alike the dictionary has none for) is a div with a link's cells.
+  a,
+  li > div {
     display: grid;
     grid-template-columns: minmax(6rem, 10rem) minmax(6rem, 10rem) minmax(0, 1fr);
     align-items: baseline;
@@ -793,6 +795,23 @@ a.chip {
       font-family: $font-sans;
       font-size: $text-sm;
     }
+
+    // A row's note under its gloss, quieter than it: a synonym's closeness ("= Interchangeable"), a
+    // look-alike's reason (a word's and a kanji's page, VocabEntryList.svelte).
+    > small {
+      grid-column: 3;
+      font-family: $font-sans;
+      font-size: $text-sm;
+      color: var(--tertiary);
+
+      @include narrow {
+        grid-column: 1 / -1;
+      }
+    }
+  }
+
+  li > div {
+    padding: $space-1 $space-half;
   }
 
   @include narrow {

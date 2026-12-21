@@ -5,6 +5,7 @@ import { keigoSet } from '@gokan/dataset-schema/testing/keigo';
 import { appLinkPlacements, sentence, vocabulary, wordText } from '../test/fixtures';
 import Localized from '../test/Localized.svelte';
 import type { ServedLocale } from '../lib/locale';
+import type { Lookalike } from '../lib/lookalikes';
 import type { VocabPageProps } from '../lib/pageProps';
 import { wordSynonyms } from '../lib/synonyms';
 import type { VocabSummary } from '../lib/types';
@@ -21,6 +22,7 @@ function props(n: number, chinese = false): VocabPageProps {
     return {
         vocab, orderStep: null, components: Array.from({ length: n }, (_, i) => word(`${i + 200}`)), parents: [], sentences: list,
         synonyms: wordSynonyms(vocab, () => true),
+        lookalikes: [],
         voice: null,
         ...(chinese ? {
             text: wordText(),
@@ -191,6 +193,45 @@ describe('VocabPage', () => {
     it("gives a synonym row its shared meanings as its gloss and its closeness as a note a search does not read", () => {
         const row = /<li><a [^>]*>100字<span>100よみ<\/span>(.*?)<\/a><\/li>/.exec(html('en', props(1)))?.[1];
         expect(row).toBe('<span lang="en">think</span><small lang="en">≈ Close in this sense</small>');
+    });
+
+    describe('Do not confuse with', () => {
+        // 意思's look-alikes: 意志 with a page in each language, 意図 with none in Chinese, 意味 with none at all.
+        const lookalikes: Lookalike[] = [
+            { row: { id: '1', word: '意志', reading: 'いし', gloss: 'will' }, linked: true, reason: [{ kind: 'kanji', other: '志', own: '思' }, { kind: 'sameSound', reading: 'いし' }, { kind: 'closeMeaning' }] },
+            { row: { id: '2', word: '意図', reading: 'いと', gloss: 'intention' }, linked: false, reason: [{ kind: 'kanji', other: '図', own: '思' }] },
+            { row: { id: '3', word: '意味', reading: 'いみ' }, linked: false, reason: [{ kind: 'kanji', other: '味', own: '思' }, { kind: 'closeSound' }] },
+            { row: { id: '4', word: '意見', reading: 'いけん', gloss: 'opinion' }, linked: true, reason: [{ kind: 'kanji', other: '見', own: '思' }] },
+        ];
+        const sectionIn = (body: string, title: string) => body.slice(body.indexOf(`<h2>${title}</h2>`), body.indexOf('</section>', body.indexOf(`<h2>${title}</h2>`)));
+
+        it('sits in Dict right after Closest synonyms, its first rows each saying why, the rest in a disclosure', () => {
+            const body = html('en', { ...props(2), lookalikes });
+            expect(body.indexOf('<h2>Closest synonyms</h2>')).toBeLessThan(body.indexOf('<h2>Do not confuse with</h2>'));
+            expect(body.indexOf('<h2>Do not confuse with</h2>')).toBeLessThan(body.indexOf('id="sentences"'));
+            const section = sectionIn(body, 'Do not confuse with');
+            expect(section).toContain('lang="ja">意志<span>いし</span><span lang="en">will</span><small lang="en"><span lang="ja">志</span> instead of <span lang="ja">思</span> · same sound <span lang="ja">いし</span> · close in meaning</small></a></li>');
+            expect(section).toMatch(/<summary>Show 1 more<\/summary>\s*<ul class="entry-list"><li><a [^>]*>意見/);
+        });
+
+        it('shows a word the page cannot link unlinked, with its gloss when the dictionary has one', () => {
+            const section = sectionIn(html('en', { ...props(0), lookalikes }), 'Do not confuse with');
+            expect(section).toContain('<li><div lang="ja">意図<span>いと</span><span lang="en">intention</span><small lang="en"><span lang="ja">図</span> instead of <span lang="ja">思</span></small></div></li>');
+            expect(section).toContain('<li><div lang="ja">意味<span>いみ</span><span lang="en"></span><small lang="en"><span lang="ja">味</span> instead of <span lang="ja">思</span> · similar sound</small></div></li>');
+        });
+
+        it("says its title and reasons in the Chinese catalog's words, a meaning with no Chinese text in English", () => {
+            // A row's gloss in the page's language, as lib/server/pages.ts adds it (inLanguageOf) to a word with a page in it.
+            const chinese = lookalikes.map((lookalike, index) => (index === 0 ? { ...lookalike, row: { ...lookalike.row, localGloss: '意志' } } : lookalike));
+            const section = sectionIn(html('zh-hans', { ...props(0, true), lookalikes: chinese }), '易混淆的词');
+            expect(section).toContain('意志<span>いし</span><span lang="zh-Hans">意志</span><small lang="zh-Hans"><span lang="ja">志</span> 而非 <span lang="ja">思</span> · 同音 <span lang="ja">いし</span> · 意思相近</small>');
+            expect(section).toContain('意図<span>いと</span><span lang="en">intention</span>');
+            expect(section).toContain('<summary>再显示 1 个</summary>');
+        });
+
+        it('has no section for a word with no look-alikes', () => {
+            expect(html('en', props(2))).not.toContain('Do not confuse with');
+        });
     });
 
     it("puts the romaji right after the primary reading, before the other readings (#278): 日本 にほん nihon also にっぽん", () => {

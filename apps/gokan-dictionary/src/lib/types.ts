@@ -9,6 +9,7 @@ import type {
 } from '@gokan/dataset-schema';
 import type { Definition, SourceRef, Translation } from '@gokan/dataset-schema/text';
 import type { DatasetLanguage, ServedLocale } from './locale';
+import type { LinkedText } from './messages';
 
 /** The site section a page belongs to, marked current in the header nav. */
 export type Section = 'vocab' | 'kanji' | 'grammar';
@@ -54,9 +55,10 @@ export interface VocabSummary {
     localGloss?: string;
     /**
      * A note after the gloss, in the page's language, that a section search does not read (a synonym's
-     * "= Interchangeable"). Never in the summaries index; added by the page that lists the word.
+     * "= Interchangeable", a look-alike's reason, its Japanese runs marked). Never in the summaries
+     * index; added by the page that lists the word.
      */
-    note?: string;
+    note?: LinkedText;
 }
 
 /**

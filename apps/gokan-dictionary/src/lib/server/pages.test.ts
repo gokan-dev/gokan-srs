@@ -603,7 +603,7 @@ describe('pagesOf: a locale other than English', () => {
 
     it('keeps English\'s word page as it was, but for its romaji: no text, no translations', async () => {
         const page = await pagesOf(memorySource(world).source, 'en').vocabPage('1589350');
-        expect(Object.keys(page.props).sort()).toEqual(['components', 'orderStep', 'parents', 'romaji', 'sentences', 'synonyms', 'vocab', 'voice']);
+        expect(Object.keys(page.props).sort()).toEqual(['components', 'lookalikes', 'orderStep', 'parents', 'romaji', 'sentences', 'synonyms', 'vocab', 'voice']);
     });
 
     it('gives a Chinese word page no romaji, and has no romaji page or sitemap entry', async () => {
@@ -612,6 +612,16 @@ describe('pagesOf: a locale other than English', () => {
         expect(await pages.pageEntries.romaji()).toEqual([]);
         expect(await pages.romajiSitemapPaths()).toEqual([]);
         await expect(pages.romajiPage('omou')).rejects.toBeInstanceOf(PageNotFound);
+    });
+
+    it('lists every look-alike, linking only those with a page: every word in English, a word with Chinese text in Chinese', async () => {
+        const lookalike = (id: string, w: string) => ({ id, w, r: 'かんがえる', look: 0.7, mixup: 0.8, route: 'reading' as const, kanji: ['思', '考'] as [string, string], f: 50 });
+        const thinker = vocabulary({ id: '1589350', lookalikes: [lookalike('1281390', '考える'), lookalike('9999999', '孝える')] });
+        const lookalikeWorld: World = { ...world, words: [thinker, kangaeru] };
+        const linked = (page: { props: { lookalikes: { row: { id: string }; linked: boolean }[] } }) => page.props.lookalikes.map(({ row, linked: isLinked }) => [row.id, isLinked]);
+        expect(linked(await pagesOf(memorySource(lookalikeWorld).source, 'en').vocabPage('1589350'))).toEqual([['1281390', true], ['9999999', false]]);
+        expect(linked(await pagesOf(memorySource(lookalikeWorld).source, 'zh-hans').vocabPage('1589350'))).toEqual([['1281390', false], ['9999999', false]]);
+        expect(linked(await pagesOf(memorySource({ ...lookalikeWorld, chinese: ['1589350', '1281390'] }).source, 'zh-hans').vocabPage('1589350'))).toEqual([['1281390', true], ['9999999', false]]);
     });
 
     it('lists only the synonyms with a page: every word in English, a word with Chinese text in Chinese', async () => {

@@ -13,6 +13,7 @@ import type { GrammarExampleRow, LevelPageGroup } from './grammarLevels';
 import type { VariantSibling } from './grammarVariants';
 import type { KanjiLevelRow } from './kanjiLevels';
 import type { KanjiRange, OrderStep, StepRange } from './kanjiOrders';
+import type { Lookalike } from './lookalikes';
 import type { WordSynonyms } from './synonyms';
 import type { GrammarSummary, SentenceTranslation, VocabSummary, WordText } from './types';
 
@@ -47,6 +48,11 @@ export interface VocabPageProps {
   sentences: Sentence[];
   /** Grouped by meaning, capped, only the words the page can link (lib/synonyms.ts). */
   synonyms: WordSynonyms;
+  /**
+   * Do not confuse with (#352): the word's look-alikes in the dataset's order (lib/lookalikes.ts),
+   * each linked only when the page can link it, its gloss in the page's language when it has one.
+   */
+  lookalikes: Lookalike[];
   /** On a page in another language: the word's text in it (shown renderings only). English's page has none. */
   text?: WordText;
   /** On a page in another language: each sentence's translation, by sentence id. */
@@ -142,6 +148,8 @@ export interface KanjiPageProps {
   kanji: Kanji;
   /** Every word containing the kanji, most frequent first. */
   words: VocabSummary[];
+  /** Do not confuse with (#352): the kanji's look-alikes in the dataset's order (lib/lookalikes.ts). */
+  lookalikes: Lookalike[];
   /** Every kanji with a page, so a component that is one (子 in 学) links to it. */
   kanjiWithPages: ReadonlySet<string>;
   /** Each learning order's length: a book position links to its range page when the book is an order. */

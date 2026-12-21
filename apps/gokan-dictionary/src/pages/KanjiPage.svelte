@@ -1,7 +1,8 @@
 <script lang="ts">
   import type { KanjiPageProps as Props } from '../lib/pageProps';
-  import { frequencyBand, isKanjiOrderId, kanjiBookPositions, kanjiGradeLabel, kunReadingLabel } from '@gokan/dataset-schema';
+  import { LOOKALIKES_SHOWN, frequencyBand, isKanjiOrderId, kanjiBookPositions, kanjiGradeLabel, kunReadingLabel } from '@gokan/dataset-schema';
   import type { KanjiBook } from '@gokan/dataset-schema';
+  import type { VocabSummary } from '../lib/types';
   import { stepHref } from '../lib/kanjiOrders';
   import { pageLocale } from './pageLocale';
   import PageLayout from './PageLayout.svelte';
@@ -14,7 +15,7 @@
 
   const { urls, messages } = pageLocale();
 
-  let { kanji, words, kanjiWithPages, orderLengths }: Props = $props();
+  let { kanji, words, lookalikes, kanjiWithPages, orderLengths }: Props = $props();
 
   /** This kanji's step on its range page, with the words it unlocks; none for a book that is not an order (Essential Kanji). */
   function rangeHref(book: KanjiBook, position: number): string | undefined {
@@ -34,6 +35,11 @@
   const anyLinked = $derived(courses.some(({ book, position }) => rangeHref(book, position) !== undefined));
   const band = $derived(frequencyBand(kanji.newspaperFrequency, 'kanji'));
   const hasDetails = $derived(kanji.readings.nanori.length > 0 || kanji.radical !== undefined);
+
+  // Do not confuse with (#352): each look-alike a row (its glyph, on readings, meanings), its reason line as its note.
+  const lookalikeEntries = $derived(lookalikes.map(({ row, reason }): VocabSummary => ({ ...row, note: messages.lookalikes.reason(reason) })));
+  const linkedLookalikes = $derived(new Set(lookalikes.filter(lookalike => lookalike.linked).map(lookalike => lookalike.row.id)));
+  const lookalikeHref = (entry: VocabSummary) => (linkedLookalikes.has(entry.id) ? urls.kanjiPath(entry.id) : undefined);
 
   /** The sections, in the app kanji page's names and order (DetailTabs). */
   const tabs = $derived([
@@ -89,6 +95,14 @@
               </li>
             {/each}
           </ul>
+        </section>
+      {/if}
+
+      <!-- After Components, before Common words, as the app's: rows, not tiles, since a tile has no room for the reason. -->
+      {#if lookalikeEntries.length > 0}
+        <section class="section">
+          <h2>{messages.lookalikes.title}</h2>
+          <VocabEntryList entries={lookalikeEntries} visible={LOOKALIKES_SHOWN} more={messages.lookalikes.showMore} href={lookalikeHref} />
         </section>
       {/if}
 
