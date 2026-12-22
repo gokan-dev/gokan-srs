@@ -1761,7 +1761,8 @@ const DRILL_FORM_NAME_ONCE = `(() => {
  * Problems with a sentence blank that carries a given word: the word wider than its field (1.78.0-rc.1:
  * the label widened the blank and the sentence broke mid-word around it; placed out of flow since, a
  * wider label would overlap the characters beside the blank), or the
- * word off its field's centre (1.78.0-rc.3: centred over the field and its "?", 10px to the right).
+ * word off its field's centre (1.78.0-rc.3: centred over the field and its "?", 10px to the right),
+ * or the word repeated inside the field as its placeholder, or a field not labelled with it (issue #354).
  */
 const GIVEN_BLANK_NO_WIDER = `(() => {
     const labels = [...document.querySelectorAll('form [data-given]')];
@@ -1775,6 +1776,10 @@ const GIVEN_BLANK_NO_WIDER = `(() => {
             problems.push('the given word is not over its field');
             continue;
         }
+        // The word is over the field, never repeated inside it, and named to a screen reader (issue #354).
+        if (input.placeholder) problems.push('the field repeats the given word as its placeholder ("' + input.placeholder + '")');
+        const word = label.querySelector('[lang="ja"]')?.textContent ?? '';
+        if (!(input.getAttribute('aria-label') ?? '').startsWith(word)) problems.push('the field is not labelled with its given word ' + word);
         const extra = label.getBoundingClientRect().width - input.getBoundingClientRect().width;
         if (extra > 1) problems.push('the given word is wider than its field by ' + Math.round(extra) + 'px');
         const centre = r => r.left + r.width / 2;
@@ -2028,7 +2033,7 @@ async function checkInflectionCards(chrome: Chrome, app: string, width: number, 
 
         await due(CONSTANTS.srs.grammar.drillReviewsBeforeSentence);
         await tab.goto(`${app}/grammar`, 'Translate into Japanese');
-        await tab.until(`document.querySelector('form input[placeholder]') !== null`, "the blank's given word", 10000);
+        await tab.until(`document.querySelector('form [data-given]') !== null`, "the blank's given word", 10000);
         await measure(tab, `${page}, the sentence card`, width);
         for (const problem of await tab.evaluate<string[]>(GIVEN_BLANK_NO_WIDER)) failures.push(`${width}px ${page}: ${problem}`);
         // Submitted empty: the answer is revealed in the blank.
@@ -2039,7 +2044,7 @@ async function checkInflectionCards(chrome: Chrome, app: string, width: number, 
         // Answered wrong: the learner's form stays in its field, the right one under it.
         await due(CONSTANTS.srs.grammar.drillReviewsBeforeSentence);
         await tab.goto(`${app}/grammar`, 'Translate into Japanese');
-        await tab.until(`document.querySelector('form input[placeholder]') !== null`, "the blank's given word", 10000);
+        await tab.until(`document.querySelector('form [data-given]') !== null`, "the blank's given word", 10000);
         // React reads its own value tracker: the native setter, then input, as typing sends it.
         await tab.evaluate<void>(`(() => {
             const el = document.querySelector('form p input');
