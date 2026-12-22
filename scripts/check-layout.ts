@@ -518,27 +518,30 @@ const DRILL_CHAPTER_PATH = '/grammar/chapters?chapter=n5-c16';
 const CHAPTER_DRILL_GAP = 8;
 
 /**
- * The chapter browser's "Drill the related points" stands apart from the expanded chapter's header
- * (the toggle's shaded block) by the group's spacing: flush against it, in dark its border touches
- * the header's tint and reads as part of it (PR 280, rc.16).
+ * The chapter browser's ways into practice ("Practice this chapter", issue #354, and "Drill the
+ * related points") stand apart from the expanded chapter's header (the toggle's shaded block) by
+ * the group's spacing: flush against it, in dark the first button's border touches the header's
+ * tint and reads as part of it (PR 280, rc.16).
  */
 async function checkChapterDrillGap(tab: Tab, app: string, width: number): Promise<void> {
     const page = `srs ${DRILL_CHAPTER_PATH}`;
     await tab.goto(`${app}${DRILL_CHAPTER_PATH}`, 'Giving a reason');
-    await tab.until(`document.querySelector('[data-chapter-drill] a') !== null`, 'the chapter\'s drill link', 10000);
+    await tab.until(`document.querySelector('[data-chapter-drill] a') !== null && document.querySelector('[data-chapter-practice] a[href*="/grammar/drill/practice/"]') !== null`, 'the chapter\'s practice and drill links', 10000);
     const gap = await tab.evaluate<number | null>(`(() => {
-        const wrapper = document.querySelector('[data-chapter-drill]');
+        const wrapper = document.querySelector('[data-chapter-practice]');
         const header = wrapper?.previousElementSibling;
         const link = wrapper?.querySelector('a');
         if (!header || !link) return null;
         return Math.round(link.getBoundingClientRect().top - header.getBoundingClientRect().bottom);
     })()`);
-    if (gap === null) failures.push(`${width}px ${page}: no chapter header before the drill link to measure`);
-    else if (gap < CHAPTER_DRILL_GAP) failures.push(`${width}px ${page}: "Drill the related points" sits ${gap}px under the chapter's header (at least ${CHAPTER_DRILL_GAP}px)`);
-    // The only way into a drill: tapped on a phone, so 44px there (32px from md, where a pointer clicks it).
+    if (gap === null) failures.push(`${width}px ${page}: no chapter header before the practice links to measure`);
+    else if (gap < CHAPTER_DRILL_GAP) failures.push(`${width}px ${page}: "Practice this chapter" sits ${gap}px under the chapter's header (at least ${CHAPTER_DRILL_GAP}px)`);
+    // The only ways into practice and a drill: tapped on a phone, so 44px there (32px from md, where a pointer clicks them).
     if (width < DESKTOP.width) {
-        const height = await tab.evaluate<number | null>(`(() => { const link = document.querySelector('[data-chapter-drill] a'); return link ? Math.round(link.getBoundingClientRect().height) : null; })()`);
-        if (height !== null && height < 44) failures.push(`${width}px ${page}: "Drill the related points" is ${height}px tall (at least 44px on a phone)`);
+        const heights = await tab.evaluate<number[]>(`[...document.querySelectorAll('[data-chapter-practice] a')].map(a => Math.round(a.getBoundingClientRect().height))`);
+        for (const height of heights) {
+            if (height < 44) failures.push(`${width}px ${page}: a chapter's practice or drill link is ${height}px tall (at least 44px on a phone)`);
+        }
     }
 }
 
