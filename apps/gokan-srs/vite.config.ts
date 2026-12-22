@@ -139,10 +139,11 @@ const publicPagesPlugin: Plugin = {
     },
 };
 
-// The shell's pre-paint tags, at the end of its <head> (every route's, and so the public pages'
-// files written from it): the theme class and the returning-learner class set before the first
-// paint, and the rule that hides `/`'s static welcome frame from a learner past setup
-// (utils/prePaint.utils.ts).
+// The shell's pre-paint tags (every route's, and so the public pages' files written from it): the
+// script first in its <head>, so it runs without waiting on a pending stylesheet, setting the theme
+// class and the returning-learner class before the first paint; the style last, after the app
+// stylesheet in source order, with the rule that hides `/`'s static welcome frame from a learner
+// past setup (utils/prePaint.utils.ts).
 const prePaintPlugin: Plugin = {
     name: 'gokan-pre-paint',
     transformIndexHtml: {
@@ -151,7 +152,7 @@ const prePaintPlugin: Plugin = {
             const prePaint = fileURLToPath(new URL('./src/utils/prePaint.utils.ts', import.meta.url));
             const { module } = await runnerImport<typeof import('./src/utils/prePaint.utils')>(prePaint, { configFile: false, logLevel: 'error' });
             return [
-                { tag: 'script', children: module.prePaintScript(), injectTo: 'head' },
+                { tag: 'script', children: module.prePaintScript(), injectTo: 'head-prepend' },
                 { tag: 'style', children: module.PRE_PAINT_STYLE, injectTo: 'head' },
             ];
         },
