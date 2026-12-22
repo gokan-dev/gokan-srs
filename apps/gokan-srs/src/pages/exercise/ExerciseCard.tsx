@@ -191,6 +191,26 @@ export function ExerciseCard({ api, onVocabClick }: ExerciseCardProps) {
             );
         }
 
+        case 'form-choice': {
+            const shown = exercise.point ?? point;
+            if (!shown) return null;
+            return (
+                <SentenceClozeCard
+                    api={api}
+                    sentence={exercise.sentence}
+                    header={(
+                        <>
+                            <GrammarCardHeader point={shown} memoryStrength={exercise.mode === 'drill' ? null : grammarStrength} answered={answered} />
+                            {/* Every option is the same word: the translation says which form is meant. The form is never named before answering, since its name would be the answer. */}
+                            <SentenceCue instruction="Choose what fits the sentence" english={exercise.sentence.sentence.en[0]?.text} />
+                        </>
+                    )}
+                    feedbackExtra={shown.usageNote && <UsageNote note={shown.usageNote} />}
+                    onVocabClick={onVocabClick}
+                />
+            );
+        }
+
         case 'conjugation': {
             const shown = exercise.point ?? point;
             if (!shown) return null;

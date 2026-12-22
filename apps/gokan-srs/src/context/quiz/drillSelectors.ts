@@ -28,7 +28,7 @@ export type DrillExercise = Extract<Exercise, { kind: 'grammar-choice' }> & { mo
  * (issue #354), which asks its point as a review would (a cloze, a choice, a conjugation),
  * in drill mode and naming its point.
  */
-export type DrillCard = Extract<Exercise, { kind: 'grammar-choice' | 'grammar-cloze' | 'conjugation' }> & { mode: 'drill'; point: DrillPointInfo };
+export type DrillCard = Extract<Exercise, { kind: 'grammar-choice' | 'form-choice' | 'grammar-cloze' | 'conjugation' }> & { mode: 'drill'; point: DrillPointInfo };
 
 export interface Drill {
     title: string;
@@ -429,6 +429,7 @@ async function practiceCardOf(point: GrammarPoint, progress: UserProgress | null
     switch (exercise.kind) {
         case 'grammar-cloze':
         case 'grammar-choice':
+        case 'form-choice':
         case 'conjugation':
             return { ...exercise, mode: 'drill', point: info };
         case 'study':
