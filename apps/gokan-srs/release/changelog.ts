@@ -19,7 +19,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     {
         version: '1.84.0',
         date: '2026-12-21',
-        summary: 'Look-alikes in the dictionary, and verb forms in romaji',
+        summary: 'Look-alikes in the dictionary, and shorter dictionary titles',
         changes: [
             { summary: 'Dictionary pages have shorter titles that fit in a search result, grammar points are described by their romaji and meaning, and a verb by its polite form too.', issue: 349 },
             { summary: 'The dictionary\'s kanji and word pages list the kanji and words easily confused with them, each with why.', issue: 352 },

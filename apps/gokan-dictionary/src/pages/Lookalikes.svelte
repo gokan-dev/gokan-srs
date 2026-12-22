@@ -22,18 +22,19 @@
 
   let { lookalikes, path }: Props = $props();
 
-  // Each row beside where it links, read off `linked` as the row is made, and a kanji's readings:
-  // shown each whole, breaking only after a 、 as its page's header does (`reading`, below). A word
-  // row's reading is shown as any list's.
-  const rows = $derived(new Map(lookalikes.map(({ row, reason, linked, readings }): [VocabSummary, { link: string | undefined; readings: string[] | undefined }] => [
-    { ...row, note: messages.lookalikes.reason(reason) },
+  // Each row's link, read off `linked` as the row is made, and a kanji's readings: shown each
+  // whole, breaking only after a 、 as its page's header does (`reading`, below). A word row's
+  // reading is shown as any list's. Keyed by id (unique within one section), so a list that copies
+  // its rows still finds them.
+  const entries = $derived(lookalikes.map(({ row, reason }): VocabSummary => ({ ...row, note: messages.lookalikes.reason(reason) })));
+  const byId = $derived(new Map(lookalikes.map(({ row, linked, readings }): [string, { link: string | undefined; readings: string[] | undefined }] => [
+    row.id,
     { link: linked ? path(row.id) : undefined, readings },
   ])));
-  const entries = $derived([...rows.keys()]);
-  const href = (entry: VocabSummary) => rows.get(entry)?.link;
+  const href = (entry: VocabSummary) => byId.get(entry.id)?.link;
 </script>
 
-{#snippet reading(entry: VocabSummary)}{@const readings = rows.get(entry)?.readings}{#if readings}<span><KanjiReadingList {readings} /></span>{:else if entry.reading}<span>{entry.reading}</span>{/if}{/snippet}
+{#snippet reading(entry: VocabSummary)}{@const readings = byId.get(entry.id)?.readings}{#if readings}<span><KanjiReadingList {readings} /></span>{:else if entry.reading}<span>{entry.reading}</span>{/if}{/snippet}
 
 {#if entries.length > 0}
   <section class="section">
