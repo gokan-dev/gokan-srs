@@ -245,7 +245,7 @@ function optionsOf(word: string, wordClass: ConjugationClass, form: ConjugationF
 }
 
 /** The inflection point that teaches a form of a kind of word, whose name names it. */
-export function formTaughtBy(kind: FormWordKind, key: FormKey): ConjugationForm | null {
+function formTaughtBy(kind: FormWordKind, key: FormKey): ConjugationForm | null {
     const entry = (Object.entries(ASKED) as [ConjugationForm, { kind: FormWordKind; key: FormKey }][])
         .find(([, asked]) => asked.kind === kind && asked.key === key);
     return entry?.[0] ?? null;
