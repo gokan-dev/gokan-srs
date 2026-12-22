@@ -184,6 +184,7 @@ const AppScreens: React.FC<{ setupLink: SetupLink }> = ({ setupLink }) => {
                                 <Route path="/grammar/drill/family/:familyId" element={<DrillScreen kind="family" />} />
                                 <Route path="/grammar/drill/chapter/:chapterId" element={<DrillScreen kind="chapter" />} />
                                 <Route path="/grammar/drill/point/:grammarId" element={<DrillScreen kind="point" />} />
+                                <Route path="/grammar/drill/practice/:chapterId" element={<DrillScreen kind="practice" />} />
                                 <Route path="/grammar/:grammarId" element={
                                     <GrammarDetailScreen />
                                 } />
