@@ -14,6 +14,7 @@ export * from './audio';
 export * from './clipPlayer';
 export * from './indexes';
 export * from './grammar';
+export * from './grammarLesson';
 export * from './media';
 export * from './tags';
 export * from './headword';
