@@ -2,6 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { DEFAULT_TITLE, PUBLIC_PATHS, isAboutPath, isWhatsNewPath, publicPageHeading, publicPageHtml, removeStaticRouteSeo, routeSeo } from './seo.utils';
 import { APP_HEADER_SPACE, BACK_ROW, WELCOME_HEADER_HEIGHT } from '../commons/layout';
+import { STATIC_FRAME_ATTRIBUTE } from './prePaint.utils';
 import html from '../../index.html?raw';
 import appSource from '../App.tsx?raw';
 import alsoInGokanSource from '../pages/setup/welcome/AlsoInGokan.tsx?raw';
@@ -248,6 +249,13 @@ describe('publicPageHtml', () => {
             }
             expect(publicPageHeading(path).above, path).toEqual(spaces);
         }
+    });
+
+    // A set-up learner gets the dashboard at `/`, not the welcome hero: its frame is marked so the
+    // shell's pre-paint rule hides it from them (review of rc.16). About is the same page for all.
+    it('marks only the homepage\'s frame as one a set-up learner never sees rendered', () => {
+        expect(crawled('/').page.querySelector('#root > div')?.hasAttribute(STATIC_FRAME_ATTRIBUTE)).toBe(true);
+        expect(crawled('/about').page.querySelector('#root > div')?.hasAttribute(STATIC_FRAME_ATTRIBUTE)).toBe(false);
     });
 
     it('drops About\'s no-JavaScript link to itself, and keeps the homepage\'s', () => {

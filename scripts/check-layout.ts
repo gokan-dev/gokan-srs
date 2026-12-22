@@ -29,6 +29,8 @@
  * - About before setup shows a visible dictionary link, in a footer aligned with the header;
  * - `/` and `/about`'s own files show their <h1> where the rendered page then draws it (320px and
  *   1280px, scripts blocked, then rendered: checkStaticHeadingPosition);
+ * - before the app runs, `/` hides its welcome <h1> from a learner with stored progress (not from a
+ *   visitor with only settings), and the page is painted in the stored or system theme (checkPrePaint);
  * - the update banner, shown by a server whose version.json names a newer version, has Reload and
  *   Dismiss at least 44px tall, like ResumeSessionBar in the same slot;
  * - setup's "Vocabulary order" heading and "Start learning" button sit within about two screens of
@@ -2489,6 +2491,51 @@ async function checkStaticHeadingPosition(chrome: Chrome, app: string): Promise<
 }
 
 /**
+ * The shell's pre-paint script (utils/prePaint.utils.ts) sets the theme and marks a learner with
+ * stored progress before the first paint: a set-up learner used to see `/`'s welcome heading under a
+ * blank header box before their dashboard replaced it, and on a dark theme the page drawn light first
+ * (review of rc.16). Each case loads a page with every script file blocked (the first paint, before the
+ * bundle runs; the inline script still runs) in its own storage and system theme.
+ */
+const PRE_PAINT_CASES: readonly { name: string; path: '/' | '/about'; stored: Record<string, string>; scheme: 'light' | 'dark'; heading: boolean; dark: boolean }[] = [
+    { name: 'a learner with progress in IndexedDB, dark theme stored', path: '/', stored: { [CONSTANTS.storage.progressInIndexedDbKey]: '1', [CONSTANTS.storage.themeStorageKey]: 'dark' }, scheme: 'light', heading: false, dark: true },
+    { name: 'a learner with progress in localStorage', path: '/', stored: { [CONSTANTS.storage.progressStorageKey]: '{}' }, scheme: 'light', heading: false, dark: false },
+    // QuizProvider saves the default settings on a first visit, before setup: still a visitor.
+    { name: 'a visitor with only settings stored, on a dark system', path: '/', stored: { [CONSTANTS.storage.settingsStorageKey]: '{}' }, scheme: 'dark', heading: true, dark: true },
+    { name: 'a learner with progress, on About (the same page for all)', path: '/about', stored: { [CONSTANTS.storage.progressInIndexedDbKey]: '1' }, scheme: 'light', heading: true, dark: false },
+];
+const PRE_PAINT_STATE = `(() => {
+    const h1 = document.querySelector('#root h1');
+    return { heading: h1 !== null && h1.getClientRects().length > 0, dark: document.documentElement.classList.contains('dark'), background: getComputedStyle(document.body).getPropertyValue('--background').trim() };
+})()`;
+async function firstPaint(chrome: Chrome, url: string, stored: Record<string, string>, scheme: 'light' | 'dark'): Promise<{ heading: boolean; dark: boolean; background: string; ran: boolean }> {
+    const tab = await chrome.openTab(375, 812);
+    await tab.colorScheme(scheme);
+    await tab.beforeEachDocument(`for (const [key, value] of Object.entries(${JSON.stringify(stored)})) localStorage.setItem(key, value);`);
+    await tab.blockUrls(['*.js']);
+    // Not goto: a hidden heading leaves no visible text to wait for.
+    await tab.evaluate<void>(`void (location.href = ${JSON.stringify(url)})`);
+    await tab.until(`location.href === ${JSON.stringify(url)} && document.readyState === 'complete'`, `${url} loaded`);
+    const state = await tab.evaluate<{ heading: boolean; dark: boolean; background: string }>(PRE_PAINT_STATE);
+    const ran = await tab.evaluate<boolean>(`document.querySelector('#root header') !== null`);
+    await tab.close();
+    return { ...state, ran };
+}
+async function checkPrePaint(chrome: Chrome, app: string): Promise<void> {
+    const light = await firstPaint(chrome, `${app}/`, {}, 'light');
+    if (!light.heading) failures.push(`375px srs /: a fresh visitor's first paint shows no <h1> (scripts blocked)`);
+    if (light.dark) failures.push(`375px srs /: a fresh visitor on a light system is painted dark (scripts blocked)`);
+    for (const { name, path, stored, scheme, heading, dark } of PRE_PAINT_CASES) {
+        const page = `375px srs ${path}, ${name}`;
+        const state = await firstPaint(chrome, `${app}${path}`, stored, scheme);
+        if (state.ran) failures.push(`${page}: the app rendered with its scripts blocked, so the first paint was not measured`);
+        else if (state.heading !== heading) failures.push(`${page}: its first paint ${state.heading ? 'shows' : 'hides'} the static <h1>, it should ${heading ? 'show' : 'hide'} it (prePaint.utils.ts)`);
+        if (state.dark !== dark || (dark && state.background === light.background)) failures.push(`${page}: its first paint is ${state.dark ? 'dark' : 'light'} (background ${state.background}), it should be ${dark ? 'dark' : 'light'} before the app runs (prePaint.utils.ts)`);
+        checked++;
+    }
+}
+
+/**
  * A dictionary link with a count ("Start after step 103") opens setup with that order and count
  * in view (initialOnboardingStep, issue 243): the count sits under the method cards, below every
  * phone's first screen, and some 1,500px down for an order behind "More methods", so setup scrolls
@@ -4122,6 +4169,7 @@ try {
     await desktop.close();
     await checkWelcomeDesktop(chrome, `http://127.0.0.1:${srs.port}`);
     await checkStaticHeadingPosition(chrome, `http://127.0.0.1:${srs.port}`);
+    await checkPrePaint(chrome, `http://127.0.0.1:${srs.port}`);
     for (const { width, height } of SETUP_LINK_SCREENS) await checkSetupLinkCount(chrome, `http://127.0.0.1:${srs.port}`, width, height);
     for (const { width, height } of VIEWPORTS) {
         const tab = await chrome.openTab(width, height);

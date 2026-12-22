@@ -1,6 +1,7 @@
 import { DICTIONARY_BASE_PATH } from '@gokan/dataset-schema';
 import { APP_HEADER_SPACE, BACK_ROW, HERO_HEADING, HERO_TOP, PAGE_TITLE, WELCOME_COLUMN, WELCOME_HEADER_HEIGHT, pageFrame } from '../commons/layout';
 import { WHATS_NEW } from './navigation.utils';
+import { STATIC_FRAME_ATTRIBUTE } from './prePaint.utils';
 
 /**
  * What a route tells search engines: index it under its own URL, defer to the dictionary page
@@ -33,6 +34,11 @@ export interface PublicPageHeading {
     frame: string;
     /** The classes of each empty box the static copy reserves above the heading, top first. */
     above: readonly string[];
+    /**
+     * Whether only a visitor before setup sees this page rendered: a set-up learner gets the
+     * dashboard at `/`, so the static frame is hidden for them before it paints (prePaint.utils.ts).
+     */
+    onlyBeforeSetup: boolean;
 }
 
 /** A public page: what it says in search results and previews, and the <h1> its page renders. */
@@ -54,12 +60,12 @@ const PUBLIC_PAGES: Record<PublicPath, PublicPage> = {
     '/': {
         title: 'Gokan: Japanese vocabulary for the kanji you know (free SRS)',
         description: 'Free spaced repetition for Japanese vocabulary that follows your kanji book: KKLC, RTK, Kanji in Context and more. Learn the words you can now read. No account.',
-        heading: { text: 'Japanese vocabulary for the kanji you know', className: HERO_HEADING, frame: `${WELCOME_COLUMN} ${HERO_TOP}`, above: [WELCOME_HEADER_HEIGHT] },
+        heading: { text: 'Japanese vocabulary for the kanji you know', className: HERO_HEADING, frame: `${WELCOME_COLUMN} ${HERO_TOP}`, above: [WELCOME_HEADER_HEIGHT], onlyBeforeSetup: true },
     },
     '/about': {
         title: 'About Gokan: why I built it',
         description: 'Why I built Gokan, what it does, and where its data comes from.',
-        heading: { text: 'About Gokan SRS', className: PAGE_TITLE, frame: pageFrame('narrow'), above: [APP_HEADER_SPACE, BACK_ROW] },
+        heading: { text: 'About Gokan SRS', className: PAGE_TITLE, frame: pageFrame('narrow'), above: [APP_HEADER_SPACE, BACK_ROW], onlyBeforeSetup: false },
     },
 };
 
@@ -130,10 +136,11 @@ export function publicPageHtml(shell: string, path: string, origin: string): str
     html = replaceOnce(html, /<h1>[^<]*<\/h1>\s*/, '', '<noscript> h1');
     // A reader without JavaScript on About is not sent to the page it is on.
     if (path === '/about') html = replaceOnce(html, /\s*<p>\s*<a href="\/about">[^<]*<\/a>\s*<\/p>/, '', '<noscript> link to /about');
-    const { text, className, frame, above } = page.heading;
+    const { text, className, frame, above, onlyBeforeSetup } = page.heading;
     // The boxes hold no text: the file still says one thing for a crawler, its <h1>.
     const spacers = above.map(classes => `<div aria-hidden="true" class="${escapeHtml(classes)}"></div>`).join('');
-    return replaceOnce(html, '<div id="root">', `<div id="root">\n    <div class="${escapeHtml(frame)}">${spacers}<h1 class="${escapeHtml(className)}">${escapeHtml(text)}</h1></div>`, '#root');
+    const marker = onlyBeforeSetup ? ` ${STATIC_FRAME_ATTRIBUTE}` : '';
+    return replaceOnce(html, '<div id="root">', `<div id="root">\n    <div class="${escapeHtml(frame)}"${marker}>${spacers}<h1 class="${escapeHtml(className)}">${escapeHtml(text)}</h1></div>`, '#root');
 }
 
 /**
