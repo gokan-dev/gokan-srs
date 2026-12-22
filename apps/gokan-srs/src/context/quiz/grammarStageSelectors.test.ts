@@ -11,6 +11,7 @@ import {
     selectGrammarStage,
     selectSettledChapterIds,
     stageCandidates,
+    stageChapterOf,
     type GrammarCurriculum,
 } from './grammarStageSelectors';
 
@@ -38,6 +39,23 @@ const lapsed = (grammarId: string): GrammarProgress => grammarProgress({
 const chapter = (id: string, points: string[]): GrammarChapter => ({ id, title: `Title of ${id}`, summary: '', jlptLevel: 5, points });
 const chapters = [chapter('c1', ['a1', 'a2']), chapter('c2', ['b1', 'b2']), chapter('c3', ['c1p', 'c2p'])];
 const curriculum: GrammarCurriculum = { chapters, isTeachable: () => true };
+
+describe('stageChapterOf', () => {
+    it('names a point\'s chapter by its place in the teaching order', () => {
+        expect(stageChapterOf(chapters, 'b2')).toEqual({ id: 'c2', number: 2, title: 'Title of c2' });
+        expect(stageChapterOf(chapters, 'nowhere')).toBeUndefined();
+    });
+
+    it('names a point listed twice by its first chapter, as the plan\'s block for it', () => {
+        const twice = [chapter('c1', ['a1', 'x']), chapter('c2', ['x', 'b1'])];
+        expect(stageChapterOf(twice, 'x')).toEqual({ id: 'c1', number: 1, title: 'Title of c1' });
+        const plan = planGrammarSession(['x', 'b1'], { chapters: twice, isTeachable: () => true }, [], 10);
+        expect(plan.blocks).toEqual([
+            { chapter: stageChapterOf(twice, 'x'), ids: ['x'] },
+            { chapter: stageChapterOf(twice, 'b1'), ids: ['b1'] },
+        ]);
+    });
+});
 
 describe('selectSettledChapterIds', () => {
     it('settles a chapter whose every point holds', () => {

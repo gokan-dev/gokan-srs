@@ -7,13 +7,13 @@ import {
     selectNextGrammarSessionPreview,
     selectSolvedPairs,
     computeConjugationPlan,
-    collectActionableGrammarIds,
     selectGrammarSessionStats,
     selectChapterEndFocusIds,
     selectNewlyCompletedChapterIds,
     computeGrammarChapterProgress,
     describeHubChapter,
 } from './grammarSelectors';
+import { collectActionableGrammarIds } from './grammarStageSelectors';
 import type { QuizState } from './quizReducer';
 import type { UserProgress } from '../../models/user.model';
 import type { GrammarChapter, GrammarContrastIndex, GrammarExample, GrammarPoint, GrammarVariantGroupIndex, Vocabulary } from '@gokan/dataset-schema';

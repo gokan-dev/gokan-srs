@@ -24,8 +24,6 @@ import { firstStepOf, type FirstStep } from '../../utils/firstStep.utils';
 import { hasKanji } from '../../utils/kanji.utils';
 import { collectActionableGrammarIds, planGrammarSessionAt, stageCandidates, type GrammarCurriculum } from './grammarStageSelectors';
 
-export { collectActionableGrammarIds };
-
 /** Grammar has no kanji-gated learning step, so 'learn-kanji' never applies here. */
 // 'session-complete' is excluded alongside 'learn-kanji': grammar's session cap
 // (CONSTANTS.srs.grammar.sessionCap, issue #354) only bounds the staged plan, and

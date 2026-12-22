@@ -25,6 +25,18 @@ export interface GrammarStageChapter {
     title: string;
 }
 
+/**
+ * A point's chapter as a stage names it (the first chapter that lists it), or undefined when
+ * it is in none. The one way a stage finds a point's chapter: the session's plan and a point
+ * learned during the session (which joins its chapter's block) name it alike.
+ */
+export function stageChapterOf(chapters: readonly GrammarChapter[], grammarId: string): GrammarStageChapter | undefined {
+    const index = chapters.findIndex(chapter => chapter.points.includes(grammarId));
+    if (index < 0) return undefined;
+    const { id, title } = chapters[index];
+    return { id, number: index + 1, title };
+}
+
 /** One stage of a session: the mix (`chapter: null`) or one unsettled chapter's due points. */
 export interface GrammarSessionBlock {
     chapter: GrammarStageChapter | null;
@@ -75,20 +87,18 @@ export function planGrammarSession(
 
     const { chapters } = curriculum;
     const settled = selectSettledChapterIds(chapters, grammarQueue, curriculum.isTeachable);
-    const chapterOf = new Map<string, number>();
-    chapters.forEach((chapter, i) => chapter.points.forEach(id => { if (!chapterOf.has(id)) chapterOf.set(id, i); }));
+    const stageOf = new Map(actionable.map(id => [id, stageChapterOf(chapters, id)]));
 
-    const due = new Set(actionable);
     const mixed = actionable.filter(id => {
-        const i = chapterOf.get(id);
-        return i === undefined || settled.has(chapters[i].id);
+        const chapter = stageOf.get(id);
+        return !chapter || settled.has(chapter.id);
     });
-    const blocks: GrammarSessionBlock[] = chapters
-        .map((chapter, i) => ({
-            chapter: { id: chapter.id, number: i + 1, title: chapter.title },
-            ids: chapter.points.filter(id => due.has(id) && chapterOf.get(id) === i),
-        }))
-        .filter(block => block.ids.length > 0 && !settled.has(block.chapter.id));
+    const blocks: GrammarSessionBlock[] = chapters.flatMap(({ id: chapterId, points }) => {
+        if (settled.has(chapterId)) return [];
+        const ids = points.filter(id => stageOf.get(id)?.id === chapterId);
+        const chapter = ids.length > 0 ? stageOf.get(ids[0]) : undefined;
+        return chapter ? [{ chapter, ids }] : [];
+    });
 
     const kept = mixed.slice(0, cap);
     let room = cap - kept.length;

@@ -19,10 +19,9 @@ import {
     selectNewlyCompletedChapterIds,
     describeHubChapter,
     type HubChapterStatus,
-    collectActionableGrammarIds,
     computeBlankPlan,
 } from './grammarSelectors';
-import { planGrammarSessionAt, selectGrammarStage, type GrammarCurriculum, type GrammarStage, type GrammarStageChapter } from './grammarStageSelectors';
+import { collectActionableGrammarIds, planGrammarSessionAt, selectGrammarStage, stageChapterOf, type GrammarCurriculum, type GrammarStage } from './grammarStageSelectors';
 import { grammarExercise } from '../../services/exercise/builders';
 import { useExerciseTurn } from './useExerciseTurn';
 import { useSessionLifecycle } from './useSessionLifecycle';
@@ -315,7 +314,7 @@ export function useGrammarOrchestration(state: QuizState, dispatch: Dispatch<Qui
             if (firstStepOf(state.progress).grammarUnstarted) trackEvent({ name: 'grammar_opened', data: {} });
             dispatch({
                 type: 'GRAMMAR_INTRO_CHOICE', choice, grammarId: grammarPoint.id, grammarPoint, insertionFraction: Math.random(),
-                chapter: stageChapterOf(curriculum ?? null, grammarPoint.id),
+                chapter: curriculum ? stageChapterOf(curriculum.chapters, grammarPoint.id) : undefined,
             });
         },
 
@@ -388,11 +387,4 @@ export function useGrammarOrchestration(state: QuizState, dispatch: Dispatch<Qui
         pendingGrammarChapterLesson: pendingChapterLesson,
         grammarStage,
     };
-}
-
-/** A point's chapter as a stage names it, or undefined when it is in none. */
-function stageChapterOf(curriculum: GrammarCurriculum | null, grammarId: string): GrammarStageChapter | undefined {
-    const index = curriculum?.chapters.findIndex(c => c.points.includes(grammarId)) ?? -1;
-    const chapter = curriculum?.chapters[index];
-    return chapter ? { id: chapter.id, number: index + 1, title: chapter.title } : undefined;
 }
