@@ -1,3 +1,4 @@
+import { FORMALITY_LABEL } from "../../utils/grammarFormality.utils";
 import { useMemo, useState } from "react";
 import { usePersistControls, usePersistedControlsSnapshot } from "../../hooks/usePersistedControls";
 import { Link } from "react-router-dom";
@@ -33,11 +34,6 @@ const AXIS_LABEL: Record<GrammarAxis, string> = {
     'variant': 'Interchangeable',
 };
 
-const FORMALITY_LABEL: Record<string, string> = {
-    'casual': 'Casual', 'neutral': 'Neutral', 'polite': 'Polite',
-    'formal': 'Formal', 'very-formal-literary': 'Literary',
-};
-
 const LEVELS = [5, 4, 3, 2, 1];
 const STATUSES: GrammarStatusFilter[] = ['all', 'new', 'learning', 'mastered'];
 const SORTS = Object.keys(GRAMMAR_SORT_LABEL) as GrammarSort[];
@@ -67,7 +63,7 @@ function datasetLine(row: GrammarBrowseRow): string {
         row.id,
         KIND_LABEL[row.kind]?.quiz,
         row.derives,
-        row.formalityLevel ? FORMALITY_LABEL[row.formalityLevel] ?? row.formalityLevel : null,
+        row.formalityLevel ? FORMALITY_LABEL[row.formalityLevel] : null,
         row.axis ? AXIS_LABEL[row.axis] : null,
         row.variantOf ? `${row.variantRelation ?? 'variant'} of ${row.variantOf}` : null,
         row.orderIndex !== null ? `#${row.orderIndex + 1} in order` : (row.variantOf ? null : 'not introduced'),

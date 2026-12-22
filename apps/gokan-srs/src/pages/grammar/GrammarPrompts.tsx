@@ -1,3 +1,4 @@
+import { FORMALITY_LABEL, type GrammarFormality } from "../../utils/grammarFormality.utils";
 import type { ReactNode } from "react";
 import { ArrowDown } from "lucide-react";
 import type { GrammarContrastCase, GrammarPoint } from "@gokan/dataset-schema";
@@ -16,22 +17,6 @@ const SITUATION_CUE: ExerciseCue = 'Choose what fits the situation best';
 // The grammar activity's prompts: what each of its exercises shows above the answer.
 // The answering itself (inputs, hints, feedback) is the shared card's.
 
-/**
- * Register hint shown while the question is still open. Deliberately the
- * STRUCTURED formalityLevel and not the free-text usageNote: the note names the
- * form on 37 of 379 points ("...ないです instead of ません. (どこへも variant.)"),
- * which handed the learner the answer. A label drawn from a fixed vocabulary
- * cannot leak it, while still disambiguating which register is being asked for -
- * which is what #42 needed the note for in the first place.
- */
-const FORMALITY_HINT: Record<string, string> = {
-    'casual': 'Casual',
-    'neutral': 'Neutral',
-    'polite': 'Polite',
-    'formal': 'Formal',
-    'very-formal-literary': 'Literary',
-};
-
 interface GrammarCardHeaderProps {
     point: Pick<GrammarPoint, 'id' | 'jlptLevel'>;
     /** Null shows no ring: a drill's card moves no mastery. */
@@ -39,7 +24,7 @@ interface GrammarCardHeaderProps {
     /** The point's page is a spoiler until the card is answered (see PointLink). */
     answered: boolean;
     /** The register of the form shown, when the card asks for one. */
-    formalityLevel?: string;
+    formalityLevel?: GrammarFormality;
     /** Which of the point's equivalent forms this card drills. */
     realization?: GrammarBlankPlan['realization'];
     children?: ReactNode;
@@ -53,9 +38,10 @@ export function GrammarCardHeader({ point, memoryStrength, answered, formalityLe
             <div className="mb-4">
                 <div className="flex items-center justify-center gap-2">
                     <JlptChip level={point.jlptLevel} />
-                    {formalityLevel && FORMALITY_HINT[formalityLevel] && (
+                    {/* The structured formality, never the free-text usage note, which names the form on some points and would hand over the answer (#42). */}
+                    {formalityLevel && (
                         <span className="text-xs font-gothic text-secondary border border-divider rounded px-2 py-0.5">
-                            {FORMALITY_HINT[formalityLevel]}
+                            {FORMALITY_LABEL[formalityLevel]}
                         </span>
                     )}
                     {realization && realization.total > 1 && realization.metAnother && (

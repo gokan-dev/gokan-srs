@@ -1,25 +1,22 @@
-import { Fragment } from "react";
+import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import type { GrammarChapter, GrammarPoint } from "@gokan/dataset-schema";
-import { CardSection } from "../../components/ui/CardSection";
+import { grammarHeading, type GrammarChapter, type GrammarPoint } from "@gokan/dataset-schema";
 import { JlptChip } from "../../components/JlptChip";
 import { MasteryRing } from "../../components/MasteryRing";
+import { MixedText } from "../../components/MixedText";
 import { IntroCardShell } from "../../components/IntroCardShell";
-import { GrammarDifferentiator } from "../../components/GrammarDifferentiator";
 import { GrammarContrastCard } from "../../components/GrammarContrastCard";
 import { GrammarService } from "../../services/grammar.service";
 import { useQuiz } from "../../context/useQuiz";
 import { useAsyncData } from "../../hooks/useAsyncData";
 import { useIntroducedGrammarIds } from "../../hooks/useIntroducedGrammarIds";
 import { grammarPath } from "../../utils/navigation.utils";
-import { ArrowRight } from "lucide-react";
-import { InflectedForm } from "../../components/quiz/InflectedForm";
-import { selectSolvedPairs } from "../../context/quiz/grammarSelectors";
-import type { ConjugationPair } from "../../context/quiz/grammarReducer";
-import { stemChange } from "../../utils/stemEnding.utils";
+import { GrammarFormation } from "./GrammarFormation";
+import { GrammarSameMeaning } from "./GrammarSameMeaning";
+import { GrammarExampleList } from "./GrammarExampleList";
 
-/** Solved pairs on an inflection point's intro card: one per word class first, enough to see the change. */
-const INTRO_PAIRS = 3;
+/** The examples a lesson shows under "In a sentence": two or three short ones are enough to see the point at work. */
+const INTRO_EXAMPLES = 3;
 
 interface GrammarIntroCardProps {
     grammarPoint: GrammarPoint;
@@ -27,132 +24,78 @@ interface GrammarIntroCardProps {
     onSkip: () => void;
 }
 
-export function GrammarIntroCard({ grammarPoint, onLearn, onSkip }: GrammarIntroCardProps) {
-    const { currentGrammarProgress } = useQuiz();
-    const chapter: GrammarChapter | null = useAsyncData(grammarPoint.id, () => GrammarService.loadChapterFor(grammarPoint.id)).data ?? null;
-
-    const knownIds = useIntroducedGrammarIds();
-    // An inflection point is shown by example first (issue #279): solved pairs from its own
-    // drill, laid out as the drill lays them, the formation under them as their caption.
-    const pairs = useAsyncData(
-        grammarPoint.kind === 'inflection' ? `intro-pairs:${grammarPoint.id}` : null,
-        async () => selectSolvedPairs((await GrammarService.loadConjugations())[grammarPoint.id]?.items ?? [], INTRO_PAIRS),
-    ).data ?? [];
-
-    // Where this point sits in its chapter. Worth showing because a chapter is
-    // the unit that carries the lesson - "2 of 9 in the register ladder" tells
-    // the learner more than the point alone does.
-    const positionInChapter = chapter
-        ? chapter.points.indexOf(grammarPoint.id) + 1
-        : 0;
-    const isChapterOpener = positionInChapter === 1;
-
+/** A lesson's section: its heading as a label, its content under it. */
+function LessonSection({ title, children }: { title: string; children: ReactNode }) {
     return (
-        <IntroCardShell onLearn={onLearn} onSkip={onSkip} learnLabel="Learn this grammar point">
-            <CardSection>
-                <div className="flex justify-end mb-2">
-                    <MasteryRing memoryStrength={currentGrammarProgress?.entry.memoryStrength ?? 0} size={40} />
-                </div>
-
-                {chapter && (
-                    <div className="text-center mb-3">
-                        <p className="type-label">
-                            {chapter.title}
-                            {chapter.points.length > 1 && (
-                                <span className="text-tertiary normal-case tracking-normal">
-                                    {" "}· {positionInChapter} of {chapter.points.length}
-                                </span>
-                            )}
-                        </p>
-                    </div>
-                )}
-
-                <div className="text-center">
-                    <div className="flex justify-center mb-3">
-                        <JlptChip level={grammarPoint.jlptLevel} />
-                    </div>
-                    <h2 className="text-primary font-mincho text-2xl leading-snug">
-                        <Link to={grammarPath(grammarPoint.id)} className="hover:underline">
-                            {grammarPoint.title}
-                        </Link>
-                    </h2>
-                    {grammarPoint.romaji && (
-                        <div className="text-tertiary font-gothic text-sm mt-1">
-                            {grammarPoint.romaji}
-                        </div>
-                    )}
-                </div>
-            </CardSection>
-
-            {/* The chapter's own summary, shown once when its first point comes
-                up - this is where a chapter gets to explain why its members sit
-                together, which a per-point explanation cannot do. */}
-            {chapter && isChapterOpener && (
-                <CardSection>
-                    <div className="rounded-md border border-accent/20 bg-accent/5 px-4 py-3">
-                        <p className="type-label mb-1">
-                            New chapter
-                        </p>
-                        <p className="text-primary font-sans text-sm leading-relaxed">
-                            {chapter.summary}
-                        </p>
-                    </div>
-                </CardSection>
-            )}
-
-            <CardSection>
-                <div className="text-center font-sans text-base text-primary leading-relaxed">
-                    {grammarPoint.shortExplanation}
-                </div>
-            </CardSection>
-
-            <CardSection>
-                <div className="rounded-md border border-divider bg-feedback-background px-4 py-3 text-center">
-                    {pairs.length > 0 && <SolvedPairs pairs={pairs} />}
-                    <p className={`type-label mb-1 ${pairs.length > 0 ? 'mt-3' : ''}`}>
-                        Formation
-                    </p>
-                    <p className="text-primary font-gothic text-sm">
-                        {grammarPoint.formation}
-                    </p>
-                </div>
-            </CardSection>
-
-            {/* Guarded rather than letting the component return null, so an
-                unfamilied point doesn't leave an empty bordered section behind. */}
-            {grammarPoint.family && grammarPoint.family.relatedPoints.length > 0 && (
-                <CardSection>
-                    <GrammarDifferentiator point={grammarPoint} knownIds={knownIds} />
-                </CardSection>
-            )}
-
-            {/* Situational "which one, and when" lesson - shown only when this
-                point is the focus of a contrast whose siblings are already known
-                (issue #62). Rendered unwrapped (it returns null when there's
-                nothing ready) so it never leaves an empty CardSection behind. */}
-            <GrammarContrastCard pointId={grammarPoint.id} knownIds={knownIds} />
-        </IntroCardShell>
+        <section className="mb-10">
+            <h3 className="type-label mb-4">{title}</h3>
+            {children}
+        </section>
     );
 }
 
 /**
- * Dictionary form → form, one row each, the changed endings underlined in both, each with
- * its reading as furigana (a learner who knows 20 words reads 飲む here, as the drill shows it
- * a screen later). A long form wraps in its cell on a phone.
+ * A grammar point's lesson, the first time it comes up (issue #361, the layout approved on its
+ * mockups), in this order: the chapter, on its first point only; the name of the form, its
+ * pattern under it; the meaning; how to form it; the point in a sentence; the points with the
+ * same meaning, or how it differs; then Skip and Learn. Left-aligned, so the steps and paragraphs
+ * read as text.
  */
-export function SolvedPairs({ pairs }: { pairs: ConjugationPair[] }) {
+export function GrammarIntroCard({ grammarPoint, onLearn, onSkip }: GrammarIntroCardProps) {
+    const { currentGrammarProgress } = useQuiz();
+    const chapter: GrammarChapter | null = useAsyncData(grammarPoint.id, () => GrammarService.loadChapterFor(grammarPoint.id)).data ?? null;
+    const knownIds = useIntroducedGrammarIds();
+    const heading = grammarHeading(grammarPoint);
+    const position = chapter ? chapter.points.indexOf(grammarPoint.id) + 1 : 0;
+
     return (
-        <div lang="ja" data-solved-pairs className="inline-grid grid-cols-[auto_auto_auto] items-center gap-x-3 gap-y-2 max-w-full font-mincho text-xl text-primary leading-loose">
-            {pairs.map(pair => {
-                const change = stemChange(pair.lemma, pair.target);
-                return (
-                    <Fragment key={`${pair.lemma}:${pair.target}`}>
-                        <span className="text-right"><InflectedForm written={pair.lemma} reading={pair.lemmaReading} ending={change.lemmaEnding} tone="text-tertiary" /></span>
-                        <ArrowRight className="w-4 h-4 text-tertiary" aria-hidden="true" />
-                        <span className="text-left"><InflectedForm written={pair.target} reading={pair.targetReading} ending={change.formEnding} tone="text-tertiary" /></span>
-                    </Fragment>
-                );
-            })}
-        </div>
+        <IntroCardShell onLearn={onLearn} onSkip={onSkip} learnLabel="Learn this grammar point">
+            {/* The chapter explains why its points sit together, so it opens its first point's lesson, never the middle of one. */}
+            {chapter && position === 1 && (
+                <div className="pb-8 mb-8 border-b border-divider" data-chapter-intro>
+                    <p className="type-meta">New chapter{chapter.points.length > 1 ? ` · 1 of ${chapter.points.length}` : ''}</p>
+                    <h3 className="type-subsection mt-1"><MixedText text={chapter.title} /></h3>
+                    <p className="type-support leading-relaxed mt-2"><MixedText text={chapter.summary} /></p>
+                </div>
+            )}
+
+            <div className="mb-10 flex items-start justify-between gap-4">
+                <div className="min-w-0">
+                    <JlptChip level={grammarPoint.jlptLevel} />
+                    <h2 className={`text-2xl text-primary leading-snug mt-3 break-words ${heading.pattern ? 'font-serif' : 'font-mincho'}`} lang={heading.pattern ? undefined : 'ja'}>
+                        <Link to={grammarPath(grammarPoint.id)} className="hover:underline">
+                            {heading.pattern ? <MixedText text={heading.title} /> : heading.title}
+                        </Link>
+                    </h2>
+                    {heading.pattern && <p className="font-sans text-base text-secondary mt-1 break-words"><MixedText text={heading.pattern} /></p>}
+                </div>
+                <MasteryRing memoryStrength={currentGrammarProgress?.entry.memoryStrength ?? 0} size={40} />
+            </div>
+
+            <p className="type-body mb-10"><MixedText text={grammarPoint.shortExplanation} /></p>
+
+            <GrammarFormation point={grammarPoint} frame={content => <LessonSection title="How to form it">{content}</LessonSection>} />
+
+            {grammarPoint.examples.length > 0 && (
+                <LessonSection title="In a sentence">
+                    <GrammarExampleList examples={grammarPoint.examples.slice(0, INTRO_EXAMPLES).map(example => ({ example, source: 'curated' }))} plain />
+                </LessonSection>
+            )}
+
+            <GrammarSameMeaning
+                point={grammarPoint}
+                frame={(title, content) => (
+                    <section className="pt-8 border-t border-divider" data-same-meaning-section>
+                        <h3 className="type-subsection mb-3">{title}</h3>
+                        {content}
+                    </section>
+                )}
+            />
+
+            {/* Which one to reach for in a situation, once the points it is told apart from are known (issue #62). */}
+            <div className="mt-8 empty:hidden">
+                <GrammarContrastCard pointId={grammarPoint.id} knownIds={knownIds} />
+            </div>
+        </IntroCardShell>
     );
 }

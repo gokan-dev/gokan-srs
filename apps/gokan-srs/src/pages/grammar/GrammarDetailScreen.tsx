@@ -1,3 +1,4 @@
+import { FORMALITY_LABEL } from "../../utils/grammarFormality.utils";
 import { useMemo, useState, type ReactNode } from "react";
 import { Link, useParams } from 'react-router-dom';
 import type { GrammarChapter, GrammarExample, GrammarPoint } from "@gokan/dataset-schema";
@@ -49,14 +50,6 @@ const KIND_LABELS: Record<NonNullable<GrammarPoint['kind']>, string> = {
     'construction': 'Construction',
     'inflection': 'Inflection',
     'lexical': 'Lexical',
-};
-
-const FORMALITY_LABELS: Record<NonNullable<GrammarPoint['formalityLevel']>, string> = {
-    'casual': 'Casual',
-    'neutral': 'Neutral',
-    'polite': 'Polite',
-    'formal': 'Formal',
-    'very-formal-literary': 'Very formal / literary',
 };
 
 interface ChapterLocation {
@@ -139,7 +132,7 @@ function GrammarPage({ point, chapterLocation, mined, examplesSettled, hasVarian
             chips={<JlptChip level={point.jlptLevel} />}
             facts={(
                 <>
-                    {point.formalityLevel && <DetailField compact label="Formality">{FORMALITY_LABELS[point.formalityLevel]}</DetailField>}
+                    {point.formalityLevel && <DetailField compact label="Formality">{FORMALITY_LABEL[point.formalityLevel]}</DetailField>}
                     {chapterLocation && (
                         <DetailField compact label="Position">
                             <Link to={grammarChapterPath(chapterLocation.chapter.id)} className="text-accent hover:underline">

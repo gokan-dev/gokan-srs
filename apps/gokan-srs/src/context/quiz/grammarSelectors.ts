@@ -423,16 +423,6 @@ export function selectModelPair(pointId: string, items: ConjugationDrillItem[], 
 }
 
 /**
- * Up to `count` solved pairs of a point, one per word class first (書く, 食べる, する),
- * in the dataset's order: the intro card's examples of what the point does.
- */
-export function selectSolvedPairs(items: ConjugationDrillItem[], count: number): ConjugationPair[] {
-    const firstOfClass = items.filter((item, i) => items.findIndex(other => other.wordClass === item.wordClass) === i);
-    const rest = items.filter(item => !firstOfClass.includes(item));
-    return [...firstOfClass, ...rest].slice(0, count).map(pairOf);
-}
-
-/**
  * Builds the drill plan for an `inflection` point - a point whose identity is a
  * derivation (て-form, causative, passive), so there is no invariant marker for
  * the cloze quiz to blank.

@@ -5,7 +5,6 @@ import {
     cueFormLabel,
     selectCurrentGrammarProgress,
     selectNextGrammarSessionPreview,
-    selectSolvedPairs,
     computeConjugationPlan,
     selectGrammarSessionStats,
     selectChapterEndFocusIds,
@@ -1468,12 +1467,6 @@ describe('computeConjugationPlan / computeBlankPlan for inflection points', () =
 
         const later = await computeConjugationPlan(tePoint, CONSTANTS.srs.grammar.modelPairReviews);
         expect(later!.conjugation!.model).toBeUndefined();
-    });
-
-    it('picks solved pairs for the intro card, one per word class first', () => {
-        const items = [...conjugations['n5-046'].items];
-        expect(selectSolvedPairs(items, 2).map(p => p.lemma)).toEqual(['飲む', 'する']);
-        expect(selectSolvedPairs(items, 3).map(p => p.lemma)).toEqual(['飲む', 'する', '書く']);
     });
 
     it('picks deterministically for a turn, and cycles across reviews', async () => {

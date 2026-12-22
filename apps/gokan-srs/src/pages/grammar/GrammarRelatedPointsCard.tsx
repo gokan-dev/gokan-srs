@@ -1,9 +1,7 @@
 import { useState } from "react";
 import type { GrammarPoint } from "@gokan/dataset-schema";
-import { GrammarDifferentiator } from "../../components/GrammarDifferentiator";
 import { StatusDot } from "../../components/StatusDot";
 import { useQuiz } from "../../context/useQuiz";
-import { useIntroducedGrammarIds } from "../../hooks/useIntroducedGrammarIds";
 import { grammarLearningStatus } from "../../utils/learningStatus.utils";
 import { GrammarService } from "../../services/grammar.service";
 import { RelatedEntriesCard, type RelatedEntry } from "../../components/RelatedEntriesCard";
@@ -19,14 +17,13 @@ const INITIAL_COUNT = 5;
 
 /**
  * "Similar grammar": the point's near-synonym family (same core idea at a
- * different formality or nuance). What separates them (GrammarDifferentiator,
- * inline) comes first, then the points themselves with the learner's status.
+ * different formality or nuance), with the learner's status. What the ones that mean the
+ * same differ by is the Point tab's (GrammarSameMeaning).
  * Realization variants (the SAME point written differently) are a different
  * relationship, in GrammarVariantsCard.
  */
 export function GrammarRelatedPointsCard({ point }: Props) {
     const { state } = useQuiz();
-    const knownIds = useIntroducedGrammarIds();
     // Expansion belongs to one point: keyed by it, so another point's card starts collapsed.
     const [expandedFor, setExpandedFor] = useState<string | null>(null);
     const isExpanded = expandedFor === point.id;
@@ -60,7 +57,6 @@ export function GrammarRelatedPointsCard({ point }: Props) {
     return (
         <RelatedEntriesCard
             title="Similar grammar"
-            intro={<GrammarDifferentiator point={point} knownIds={knownIds} inline />}
             headerLink={hasContrasts && familyId ? { to: grammarFamilyPath(familyId), label: "Compare when to use each" } : undefined}
             sections={[{ entries }]}
             isExpandable={isExpandable}
