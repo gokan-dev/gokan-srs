@@ -182,7 +182,6 @@ export function GrammarBrowseScreen() {
                 || row.shortExplanation.toLowerCase().includes(q)
                 || (row.usageNote ?? '').toLowerCase().includes(q)
                 || (row.familyName ?? '').toLowerCase().includes(q)
-                || row.formation.toLowerCase().includes(q)
             );
         });
         return sortGrammarRows(rows, sort, progressById, state.settings);
@@ -258,7 +257,7 @@ export function GrammarBrowseScreen() {
                     type="text"
                     value={query}
                     onChange={e => setQuery(e.target.value)}
-                    placeholder="Search title, romaji, explanation or formation"
+                    placeholder="Search title, romaji or explanation"
                     aria-label="Search grammar points"
                     className="w-full bg-surface border border-divider rounded-md px-3 py-2 text-base md:text-sm font-sans text-primary placeholder:text-input-placeholder outline-none focus:border-accent"
                 />

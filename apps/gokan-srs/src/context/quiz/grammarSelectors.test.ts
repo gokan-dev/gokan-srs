@@ -11,6 +11,7 @@ import {
     selectNewlyCompletedChapterIds,
     computeGrammarChapterProgress,
     describeHubChapter,
+    choiceDistractors,
 } from './grammarSelectors';
 import { collectActionableGrammarIds } from './grammarStageSelectors';
 import type { QuizState } from './quizReducer';
@@ -2412,8 +2413,8 @@ describe('a point picked among the forms it is confused with (issue #238)', () =
             }],
         });
     }
-    const sibling = (id: string, marker: string, formation: string): GrammarPoint => makeGrammarPoint({
-        id, title: `～${marker}`, formation,
+    const sibling = (id: string, marker: string, plainFormation: string): GrammarPoint => makeGrammarPoint({
+        id, title: `～${marker}`, formation: `${plainFormation} (template)`, plainFormation,
         examples: [{
             jp: `雨${marker}行く。`, romaji: '', en: '', patternWordIndices: [1],
             words: [{ surface: '雨', vocabId: null }, { surface: marker, vocabId: null }, { surface: '行く', vocabId: null }, { surface: '。', vocabId: null }],
@@ -2491,5 +2492,18 @@ describe('a point picked among the forms it is confused with (issue #238)', () =
     it('stays typed when the sentence rules nothing out', async () => {
         const plan = (await computeBlankPlan(point(undefined), introduced('n1-101', 'n1-102'), 1))!;
         expect(plan.choice).toBeUndefined();
+    });
+});
+
+describe('choiceDistractors (issue 361)', () => {
+    const withMarker = (id: string, marker: string, extra: Partial<GrammarPoint>): GrammarPoint => makeGrammarPoint({
+        id, title: `～${marker}`, formation: `Noun + ${marker} (template)`, ...extra,
+        examples: [{ jp: `雨${marker}`, romaji: '', en: '', patternWordIndices: [1], words: [{ surface: '雨', vocabId: null }, { surface: marker, vocabId: null }] }],
+    });
+
+    it('says what a wrong option attaches to from its plain formation, never the formation template', () => {
+        const [withPlain, without] = [withMarker('a', 'であれ', { plainFormation: 'Noun + であれ' }), withMarker('b', 'にしろ', {})];
+        const notes = Object.fromEntries(choiceDistractors('と', [withPlain, without], 'seed').map(d => [d.text, d.note]));
+        expect(notes).toEqual({ であれ: 'attaches as: Noun + であれ', にしろ: '' });
     });
 });
