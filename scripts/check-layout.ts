@@ -1244,7 +1244,7 @@ const DUE_NOW_COUNT = `(document.body.innerText.match(/Due now/g) ?? []).length`
  */
 async function checkGrammarDueOnce(tab: Tab, app: string, width: number): Promise<void> {
     const page = `srs /grammar/${GRAMMAR_POINT}, due`;
-    await tab.goto(`${app}/grammar/${GRAMMAR_POINT}`, 'Formation');
+    await tab.goto(`${app}/grammar/${GRAMMAR_POINT}`, 'Meaning');
     if (await tab.evaluate<boolean>(`[...document.querySelectorAll('button')].some(el => el.textContent.trim() === 'Learn this grammar point')`)) {
         await tab.click('Learn this grammar point');
         try {
@@ -1257,7 +1257,7 @@ async function checkGrammarDueOnce(tab: Tab, app: string, width: number): Promis
     await tab.goto(`${app}/vocab`, 'Vocabulary');
     await new Promise(resolve => setTimeout(resolve, 1000));
     await tab.evaluate<void>(makeDue(GRAMMAR_ENTRY, GRAMMAR_POINT));
-    await tab.goto(`${app}/grammar/${GRAMMAR_POINT}`, 'Formation');
+    await tab.goto(`${app}/grammar/${GRAMMAR_POINT}`, 'Meaning');
     if (width < FULL_PAGE_WIDTH && !(await openWordTab(tab, page, width, 'Study'))) return;
     try {
         await tab.until(`[...document.querySelectorAll('h2, h3')].some(el => el.textContent.trim() === 'Your study') && document.body.innerText.includes('Due now')`, 'Your study on a due grammar point', 10000);
@@ -1900,23 +1900,23 @@ const PAIRS_WITHIN_COLUMNS = `(() => {
 })()`;
 
 /**
- * Problems with the intro card's solved pairs: the grid, or an ending in it, past its box's
- * content edge (an ending kept whole in an auto column cannot shrink, so a long one would push
- * the grid past the card on a phone).
+ * Problems with the intro card's steps (issue #361): the steps, a word of them or an ending in
+ * one, past the lesson's content edge (a word is kept on one line, so a long one would push past
+ * the card on a phone).
  */
-const SOLVED_PAIRS_WITHIN_BOX = `(() => {
-    const grid = document.querySelector('[data-solved-pairs]');
-    if (!grid) return ['no solved pairs on the intro card ([data-solved-pairs])'];
-    const box = grid.parentElement;
+const STEPS_WITHIN_CARD = `(() => {
+    const steps = document.querySelector('[data-formation-steps]');
+    if (!steps) return ['no steps on the intro card ([data-formation-steps])'];
+    const box = steps.parentElement;
     const problems = [];
-    if (box.scrollWidth > box.clientWidth) problems.push('the pairs box overflows by ' + (box.scrollWidth - box.clientWidth) + 'px');
+    if (steps.scrollWidth > steps.clientWidth) problems.push('the steps overflow by ' + (steps.scrollWidth - steps.clientWidth) + 'px');
     const rect = box.getBoundingClientRect();
     const style = getComputedStyle(box);
-    const left = rect.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft);
-    const right = rect.right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight);
-    for (const el of [grid, ...grid.querySelectorAll('span.underline')]) {
+    const left = rect.left + parseFloat(style.paddingLeft);
+    const right = rect.right - parseFloat(style.paddingRight);
+    for (const el of steps.querySelectorAll('span.inline-flex, span.underline')) {
         for (const r of el.getClientRects()) {
-            if (r.right > right + 0.5 || r.left < left - 0.5) problems.push((el === grid ? 'the pairs grid' : 'the ending ' + el.textContent) + ' runs ' + Math.round(Math.max(r.right - right, left - r.left)) + 'px past its box');
+            if (r.right > right + 0.5 || r.left < left - 0.5) problems.push((el.classList.contains('underline') ? 'the ending ' : 'the word ') + el.textContent + ' runs ' + Math.round(Math.max(r.right - right, left - r.left)) + 'px past the card');
         }
     }
     return problems;
@@ -1928,7 +1928,7 @@ async function learnGrammarPoint(tab: Tab, app: string, point: string): Promise<
     await tab.click('I already know some kanji');
     await tab.until(`document.body.innerText.includes('Kanji learning method')`, 'the setup screen');
     await tab.click('Start learning');
-    await tab.goto(`${app}/grammar/${point}`, 'Formation');
+    await tab.goto(`${app}/grammar/${point}`, 'Meaning');
     await tab.click('Learn this grammar point');
     await tab.until(`!document.body.innerText.includes('Not in your study yet')`, 'the grammar point in study', 5000);
 }
@@ -1956,7 +1956,7 @@ const unintroduceGrammar = (id: string) => `(async () => {
 
 /**
  * The point with the longest changed ending (longestEndingPoint: ませんでした, seven kana), on a
- * phone: its drill's two pairs, asked and answered, and its intro card's solved pairs stay inside
+ * phone: its drill's two pairs, asked and answered, and its intro card's steps stay inside
  * their box and columns (1.78.0-rc.4: an ending kept whole at any length ran about 30px past a
  * 320px column). An ending this long breaks only at its middle; one within ENDING_KEPT_WHOLE never breaks.
  */
@@ -1982,11 +1982,11 @@ async function checkLongestEnding(chrome: Chrome, app: string, width: number, he
         // Last: an unintroduced point's record is left as the intro card reads it.
         await makeGrammarDue(tab, app, id, 0);
         await tab.evaluate<void>(unintroduceGrammar(id));
-        await tab.goto(`${app}/grammar`, 'Formation');
-        await tab.until(`document.querySelector('[data-solved-pairs]') !== null`, "the intro card's solved pairs", 10000);
+        await tab.goto(`${app}/grammar`, 'How to form it');
+        await tab.until(`document.querySelector('[data-formation-steps]') !== null`, "the intro card's steps", 10000);
         await measure(tab, `${page}, the intro card`, width);
-        for (const problem of await tab.evaluate<string[]>(SOLVED_PAIRS_WITHIN_BOX)) failures.push(`${width}px ${page}, the intro card: ${problem}`);
-        for (const problem of await tab.evaluate<string[]>(endingLines('[data-solved-pairs]'))) failures.push(`${width}px ${page}, the intro card: ${problem}`);
+        for (const problem of await tab.evaluate<string[]>(STEPS_WITHIN_CARD)) failures.push(`${width}px ${page}, the intro card: ${problem}`);
+        for (const problem of await tab.evaluate<string[]>(endingLines('[data-formation-steps]'))) failures.push(`${width}px ${page}, the intro card: ${problem}`);
     } catch (error) {
         failures.push(`${width}px ${page}: ${error instanceof Error ? error.message : String(error)}`);
     } finally {
@@ -2320,7 +2320,7 @@ async function checkDetailFullPages(tab: Tab, app: string): Promise<void> {
             if (glyph === '一') await checkNameReadingsUnbroken(tab, `srs /kanji/${glyph}, full page`, width);
         }
         for (const id of DETAIL_GRAMMAR) {
-            await tab.goto(`${app}/grammar/${id}`, 'Formation');
+            await tab.goto(`${app}/grammar/${id}`, 'Meaning');
             await tab.until(`document.querySelector(${JSON.stringify(GRAMMAR_PAGE.settled)}) !== null`, `the examples on /grammar/${id}`, 10000);
             await checkFullPage(tab, `srs /grammar/${id}`, width, id === GRAMMAR_POINT ? GRAMMAR_FULL_SECTIONS : ['point', 'examples'], GRAMMAR_PAGE);
         }
@@ -2328,7 +2328,7 @@ async function checkDetailFullPages(tab: Tab, app: string): Promise<void> {
     await tab.resize(DESKTOP.width, DESKTOP.height);
     await tab.goto(`${app}/kanji/${encodeURIComponent('一')}#words`, 'Meanings');
     await checkLanding(tab, 'srs /kanji/一#words', DESKTOP.width, 'words', KANJI_PAGE);
-    await tab.goto(`${app}/grammar/${GRAMMAR_POINT}#examples`, 'Formation');
+    await tab.goto(`${app}/grammar/${GRAMMAR_POINT}#examples`, 'Meaning');
     await checkLanding(tab, `srs /grammar/${GRAMMAR_POINT}#examples`, DESKTOP.width, 'examples', GRAMMAR_PAGE);
     await tab.resize(FULL_PAGE_WIDTH, DESKTOP.height);
     await checkGrammarDueOnce(tab, app, FULL_PAGE_WIDTH);
@@ -2352,7 +2352,7 @@ async function checkDetailTabPages(tab: Tab, app: string, width: number): Promis
     }
     for (const id of DETAIL_GRAMMAR) {
         const page = `srs /grammar/${id}`;
-        await tab.goto(`${app}/grammar/${id}`, 'Formation');
+        await tab.goto(`${app}/grammar/${id}`, 'Meaning');
         await measure(tab, page, width, PAGE_TABS);
         await checkTabRowBleed(tab, page, width);
         if (!(await openWordTab(tab, page, width, 'Examples'))) continue;
@@ -4264,7 +4264,7 @@ try {
         await tab.until(`document.querySelector('[data-kanji-reading]') !== null`, "the Kanji tab's readings", 10000);
         await measure(tab, `srs /vocab/${HYPHEN_KUN_WORD}, kanji tab`, width);
         await checkKanjiReadingsUnbroken(tab, `srs /vocab/${HYPHEN_KUN_WORD}, kanji tab`, width);
-        await tab.goto(`${app}/grammar/${GRAMMAR_POINT}`, 'Formation');
+        await tab.goto(`${app}/grammar/${GRAMMAR_POINT}`, 'Meaning');
         await measure(tab, `srs /grammar/${GRAMMAR_POINT}`, width, PLAY_BUTTONS);
         await checkSentencePlayButtons(tab, `srs /grammar/${GRAMMAR_POINT}`, width);
         await checkExamplesUnruled(tab, `srs /grammar/${GRAMMAR_POINT}`, width);
