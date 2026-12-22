@@ -111,15 +111,15 @@ export function GrammarDifferentiator({ point, knownIds, inline = false }: Props
                                     {FORMALITY_LABEL[p.formalityLevel!]}
                                 </span>
                                 <span className={isThis
-                                    ? "font-mincho text-primary font-semibold"
-                                    : "font-mincho text-primary"}>
+                                    ? "min-w-0 font-mincho text-primary font-semibold"
+                                    : "min-w-0 font-mincho text-primary"}>
                                     {p.title}
                                 </span>
                                 {isThis && (
-                                    <span className="font-sans text-xs text-accent">this one</span>
+                                    <span className="shrink-0 whitespace-nowrap font-sans text-xs text-accent">this one</span>
                                 )}
                                 {isKnown && (
-                                    <span className="type-meta">already learned</span>
+                                    <span className="shrink-0 whitespace-nowrap type-meta">already learned</span>
                                 )}
                             </li>
                         );

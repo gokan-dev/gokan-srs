@@ -4,6 +4,8 @@ import { GrammarService } from './grammar.service';
 import { CONSTANTS } from '../commons/constants';
 import type { GrammarProgress } from '../models/grammar.model';
 import { grammarProgress, srsEntry } from '../test/fixtures';
+import type { GrammarConjugationIndex, GrammarKindIndex, GrammarTeachingOrder } from '@gokan/dataset-schema';
+import { englishFiles, publishedFiles } from '../test/datasetFiles';
 
 const makeProgress = (overrides: Partial<GrammarProgress> = {}): GrammarProgress => grammarProgress({
     introductionAt: new Date('2026-06-01T00:00:00Z'),
@@ -501,5 +503,44 @@ describe('GrammarSRSService gates inflection points on DATA, not on kind', () =>
 
         expect(count).toBe(2);
         expect(candidates).toHaveLength(count);
+    });
+});
+
+describe('GrammarSRSService on the published teaching order: points added behind a learner', () => {
+    // The three points the grammar revamp added at N4 (the potential, たら, なら) sit in chapters a
+    // learner who started earlier may already be past. They are met next, each with the rest of
+    // its own chapter, and the learner then goes on from where they were, not from those chapters.
+    const ADDED = ['n4-906', 'n4-907', 'n4-908'];
+
+    beforeEach(async () => {
+        const files = publishedFiles(import.meta.glob(
+            '../../dataset/compiled/{grammar,text/en/grammar}/{index/teaching-order,index/kinds,conjugations}.json',
+            { eager: true, import: 'default' },
+        ));
+        const english = await englishFiles<unknown>(files);
+        vi.spyOn(GrammarService, 'loadTeachingOrder').mockResolvedValue(english['grammar/index/teaching-order.json'] as GrammarTeachingOrder);
+        vi.spyOn(GrammarService, 'loadKinds').mockResolvedValue(english['grammar/index/kinds.json'] as GrammarKindIndex);
+        vi.spyOn(GrammarService, 'loadConjugations').mockResolvedValue(english['grammar/conjugations.json'] as GrammarConjugationIndex);
+    });
+
+    it('introduces them next, a chapter at a time, then goes on past where the learner was', async () => {
+        const order = (await GrammarService.loadTeachingOrder())!;
+        const chapterOf = (id: string) => order.chapters.find(c => c.points.includes(id))!;
+        const lastAdded = order.chapters.indexOf(chapterOf('n4-908'));
+        const nextChapter = order.chapters[lastAdded + 1];
+        // A learner who has met everything up to the chapter after the last one added, but not them.
+        const met = order.chapters.slice(0, lastAdded + 1).flatMap(c => c.points).filter(id => !ADDED.includes(id));
+        const queue = met.map(id => makeProgress({ grammarId: id }));
+        const advance = async () => {
+            const batch = await GrammarSRSService.getNextCandidates(queue, 20);
+            queue.push(...batch.map(id => makeProgress({ grammarId: id })));
+            return batch;
+        };
+
+        expect((await GrammarSRSService.getCurrentChapter(queue))?.id).toBe(chapterOf('n4-906').id);
+        expect(await advance()).toEqual(['n4-906']);
+        expect(await advance()).toEqual(['n4-907', 'n4-908']);
+        expect((await GrammarSRSService.getCurrentChapter(queue))?.id).toBe(nextChapter.id);
+        expect((await advance())[0]).toBe(nextChapter.points[0]);
     });
 });
