@@ -2374,6 +2374,79 @@ describe('an inflection point asked inside a sentence (issue #236)', () => {
     });
 });
 
+describe('an inflection point picked among its own forms (issue #358)', () => {
+    const point: GrammarPoint = {
+        id: 'n5-902',
+        title: '{verb} ました',
+        name: 'Polite past',
+        jlptLevel: 5,
+        kind: 'inflection' as const,
+        shortExplanation: '', longExplanation: '', formation: '',
+        examples: [],
+    };
+    const item = { vocabId: 'v1', lemma: '飲む', lemmaReading: 'のむ', target: '飲みました', targetReading: 'のみました', wordClass: 'godan' as const };
+    const sentence: GrammarExample = {
+        jp: '昨日、本を読みました。', romaji: '', en: 'I read a book yesterday.',
+        patternWordIndices: [4],
+        host: { wordIndices: [4], lemma: '読む', reading: 'よみました' },
+        words: [
+            { surface: '昨日', vocabId: null },
+            { surface: '、', vocabId: null },
+            { surface: '本', vocabId: null },
+            { surface: 'を', vocabId: null },
+            { surface: '読みました', vocabId: 'v-yomu', reading: 'よみました', baseForm: '読む' },
+            { surface: '。', vocabId: null },
+        ],
+    };
+    const { drillReviewsBeforeSentence } = CONSTANTS.srs.grammar;
+
+    beforeEach(() => {
+        vi.spyOn(GrammarService, 'loadConjugations').mockResolvedValue({
+            'n5-902': { form: 'masu-past', formLabel: 'polite past', items: [item] },
+            'n5-901': { form: 'masu', formLabel: 'polite', items: [item] },
+        });
+        vi.spyOn(GrammarService, 'loadGrammarPoints').mockResolvedValue([{ ...point, id: 'n5-901', name: 'Polite form (ます-form)' }]);
+        vi.spyOn(GrammarService, 'loadMinedExamples').mockResolvedValue([sentence]);
+        vi.spyOn(VocabularyService, 'loadVocab').mockResolvedValue(makeVocab({
+            id: 'v-yomu', writtenForm: { kanji: '読む', alternatives: [], containedKanji: ['読'] }, reading: { primary: 'よむ', alternatives: [] },
+            senses: [{ pos: ['v5m'], glosses: ['to read'], misc: { rawTags: [] }, related: { compounds: [] } }],
+        }));
+    });
+
+    it('asks every other sentence review, the same verb in the forms it is confused with', async () => {
+        const typed = (await computeBlankPlan(point, null, drillReviewsBeforeSentence))!;
+        expect(typed.formChoice).toBeUndefined();
+        const plan = (await computeBlankPlan(point, null, drillReviewsBeforeSentence + 1))!;
+        expect(plan.formChoice).toBe(true);
+        expect(plan.blankWordSpans).toEqual([[4]]);
+        expect(plan.slots[0].choices?.map(c => c.text).sort()).toEqual(['読みます', '読みません', '読みませんでした', '読みました'].sort());
+        expect(gradePlan(plan, ['読みました']).overall).toBe('correct');
+        expect(gradePlan(plan, ['読みます']).overall).toBe('wrong');
+    });
+
+    it('names every option\'s form as its lesson does, with what it means', async () => {
+        const plan = (await computeBlankPlan(point, null, drillReviewsBeforeSentence + 1))!;
+        const notes = Object.fromEntries((plan.slots[0].choices ?? []).map(c => [c.text, c.note]));
+        expect(notes['読みました']).toBe('Polite past: read');
+        expect(notes['読みます']).toBe('Polite form (ます-form): reads');
+        expect(notes['読みません']).toBe("Polite negative: doesn't read");
+        expect(notes['読みませんでした']).toBe("Polite past negative: didn't read");
+    });
+
+    it('is a form choice card, its translation in front of the learner', async () => {
+        const plan = (await computeBlankPlan(point, null, drillReviewsBeforeSentence + 1))!;
+        const exercise = grammarExercise(point, plan);
+        expect(exercise.kind).toBe('form-choice');
+        expect(exercise.cue.sentence).toBe('I read a book yesterday.');
+    });
+
+    it('stays on the typed sentence when no sentence carries one', async () => {
+        vi.spyOn(GrammarService, 'loadMinedExamples').mockResolvedValue([{ ...sentence, host: { ...sentence.host!, lemma: '詠む' } }]);
+        const plan = (await computeBlankPlan(point, null, drillReviewsBeforeSentence + 1))!;
+        expect(plan.formChoice).toBeUndefined();
+    });
+});
+
 describe('formSpellings', () => {
     const item = (target: string, alternatives: string[]) => ({ vocabId: 'v', lemma: '', lemmaReading: '', target, targetReading: '', alternatives, wordClass: 'godan' as const });
     const hanasu: InflectableWord = { written: ['話す'], readings: ['はなす'], classes: ['godan'] };
