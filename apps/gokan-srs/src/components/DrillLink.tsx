@@ -17,15 +17,24 @@ import { buttonClassName } from "./ui/buttonStyles";
  * short label is the same on every row, so it is named for its point (`name`, the header's
  * wording): a screen reader's list of links tells the drills apart.
  */
-export function DrillLink({ set, label, className = "", fallback = null, ...variant }: { set: DrillSet; label: string; className?: string; fallback?: ReactNode } & ({ text?: false } | { text: true; name: string })) {
-    const text = variant.text === true;
-    const path = drillPath(set);
-    const available = useAsyncData(path, () => hasDrill(set));
+export function DrillLink({ set, label, className = "", fallback = null, ...variant }: { set: DrillSet; label: string; className?: string; fallback?: ReactNode } & DrillLinkVariant) {
+    const available = useAsyncData(drillPath(set), () => hasDrill(set));
     if (available.status === 'ready' && !available.data) return fallback;
     if (!available.data) return null;
+    return <DrillButton set={set} label={label} className={className} {...variant} />;
+}
+
+type DrillLinkVariant = { text?: false } | { text: true; name: string };
+
+/**
+ * The link alone, for a place that has already asked `hasDrill` (a chapter's practice block,
+ * which shows its note only once a link is known to be there).
+ */
+export function DrillButton({ set, label, className = "", ...variant }: { set: DrillSet; label: string; className?: string } & DrillLinkVariant) {
+    const text = variant.text === true;
     return (
         <Link
-            to={path}
+            to={drillPath(set)}
             aria-label={variant.text ? variant.name : undefined}
             className={text
                 // 44px tall on phones, as every small action (PlayButton), 32px from md.

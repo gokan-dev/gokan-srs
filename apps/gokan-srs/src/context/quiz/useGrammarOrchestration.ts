@@ -19,9 +19,9 @@ import {
     selectNewlyCompletedChapterIds,
     describeHubChapter,
     type HubChapterStatus,
-    collectActionableGrammarIds,
     computeBlankPlan,
 } from './grammarSelectors';
+import { collectActionableGrammarIds, planGrammarSessionAt, selectGrammarStage, stageChapterOf, type GrammarCurriculum, type GrammarStage } from './grammarStageSelectors';
 import { grammarExercise } from '../../services/exercise/builders';
 import { useExerciseTurn } from './useExerciseTurn';
 import { useSessionLifecycle } from './useSessionLifecycle';
@@ -33,6 +33,8 @@ export interface GrammarActions {
     saveGrammarIntroChoice: (grammarPoint: GrammarPoint, choice: 'learn' | 'skip') => void;
     /** Acknowledges the shown end-of-chapter review step, so it doesn't re-fire. */
     dismissGrammarChapterLesson: (chapterId: string) => void;
+    /** Continues past the pause between the mix and the chapter blocks (issue #354). */
+    continueGrammarStage: () => void;
 }
 
 /** The end-of-chapter review step's content, once a chapter completes and has anchored lessons - see selectChapterEndFocusIds. */
@@ -95,6 +97,23 @@ export function useGrammarOrchestration(state: QuizState, dispatch: Dispatch<Qui
         return () => { cancelled = true; };
     }, [pageRendered, state.progress]);
 
+    // The chapters a session is staged by (issue #354): loaded once, before a session starts,
+    // so the session and the hub preview plan the same stages. Null when the teaching order
+    // cannot be loaded (the session is then one interleaved review), undefined until known.
+    const [curriculum, setCurriculum] = useState<GrammarCurriculum | null | undefined>(undefined);
+
+    useEffect(() => {
+        if (!pageRendered) return;
+        let cancelled = false;
+        void (async () => {
+            const teachingOrder = await GrammarService.loadTeachingOrder();
+            const isTeachable = teachingOrder ? await GrammarSRSService.buildTeachabilityFilter() : null;
+            if (cancelled) return;
+            setCurriculum(teachingOrder && isTeachable ? { chapters: teachingOrder.chapters, isTeachable } : null);
+        })();
+        return () => { cancelled = true; };
+    }, [pageRendered]);
+
     // End-of-chapter review step: once every teachable point in a chapter has
     // been introduced, its anchored contrast lessons (lesson.taughtInChapterId)
     // surface once as a consolidated recap - see GrammarChapterLessonCard. A
@@ -149,8 +168,16 @@ export function useGrammarOrchestration(state: QuizState, dispatch: Dispatch<Qui
     const { progress, settings, grammarIntroCandidates, currentGrammarPoint, grammarSession } = state;
 
     const grammarNextView = useMemo(
-        () => selectNextGrammarView({ progress, settings, grammarIntroCandidates, currentGrammarPoint }, hasMoreLearnableGrammar, new Date()),
-        [progress, settings, grammarIntroCandidates, currentGrammarPoint, hasMoreLearnableGrammar]
+        () => selectNextGrammarView({ progress, settings, grammarIntroCandidates, currentGrammarPoint, grammarSession }, hasMoreLearnableGrammar, new Date()),
+        [progress, settings, grammarIntroCandidates, currentGrammarPoint, grammarSession, hasMoreLearnableGrammar]
+    );
+
+    // Where the session stands among its stages: the line over the card, or the pause after the mix.
+    const grammarStage = useMemo<GrammarStage | null>(
+        () => progress && grammarSession
+            ? selectGrammarStage(grammarSession, new Set(collectActionableGrammarIds(progress.grammarQueue, settings, new Date())))
+            : null,
+        [progress, settings, grammarSession]
     );
 
     const currentGrammarProgress = useMemo(
@@ -159,8 +186,8 @@ export function useGrammarOrchestration(state: QuizState, dispatch: Dispatch<Qui
     );
 
     const nextGrammarSessionPreview = useMemo(
-        () => selectNextGrammarSessionPreview({ progress, settings }, new Date()),
-        [progress, settings]
+        () => selectNextGrammarSessionPreview({ progress, settings }, new Date(), curriculum ?? null),
+        [progress, settings, curriculum]
     );
 
     const grammarSessionStats = useMemo(
@@ -187,8 +214,9 @@ export function useGrammarOrchestration(state: QuizState, dispatch: Dispatch<Qui
         seasoned: isSeasoned(state.progress),
     });
 
-    const grammarSessionHasWork =
-        grammarNextView.sessionState === 'review' || grammarNextView.sessionState === 'learn';
+    // A session waits for the chapters it is staged by (curriculum), so it plans what the hub showed.
+    const grammarSessionHasWork = curriculum !== undefined &&
+        (grammarNextView.sessionState === 'review' || grammarNextView.sessionState === 'learn');
 
     useSessionLifecycle({
         role: grammarSessionRole,
@@ -206,10 +234,11 @@ export function useGrammarOrchestration(state: QuizState, dispatch: Dispatch<Qui
                 ? state.progress
                 : { ...state.progress, grammarQueue: clearedQueue };
 
-            const grammarIds = collectActionableGrammarIds(progress.grammarQueue, state.settings, now);
+            // The plan the hub preview counted: the mix, then each unsettled chapter's block, capped.
+            const plan = planGrammarSessionAt(progress.grammarQueue, state.settings, curriculum ?? null, now);
             dispatch({
                 type: 'GRAMMAR_SESSION_START',
-                payload: { grammarIds, progress: progress === state.progress ? undefined : progress },
+                payload: { grammarIds: plan.ids, blocks: plan.blocks, progress: progress === state.progress ? undefined : progress },
             });
             trackEvent({ name: 'session_started', data: { activity: 'grammar' } });
         },
@@ -283,12 +312,19 @@ export function useGrammarOrchestration(state: QuizState, dispatch: Dispatch<Qui
             // The first-day path: the learner's first grammar point, met once the first words opened
             // grammar. Sent once: after this choice a point is introduced, and grammar is under way.
             if (firstStepOf(state.progress).grammarUnstarted) trackEvent({ name: 'grammar_opened', data: {} });
-            dispatch({ type: 'GRAMMAR_INTRO_CHOICE', choice, grammarId: grammarPoint.id, grammarPoint, insertionFraction: Math.random() });
+            dispatch({
+                type: 'GRAMMAR_INTRO_CHOICE', choice, grammarId: grammarPoint.id, grammarPoint, insertionFraction: Math.random(),
+                chapter: curriculum ? stageChapterOf(curriculum.chapters, grammarPoint.id) : undefined,
+            });
         },
 
         dismissGrammarChapterLesson(chapterId) {
             setPendingChapterLesson(null);
             dispatch({ type: 'GRAMMAR_CHAPTER_COMPLETE', payload: { chapterId } });
+        },
+
+        continueGrammarStage() {
+            dispatch({ type: 'GRAMMAR_STAGE_CONTINUE' });
         },
     };
 
@@ -349,5 +385,6 @@ export function useGrammarOrchestration(state: QuizState, dispatch: Dispatch<Qui
         grammarSessionStats,
         grammarHubChapter: hubChapterStatus,
         pendingGrammarChapterLesson: pendingChapterLesson,
+        grammarStage,
     };
 }

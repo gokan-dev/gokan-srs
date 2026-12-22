@@ -6,6 +6,7 @@ import { GrammarSRSService } from '../../services/grammarSrs.service';
 import type { QuizState, SessionGains } from './quizReducer';
 import type { AnswerSlot, Exercise } from '../../services/exercise/types';
 import { clearedTurn, newTurn, withTurn } from './exerciseReducer';
+import type { GrammarSessionBlock, GrammarStageChapter, StagedSession } from './grammarStageSelectors';
 
 /** A dictionary form and one of its forms, solved: the drill's model, the intro card's examples. */
 export type ConjugationPair = Pick<ConjugationDrillItem, 'lemma' | 'lemmaReading' | 'target' | 'targetReading'>;
@@ -130,8 +131,14 @@ export interface PendingGrammarQuizItem {
  * has a single SRSEntry/quiz type, so the committed set is just grammar ids
  * (no per-quiz-type task keys the way vocab needs).
  */
-export interface GrammarSessionTracking {
+export interface GrammarSessionTracking extends StagedSession {
+    /** The session's points, in stage order (GrammarSessionPlan.ids), plus any learned during it. */
     committed: string[];
+    /**
+     * Its stages (issue #354): the mix, then each unsettled chapter's block. Absent or empty
+     * without a teaching order, when the session is one interleaved review.
+     */
+    blocks?: GrammarSessionBlock[];
     /** Epoch ms at which a consult page paused the session; absent while it runs. See SessionTracking. */
     suspendedAt?: number;
 }
@@ -181,13 +188,24 @@ export type GrammarQuizAction =
         type: 'GRAMMAR_INTRO_CHOICE'; grammarId: string; choice: 'learn' | 'skip'; grammarPoint?: GrammarPoint;
         /** Where (0..1) a point added from outside the candidates is slotted in among them. Random, chosen by the caller. */
         insertionFraction?: number;
+        /** The point's chapter, so a staged session serves a point learned during it in its chapter's block. */
+        chapter?: GrammarStageChapter;
     }
-    | { type: 'GRAMMAR_SESSION_START'; payload: { grammarIds: string[]; progress?: UserProgress } }
+    | { type: 'GRAMMAR_SESSION_START'; payload: { grammarIds: string[]; blocks?: GrammarSessionBlock[]; progress?: UserProgress } }
+    /** The learner continues past the pause between the mix and the chapter blocks. */
+    | { type: 'GRAMMAR_STAGE_CONTINUE' }
     | { type: 'GRAMMAR_SESSION_END' }
     | { type: 'GRAMMAR_SESSION_SUSPEND'; payload: { now: number } }
     | { type: 'GRAMMAR_SESSION_RESUME' }
     | { type: 'GRAMMAR_CHAPTER_COMPLETE'; payload: { chapterId: string } }
     | { type: 'GRAMMAR_RESET_PROGRESS'; payload: { progress: UserProgress } };
+
+/** A staged session's blocks with a point learned during it in its chapter's block, a new one at the end if the chapter has none. */
+function withLearned(blocks: GrammarSessionBlock[], chapter: GrammarStageChapter, grammarId: string): GrammarSessionBlock[] {
+    const at = blocks.findIndex(b => b.chapter?.id === chapter.id);
+    if (at < 0) return [...blocks, { chapter, ids: [grammarId] }];
+    return blocks.map((b, i) => (i === at ? { ...b, ids: [...b.ids, grammarId] } : b));
+}
 
 /** Every grammar action is prefixed GRAMMAR_ so quizReducer can delegate to this module without the two action unions needing to know about each other's cases. */
 export function isGrammarAction(action: { type: string }): action is GrammarQuizAction {
@@ -228,13 +246,20 @@ export function grammarReducer(state: QuizState, action: GrammarQuizAction): Qui
             return {
                 ...state,
                 ...(action.payload.progress ? { progress: action.payload.progress } : {}),
-                grammarSession: { committed: action.payload.grammarIds },
+                grammarSession: {
+                    committed: action.payload.grammarIds,
+                    blocks: action.payload.blocks ?? [],
+                    // The pause comes between a mix and the chapters after it, never before a lone stage.
+                    pauseAfterMix: action.payload.blocks?.[0]?.chapter === null && action.payload.blocks.some(b => b.chapter !== null),
+                },
                 // Fresh session -> fresh ticker, so the gains/losses summary reflects
                 // only this session's answers.
                 grammarSessionHistory: [],
                 grammarSessionGains: { net: 0, gained: 0, lost: 0, vocab: 0 },
             };
 
+        case 'GRAMMAR_STAGE_CONTINUE':
+            return state.grammarSession?.pauseAfterMix ? { ...state, grammarSession: { ...state.grammarSession, pauseAfterMix: false } } : state;
         case 'GRAMMAR_SESSION_END':
             return state.grammarSession ? { ...state, grammarSession: null } : state;
 
@@ -301,7 +326,12 @@ export function grammarReducer(state: QuizState, action: GrammarQuizAction): Qui
             let nextGrammarSession = state.grammarSession;
             if (nextGrammarSession && action.choice === 'learn') {
                 if (!nextGrammarSession.committed.includes(action.grammarId)) {
-                    nextGrammarSession = { ...nextGrammarSession, committed: [...nextGrammarSession.committed, action.grammarId] };
+                    nextGrammarSession = {
+                        ...nextGrammarSession,
+                        committed: [...nextGrammarSession.committed, action.grammarId],
+                        ...(nextGrammarSession.blocks?.length && action.chapter
+                            ? { blocks: withLearned(nextGrammarSession.blocks, action.chapter, action.grammarId) } : {}),
+                    };
                 }
             }
 

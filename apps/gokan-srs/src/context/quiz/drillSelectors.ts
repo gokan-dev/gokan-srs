@@ -12,7 +12,9 @@ import { choiceSlot } from '../../services/exercise/slots';
 import type { Exercise } from '../../services/exercise/types';
 import { grammarClozeSentence } from '../../utils/clozeSentence.utils';
 import { hashString } from '../../utils/deterministicPick';
-import { choiceDistractors, markerTextOf, patternTextOf } from './grammarSelectors';
+import type { UserProgress } from '../../models/user.model';
+import { grammarExercise } from '../../services/exercise/builders';
+import { choiceDistractors, computeBlankPlan, markerTextOf, patternTextOf } from './grammarSelectors';
 
 /**
  * A drill's card: a grammar-choice exercise in drill mode that names its point. What
@@ -21,9 +23,16 @@ import { choiceDistractors, markerTextOf, patternTextOf } from './grammarSelecto
  */
 export type DrillExercise = Extract<Exercise, { kind: 'grammar-choice' }> & { mode: 'drill'; point: DrillPointInfo };
 
+/**
+ * Any card a drill page runs: a contrast drill's choice card, or a chapter practice's card
+ * (issue #354), which asks its point as a review would (a cloze, a choice, a conjugation),
+ * in drill mode and naming its point.
+ */
+export type DrillCard = Extract<Exercise, { kind: 'grammar-choice' | 'grammar-cloze' | 'conjugation' }> & { mode: 'drill'; point: DrillPointInfo };
+
 export interface Drill {
     title: string;
-    cards: DrillExercise[];
+    cards: DrillCard[];
     /** Every point an option names, for the summary. */
     points: Record<string, DrillPointInfo>;
     /**
@@ -62,7 +71,7 @@ export interface DrillRun {
 }
 
 /** The card on screen, or null once every card is answered. */
-export function currentDrillCard(run: DrillRun | null): DrillExercise | null {
+export function currentDrillCard(run: DrillRun | null): DrillCard | null {
     return run?.drill.cards[run.index] ?? null;
 }
 
@@ -72,12 +81,12 @@ export function runOnPath(run: DrillRun | null, path: string): DrillRun | null {
 }
 
 /** The point ids a card offers, the asked one first. */
-export function optionPointsOf(card: DrillExercise): string[] {
+export function optionPointsOf(card: DrillCard): string[] {
     return [card.point.id, ...(card.slots[0]?.choices ?? []).flatMap(c => (c.pointId ? [c.pointId] : []))];
 }
 
 /** What one answered card is for the summary: the point whose option was picked, if the answer is one. */
-export function pickOf(card: DrillExercise, answer: string, right: boolean): DrillPick {
+export function pickOf(card: DrillCard, answer: string, right: boolean): DrillPick {
     const picked = right ? card.point.id : card.slots[0]?.choices?.find(c => c.text === answer)?.pointId ?? null;
     return { asked: card.point.id, picked, right };
 }
@@ -341,8 +350,8 @@ export function lessonsCovered(cards: readonly DrillExercise[], lessons: readonl
     return covered.length < lessons.length ? { covered: covered.map(l => l.title), total: lessons.length } : undefined;
 }
 
-/** A set of points of its own: every DrillSet but a point's, which is drilled in one of these. */
-type GroupSet = Exclude<DrillSet, { kind: 'point' }>;
+/** A set of points of its own: every DrillSet but a point's, which is drilled in one of these, and a chapter's practice, which is built apart (practiceOf). */
+type GroupSet = Exclude<DrillSet, { kind: 'point' | 'practice' }>;
 
 /** The point ids a set covers, and its title. Null when the set names nothing the dataset has. */
 async function membersOf(set: GroupSet, contrasts: GrammarContrastIndex): Promise<{ title: string; ids: string[] } | null> {
@@ -389,19 +398,68 @@ async function planOf(set: GroupSet, contrasts: GrammarContrastIndex) {
     const points = await GrammarService.loadGrammarPoints(members.ids);
     const ids = new Set(members.ids);
     const cases = Object.values(contrasts).flatMap(e => e.lessons.flatMap(l => l.cases)).filter(c => ids.has(c.focus));
-    const info = (p: GrammarPoint): DrillPointInfo => {
+    return { title: members.title, points, cases, info: pointInfoOf(contrasts) };
+}
+
+/** How a drill names a point: its marker for the summary, its register for the card, the family page comparing it. */
+function pointInfoOf(contrasts: GrammarContrastIndex) {
+    return (p: GrammarPoint): DrillPointInfo => {
         const family = p.family?.id;
         return {
             id: p.id, title: p.title, jlptLevel: p.jlptLevel, marker: markerTextOf(p) ?? p.title,
             ...(p.usageNote ? { usageNote: p.usageNote } : {}),
+            ...(p.formalityLevel ? { formalityLevel: p.formalityLevel } : {}),
             comparedOn: family && (contrasts[family]?.lessons.length ?? 0) > 0 ? family : null,
         };
     };
-    return { title: members.title, points, cases, info };
+}
+
+/**
+ * One card of a chapter's practice (issue #354): the point asked as its review would ask it
+ * (computeBlankPlan, over the learner's progress, so a conjugation point still on its drill
+ * gets the drill), in drill mode, so it writes nothing. `seed` moves the review count by one
+ * now and then, so practising again can take another sentence or the choice card. Null when
+ * the point has nothing to ask (no example, or only one to read).
+ */
+async function practiceCardOf(point: GrammarPoint, progress: UserProgress | null, seed: string, info: DrillPointInfo): Promise<DrillCard | null> {
+    const reviews = progress?.grammarQueue.find(g => g.grammarId === point.id)?.totalReviews ?? 0;
+    const plan = await computeBlankPlan(point, progress, reviews + (hashString(`${seed}:${point.id}`) % 2));
+    if (!plan || plan.readOnly) return null;
+    const exercise = grammarExercise(point, plan);
+    switch (exercise.kind) {
+        case 'grammar-cloze':
+        case 'grammar-choice':
+        case 'conjugation':
+            return { ...exercise, mode: 'drill', point: info };
+        case 'study':
+        case 'reading':
+        case 'meaning':
+        case 'production':
+        case 'production-cloze':
+        case 'listening-cloze':
+            return null;
+    }
+}
+
+/** A chapter and how its points are named, for its practice. Null when the chapter does not exist. */
+async function practiceSetOf(chapterId: string) {
+    const chapter = (await GrammarService.loadTeachingOrder())?.chapters.find(c => c.id === chapterId);
+    if (!chapter) return null;
+    const [points, contrasts] = await Promise.all([GrammarService.loadGrammarPoints(chapter.points), GrammarService.loadContrasts()]);
+    return { title: chapter.title, points, info: pointInfoOf(contrasts) };
+}
+
+/** A chapter's practice: a card per point it can ask, in the chapter's order. Null when it has none. */
+async function practiceOf(chapterId: string, seed: string, progress: UserProgress | null): Promise<Drill | null> {
+    const set = await practiceSetOf(chapterId);
+    if (!set) return null;
+    const cards = (await Promise.all(set.points.map(p => practiceCardOf(p, progress, seed, set.info(p))))).filter(c => c !== null);
+    if (cards.length === 0) return null;
+    return { title: set.title, cards, points: Object.fromEntries(set.points.map(p => [p.id, set.info(p)])) };
 }
 
 /** The sets a drill is built from: the set itself, or a point's sets in turn (with the point as focus), the first with cards winning. */
-async function candidatesOf(set: DrillSet, contrasts: GrammarContrastIndex): Promise<{ set: GroupSet; focus?: string }[]> {
+async function candidatesOf(set: Exclude<DrillSet, { kind: 'practice' }>, contrasts: GrammarContrastIndex): Promise<{ set: GroupSet; focus?: string }[]> {
     if (set.kind !== 'point') return [{ set }];
     return (await setsOfPoint(set.grammarId, contrasts)).map(s => ({ set: s, focus: set.grammarId }));
 }
@@ -411,7 +469,8 @@ async function candidatesOf(set: DrillSet, contrasts: GrammarContrastIndex): Pro
  * (fewer than two of its points have a sentence the dataset rules a sibling out of).
  * A point's drill is the first of its sets that has cards for the point.
  */
-export async function loadDrill(set: DrillSet, seed: string): Promise<Drill | null> {
+export async function loadDrill(set: DrillSet, seed: string, progress: UserProgress | null = null): Promise<Drill | null> {
+    if (set.kind === 'practice') return practiceOf(set.chapterId, seed, progress);
     const contrasts = await GrammarService.loadContrasts();
     for (const { set: candidate, focus } of await candidatesOf(set, contrasts)) {
         const plan = await planOf(candidate, contrasts);
@@ -433,6 +492,14 @@ export async function loadDrill(set: DrillSet, seed: string): Promise<Drill | nu
  * whether a drill has cards is.
  */
 export async function hasDrill(set: DrillSet): Promise<boolean> {
+    if (set.kind === 'practice') {
+        const practice = await practiceSetOf(set.chapterId);
+        if (!practice) return false;
+        for (const point of practice.points) {
+            if (await practiceCardOf(point, null, '', practice.info(point))) return true;
+        }
+        return false;
+    }
     const contrasts = await GrammarService.loadContrasts();
     for (const { set: candidate, focus } of await candidatesOf(set, contrasts)) {
         const plan = await planOf(candidate, contrasts);

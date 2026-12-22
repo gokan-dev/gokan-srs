@@ -3,7 +3,6 @@ import type { GrammarProgress } from '../../models/grammar.model';
 import type { UserProgress } from '../../models/user.model';
 import type { SessionState } from '../../models/state.model';
 import { isGrammarDue, grammarNextReviewAt, isGrammarFullyMastered } from '../../services/grammarScheduling';
-import type { PacingSettings } from '../../services/calibration';
 import { VocabularyService } from '../../services/vocabulary.service';
 import { GrammarService } from '../../services/grammar.service';
 import { CONSTANTS } from '../../commons/constants';
@@ -23,11 +22,13 @@ import type { ConjugationPair, GrammarBlankPlan, PendingGrammarQuizItem } from '
 import { coverageOf, statusIndex, type CoverageCounts } from '../../utils/coverage.utils';
 import { firstStepOf, type FirstStep } from '../../utils/firstStep.utils';
 import { hasKanji } from '../../utils/kanji.utils';
+import { collectActionableGrammarIds, planGrammarSessionAt, stageCandidates, type GrammarCurriculum } from './grammarStageSelectors';
 
 /** Grammar has no kanji-gated learning step, so 'learn-kanji' never applies here. */
-// 'session-complete' is excluded alongside 'learn-kanji': the per-session quiz cap
-// is a vocab concern (it exists to keep reading and meaning progressing evenly),
-// and a grammar point has a single quiz type with nothing to balance against.
+// 'session-complete' is excluded alongside 'learn-kanji': grammar's session cap
+// (CONSTANTS.srs.grammar.sessionCap, issue #354) only bounds the staged plan, and
+// what it leaves out is served once the plan is done, so a grammar session never
+// stops with work due.
 export type GrammarSessionState = Exclude<SessionState, 'learn-kanji' | 'session-complete'>;
 
 export interface GrammarNextViewResult {
@@ -48,7 +49,7 @@ function pickStableGrammar(items: GrammarProgress[]): GrammarProgress | null {
  * for queueItem (mirroring vocab); sessionState is computed independently.
  */
 export function selectNextGrammarView(
-    state: Pick<QuizState, 'progress' | 'settings' | 'grammarIntroCandidates' | 'currentGrammarPoint'>,
+    state: Pick<QuizState, 'progress' | 'settings' | 'grammarIntroCandidates' | 'currentGrammarPoint'> & Partial<Pick<QuizState, 'grammarSession'>>,
     hasMoreLearnableGrammar: boolean,
     now: Date
 ): GrammarNextViewResult {
@@ -61,7 +62,10 @@ export function selectNextGrammarView(
         const dueOrRetry = progress.grammarQueue.filter(g =>
             g.stage !== 'graduated' && (isGrammarDue(g, now, settings) || g.needsRetry)
         );
-        const picked = pickStableGrammar(dueOrRetry);
+        // A staged session (issue #354) serves its current stage first: the mix, then each
+        // chapter's block in turn. Interleaved within the stage, as the whole review was.
+        const staged = stageCandidates(state.grammarSession ?? null, new Set(dueOrRetry.map(g => g.grammarId)));
+        const picked = pickStableGrammar(staged ? dueOrRetry.filter(g => staged.has(g.grammarId)) : dueOrRetry);
         queueItem = picked ? { grammarId: picked.grammarId } : null;
     }
 
@@ -950,17 +954,6 @@ export function selectCurrentGrammarProgress(
     return state.progress.grammarQueue.find(g => g.grammarId === state.currentGrammarPoint!.id) ?? null;
 }
 
-/** Every grammar point actionable right now (due, or awaiting a retry), as grammar ids - grammar's equivalent of collectActionableTaskKeys. */
-export function collectActionableGrammarIds(
-    queue: GrammarProgress[],
-    settings: Partial<PacingSettings> | null | undefined,
-    now: Date
-): string[] {
-    return queue
-        .filter(g => g.stage !== 'graduated' && (isGrammarDue(g, now, settings) || g.needsRetry))
-        .map(g => g.grammarId);
-}
-
 export interface GrammarSessionStats {
     /** Committed session points the user has cleared (answered, deferred, or graduated out). */
     done: number;
@@ -1014,16 +1007,22 @@ export interface NextGrammarSessionPreview {
     firstStep: FirstStep;
 }
 
-/** Preview of the next grammar session's contents, mirroring selectNextSessionPreview - shown on the Main hub's grammar activity card. */
+/**
+ * Preview of the next grammar session's contents, mirroring selectNextSessionPreview - shown on
+ * the Main hub's grammar activity card. Counted over the plan the session commits
+ * (planGrammarSessionAt, capped), so the count shown is what runs.
+ */
 export function selectNextGrammarSessionPreview(
     state: Pick<QuizState, 'progress' | 'settings'>,
-    now: Date
+    now: Date,
+    curriculum: GrammarCurriculum | null = null,
 ): NextGrammarSessionPreview {
     const firstStep = firstStepOf(state.progress);
     if (!state.progress) return { review: 0, new: 0, retries: 0, firstStep };
 
+    const planned = new Set(planGrammarSessionAt(state.progress.grammarQueue, state.settings, curriculum, now).ids);
     return {
-        ...computeSessionPreview(state.progress.grammarQueue, {
+        ...computeSessionPreview(state.progress.grammarQueue.filter(g => planned.has(g.grammarId)), {
             isGraduated: g => g.stage === 'graduated',
             isRetry: g => !!g.needsRetry,
             isNew: g => g.totalReviews === 0,

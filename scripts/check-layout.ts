@@ -518,27 +518,30 @@ const DRILL_CHAPTER_PATH = '/grammar/chapters?chapter=n5-c16';
 const CHAPTER_DRILL_GAP = 8;
 
 /**
- * The chapter browser's "Drill the related points" stands apart from the expanded chapter's header
- * (the toggle's shaded block) by the group's spacing: flush against it, in dark its border touches
- * the header's tint and reads as part of it (PR 280, rc.16).
+ * The chapter browser's ways into practice ("Practice this chapter", issue #354, and "Drill the
+ * related points") stand apart from the expanded chapter's header (the toggle's shaded block) by
+ * the group's spacing: flush against it, in dark the first button's border touches the header's
+ * tint and reads as part of it (PR 280, rc.16).
  */
 async function checkChapterDrillGap(tab: Tab, app: string, width: number): Promise<void> {
     const page = `srs ${DRILL_CHAPTER_PATH}`;
     await tab.goto(`${app}${DRILL_CHAPTER_PATH}`, 'Giving a reason');
-    await tab.until(`document.querySelector('[data-chapter-drill] a') !== null`, 'the chapter\'s drill link', 10000);
+    await tab.until(`document.querySelector('[data-chapter-drill] a') !== null && document.querySelector('[data-chapter-practice] a[href*="/grammar/drill/practice/"]') !== null`, 'the chapter\'s practice and drill links', 10000);
     const gap = await tab.evaluate<number | null>(`(() => {
-        const wrapper = document.querySelector('[data-chapter-drill]');
+        const wrapper = document.querySelector('[data-chapter-practice]');
         const header = wrapper?.previousElementSibling;
         const link = wrapper?.querySelector('a');
         if (!header || !link) return null;
         return Math.round(link.getBoundingClientRect().top - header.getBoundingClientRect().bottom);
     })()`);
-    if (gap === null) failures.push(`${width}px ${page}: no chapter header before the drill link to measure`);
-    else if (gap < CHAPTER_DRILL_GAP) failures.push(`${width}px ${page}: "Drill the related points" sits ${gap}px under the chapter's header (at least ${CHAPTER_DRILL_GAP}px)`);
-    // The only way into a drill: tapped on a phone, so 44px there (32px from md, where a pointer clicks it).
+    if (gap === null) failures.push(`${width}px ${page}: no chapter header before the practice links to measure`);
+    else if (gap < CHAPTER_DRILL_GAP) failures.push(`${width}px ${page}: "Practice this chapter" sits ${gap}px under the chapter's header (at least ${CHAPTER_DRILL_GAP}px)`);
+    // The only ways into practice and a drill: tapped on a phone, so 44px there (32px from md, where a pointer clicks them).
     if (width < DESKTOP.width) {
-        const height = await tab.evaluate<number | null>(`(() => { const link = document.querySelector('[data-chapter-drill] a'); return link ? Math.round(link.getBoundingClientRect().height) : null; })()`);
-        if (height !== null && height < 44) failures.push(`${width}px ${page}: "Drill the related points" is ${height}px tall (at least 44px on a phone)`);
+        const heights = await tab.evaluate<number[]>(`[...document.querySelectorAll('[data-chapter-practice] a')].map(a => Math.round(a.getBoundingClientRect().height))`);
+        for (const height of heights) {
+            if (height < 44) failures.push(`${width}px ${page}: a chapter's practice or drill link is ${height}px tall (at least 44px on a phone)`);
+        }
     }
 }
 
@@ -1758,7 +1761,8 @@ const DRILL_FORM_NAME_ONCE = `(() => {
  * Problems with a sentence blank that carries a given word: the word wider than its field (1.78.0-rc.1:
  * the label widened the blank and the sentence broke mid-word around it; placed out of flow since, a
  * wider label would overlap the characters beside the blank), or the
- * word off its field's centre (1.78.0-rc.3: centred over the field and its "?", 10px to the right).
+ * word off its field's centre (1.78.0-rc.3: centred over the field and its "?", 10px to the right),
+ * or the word repeated inside the field as its placeholder, or a field not labelled with it (issue #354).
  */
 const GIVEN_BLANK_NO_WIDER = `(() => {
     const labels = [...document.querySelectorAll('form [data-given]')];
@@ -1772,6 +1776,10 @@ const GIVEN_BLANK_NO_WIDER = `(() => {
             problems.push('the given word is not over its field');
             continue;
         }
+        // The word is over the field, never repeated inside it, and named to a screen reader (issue #354).
+        if (input.placeholder) problems.push('the field repeats the given word as its placeholder ("' + input.placeholder + '")');
+        const word = label.querySelector('[lang="ja"]')?.textContent ?? '';
+        if (!(input.getAttribute('aria-label') ?? '').startsWith(word)) problems.push('the field is not labelled with its given word ' + word);
         const extra = label.getBoundingClientRect().width - input.getBoundingClientRect().width;
         if (extra > 1) problems.push('the given word is wider than its field by ' + Math.round(extra) + 'px');
         const centre = r => r.left + r.width / 2;
@@ -2025,7 +2033,7 @@ async function checkInflectionCards(chrome: Chrome, app: string, width: number, 
 
         await due(CONSTANTS.srs.grammar.drillReviewsBeforeSentence);
         await tab.goto(`${app}/grammar`, 'Translate into Japanese');
-        await tab.until(`document.querySelector('form input[placeholder]') !== null`, "the blank's given word", 10000);
+        await tab.until(`document.querySelector('form [data-given]') !== null`, "the blank's given word", 10000);
         await measure(tab, `${page}, the sentence card`, width);
         for (const problem of await tab.evaluate<string[]>(GIVEN_BLANK_NO_WIDER)) failures.push(`${width}px ${page}: ${problem}`);
         // Submitted empty: the answer is revealed in the blank.
@@ -2036,7 +2044,7 @@ async function checkInflectionCards(chrome: Chrome, app: string, width: number, 
         // Answered wrong: the learner's form stays in its field, the right one under it.
         await due(CONSTANTS.srs.grammar.drillReviewsBeforeSentence);
         await tab.goto(`${app}/grammar`, 'Translate into Japanese');
-        await tab.until(`document.querySelector('form input[placeholder]') !== null`, "the blank's given word", 10000);
+        await tab.until(`document.querySelector('form [data-given]') !== null`, "the blank's given word", 10000);
         // React reads its own value tracker: the native setter, then input, as typing sends it.
         await tab.evaluate<void>(`(() => {
             const el = document.querySelector('form p input');

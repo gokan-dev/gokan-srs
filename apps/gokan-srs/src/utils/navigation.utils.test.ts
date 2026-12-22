@@ -89,6 +89,7 @@ describe('drillPath', () => {
         expect(drillPath({ kind: 'family', familyId: 'contradiction' })).toBe('/grammar/drill/family/contradiction');
         expect(drillPath({ kind: 'chapter', chapterId: 'n5-c17' })).toBe('/grammar/drill/chapter/n5-c17');
         expect(drillPath({ kind: 'point', grammarId: 'a/b' })).toBe('/grammar/drill/point/a%2Fb');
+        expect(drillPath({ kind: 'practice', chapterId: 'n4-c41' })).toBe('/grammar/drill/practice/n4-c41');
     });
 
     it('is a grammar page, inside Grammar, and no study session', () => {

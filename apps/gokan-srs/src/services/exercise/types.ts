@@ -285,14 +285,15 @@ export type Exercise = ExerciseBase & (
      * feedback (or at once, when the clip cannot play). `audio` is the sentence's clip, always set.
      */
     | { kind: 'listening-cloze'; cloze: ProductionCloze; sentence: ClozeSentence; audio: AudioRef }
-    | { kind: 'grammar-cloze'; sentence: ClozeSentence; realization?: GrammarRealization }
+    /** `point`: the point asked, on a chapter practice's card (issue #354), which names its own point, as a drill's choice card does. */
+    | { kind: 'grammar-cloze'; sentence: ClozeSentence; realization?: GrammarRealization; point?: DrillPointInfo }
     /**
      * The sentence in Japanese only, its pattern picked among the forms it is confused with.
      * `point`: the point asked, on a contrast drill's card, which names its own point (a session's card shows the session's).
      * A drill's contrast-case card has no sentence (`null`): its `situation` is asked instead, the points picked among for it.
      */
     | { kind: 'grammar-choice'; sentence: ClozeSentence | null; situation?: string; point?: DrillPointInfo }
-    | { kind: 'conjugation'; prompt: GrammarConjugationPrompt }
+    | { kind: 'conjugation'; prompt: GrammarConjugationPrompt; point?: DrillPointInfo }
     /** Nothing in the point's examples can be blanked: the sentence is shown to read. */
     | { kind: 'study'; sentence: Sentence }
 );
