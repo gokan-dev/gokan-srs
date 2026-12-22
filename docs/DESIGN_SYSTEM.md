@@ -882,9 +882,9 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   width, so no words reads as a fact, not a list that failed to show.
 - **Grammar page** (`pages/GrammarPage.svelte`, #257): the app grammar page's sections in its
   order. Header as before: the title, its romaji, the JLPT and formality chips, the chapter.
-  **Point** (the short explanation as the lead, then How to form it (issue #361, no box: each
-  step's label, rule and the conjugation table, or the plain formation's lines); the long one in
-  place under it, "Read the full explanation"; When to use; 2 examples, curated
+  **Point** (the short explanation as the lead, the long one in place under it, "Read the full
+  explanation"; How to form it (issue #361, no box: each step's label, rule and the conjugation
+  table, or the plain formation's lines); When to use; 2 examples, curated
   first, then the corpus's for a point with none curated, and "All N examples →" to Examples, in
   tabs only; N counts every corpus example, as "Corpus examples (N)" does, not only the 25 shipped), **Examples** (`#examples`: every curated example, then the
   corpus's in "Corpus examples (N)", searchable when there are more than 5 or any from the corpus),
