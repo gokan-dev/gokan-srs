@@ -8,6 +8,8 @@ import { ChapterProgressBar } from "../../components/ChapterProgressBar";
 import { computeGrammarChapterProgress } from "../../context/quiz/grammarSelectors";
 import { withSharedFamily } from "../../context/quiz/drillSelectors";
 import { ChapterPracticeLinks } from "./ChapterPracticeLinks";
+import { GrammarReferenceSections } from "./GrammarReferenceCard";
+import { useAsyncData } from "../../hooks/useAsyncData";
 import { DrillLink } from "../../components/DrillLink";
 import { Page } from "../../components/Page";
 import { StatusDot } from "../../components/StatusDot";
@@ -38,6 +40,8 @@ export function GrammarChapterBrowseScreen() {
     const [failed, setFailed] = useState(false);
     const [query, setQuery] = useState('');
     const [expanded, setExpanded] = useState<Set<string>>(new Set());
+    // Each chapter's reference card (issue #361), shown when it is open, between its header and its points.
+    const referenceCards = useAsyncData('reference-cards', () => GrammarService.loadReferenceCards()).data ?? {};
     const chapterRefs = useRef(new Map<string, HTMLElement>());
     const scrolledToTarget = useRef(false);
 
@@ -177,6 +181,11 @@ export function GrammarChapterBrowseScreen() {
                                             />
                                         </button>
 
+                                        {isOpen && referenceCards[chapter.id] && (
+                                            <div className="px-2 pt-2 pb-8 max-w-2xl">
+                                                <GrammarReferenceSections card={referenceCards[chapter.id]} heading="h4" />
+                                            </div>
+                                        )}
                                         {/* Only a chapter where two points share a family has anything to contrast. */}
                                         {isOpen && (
                                             <ChapterPracticeLinks
