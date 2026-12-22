@@ -89,7 +89,7 @@ describe('routeSeo', () => {
 
     it('keeps every contrast drill out of the index: it is practice, not an entry', () => {
         const drills = APP_ROUTES.filter(path => path.startsWith('/grammar/drill/'));
-        expect(drills).toHaveLength(4);
+        expect(drills).toHaveLength(5);
         for (const path of drills) expect(routeSeo(path.replace(/:[a-zA-Z]+/g, 'x')), path).toEqual({ kind: 'noindex' });
     });
 

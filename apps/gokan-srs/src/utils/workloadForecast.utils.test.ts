@@ -5,7 +5,7 @@ import { PACING_EPOCH } from '../models/user.model';
 import type { SRSEntry, VocabProgress } from '../models/vocabulary.model';
 import { commitIntervalModifier } from '../services/calibration';
 import { collectActionableTaskKeys } from '../context/quiz/quizSelectors';
-import { collectActionableGrammarIds } from '../context/quiz/grammarSelectors';
+import { collectActionableGrammarIds } from '../context/quiz/grammarStageSelectors';
 import { grammarProgress, srsEntry, userProgress, userSettings, vocabProgress } from '../test/fixtures';
 
 const DAY = 24 * 60 * 60 * 1000;
