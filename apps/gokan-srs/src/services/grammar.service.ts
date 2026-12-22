@@ -1,4 +1,4 @@
-import type { GrammarAliasIndex, GrammarBrowseIndex, GrammarChapter, GrammarConjugationIndex, GrammarContrastIndex, GrammarExample, GrammarJlptIndex, GrammarKindIndex, GrammarPoint, GrammarTeachingOrder, GrammarVariantGroupIndex } from '@gokan/dataset-schema';
+import type { GrammarAliasIndex, GrammarBrowseIndex, GrammarChapter, GrammarConjugationIndex, GrammarContrastIndex, GrammarExample, GrammarJlptIndex, GrammarKindIndex, GrammarPoint, GrammarReferenceCards, GrammarTeachingOrder, GrammarVariantGroupIndex } from '@gokan/dataset-schema';
 import type { GrammarContrastForFocus, GrammarInterchangeableForPoint } from '../models/grammar.model';
 import { fetchDatasetFile, fetchOptionalDatasetFile, RequestCache, sharedRequest } from './http';
 
@@ -40,6 +40,7 @@ export class GrammarService {
     private static variantGroups = sharedRequest(() => fetchDatasetFile<GrammarVariantGroupIndex>('grammar/index/variant-groups.json'));
     private static browseIndex = sharedRequest(() => fetchDatasetFile<GrammarBrowseIndex>('grammar/index/browse.json'));
     private static contrasts = sharedRequest(() => fetchDatasetFile<GrammarContrastIndex>('grammar/index/contrasts.json'));
+    private static referenceCards = sharedRequest(() => fetchDatasetFile<GrammarReferenceCards>('grammar/index/reference-cards.json'));
     private static contrastsByFocus: Map<string, GrammarContrastForFocus[]> | null = null;
     private static interchangeableByPoint: Map<string, GrammarInterchangeableForPoint> | null = null;
     private static points = new RequestCache(id => fetchDatasetFile<GrammarPoint>(`grammar/points/${id}.json`));
@@ -56,6 +57,7 @@ export class GrammarService {
         this.variantGroups.clear();
         this.browseIndex.clear();
         this.contrasts.clear();
+        this.referenceCards.clear();
         this.contrastsByFocus = null;
         this.interchangeableByPoint = null;
         this.points.clear();
@@ -154,6 +156,20 @@ export class GrammarService {
             return await this.contrasts.get();
         } catch (e) {
             console.error('[GrammarService] Failed to load grammar contrasts; no contrast lessons will show', e);
+            return {};
+        }
+    }
+
+    /**
+     * Chapter id -> its reference card (issue #361), the chapter's points side by side. On failure
+     * returns {} without caching, as loadContrasts: a card is a summary of points each lesson
+     * also teaches, so a chapter shown without one loses no lesson.
+     */
+    static async loadReferenceCards(): Promise<GrammarReferenceCards> {
+        try {
+            return await this.referenceCards.get();
+        } catch (e) {
+            console.error('[GrammarService] Failed to load the chapter reference cards; none will show', e);
             return {};
         }
     }
