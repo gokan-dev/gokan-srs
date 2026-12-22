@@ -5,6 +5,7 @@ import type { GrammarPoint } from '@gokan/dataset-schema';
 import { grammarPoint, grammarProgress, userProgress } from '../../test/fixtures';
 import { grammarExercise } from '../../services/exercise/builders';
 import { newTurn } from './exerciseReducer';
+import type { GrammarSessionBlock } from './grammarStageSelectors';
 
 const makeGrammarPoint = (id = 'n5-001'): GrammarPoint => grammarPoint({ id });
 /** The fixture point's example, shown to study (nothing in it is blankable). */
@@ -42,7 +43,7 @@ describe('grammarReducer (via quizReducer)', () => {
     describe('GRAMMAR_SESSION_START / GRAMMAR_SESSION_END', () => {
         it('GRAMMAR_SESSION_START snapshots the committed grammar ids', () => {
             const next = quizReducer(initialState, { type: 'GRAMMAR_SESSION_START', payload: { grammarIds: ['n5-001', 'n5-002'] } });
-            expect(next.grammarSession).toEqual({ committed: ['n5-001', 'n5-002'] });
+            expect(next.grammarSession).toEqual({ committed: ['n5-001', 'n5-002'], blocks: [], pauseAfterMix: false });
         });
 
         it('GRAMMAR_SESSION_START leaves progress untouched when no updated progress is supplied', () => {
@@ -66,7 +67,36 @@ describe('grammarReducer (via quizReducer)', () => {
                 payload: { grammarIds: ['n5-001'], progress: clearedProgress },
             });
             expect(next.progress).toBe(clearedProgress);
-            expect(next.grammarSession).toEqual({ committed: ['n5-001'] });
+            expect(next.grammarSession).toEqual({ committed: ['n5-001'], blocks: [], pauseAfterMix: false });
+        });
+
+        describe('staged sessions (issue #354)', () => {
+            const ch = (n: number) => ({ id: `c${n}`, number: n, title: `Chapter title ${n}` });
+            const start = (blocks: GrammarSessionBlock[]) => quizReducer({ ...initialState, progress: userProgress() }, {
+                type: 'GRAMMAR_SESSION_START', payload: { grammarIds: blocks.flatMap(b => b.ids), blocks },
+            });
+
+            it('pauses after the mix only when chapter blocks follow it', () => {
+                expect(start([{ chapter: null, ids: ['a'] }, { chapter: ch(2), ids: ['b'] }]).grammarSession?.pauseAfterMix).toBe(true);
+                expect(start([{ chapter: null, ids: ['a'] }]).grammarSession?.pauseAfterMix).toBe(false);
+                expect(start([{ chapter: ch(2), ids: ['b'] }, { chapter: ch(3), ids: ['c'] }]).grammarSession?.pauseAfterMix).toBe(false);
+            });
+
+            it('GRAMMAR_STAGE_CONTINUE ends the pause and nothing else', () => {
+                const paused = start([{ chapter: null, ids: ['a'] }, { chapter: ch(2), ids: ['b'] }]);
+                const next = quizReducer(paused, { type: 'GRAMMAR_STAGE_CONTINUE' });
+                expect(next.grammarSession).toEqual({ ...paused.grammarSession, pauseAfterMix: false });
+                expect(quizReducer(next, { type: 'GRAMMAR_STAGE_CONTINUE' })).toBe(next);
+            });
+
+            it('serves a point learned during the session in its chapter\'s block, a new block at the end otherwise', () => {
+                const session = start([{ chapter: null, ids: ['a'] }, { chapter: ch(2), ids: ['b'] }]);
+                const inChapter = quizReducer(session, { type: 'GRAMMAR_INTRO_CHOICE', grammarId: 'b2', choice: 'learn', chapter: ch(2) });
+                expect(inChapter.grammarSession?.blocks).toEqual([{ chapter: null, ids: ['a'] }, { chapter: ch(2), ids: ['b', 'b2'] }]);
+                const newChapter = quizReducer(inChapter, { type: 'GRAMMAR_INTRO_CHOICE', grammarId: 'c1', choice: 'learn', chapter: ch(3) });
+                expect(newChapter.grammarSession?.blocks?.at(-1)).toEqual({ chapter: ch(3), ids: ['c1'] });
+                expect(newChapter.grammarSession?.committed).toEqual(['a', 'b', 'b2', 'c1']);
+            });
         });
 
         it('GRAMMAR_SESSION_START resets grammarSessionGains to zero', () => {

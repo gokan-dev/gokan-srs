@@ -1281,7 +1281,7 @@ describe('selectNextGrammarSessionPreview', () => {
         const progress = makeProgress({
             grammarQueue: [
                 grammarProgress({ grammarId: 'retry-1', needsRetry: true, totalReviews: 1 }),
-                grammarProgress({ grammarId: 'new-1', totalReviews: 0 }),
+                grammarProgress({ grammarId: 'new-1', totalReviews: 0, entry: { ...DEFAULT_GRAMMAR_PROGRESS.entry, dueDate: past } }),
                 grammarProgress({ grammarId: 'review-1', totalReviews: 1, entry: { ...DEFAULT_GRAMMAR_PROGRESS.entry, dueDate: past } }),
                 grammarProgress({ grammarId: 'graduated-1', stage: 'graduated', totalReviews: 5 }),
             ],
