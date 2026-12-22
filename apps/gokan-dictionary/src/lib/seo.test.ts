@@ -67,6 +67,10 @@ describe('quotedGlosses', () => {
         expect(quotedGlosses("Emphasis; 'isn't it?', 'right?'.")).toBe("isn't it?, right?");
     });
 
+    it('does not open a quote at the possessive written alone', () => {
+        expect(quotedGlosses("の links two nouns, like 's or 'of': 私の本, my book.")).toBe('of');
+    });
+
     it('returns undefined when nothing is quoted', () => {
         expect(quotedGlosses('Expresses a desire.')).toBeUndefined();
     });

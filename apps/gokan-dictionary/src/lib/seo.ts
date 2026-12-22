@@ -142,10 +142,11 @@ export function explanationSentence(explanation: string): string {
 /**
  * The quoted English equivalents in a short explanation ("Means 'regardless of' or
  * 'irrespective of'." -> "regardless of, irrespective of"), at most two. The lookarounds keep
- * an apostrophe inside a word ("isn't") from closing a quote.
+ * an apostrophe inside a word ("isn't") from closing a quote, and the possessive written alone
+ * ("like 's or 'of'") from opening one, as QUOTE has it.
  */
 export function quotedGlosses(explanation: string): string | undefined {
-    const glosses = [...explanation.matchAll(/(?<![A-Za-z])'(.+?)'(?![A-Za-z])/g)]
+    const glosses = [...explanation.matchAll(/(?<![A-Za-z])'(?!s\b)(.+?)'(?![A-Za-z])/g)]
         .map(match => match[1].trim())
         .filter(gloss => gloss.length > 0)
         .slice(0, 2);
