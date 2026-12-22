@@ -27,9 +27,10 @@ import { collectActionableGrammarIds, planGrammarSessionAt, stageCandidates, typ
 export { collectActionableGrammarIds };
 
 /** Grammar has no kanji-gated learning step, so 'learn-kanji' never applies here. */
-// 'session-complete' is excluded alongside 'learn-kanji': the per-session quiz cap
-// is a vocab concern (it exists to keep reading and meaning progressing evenly),
-// and a grammar point has a single quiz type with nothing to balance against.
+// 'session-complete' is excluded alongside 'learn-kanji': grammar's session cap
+// (CONSTANTS.srs.grammar.sessionCap, issue #354) only bounds the staged plan, and
+// what it leaves out is served once the plan is done, so a grammar session never
+// stops with work due.
 export type GrammarSessionState = Exclude<SessionState, 'learn-kanji' | 'session-complete'>;
 
 export interface GrammarNextViewResult {

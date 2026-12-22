@@ -126,8 +126,8 @@ browser).
   Japanese UI text (`font-gothic`). A field typed in Japanese names its placeholder's face,
   because the placeholder inherits the field's: `placeholder:font-sans` for an English
   placeholder ("Type the reading..."), `placeholder:font-gothic` for a Japanese one (the
-  dictionary form a conjugation starts from, 飲む: `SingleAnswerCard`'s `placeholderLang`, a
-  `ClozeBlank` with `given`). Enforced (`placeholder-font`).
+  dictionary form a conjugation starts from, 飲む: `SingleAnswerCard`'s `placeholderLang`).
+  Enforced (`placeholder-font`).
 - `--font-serif`: `"Source Serif 4", Georgia, serif` - page and section titles, the logo.
 - `--font-mincho`: `"Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", "MS PMincho",
   serif` - Japanese display (headwords, sentences). `font-serif` has no CJK glyphs; never
@@ -394,9 +394,23 @@ logo (enforced, `no-tracking-wide`); use `type-label` instead. Weights in use: 4
   and stacked a long word's kana (乗り換える, issue 239). `check:layout` holds a five-character
   headword to one line inside its card at 320px, 375px and 1280px.
 - **Session cards**: every card of a study session (each exercise, both intro cards, the
-  chapter review, the kanji unlock) is drawn in `QuizCardFrame`, which owns one width
-  (`w-full max-w-2xl`, on the animated wrapper too) and one padding, so a card's size
-  never depends on what it contains.
+  chapter review, the kanji unlock, the grammar review's pause after the mix) is drawn in
+  `QuizCardFrame`, which owns one width (`w-full max-w-2xl`, on the animated wrapper too) and
+  one padding, so a card's size never depends on what it contains.
+- **A grammar review's stages** (issue #354, `pages/grammar/GrammarStage.tsx`): over each review
+  card, as wide as the card, a stage line: "Mixed review" (`type-label`) and "· chapters that hold"
+  (`type-meta`) in the mix, "Chapter 41 ·" (`type-meta`) and the chapter's title (`type-label`, its
+  Japanese through `MixedText`) in a chapter's block, with the card's place in that stage on the
+  right ("5 of 12", `type-meta`, tabular). The session counter above stays the whole session's.
+  When the mix ends and chapters follow, one pause card ("Mixed review done", "Next, one chapter
+  at a time") lists them, each with its number, title and cards left, divided rows, and waits for
+  Continue (Enter too); a move from one block to the next is shown by the stage line alone. Which
+  chapters are settled is never labelled anywhere else: it is derived, and moves with every answer.
+- **Practice outside the SRS**: an expanded chapter in the curriculum offers "Practice this
+  chapter" first and, where its points share a family, "Drill the related points" beside it (both
+  secondary `touch` buttons, wrapping on a phone), with one `type-meta` note under them: "Practice
+  only: your reviews are not changed." The practice page is the drill page's frame (title
+  "Practice: <chapter>", the same subtitle, "Card 2 of 5"), and its cards have no mastery ring.
 - **Settings**: Account, Storage (only where the browser can keep progress from being
   cleared: the one place persistent storage is asked for), Appearance (theme), Typing answers
   (romaji as kana; how to add a Japanese keyboard, in a collapsed `Disclosure`), Review pacing,
@@ -642,7 +656,10 @@ Defined once, in `components/` or `components/ui/`, never copied:
   the field alone (not its "?") and set out of flow, no wider than the field, so the sentence stays
   one line of Japanese; on an inflection point the form's name (`givenForm`) goes in the cue line
   ("Translate into Japanese · causative-passive", the name kept whole after the dot). The blank
-  starts from the word as its placeholder (in `font-gothic`). Once answered the word has done its
+  starts empty (issue #354: the word over it already says it, and repeated inside the field it
+  read as the same prompt twice), still sized to fit the word so its width gives nothing of the
+  answer away, and labelled for a screen reader with the word and the form ("食べる, passive",
+  `aria-label`). Once answered the word has done its
   work: the label goes, and a field left empty goes too, so a revealed form sits inline on the
   sentence's line (a wrong answer keeps its field, the right form under it on the sentence's
   baseline, so the text after the blank sits on the right form's line). The intro card
@@ -1156,7 +1173,7 @@ word page's Kanji tab) breaks across lines, a sentence word hovered with a mouse
 keeps its hover while its lookup card opens, a due word's page has no Review now, and a sentence word tapped on a word
 page opens its lookup card as a bottom sheet inside the viewport, its Close and its links (Open
 word page) 44px, and a drill's way in (`DrillLink`, the button size `touch`, measured on a
-chapter's "Drill the related points" and a grammar point header's "Drill against its siblings")
+chapter's "Practice this chapter" and "Drill the related points" and a grammar point header's "Drill against its siblings")
 44px on a phone, and the In keigo tables (いらっしゃる's set and 母's pair, `checkKeigoTables`) in
 both apps at 320 and 375px, every link in them 44px. A new page type or main route is added to its lists.
 
