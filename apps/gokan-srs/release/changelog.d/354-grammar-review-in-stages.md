@@ -1,1 +1,1 @@
-A grammar review now mixes the chapters you already hold, then reviews each chapter that is still settling on its own, under its title, and any chapter can be practiced from the curriculum without changing your reviews.
+A grammar review now mixes the chapters you know well, then reviews each newer chapter on its own, under its title, and any chapter can be practiced from the curriculum without changing your reviews.

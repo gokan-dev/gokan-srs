@@ -17,7 +17,7 @@ export function GrammarStageLine({ stage }: { stage: Extract<GrammarStage, { kin
         <div className="w-full max-w-2xl mx-auto mb-3 flex items-baseline justify-between gap-3" data-review-stage>
             <p className="min-w-0 font-sans text-sm">
                 {stage.kind === 'mixed' ? (
-                    <><span className="type-label">Mixed review</span><span className="type-meta"> · chapters that hold</span></>
+                    <><span className="type-label">Mixed review</span><span className="type-meta"> · chapters you know well</span></>
                 ) : (
                     <><span className="type-meta">Chapter {stage.chapter.number} · </span><span className="type-label"><MixedText text={stage.chapter.title} /></span></>
                 )}
@@ -45,9 +45,9 @@ export function GrammarStageChange({ upcoming, onContinue }: { upcoming: Upcomin
         <QuizCardFrame onSubmit={submit}>
             <CardSection>
                 <p className="type-label mb-1 text-center">Mixed review done</p>
-                <h2 className="text-primary font-serif text-xl text-center leading-snug">Next, one chapter at a time</h2>
+                <h2 className="type-section text-center leading-snug">Next, one chapter at a time</h2>
                 <p className="type-support text-center mt-2 max-w-sm mx-auto">
-                    These chapters are not settled yet. Each is reviewed on its own until it holds, then it joins the mix.
+                    These chapters are still new. Each is reviewed on its own until you know it well, then it joins the mix.
                 </p>
             </CardSection>
             <CardSection>

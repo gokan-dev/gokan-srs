@@ -398,18 +398,19 @@ logo (enforced, `no-tracking-wide`); use `type-label` instead. Weights in use: 4
   `QuizCardFrame`, which owns one width (`w-full max-w-2xl`, on the animated wrapper too) and
   one padding, so a card's size never depends on what it contains.
 - **A grammar review's stages** (issue #354, `pages/grammar/GrammarStage.tsx`): over each review
-  card, as wide as the card, a stage line: "Mixed review" (`type-label`) and "· chapters that hold"
+  card, as wide as the card, a stage line: "Mixed review" (`type-label`) and "· chapters you know well"
   (`type-meta`) in the mix, "Chapter 41 ·" (`type-meta`) and the chapter's title (`type-label`, its
   Japanese through `MixedText`) in a chapter's block, with the card's place in that stage on the
-  right ("5 of 12", `type-meta`, tabular). The session counter above stays the whole session's.
-  When the mix ends and chapters follow, one pause card ("Mixed review done", "Next, one chapter
-  at a time") lists them, each with its number, title and cards left, divided rows, and waits for
+  right ("5 of 12", `type-meta`, tabular). The session counter above stays the whole session's,
+  over the pause too. When the mix ends and chapters follow, one pause card ("Mixed review done",
+  "Next, one chapter at a time", in `type-section`) lists them, each with its number, title and cards left, divided rows, and waits for
   Continue (Enter too); a move from one block to the next is shown by the stage line alone. Which
   chapters are settled is never labelled anywhere else: it is derived, and moves with every answer.
 - **Practice outside the SRS**: an expanded chapter in the curriculum offers "Practice this
   chapter" first and, where its points share a family, "Drill the related points" beside it (both
   secondary `touch` buttons, wrapping on a phone), with one `type-meta` note under them: "Practice
-  only: your reviews are not changed." The practice page is the drill page's frame (title
+  only: your reviews are not changed." The block shows only once one of them is known to have
+  cards, so the note never stands alone. The practice page is the drill page's frame (title
   "Practice: <chapter>", the same subtitle, "Card 2 of 5"), and its cards have no mastery ring.
 - **Settings**: Account, Storage (only where the browser can keep progress from being
   cleared: the one place persistent storage is asked for), Appearance (theme), Typing answers
