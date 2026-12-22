@@ -1,0 +1,1 @@
+Each grammar lesson now shows the form's name, how to form it step by step, example sentences and the points that mean the same, and a chapter's reference card opens its block in a review and its page in the curriculum.
