@@ -119,7 +119,7 @@ export function GrammarDifferentiator({ point, knownIds, inline = false }: Props
                                     <span className="shrink-0 whitespace-nowrap font-sans text-xs text-accent">this one</span>
                                 )}
                                 {isKnown && (
-                                    <span className="type-meta">already learned</span>
+                                    <span className="shrink-0 whitespace-nowrap type-meta">already learned</span>
                                 )}
                             </li>
                         );

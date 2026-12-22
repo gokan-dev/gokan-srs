@@ -47,4 +47,25 @@ describe('GrammarDifferentiator, register ladder', () => {
         const title = [...container.querySelectorAll('span')].find(span => span.textContent === point.title);
         expect(title?.classList.contains('min-w-0')).toBe(true);
     });
+
+    it('keeps "already learned" on one line beside a known sibling\'s long title', async () => {
+        const point = grammarPoint({
+            id: 'n4-001', title: 'ことができる', formalityLevel: 'formal', family: family(['n4-906']),
+        });
+        const sibling = grammarPoint({
+            id: 'n4-906',
+            title: 'Potential form: Verb える／られる',
+            formalityLevel: 'neutral',
+            family: family(['n4-001']),
+        });
+        loadGrammarPoints.mockResolvedValue([sibling]);
+        await act(async () => {
+            root.render(<GrammarDifferentiator point={point} knownIds={new Set(['n4-906'])} />);
+            await Promise.resolve();
+        });
+
+        const label = [...container.querySelectorAll('span')].find(span => span.textContent === 'already learned');
+        expect(label?.classList.contains('whitespace-nowrap')).toBe(true);
+        expect(label?.classList.contains('shrink-0')).toBe(true);
+    });
 });
