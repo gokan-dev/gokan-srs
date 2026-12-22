@@ -6,6 +6,7 @@ import type { SessionHistoryEntry } from "../../components/SessionProgress";
 import { GrammarIntroCard } from "./GrammarIntroCard";
 import { ExerciseCard } from "../exercise/ExerciseCard";
 import { GrammarChapterLessonCard } from "./GrammarChapterLessonCard";
+import { GrammarStageChange, GrammarStageLine } from "./GrammarStage";
 import { useIntroducedGrammarIds } from "../../hooks/useIntroducedGrammarIds";
 import { useNow } from "../../hooks/useNow";
 import { formatMinutes, minutesUntil } from "../../utils/time.utils";
@@ -44,6 +45,7 @@ export function GrammarScreen({ onVocabClick }: GrammarScreenProps) {
         grammarSessionStats,
         pendingGrammarChapterLesson,
         nextGrammarSessionPreview,
+        grammarStage,
     } = useQuiz();
 
     const knownGrammarIds = useIntroducedGrammarIds();
@@ -96,6 +98,11 @@ export function GrammarScreen({ onVocabClick }: GrammarScreenProps) {
                 );
             }
 
+            // The mix is done and chapter blocks follow (issue #354): a pause naming them, while the next card loads behind it.
+            if (grammarStage?.kind === 'stage-change') {
+                return <GrammarStageChange upcoming={grammarStage.upcoming} onContinue={grammarActions.continueGrammarStage} />;
+            }
+
             if (state.isLoadingGrammar || !state.currentGrammarPoint) {
                 return (
                     <div className="flex items-center justify-center">
@@ -128,7 +135,8 @@ export function GrammarScreen({ onVocabClick }: GrammarScreenProps) {
                 <div className="flex flex-col flex-1 items-center w-full">
                     <SessionProgress stats={grammarSessionStats} history={history} gains={state.grammarSessionGains} waitingNoun="grammar points" />
 
-                    <div className="flex-1 flex items-center justify-center py-6 w-full">
+                    <div className="flex-1 flex flex-col items-center justify-center py-6 w-full">
+                        {grammarStage && <GrammarStageLine stage={grammarStage} />}
                         <ExerciseCard api={exercises.grammar} onVocabClick={onVocabClick} />
                     </div>
                 </div>
