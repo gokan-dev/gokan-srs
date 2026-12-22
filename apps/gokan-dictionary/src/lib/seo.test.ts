@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { grammarPoint } from '../test/fixtures';
-import { HAS_JAPANESE, conjugationForm, explanationSentence, fitProse, fitTitle, glossCopy, grammarSaid, kanaRomaji, quotedGlosses, searchableRomaji, searchablePattern, sentenceCase, shortenedList, titleLength, titleProblem, truncate, truncateAtWord, truncateList, withoutNotes } from './seo';
+import { HAS_JAPANESE, conjugationForm, explanationSentence, fitProse, fitTitle, glossCopy, grammarSaid, kanaRomaji, QUOTE, quotedGlosses, searchableRomaji, searchablePattern, sentenceCase, shortenedList, titleLength, titleProblem, truncate, truncateAtWord, truncateList, withoutNotes } from './seo';
 
 describe('truncate', () => {
     it('keeps a value that fits, and cuts a longer one at a word boundary with an ellipsis', () => {
@@ -73,6 +73,21 @@ describe('quotedGlosses', () => {
 
     it('returns undefined when nothing is quoted', () => {
         expect(quotedGlosses('Expresses a desire.')).toBeUndefined();
+    });
+
+    it("opens a quote where QUOTE's balance check counts one, around 's too", () => {
+        // Each gloss is one opening and one closing quote: QUOTE counts exactly those, so the
+        // two agree on which 's is an apostrophe and which ' opens a gloss.
+        const explanations = [
+            "の links two nouns, like 's or 'of': 私の本, my book.",
+            "Emphasis; 'isn't it?', 'right?'.",
+            "The speaker's 'own' view, as in 'it's mine'.",
+            "'s alone, then 'so' and 'such'.",
+        ];
+        for (const explanation of explanations) {
+            const glosses = quotedGlosses(explanation)?.split(', ') ?? [];
+            expect(explanation.match(QUOTE)?.length ?? 0, explanation).toBe(glosses.length * 2);
+        }
     });
 });
 
