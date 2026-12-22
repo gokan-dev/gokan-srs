@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { GrammarContrastCase, GrammarContrastIndex, GrammarExample, GrammarPoint } from '@gokan/dataset-schema';
-import { grammarExample, grammarPoint } from '../../test/fixtures';
+import { grammarExample, grammarPoint, grammarProgress, userProgress } from '../../test/fixtures';
 import { CONSTANTS } from '../../commons/constants';
 import { GrammarService } from '../../services/grammar.service';
 import type { DrillPointInfo, DrillSet } from '../../models/grammar.model';
@@ -243,7 +243,7 @@ describe('pickOf', () => {
 describe('hasDrill', () => {
     afterEach(() => { vi.restoreAllMocks(); });
 
-    const all = [kara, node, karadesu, okage];
+    const all = [kara, node, karadesu, okage, point('bare', 'ばかり', [])];
     const contrasts: GrammarContrastIndex = {
         reason: {
             name: 'Reason',
@@ -263,7 +263,11 @@ describe('hasDrill', () => {
             return found ? Promise.resolve(found) : Promise.reject(new Error('missing'));
         });
         vi.spyOn(GrammarService, 'loadMinedExamples').mockResolvedValue(null);
-        vi.spyOn(GrammarService, 'loadTeachingOrder').mockResolvedValue({ order: [], chapters: [{ id: 'c1', title: 'Reasons', summary: '', jlptLevel: 5, points: ['kara', 'karadesu'] }] });
+        vi.spyOn(GrammarService, 'loadTeachingOrder').mockResolvedValue({ order: [], chapters: [
+            { id: 'c1', title: 'Reasons', summary: '', jlptLevel: 5, points: ['kara', 'karadesu'] },
+            // A point with no example to ask: a chapter of it alone has nothing to practice.
+            { id: 'c2', title: 'Nothing to ask', summary: '', jlptLevel: 5, points: ['bare'] },
+        ] });
     };
 
     it('agrees with loadDrill on every set, whatever its seed', async () => {
@@ -283,6 +287,22 @@ describe('hasDrill', () => {
         }
         // Both answers occur, so the agreement says something.
         expect(new Set(answers.map(([has]) => has))).toEqual(new Set([true, false]));
+    });
+
+    it('agrees with loadDrill on a chapter\'s practice, whatever the learner\'s reviews', async () => {
+        mockDataset();
+        // Reviewed points take another path through their review plan (a choice card on odd counts, a productive one from 1).
+        const reviewed = (count: number) => userProgress({ grammarQueue: all.map(p => grammarProgress({ grammarId: p.id, totalReviews: count })) });
+        const sets: DrillSet[] = [{ kind: 'practice', chapterId: 'c1' }, { kind: 'practice', chapterId: 'c2' }, { kind: 'practice', chapterId: 'none' }];
+        const answers: boolean[] = [];
+        for (const set of sets) {
+            const has = await hasDrill(set);
+            answers.push(has);
+            for (const progress of [null, reviewed(1), reviewed(2), reviewed(5)]) {
+                for (const seed of ['x', 'y']) expect((await loadDrill(set, seed, progress)) !== null, `${JSON.stringify(set)} ${seed}`).toBe(has);
+            }
+        }
+        expect(answers).toEqual([true, false, false]);
     });
 
     it('stops reading points once one has a card', async () => {

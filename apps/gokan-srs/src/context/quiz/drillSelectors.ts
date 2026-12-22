@@ -494,8 +494,9 @@ export async function loadDrill(set: DrillSet, seed: string, progress: UserProgr
 export async function hasDrill(set: DrillSet): Promise<boolean> {
     if (set.kind === 'practice') {
         const practice = await practiceSetOf(set.chapterId);
-        for (const point of practice?.points ?? []) {
-            if (await practiceCardOf(point, null, '', practice!.info(point))) return true;
+        if (!practice) return false;
+        for (const point of practice.points) {
+            if (await practiceCardOf(point, null, '', practice.info(point))) return true;
         }
         return false;
     }
