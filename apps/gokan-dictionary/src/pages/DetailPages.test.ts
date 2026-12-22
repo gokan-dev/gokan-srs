@@ -100,6 +100,32 @@ describe('KanjiPage', () => {
 });
 
 describe('GrammarPage', () => {
+    it('shows how to form a conjugation point from its steps, headed by its name, never the formation template (issue 361)', () => {
+        const body = grammarHtml({ ...grammarProps(1, 0, false), point: grammarPoint({
+            kind: 'inflection', name: 'Potential form', title: 'Potential form: Verb える／られる', formation: 'Godan verbs: (template)',
+            steps: [{ kind: 'godan', rule: 'Change う to え, then add る.', pairs: [{ from: '書く', fromReading: 'かく', to: '書ける', toReading: 'かける' }] }],
+            stepNote: 'Why not 書けられる?',
+            examples: [example(1)],
+        }) });
+        expect(body).toContain('<h1>Potential form</h1>');
+        expect(body).toContain('<p class="entry-sub">Verb <span lang="ja">える／られる</span></p>');
+        expect(body).toContain('<h2 id="form-heading">How to form it</h2>');
+        expect(body).toContain('<p class="meta step-label">Godan verbs</p>');
+        expect(body).toContain('<td><span lang="ja">書ける</span> <small lang="ja">かける</small></td>');
+        expect(body).toContain('Why not <span lang="ja">書けられる</span>?');
+        expect(body).not.toContain('(template)');
+        expect(body).not.toContain('Formation');
+    });
+
+    it('shows a construction\'s plain formation one line per way to form it, its pattern the title (issue 361)', () => {
+        const body = grammarHtml({ ...grammarProps(1, 0, false), point: grammarPoint({
+            title: '～ことに', formation: 'Verb-casual + ことに (template)', plainFormation: 'Verb (casual form) + ことに, な-Adjective + なことに',
+        }) });
+        expect(body).toContain('<h1 lang="ja">～ことに</h1>');
+        expect(body).toContain('<ul class="formation-lines"><li>Verb (casual form) + <span lang="ja">ことに</span></li><li><span lang="ja">な</span>-Adjective + <span lang="ja">なことに</span></li></ul>');
+        expect(body).not.toContain('(template)');
+    });
+
     it("has the app grammar page's tabs, each only when it has content", () => {
         expect(tabsOf(grammarHtml(grammarProps(3, 2)))).toEqual(['point', 'examples', 'related']);
         expect(panelsOf(grammarHtml(grammarProps(3, 2)))).toEqual(['point', 'examples', 'related']);
