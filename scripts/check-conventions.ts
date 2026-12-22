@@ -198,6 +198,11 @@ const APP_PANEL = /\bAppPanel\b|(?<![\w-])app-panel(?![\w])/;
 // exact markup (listDownload.ts, linkedDownloadsOf), so a line written by hand could hide one (#321 review).
 const DOWNLOAD_LINE_COMPONENT = 'apps/gokan-dictionary/src/pages/DownloadLine.svelte';
 const DOWNLOAD_LINE_CLASS = /\bclass=(?:"[^"]*|\{[^}]*)(?<![\w-])list-download(?![\w-])/;
+// "Do not confuse with" is Lookalikes.svelte's on every page that has it (a kanji's, a word's, #352):
+// the two pages first wrote the section each, line for line (#352 review). Its catalog words read
+// anywhere else is such a copy.
+const LOOKALIKES_COMPONENT = 'apps/gokan-dictionary/src/pages/Lookalikes.svelte';
+const LOOKALIKES_MESSAGES = /\bmessages\.lookalikes\b/;
 // A page sheet's rule another page sheet repeats (same selector, same declarations) is one rule
 // two page types use: app.scss, or a _tokens.scss mixin each includes (DESIGN_SYSTEM.md section 8,
 // "Shared between page sheets"). Two copies drift, as `.kanji-reading` was about to (#294 review).
@@ -991,6 +996,11 @@ function check(files: string[]): Violation[] {
         if (/^apps\/gokan-dictionary\/src\/.*\.svelte$/.test(file) && file !== DOWNLOAD_LINE_COMPONENT) {
             eachLine(text, l => DOWNLOAD_LINE_CLASS.test(l), line =>
                 add({ file, line, rule: 'one-download-line', message: 'Writes a list download\'s line (.list-download) by hand. Use DownloadLine (pages/DownloadLine.svelte), the markup check-build finds every download by (linkedDownloadsOf).' }));
+        }
+
+        if (/^apps\/gokan-dictionary\/src\/.*\.svelte$/.test(file) && file !== LOOKALIKES_COMPONENT) {
+            eachLine(text, l => LOOKALIKES_MESSAGES.test(l), line =>
+                add({ file, line, rule: 'one-lookalikes', message: 'Writes the "Do not confuse with" section by hand. Use Lookalikes (pages/Lookalikes.svelte: the look-alikes and the path a linked one goes to), so a kanji\'s and a word\'s section stay alike.' }));
         }
 
         if (DICTIONARY_PAGE_COMPONENT.test(file) && file !== WORD_LIST_COMPONENT) {

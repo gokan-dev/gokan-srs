@@ -773,7 +773,9 @@ a.chip {
 // class would push a kanji page's 660 rows past its budget. A kanji page lists up to 660.
 
 .entry-list {
-  a {
+  // A row with no page to link (a look-alike the dictionary has none for) is a div with a link's cells.
+  a,
+  li > div {
     display: grid;
     grid-template-columns: minmax(6rem, 10rem) minmax(6rem, 10rem) minmax(0, 1fr);
     align-items: baseline;
@@ -793,6 +795,36 @@ a.chip {
       font-family: $font-sans;
       font-size: $text-sm;
     }
+
+    // A row's note under its gloss, quieter than it: a synonym's closeness ("= Interchangeable"), a
+    // look-alike's reason (a word's and a kanji's page, VocabEntryList.svelte).
+    > small {
+      grid-column: 3;
+      font-family: $font-sans;
+      font-size: $text-sm;
+      color: var(--tertiary);
+
+      @include narrow {
+        grid-column: 1 / -1;
+      }
+    }
+  }
+
+  // A reading that wraps (a kanji look-alike's ジョウ、ショウ、 / シャン) spans the note's grid row too,
+  // so the note sits directly under the gloss rather than under the reading's last line (rc.13 review).
+  // The note's row is 1fr, so it, not the gloss's, takes the reading's extra height.
+  &:not(.entry-list--stacked) :is(a, li > div):has(> span:not([lang]) ~ small) {
+    @include not-narrow {
+      grid-template-rows: auto 1fr;
+
+      > span:not([lang]) {
+        grid-row: span 2;
+      }
+    }
+  }
+
+  li > div {
+    padding: $space-1 $space-half;
   }
 
   @include narrow {

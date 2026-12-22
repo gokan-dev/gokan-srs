@@ -1,6 +1,6 @@
 import type { ReactNode, Ref } from "react";
 import { useFullDetailPage } from "./useFullDetailPage";
-import { PAGE_BLEED } from "../Page";
+import { PAGE_BLEED } from "../../commons/layout";
 import { BELOW_HEADER } from "../nav/headerLayout";
 
 type DetailBodyProps =

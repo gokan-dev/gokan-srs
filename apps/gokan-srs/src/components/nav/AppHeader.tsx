@@ -6,6 +6,7 @@ import { Button } from '../ui/Button';
 import { SyncStatusIndicator } from './SyncStatusIndicator';
 import { useResponsive } from '../../context/Responsive/useResponsive';
 import { headerClass } from './headerLayout';
+import { APP_HEADER_ROW } from '../../commons/layout';
 import { HEADER_DESTINATIONS, SETTINGS, isDestinationActive } from '../../utils/navigation.utils';
 
 /** Active: ink text and a 2px accent underline; inactive: secondary text, ink on hover. */
@@ -34,7 +35,7 @@ export function AppHeader({ focusMode }: { focusMode: boolean }) {
 
     return (
         <header className={headerClass(focusMode)} data-sticky-header={focusMode ? undefined : ''}>
-            <div className="max-w-5xl mx-auto px-4 md:px-6 h-14 md:h-16 flex items-center gap-3 md:gap-6">
+            <div className={`max-w-5xl mx-auto px-4 md:px-6 ${APP_HEADER_ROW} flex items-center gap-3 md:gap-6`}>
                 <Link to="/" className="shrink-0 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
                     <Logo compact />
                 </Link>

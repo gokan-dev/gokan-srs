@@ -276,7 +276,7 @@ describe('pagesOf: the JLPT grammar lists (#293)', () => {
         expect(second.props).toMatchObject({ first: 61, last: 66 });
         expect(second.props.groups.map(group => [group.chapter?.id ?? null, group.continued, group.items.length])).toEqual([['c2', true, 5], [null, false, 1]]);
         expect(second.document).toMatchObject({ canonicalPath: urls.grammarJlptPath(3, 2), style: 'grammarJlpt' });
-        expect(second.document.title).toMatch(/^JLPT N3 Grammar List \(66 points\) with Examples, page 2 - /);
+        expect(second.document.title).toBe('JLPT N3 Grammar List (66 points) with Examples, page 2');
         await expect(pages().grammarJlptPage(3, 3)).rejects.toBeInstanceOf(PageNotFound);
         await expect(pages().grammarJlptPage(1, 1)).rejects.toBeInstanceOf(PageNotFound);
     });
@@ -335,7 +335,7 @@ describe('pagesOf: the JLPT kanji lists (#294)', () => {
         const second = await pages().kanjiJlptPage(1, 2);
         expect(second.props).toMatchObject({ first: KANJI_JLPT_PAGE_SIZE + 1, last: KANJI_JLPT_PAGE_SIZE + 3 });
         expect(second.document).toMatchObject({ canonicalPath: urls.kanjiJlptPath(1, 2), style: 'kanjiJlpt' });
-        expect(second.document.title).toMatch(/^JLPT N1 Kanji List \(503 kanji\) with Meanings and Readings, page 2 - /);
+        expect(second.document.title).toBe('JLPT N1 Kanji List (503) with Meanings and Readings, page 2');
         await expect(pages().kanjiJlptPage(1, 3)).rejects.toBeInstanceOf(PageNotFound);
     });
 
@@ -401,7 +401,7 @@ describe('pagesOf: the most common words lists (#297)', () => {
         expect(page.props).toMatchObject({ tier: { first: 1, top: 1_000 }, total: 4, page: 1, pageCount: 1, firstRow: 1 });
         expect(page.props.allTiers.map(tier => tier.top)).toEqual([1_000, 2_000, 5_000, 10_000]);
         expect(page.document).toMatchObject({ canonicalPath: urls.vocabFrequencyPath(1_000), key: { type: 'vocabFrequency', top: 1_000, page: 1 } });
-        expect(page.document.title).toMatch(/^1000 Most Common Japanese Words \(with Meanings and Examples\) - /);
+        expect(page.document.title).toBe('1000 Most Common Japanese Words with Meanings and Examples');
     });
 
     it('is a PageNotFound for a list that is not a tier, or a page past its last', async () => {
@@ -417,7 +417,7 @@ describe('pagesOf: the most common words lists (#297)', () => {
         expect(await split.pageEntries.vocabFrequencyPage()).toEqual([{ top: '5000', page: '2' }]);
         const second = await split.vocabFrequencyPage(5_000, 2);
         expect(second.props).toMatchObject({ page: 2, pageCount: 2, firstRow: FREQUENCY_PAGE_SIZE + 1, total: FREQUENCY_PAGE_SIZE + 3 });
-        expect(second.document.title).toContain('5000 Most Common Japanese Words (with Meanings and Examples), page 2 - ');
+        expect(second.document.title).toBe('5000 Most Common Japanese Words with Meanings, page 2');
         const paths = await split.sitemapPaths();
         const at = paths.indexOf(urls.vocabCommonPath());
         expect(paths.slice(at)).toEqual([
@@ -603,7 +603,7 @@ describe('pagesOf: a locale other than English', () => {
 
     it('keeps English\'s word page as it was, but for its romaji: no text, no translations', async () => {
         const page = await pagesOf(memorySource(world).source, 'en').vocabPage('1589350');
-        expect(Object.keys(page.props).sort()).toEqual(['components', 'orderStep', 'parents', 'romaji', 'sentences', 'synonyms', 'vocab', 'voice']);
+        expect(Object.keys(page.props).sort()).toEqual(['components', 'lookalikes', 'orderStep', 'parents', 'romaji', 'sentences', 'synonyms', 'vocab', 'voice']);
     });
 
     it('gives a Chinese word page no romaji, and has no romaji page or sitemap entry', async () => {
@@ -612,6 +612,16 @@ describe('pagesOf: a locale other than English', () => {
         expect(await pages.pageEntries.romaji()).toEqual([]);
         expect(await pages.romajiSitemapPaths()).toEqual([]);
         await expect(pages.romajiPage('omou')).rejects.toBeInstanceOf(PageNotFound);
+    });
+
+    it('lists every look-alike, linking only those with a page: every word in English, a word with Chinese text in Chinese', async () => {
+        const lookalike = (id: string, w: string) => ({ id, w, r: 'かんがえる', look: 0.7, mixup: 0.8, route: 'reading' as const, kanji: ['思', '考'] as [string, string], f: 50 });
+        const thinker = vocabulary({ id: '1589350', lookalikes: [lookalike('1281390', '考える'), lookalike('9999999', '孝える')] });
+        const lookalikeWorld: World = { ...world, words: [thinker, kangaeru] };
+        const linked = (page: { props: { lookalikes: { row: { id: string }; linked: boolean }[] } }) => page.props.lookalikes.map(({ row, linked: isLinked }) => [row.id, isLinked]);
+        expect(linked(await pagesOf(memorySource(lookalikeWorld).source, 'en').vocabPage('1589350'))).toEqual([['1281390', true], ['9999999', false]]);
+        expect(linked(await pagesOf(memorySource(lookalikeWorld).source, 'zh-hans').vocabPage('1589350'))).toEqual([['1281390', false], ['9999999', false]]);
+        expect(linked(await pagesOf(memorySource({ ...lookalikeWorld, chinese: ['1589350', '1281390'] }).source, 'zh-hans').vocabPage('1589350'))).toEqual([['1281390', true], ['9999999', false]]);
     });
 
     it('lists only the synonyms with a page: every word in English, a word with Chinese text in Chinese', async () => {
@@ -650,7 +660,7 @@ describe('pagesOf: romaji (#278)', () => {
         expect(page.props.romaji).toBe('hashi');
         expect(page.props.words.map(word => [word.summary.word, word.jlpt, word.pitch?.downsteps])).toEqual([['橋', 5, [2]], ['箸', undefined, [1]]]);
         expect(page.document.canonicalPath).toBe(urls.romajiPath('hashi'));
-        expect(page.document.title).toMatch(/^hashi in Japanese: 橋 \(bridge\), 箸 \(chopsticks\) - /);
+        expect(page.document.title).toMatch(/^hashi in Japanese: 橋 \(bridge\), 箸 \(chopsticks\)/);
         await expect(pages.romajiPage('benkyou')).rejects.toBeInstanceOf(PageNotFound);
         expect(await pages.pageEntries.romaji()).toEqual([{ romaji: 'hashi' }]);
     });

@@ -16,6 +16,7 @@ import { grammarSummaryOf, groupByLevel, inTeachingOrder } from '../grammarBrows
 import { groupByChapter, levelExampleOf, levelPointsInOrder, type GrammarExampleRow } from '../grammarLevels';
 import { buildVariantSiblings } from '../grammarVariants';
 import { kanjiByLevel, kanjiLevelRow } from '../kanjiLevels';
+import { kanjiLookalikes, wordLookalikes } from '../lookalikes';
 import { kanjiRanges, wordOrderStep, WORDS_PER_KANJI, type KanjiRange, type OrderStep } from '../kanjiOrders';
 import { ankiListOf, ankiText, grammarTable, kanjiTable, listIdOf, listPagePath, wordTable, type DownloadList, type DownloadTable, type GrammarDownloadRow, type WordDownloadRow } from '../listDownload';
 import { deckRange, deckSize, recommendedDeck, type DeckStep } from '../recommendedDeck';
@@ -23,7 +24,7 @@ import { listDownloadFileName } from '../listDownloadFiles';
 import { wordsByTier, type RankedWord } from '../frequencyLists';
 import { FREQUENCY_PAGE_SIZE, GRAMMAR_JLPT_PAGE_SIZE, JLPT_PAGE_SIZE, KANJI_JLPT_PAGE_SIZE, paginate } from '../pagination';
 import { searchGrammarRow, searchKanjiRow, searchWordRow, splitSearchIndex } from '../searchIndex';
-import { datasetLanguageOf, DEFAULT_LOCALE, type ServedLocale } from '../locale';
+import { datasetLanguageOf, DEFAULT_LOCALE, SERVED_LOCALES, type ServedLocale } from '../locale';
 import { messagesFor, type Messages, type PageMeta } from '../messages';
 import { romajiGroups, romajiOf } from '../romaji';
 import { wordTextSummary } from '../senses';
@@ -272,10 +273,14 @@ export function entityPagesOf(source: EntityData, locale: ServedLocale, indexes:
         const synonymIds = synonymEntriesOf(vocab).map(synonym => synonym.vocabId).filter(other => summaryById.has(other));
         const keigoTable = keigoTableOf(vocab, await keigoRanks());
         const keigoIds = keigoWordIds(vocab, keigoTable);
-        const inLocale = localized ? new Set(await localized.text.withPages([...new Set([...components, ...parents].map(word => word.id).concat(sentenceWords.filter(other => summaryById.has(other)), synonymIds, keigoIds.filter(other => summaryById.has(other))))])) : null;
+        const lookalikeIds = (vocab.lookalikes ?? []).map(entry => entry.id).filter(other => summaryById.has(other));
+        const inLocale = localized ? new Set(await localized.text.withPages([...new Set([...components, ...parents].map(word => word.id).concat(sentenceWords.filter(other => summaryById.has(other)), synonymIds, keigoIds.filter(other => summaryById.has(other)), lookalikeIds))])) : null;
         const linkable = (words: VocabSummary[]) => (inLocale ? words.filter(word => inLocale.has(word.id)) : words);
         const voice = await voiceOf([vocab, ...sentences]);
         const wordRomaji = await romajiOfWord(id, vocab.reading.primary, summaryById);
+        // Every look-alike is listed, a word the page cannot link unlinked (its gloss English's).
+        const lookalikes = wordLookalikes(vocab, summaryById, other => (inLocale ? inLocale.has(other) : summaryById.has(other)));
+        const lookalikeRows = await inLanguageOf(lookalikes.map(lookalike => lookalike.row), text);
         return {
             props: {
                 vocab,
@@ -284,6 +289,7 @@ export function entityPagesOf(source: EntityData, locale: ServedLocale, indexes:
                 parents: await inLanguageOf(linkable(parents), text),
                 sentences,
                 synonyms: wordSynonyms(vocab, other => (inLocale ? inLocale.has(other) : summaryById.has(other))),
+                lookalikes: lookalikes.map((lookalike, index) => ({ ...lookalike, row: lookalikeRows[index] })),
                 voice,
                 // English's props stay as they were: only a page in another language carries its text.
                 ...(localized && translations && inLocale ? {
@@ -329,6 +335,7 @@ export function entityPagesOf(source: EntityData, locale: ServedLocale, indexes:
             props: {
                 kanji,
                 words,
+                lookalikes: kanjiLookalikes(kanji, byCharacter),
                 kanjiWithPages: new Set(byCharacter.keys()),
                 // A kanji page links each book position to its range page, which needs the order's length.
                 orderLengths: new Map(orders.map(({ order, list: orderList }) => [order.id, orderList.length])),
@@ -769,7 +776,20 @@ export function pagesOf(source: DictionaryData, locale: ServedLocale) {
                 // easiest level is the closest thing the dataset has to "words a visitor will know".
                 featured: await inLanguageOf((levels.find(group => group.level === 5)?.words ?? []).slice(0, FEATURED_WORDS), text),
             },
-            document: documentOf(urls.homePath(), meta.home(), { key: { type: 'home' }, style: 'home' }),
+            document: documentOf(urls.homePath(), meta.home(), {
+                key: { type: 'home' },
+                style: 'home',
+                // The site's name, which no title carries (#349), in the page's language and the others'.
+                // It names the site for engines that read it on a subfolder: Google takes a site name
+                // only from a domain's root, so on gokan-srs.com/dictionary/ it keeps the root's.
+                structuredData: {
+                    '@context': 'https://schema.org',
+                    '@type': 'WebSite',
+                    name: messages.siteName,
+                    alternateName: SERVED_LOCALES.filter(other => other !== locale).map(other => messagesFor(other).siteName),
+                    url: absoluteUrl(urls.homePath()),
+                },
+            }),
         };
     }
 

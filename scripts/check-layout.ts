@@ -27,6 +27,10 @@
  * - a dictionary pager link's spoken name contains its visible text (WCAG 2.5.3, Label in Name):
  *   no `aria-label` that replaces "301-400" with other words;
  * - About before setup shows a visible dictionary link, in a footer aligned with the header;
+ * - `/` and `/about`'s own files show their <h1> where the rendered page then draws it (320px and
+ *   1280px, scripts blocked, then rendered: checkStaticHeadingPosition);
+ * - before the app runs, `/` hides its welcome <h1> from a learner with stored progress (not from a
+ *   visitor with only settings), and the page is painted in the stored or system theme (checkPrePaint);
  * - the update banner, shown by a server whose version.json names a newer version, has Reload and
  *   Dismiss at least 44px tall, like ResumeSessionBar in the same slot;
  * - setup's "Vocabulary order" heading and "Start learning" button sit within about two screens of
@@ -122,6 +126,7 @@ import { messagesFor } from '../apps/gokan-dictionary/src/lib/messages/index';
 import { THEME_KEY } from '../apps/gokan-dictionary/src/lib/theme';
 import { CONSTANTS } from '../apps/gokan-srs/src/commons/constants';
 import { ENDING_KEPT_WHOLE, stemChange } from '../apps/gokan-srs/src/utils/stemEnding.utils';
+import { publicPageHeading } from '../apps/gokan-srs/src/utils/seo.utils';
 
 const VIEWPORTS = [{ width: 320, height: 720 }, { width: 375, height: 812 }];
 const DESKTOP = { width: 1280, height: 800 };
@@ -2433,6 +2438,104 @@ async function checkWelcomeDesktop(chrome: Chrome, app: string): Promise<void> {
     await tab.close();
 }
 /**
+ * `/` and `/about` are served from files of their own (home.html, about.html, issue #351) whose
+ * <h1> shows before the app runs, drawn as its page draws it (publicPageHtml). It must also start
+ * where the rendered page then draws it: without the space its page's header takes, it dropped
+ * 73 to 94px as the app rendered (staging review of rc.6). Each page is loaded once with every
+ * script blocked (the file as it first paints) and once rendered, in a fresh learner's storage,
+ * and the heading's top compared.
+ */
+const STATIC_HEADING_PAGES = [{ path: '/', rendered: 'I already know some kanji' }, { path: '/about', rendered: 'Why I Built This' }] as const;
+const STATIC_HEADING_WIDTHS = [{ width: 320, height: 720 }, DESKTOP];
+const STATIC_HEADING_TOLERANCE = 3;
+const HEADING_TOP = `(() => { const h1 = document.querySelector('#root h1'); return h1 ? Math.round(h1.getBoundingClientRect().top + scrollY) : null; })()`;
+/**
+ * From `md` the app header's height is written twice: its row and border (`APP_HEADER_SPACE`,
+ * commons/layout.ts, what the static About heading reserves) and `--app-header-height` (index.css,
+ * where sticky rows stick). The rendered header is held equal to the variable, read through a probe.
+ */
+const APP_HEADER_TOLERANCE = 0.5;
+const APP_HEADER_SPACE = `(() => {
+    const header = document.querySelector('#root header');
+    if (!header) return null;
+    const probe = document.createElement('div');
+    probe.style.height = 'var(--app-header-height)';
+    document.body.appendChild(probe);
+    const variable = probe.getBoundingClientRect().height;
+    probe.remove();
+    return { header: header.getBoundingClientRect().height, variable };
+})()`;
+async function checkStaticHeadingPosition(chrome: Chrome, app: string): Promise<void> {
+    for (const { width, height } of STATIC_HEADING_WIDTHS) {
+        for (const { path, rendered } of STATIC_HEADING_PAGES) {
+            const page = `${width}px srs ${path}`;
+            const before = await chrome.openTab(width, height);
+            await before.blockUrls(['*.js']);
+            await before.goto(`${app}${path}`, publicPageHeading(path).text);
+            const ran = await before.evaluate<boolean>(`document.querySelector('#root header') !== null`);
+            const staticTop = await before.evaluate<number | null>(HEADING_TOP);
+            await before.close();
+            const after = await chrome.openTab(width, height);
+            await after.goto(`${app}${path}`, rendered);
+            const renderedTop = await after.evaluate<number | null>(HEADING_TOP);
+            const headerSpace = width === DESKTOP.width && path === '/about' ? await after.evaluate<{ header: number; variable: number } | null>(APP_HEADER_SPACE) : null;
+            await after.close();
+            if (headerSpace === null && width === DESKTOP.width && path === '/about') failures.push(`${page}: no app header to compare with --app-header-height`);
+            else if (headerSpace && Math.abs(headerSpace.header - headerSpace.variable) > APP_HEADER_TOLERANCE) failures.push(`${page}: the app header is ${headerSpace.header}px tall but --app-header-height is ${headerSpace.variable}px (APP_HEADER_SPACE, commons/layout.ts, reserves the one and sticky rows sit under the other): they must agree`);
+            if (ran) failures.push(`${page}: the app rendered with its scripts blocked, so its file's own heading was not measured`);
+            else if (staticTop === null || renderedTop === null) failures.push(`${page}: no <h1> in #root (${staticTop === null ? 'its file' : 'the rendered page'})`);
+            else if (Math.abs(staticTop - renderedTop) > STATIC_HEADING_TOLERANCE) failures.push(`${page}: the heading its file shows before the app runs starts at ${staticTop}px, the rendered page's at ${renderedTop}px (at most ${STATIC_HEADING_TOLERANCE}px apart): it jumps as the app renders`);
+            checked++;
+        }
+    }
+}
+
+/**
+ * The shell's pre-paint script (utils/prePaint.utils.ts) sets the theme and marks a learner with
+ * stored progress before the first paint: a set-up learner used to see `/`'s welcome heading under a
+ * blank header box before their dashboard replaced it, and on a dark theme the page drawn light first
+ * (review of rc.16). Each case loads a page with every script file blocked (the first paint, before the
+ * bundle runs; the inline script still runs) in its own storage and system theme.
+ */
+const PRE_PAINT_CASES: readonly { name: string; path: '/' | '/about'; stored: Record<string, string>; scheme: 'light' | 'dark'; heading: boolean; dark: boolean }[] = [
+    { name: 'a learner with progress in IndexedDB, dark theme stored', path: '/', stored: { [CONSTANTS.storage.progressInIndexedDbKey]: '1', [CONSTANTS.storage.themeStorageKey]: 'dark' }, scheme: 'light', heading: false, dark: true },
+    { name: 'a learner with progress in localStorage', path: '/', stored: { [CONSTANTS.storage.progressStorageKey]: '{}' }, scheme: 'light', heading: false, dark: false },
+    // QuizProvider saves the default settings on a first visit, before setup: still a visitor.
+    { name: 'a visitor with only settings stored, on a dark system', path: '/', stored: { [CONSTANTS.storage.settingsStorageKey]: '{}' }, scheme: 'dark', heading: true, dark: true },
+    { name: 'a learner with progress, on About (the same page for all)', path: '/about', stored: { [CONSTANTS.storage.progressInIndexedDbKey]: '1' }, scheme: 'light', heading: true, dark: false },
+];
+const PRE_PAINT_STATE = `(() => {
+    const h1 = document.querySelector('#root h1');
+    return { heading: h1 !== null && h1.getClientRects().length > 0, dark: document.documentElement.classList.contains('dark'), background: getComputedStyle(document.body).getPropertyValue('--background').trim() };
+})()`;
+async function firstPaint(chrome: Chrome, url: string, stored: Record<string, string>, scheme: 'light' | 'dark'): Promise<{ heading: boolean; dark: boolean; background: string; ran: boolean }> {
+    const tab = await chrome.openTab(375, 812);
+    await tab.colorScheme(scheme);
+    await tab.beforeEachDocument(`for (const [key, value] of Object.entries(${JSON.stringify(stored)})) localStorage.setItem(key, value);`);
+    await tab.blockUrls(['*.js']);
+    // Not goto: a hidden heading leaves no visible text to wait for.
+    await tab.evaluate<void>(`void (location.href = ${JSON.stringify(url)})`);
+    await tab.until(`location.href === ${JSON.stringify(url)} && document.readyState === 'complete'`, `${url} loaded`);
+    const state = await tab.evaluate<{ heading: boolean; dark: boolean; background: string }>(PRE_PAINT_STATE);
+    const ran = await tab.evaluate<boolean>(`document.querySelector('#root header') !== null`);
+    await tab.close();
+    return { ...state, ran };
+}
+async function checkPrePaint(chrome: Chrome, app: string): Promise<void> {
+    const light = await firstPaint(chrome, `${app}/`, {}, 'light');
+    if (!light.heading) failures.push(`375px srs /: a fresh visitor's first paint shows no <h1> (scripts blocked)`);
+    if (light.dark) failures.push(`375px srs /: a fresh visitor on a light system is painted dark (scripts blocked)`);
+    for (const { name, path, stored, scheme, heading, dark } of PRE_PAINT_CASES) {
+        const page = `375px srs ${path}, ${name}`;
+        const state = await firstPaint(chrome, `${app}${path}`, stored, scheme);
+        if (state.ran) failures.push(`${page}: the app rendered with its scripts blocked, so the first paint was not measured`);
+        else if (state.heading !== heading) failures.push(`${page}: its first paint ${state.heading ? 'shows' : 'hides'} the static <h1>, it should ${heading ? 'show' : 'hide'} it (prePaint.utils.ts)`);
+        if (state.dark !== dark || (dark && state.background === light.background)) failures.push(`${page}: its first paint is ${state.dark ? 'dark' : 'light'} (background ${state.background}), it should be ${dark ? 'dark' : 'light'} before the app runs (prePaint.utils.ts)`);
+        checked++;
+    }
+}
+
+/**
  * A dictionary link with a count ("Start after step 103") opens setup with that order and count
  * in view (initialOnboardingStep, issue 243): the count sits under the method cards, below every
  * phone's first screen, and some 1,500px down for an order behind "More methods", so setup scrolls
@@ -3772,6 +3875,44 @@ async function checkDictionaryDetailFullPages(tab: Tab, base: string): Promise<v
 }
 
 /**
+ * A kanji's look-alikes (#352) show each on reading whole, as its header does: 王's 上 row once broke
+ * ジョウ、ショウ、シャ / ン in the 160px reading column at 1280px (rc.12 review). Every row with readings
+ * draws them as [data-kanji-reading] spans (one plain string has no boundaries), checked with the
+ * disclosure open, so its rows count. Its reason line sits directly under its gloss however many lines
+ * the reading takes: whole, 上's readings still wrapped, and the note started under their second line,
+ * 27px below the gloss (rc.13 review), so the reading spans the note's grid row (app.scss).
+ */
+const LOOKALIKE_KANJI = '王';
+async function checkLookalikeReadings(tab: Tab, base: string, width: number): Promise<void> {
+    const page = `dictionary /kanji/${LOOKALIKE_KANJI}/`;
+    await tab.goto(`${base}/kanji/${encodeURIComponent(LOOKALIKE_KANJI)}/`, 'Do not confuse with');
+    const rows = await tab.evaluate<{ rows: number; plain: string[]; apart: string[] } | null>(`(() => {
+        const section = [...document.querySelectorAll('section')].find(el => el.querySelector(':scope > h2')?.textContent.trim() === 'Do not confuse with');
+        if (!section) return null;
+        for (const details of section.querySelectorAll('details')) details.open = true;
+        const rows = [...section.querySelectorAll('.entry-list > li > a, .entry-list > li > div')];
+        // A row's reading is its span with no lang (the gloss has one): each reading a span of its own.
+        const plain = rows.filter(row => { const reading = row.querySelector(':scope > span:not([lang])'); return reading && !reading.querySelector('[data-kanji-reading]'); });
+        // A row's note (its small) starts within a few px of its gloss's bottom (the gloss: its lang child that is not the small).
+        const apart = rows.flatMap(row => {
+            const note = row.querySelector(':scope > small');
+            const gloss = row.querySelector(':scope > [lang]:not(small)');
+            if (!note || !gloss) return [];
+            const gap = note.getBoundingClientRect().top - gloss.getBoundingClientRect().bottom;
+            return gap > 4 ? [row.firstChild.textContent.trim() + ' (' + Math.round(gap) + 'px)'] : [];
+        });
+        return { rows: rows.length, plain: plain.slice(0, 3).map(row => row.textContent.trim()), apart: apart.slice(0, 3) };
+    })()`);
+    if (!rows || rows.rows === 0) {
+        failures.push(`${width}px ${page}: no Do not confuse with rows to check`);
+        return;
+    }
+    for (const text of rows.apart) failures.push(`${width}px ${page}: a look-alike's reason line starts below its gloss, not directly under it: ${text}`);
+    for (const text of rows.plain) failures.push(`${width}px ${page}: a look-alike's readings are one plain string, not each a [data-kanji-reading], so a line may break inside one: ${text}`);
+    await checkKanjiReadingsUnbroken(tab, `${page}, Do not confuse with open`, width);
+}
+
+/**
  * A kanji's linked course step is underlined at rest (docs/DESIGN_SYSTEM.md sections 2 and 8):
  * a plain "Step 66" (a book with no range page) sits among linked ones, and the accent alone was
  * too close to the ink to tell them apart. 学 has both.
@@ -3970,6 +4111,7 @@ try {
     await checkSearchPage(desktop, `http://127.0.0.1:${dictionary.port}/dictionary`, DESKTOP.width);
     await desktop.resize(DESKTOP.width, DESKTOP.height);
     await checkDictionaryDetailFullPages(desktop, `http://127.0.0.1:${dictionary.port}/dictionary`);
+    await checkLookalikeReadings(desktop, `http://127.0.0.1:${dictionary.port}/dictionary`, DESKTOP.width);
     await checkDictionaryPlayButtons(desktop, `http://127.0.0.1:${dictionary.port}/dictionary`, DESKTOP.width);
     for (const path of SWITCHER_PAGES) {
         await desktop.goto(`http://127.0.0.1:${dictionary.port}/dictionary${path}`, 'JLPT');
@@ -4026,6 +4168,8 @@ try {
     await openWordTab(desktop, `srs /vocab/${LONG_SYNONYMS_WORD}`, TABLET_WIDTH, 'Dict');
     await desktop.close();
     await checkWelcomeDesktop(chrome, `http://127.0.0.1:${srs.port}`);
+    await checkStaticHeadingPosition(chrome, `http://127.0.0.1:${srs.port}`);
+    await checkPrePaint(chrome, `http://127.0.0.1:${srs.port}`);
     for (const { width, height } of SETUP_LINK_SCREENS) await checkSetupLinkCount(chrome, `http://127.0.0.1:${srs.port}`, width, height);
     for (const { width, height } of VIEWPORTS) {
         const tab = await chrome.openTab(width, height);

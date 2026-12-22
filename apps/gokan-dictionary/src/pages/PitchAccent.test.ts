@@ -14,7 +14,7 @@ const markup = () => render(PitchAccent, { props: { accent, label: 'Pitch accent
 const wordPage = (audio: boolean = true) => {
     const vocab = vocabulary({ reading: { primary: 'あのひと', alternatives: [] }, pitchAccent: [accent], ...(audio ? { audio: { clip: 'v/1' } } : {}) });
     const props: VocabPageProps = {
-        vocab, orderStep: null, components: [], parents: [], sentences: [], synonyms: wordSynonyms(vocab, () => true),
+        vocab, orderStep: null, components: [], parents: [], sentences: [], synonyms: wordSynonyms(vocab, () => true), lookalikes: [],
         voice: { extension: 'mp3', credit: 'VOICEVOX', termsUrl: 'https://example.org/terms' },
     };
     return render(Localized<VocabPageProps>, { props: { locale: 'en', page: VocabPage, props } }).body.replace(/<!--.*?-->/g, '');

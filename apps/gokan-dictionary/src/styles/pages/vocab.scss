@@ -40,19 +40,6 @@
   margin-top: $space-4;
 }
 
-// A synonym row's note under its gloss ("= Interchangeable"), quieter than it: only a word page's
-// rows have one (VocabEntryList.svelte), so here rather than in app.scss.
-.entry-list a > small {
-  grid-column: 3;
-  font-family: $font-sans;
-  font-size: $text-sm;
-  color: var(--tertiary);
-
-  @include narrow {
-    grid-column: 1 / -1;
-  }
-}
-
 .entry-word {
   font-family: $font-mincho;
   font-size: clamp(2.5rem, 9vw, 3.5rem);

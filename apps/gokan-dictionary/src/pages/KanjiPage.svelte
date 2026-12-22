@@ -10,11 +10,12 @@
   import HowCommon from './HowCommon.svelte';
   import KanjiReadingList from './KanjiReadingList.svelte';
   import SectionSearch from './SectionSearch.svelte';
+  import Lookalikes from './Lookalikes.svelte';
   import VocabEntryList from './VocabEntryList.svelte';
 
   const { urls, messages } = pageLocale();
 
-  let { kanji, words, kanjiWithPages, orderLengths }: Props = $props();
+  let { kanji, words, lookalikes, kanjiWithPages, orderLengths }: Props = $props();
 
   /** This kanji's step on its range page, with the words it unlocks; none for a book that is not an order (Essential Kanji). */
   function rangeHref(book: KanjiBook, position: number): string | undefined {
@@ -91,6 +92,9 @@
           </ul>
         </section>
       {/if}
+
+      <!-- After Components, before Common words, as the app's: rows, not tiles, since a tile has no room for the reason. -->
+      <Lookalikes {lookalikes} path={(id: string) => urls.kanjiPath(id)} />
 
       {#if words.length > 0}
         <!-- The tab's preview of Words; the full page has Words itself below, so not twice. -->

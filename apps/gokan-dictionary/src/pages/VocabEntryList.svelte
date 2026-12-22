@@ -3,6 +3,7 @@
   import type { VocabSummary } from '../lib/types';
   import { langOnChinesePage } from '../lib/documentShell';
   import Chip from './Chip.svelte';
+  import LinkedText from './LinkedText.svelte';
   import { pageLocale } from './pageLocale';
 
   const { urls, messages, lang } = pageLocale();
@@ -18,8 +19,10 @@
    * page lists up to 660 words within its budget (BUDGETS.kanjiPageMax). The gloss is the one span with a lang,
    * which is how the stylesheet finds its column (app.scss, .entry-list): the reading has none. On a page in another language a row's
    * gloss is the word's in it (localGloss), marked with the page's lang inside the Japanese link.
-   * A row's note (a synonym's closeness) is a `small` under the gloss, which client/detailTabs.ts does not search,
-   * always marked with the page's lang: it sits inside the Japanese link, whose lang it would inherit otherwise.
+   * A row's note (a synonym's closeness, a look-alike's reason) is a `small` under the gloss, which client/detailTabs.ts does not search,
+   * always marked with the page's lang: it sits inside the Japanese link, whose lang it would inherit otherwise;
+   * its own Japanese runs are marked in turn (LinkedText).
+   * A row `href` gives no page for (a look-alike the dictionary has no page for) is the same cells in a `div`, unlinked.
    */
   interface Props {
     entries: VocabSummary[];
@@ -43,18 +46,23 @@
      * #297, where the level is what a row adds); a word with none has none.
      */
     levels?: boolean;
+    /** Where a row links: the word's page when omitted; a kanji's page for a kanji row; none for a row with no page. */
+    href?: (entry: VocabSummary) => string | undefined;
   }
 
-  let { entries, visible, stacked = false, briefRest = false, more, reading, noteInGloss = false, levels = false }: Props = $props();
+  let { entries, visible, stacked = false, briefRest = false, more, reading, noteInGloss = false, levels = false, href = entry => urls.vocabPath(entry.id) }: Props = $props();
 
   const shown = $derived(visible === undefined ? entries : entries.slice(0, visible));
   const rest = $derived(visible === undefined ? [] : entries.slice(visible));
 </script>
 
+{#snippet cells(word: VocabSummary, brief: boolean)}{word.word}{#if reading}{@render reading(word)}{:else if word.reading}<span>{word.reading}</span>{/if}{#if !brief}<span lang={word.localGloss ? (langOnChinesePage(word.localGloss) ?? lang) : 'en'}>{word.localGloss || (word.gloss ?? '')}{levels && word.jlpt ? ' ' : ''}{#if levels && word.jlpt}<Chip label={messages.jlptLevel(word.jlpt)} />{/if}{#if noteInGloss && word.note}<small lang={lang}><LinkedText parts={word.note} /></small>{/if}</span>{#if !noteInGloss && word.note}<small lang={lang}><LinkedText parts={word.note} /></small>{/if}{/if}{/snippet}
+
 {#snippet rows(words: VocabSummary[], brief: boolean)}
   <ul class="entry-list" class:entry-list--stacked={stacked} class:entry-list--brief={brief} class:entry-list--note-in-gloss={noteInGloss}>
     {#each words as word (word.id)}
-      <li><a href={urls.vocabPath(word.id)} lang="ja">{word.word}{#if reading}{@render reading(word)}{:else if word.reading}<span>{word.reading}</span>{/if}{#if !brief}<span lang={word.localGloss ? (langOnChinesePage(word.localGloss) ?? lang) : 'en'}>{word.localGloss || (word.gloss ?? '')}{levels && word.jlpt ? ' ' : ''}{#if levels && word.jlpt}<Chip label={messages.jlptLevel(word.jlpt)} />{/if}{#if noteInGloss && word.note}<small lang={lang}>{word.note}</small>{/if}</span>{#if !noteInGloss && word.note}<small lang={lang}>{word.note}</small>{/if}{/if}</a></li>
+      {@const link = href(word)}
+      <li>{#if link}<a href={link} lang="ja">{@render cells(word, brief)}</a>{:else}<div lang="ja">{@render cells(word, brief)}</div>{/if}</li>
     {/each}
   </ul>
 {/snippet}

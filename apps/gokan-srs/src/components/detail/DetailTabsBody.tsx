@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { PAGE_BLEED_INSET } from "../Page";
+import { PAGE_BLEED_INSET } from "../../commons/layout";
 import { TabNav, type PageTab } from "../ui/TabNav";
 import { DetailBody } from "./DetailBody";
 import { DetailSection } from "./DetailSection";

@@ -6,7 +6,7 @@
 // Text the dataset holds (meanings, explanations, examples) is the dataset's, read in the
 // locale's language (lib/locale.ts, datasetLanguageOf); this is everything else.
 
-import type { Closeness, FormLabel, FrequencyBandName, GrammarChapter, GrammarPoint, KeigoKind, KeigoSide, Kanji, KanjiOrder, Vocabulary } from '@gokan/dataset-schema';
+import type { Closeness, FormLabel, LookalikeReason, FrequencyBandName, GrammarChapter, GrammarPoint, KeigoKind, KeigoSide, Kanji, KanjiOrder, Vocabulary } from '@gokan/dataset-schema';
 import type { DictionaryPlacement } from '@gokan/analytics';
 import type { AppLink } from '../appLinks';
 import type { AppShotName } from '../appShots';
@@ -57,8 +57,13 @@ export interface Tile {
 }
 
 export interface Messages {
+    /**
+     * The site's name in this locale: og:site_name on every page and the home page's WebSite, since
+     * no title carries it (#349). Chinese keeps the brand with what it is ("Gokan 日语词典").
+     */
+    siteName: string;
     count: (n: number, noun: CountedNoun) => string;
-    /** A kanji range page's heading, also its title. */
+    /** A kanji range page's heading (English's title is its own, meta.kanjiRange: zh-hans's is this heading). */
     kanjiRangeHeading: (order: KanjiOrder, range: { first: number; last: number }) => string;
     /** A kanji order page's heading, also its download's name (#295). */
     kanjiOrderHeading: (order: KanjiOrder) => string;
@@ -310,6 +315,16 @@ export interface Messages {
          * placeholder: it shows at every width, and still after the reader types.
          */
         wordsSearch: { label: string; placeholder: string; note: (englishRows: number) => string };
+    };
+    /**
+     * "Do not confuse with" on a kanji's and a word's page (#352): its title, the disclosure past
+     * its first rows, and a row's reason line, the shared parts (@gokan/dataset-schema's
+     * `kanjiLookalikeReason`, `wordLookalikeReason`) in the catalog's words, its Japanese runs marked.
+     */
+    lookalikes: {
+        title: string;
+        showMore: (n: number) => string;
+        reason: (reason: readonly LookalikeReason[]) => LinkedText;
     };
     /** A grammar point page's words. */
     grammar: {

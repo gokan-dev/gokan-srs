@@ -15,6 +15,7 @@
   import LinkedText from './LinkedText.svelte';
   import PageLayout from './PageLayout.svelte';
   import PitchAccent from './PitchAccent.svelte';
+  import Lookalikes from './Lookalikes.svelte';
   import VocabEntryList from './VocabEntryList.svelte';
   import Chip from './Chip.svelte';
   import DetailTabs from './DetailTabs.svelte';
@@ -26,7 +27,7 @@
   import SentenceText from './SentenceText.svelte';
   import PlayButton from './PlayButton.svelte';
 
-  let { vocab, orderStep, components, parents, sentences, synonyms, text, translations, withoutPage, romaji, keigo, voice }: Props = $props();
+  let { vocab, orderStep, components, parents, sentences, synonyms, lookalikes, text, translations, withoutPage, romaji, keigo, voice }: Props = $props();
 
   // A page in another language links its own words only, and its kanji at English's pages, marked (lib/localeLinks.ts).
   const { urls, messages, linkLang, lang } = pageLocale();
@@ -113,7 +114,7 @@
     word: word.word,
     ...(word.reading ? { reading: word.reading } : {}),
     gloss: word.shared,
-    note: `${CLOSENESS_LABEL[word.closeness].sign} ${words.closeness[word.closeness]}`,
+    note: [`${CLOSENESS_LABEL[word.closeness].sign} ${words.closeness[word.closeness]}`],
   }));
   // The word's frequent forms (不思議に思う), as text with their counts: the dictionary has no filtered Sentences view.
   const patterns = $derived(vocab.patterns ?? []);
@@ -344,6 +345,9 @@
             <p class="meta">{words.forMeaning(synonyms.closest.number)} · <span lang={englishLang}>{synonyms.closest.glosses}</span></p>
           </section>
         {/if}
+
+        <!-- Right after Closest synonyms, apart from it: a look-alike is about the written form, a synonym about the meaning. -->
+        <Lookalikes {lookalikes} path={(id: string) => urls.vocabPath(id)} />
       </div>
 
       {#if sentences.length > 0}
