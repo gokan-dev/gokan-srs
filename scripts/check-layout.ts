@@ -1922,6 +1922,21 @@ const STEPS_WITHIN_CARD = `(() => {
     return problems;
 })()`;
 
+/**
+ * Opens the grammar session on its first card, showing `readyText`. A chapter's block opens on its
+ * reference card (issue #361), once a session: when one shows, it is measured, then continued past.
+ */
+async function openGrammarSession(tab: Tab, app: string, readyText: string, page: string, width: number): Promise<void> {
+    await tab.goto(`${app}/grammar`, 'Grammar');
+    const text = JSON.stringify(readyText);
+    await tab.until(`document.body.innerText.includes(${text}) || document.querySelector('[data-chapter-card]') !== null`, `"${readyText}" or a chapter's reference card on /grammar`, 10000);
+    if (await tab.evaluate<boolean>(`document.querySelector('[data-chapter-card]') !== null`)) {
+        await measure(tab, `${page}, the chapter's reference card`, width);
+        await tab.click('Continue');
+        await tab.until(`document.body.innerText.includes(${text})`, `"${readyText}" on /grammar after the reference card`, 10000);
+    }
+}
+
 /** A fresh learner who learns a grammar point from its page, so the next grammar session serves it. */
 async function learnGrammarPoint(tab: Tab, app: string, point: string): Promise<void> {
     await tab.goto(`${app}/`, 'I already know some kanji');
@@ -1968,7 +1983,7 @@ async function checkLongestEnding(chrome: Chrome, app: string, width: number, he
         await learnGrammarPoint(tab, app, id);
 
         await makeGrammarDue(tab, app, id, 0);
-        await tab.goto(`${app}/grammar`, 'Conjugation');
+        await openGrammarSession(tab, app, 'Conjugation', page, width);
         await tab.until(`document.querySelector('[aria-label="Example"]') !== null`, "the drill's model pair", 10000);
         await measure(tab, `${page}, the drill with its model`, width);
         for (const problem of await tab.evaluate<string[]>(ENDING_ON_ONE_LINE)) failures.push(`${width}px ${page}, the drill: ${problem}`);
@@ -1982,7 +1997,7 @@ async function checkLongestEnding(chrome: Chrome, app: string, width: number, he
         // Last: an unintroduced point's record is left as the intro card reads it.
         await makeGrammarDue(tab, app, id, 0);
         await tab.evaluate<void>(unintroduceGrammar(id));
-        await tab.goto(`${app}/grammar`, 'How to form it');
+        await openGrammarSession(tab, app, 'How to form it', page, width);
         await tab.until(`document.querySelector('[data-formation-steps]') !== null`, "the intro card's steps", 10000);
         await measure(tab, `${page}, the intro card`, width);
         for (const problem of await tab.evaluate<string[]>(STEPS_WITHIN_CARD)) failures.push(`${width}px ${page}, the intro card: ${problem}`);
@@ -2020,7 +2035,7 @@ async function checkInflectionCards(chrome: Chrome, app: string, width: number, 
         await learnGrammarPoint(tab, app, INFLECTION_POINT);
 
         await due(0);
-        await tab.goto(`${app}/grammar`, 'Conjugation');
+        await openGrammarSession(tab, app, 'Conjugation', page, width);
         await tab.until(`document.querySelector('[aria-label="Example"]') !== null`, "the drill's model pair", 10000);
         await measure(tab, `${page}, the drill with its model`, width);
         for (const problem of await tab.evaluate<string[]>(DRILL_FORM_NAME_ONCE)) failures.push(`${width}px ${page}: ${problem}`);
@@ -2032,7 +2047,7 @@ async function checkInflectionCards(chrome: Chrome, app: string, width: number, 
         for (const problem of await tab.evaluate<string[]>(PAIRS_WITHIN_COLUMNS)) failures.push(`${width}px ${page}, the drill answered: ${problem}`);
 
         await due(CONSTANTS.srs.grammar.drillReviewsBeforeSentence);
-        await tab.goto(`${app}/grammar`, 'Translate into Japanese');
+        await openGrammarSession(tab, app, 'Translate into Japanese', page, width);
         await tab.until(`document.querySelector('form [data-given]') !== null`, "the blank's given word", 10000);
         await measure(tab, `${page}, the sentence card`, width);
         for (const problem of await tab.evaluate<string[]>(GIVEN_BLANK_NO_WIDER)) failures.push(`${width}px ${page}: ${problem}`);
@@ -2043,7 +2058,7 @@ async function checkInflectionCards(chrome: Chrome, app: string, width: number, 
 
         // Answered wrong: the learner's form stays in its field, the right one under it.
         await due(CONSTANTS.srs.grammar.drillReviewsBeforeSentence);
-        await tab.goto(`${app}/grammar`, 'Translate into Japanese');
+        await openGrammarSession(tab, app, 'Translate into Japanese', page, width);
         await tab.until(`document.querySelector('form [data-given]') !== null`, "the blank's given word", 10000);
         // React reads its own value tracker: the native setter, then input, as typing sends it.
         await tab.evaluate<void>(`(() => {
