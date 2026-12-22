@@ -45,7 +45,7 @@ export function GrammarStageChange({ upcoming, onContinue }: { upcoming: Upcomin
         <QuizCardFrame onSubmit={submit}>
             <CardSection>
                 <p className="type-label mb-1 text-center">Mixed review done</p>
-                <h2 className="type-section text-center leading-snug">Next, one chapter at a time</h2>
+                <h2 className="type-section text-center leading-snug text-balance">Next, one chapter at a time</h2>
                 <p className="type-support text-center mt-2 max-w-sm mx-auto">
                     These chapters are still new. Each is reviewed on its own until you know it well, then it joins the mix.
                 </p>
