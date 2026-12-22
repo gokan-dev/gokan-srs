@@ -1,11 +1,14 @@
 import { useEffect, useRef } from "react";
 import type { FormEvent } from "react";
-import type { GrammarStage, UpcomingChapter } from "../../context/quiz/grammarStageSelectors";
+import type { GrammarStage, GrammarStageChapter, UpcomingChapter } from "../../context/quiz/grammarStageSelectors";
 import { useResponsive } from "../../context/Responsive/useResponsive";
 import { MixedText } from "../../components/MixedText";
 import { QuizCardFrame } from "../../components/quiz/QuizCardFrame";
 import { ContinueButton } from "../../components/quiz/QuizButtons";
-import { CardSection } from "../../components/ui/CardSection";
+import { CardDivider, CardSection } from "../../components/ui/CardSection";
+import { GrammarService } from "../../services/grammar.service";
+import { useAsyncData } from "../../hooks/useAsyncData";
+import { GrammarReferenceSections } from "./GrammarReferenceCard";
 
 /**
  * The line over a review card, as wide as the card (issue #354): which stage the card is
@@ -66,6 +69,33 @@ export function GrammarStageChange({ upcoming, onContinue }: { upcoming: Upcomin
             <CardSection>
                 <ContinueButton buttonRef={buttonRef} showEnterKey={!isMobile} />
             </CardSection>
+        </QuizCardFrame>
+    );
+}
+
+/**
+ * A chapter's reference card at the start of its block in a review (issue #361): "New chapter",
+ * its title and the card, then Continue (Enter too). Only the title: the chapter's summary opens
+ * its first point's lesson. Shown once a session, in the session card's frame.
+ */
+export function GrammarChapterCard({ chapter, onContinue }: { chapter: GrammarStageChapter; onContinue: () => void }) {
+    const { isMobile } = useResponsive();
+    const buttonRef = useRef<HTMLButtonElement>(null);
+    const card = useAsyncData('reference-cards', () => GrammarService.loadReferenceCards()).data?.[chapter.id];
+    useEffect(() => { buttonRef.current?.focus({ preventScroll: true }); }, []);
+    const submit = (e: FormEvent) => {
+        e.preventDefault();
+        onContinue();
+    };
+    return (
+        <QuizCardFrame onSubmit={submit}>
+            <div className="mb-10" data-chapter-card>
+                <p className="type-meta">New chapter</p>
+                <h2 className="font-serif text-2xl text-primary leading-snug mt-1"><MixedText text={chapter.title} /></h2>
+            </div>
+            {card && <GrammarReferenceSections card={card} heading="h3" />}
+            <CardDivider />
+            <ContinueButton buttonRef={buttonRef} showEnterKey={!isMobile} />
         </QuizCardFrame>
     );
 }

@@ -149,6 +149,8 @@ export interface StagedSession {
     blocks?: readonly GrammarSessionBlock[];
     /** True until the learner continues past the pause between the mix and the chapter blocks. */
     pauseAfterMix?: boolean;
+    /** The chapters whose reference card the learner has continued past this session (issue #361). */
+    cardsSeen?: readonly string[];
 }
 
 /** A chapter still to come, on the pause after the mix: how many of its cards are left. */
@@ -160,12 +162,14 @@ export interface UpcomingChapter {
 /**
  * Where the session stands: in the mix or a chapter's block (`position` of `total`, the
  * card on screen within its stage), or at the pause between the two, which lists the
- * chapters still to come. Null without stages, or once every planned stage is done.
+ * chapters still to come, or at the start of a chapter's block whose chapter has a reference
+ * card (issue #361), shown once a session. Null without stages, or once every planned stage is done.
  */
 export type GrammarStage =
     | { kind: 'mixed'; position: number; total: number }
     | { kind: 'chapter'; chapter: GrammarStageChapter; position: number; total: number }
-    | { kind: 'stage-change'; upcoming: UpcomingChapter[] };
+    | { kind: 'stage-change'; upcoming: UpcomingChapter[] }
+    | { kind: 'chapter-card'; chapter: GrammarStageChapter };
 
 /** The first block with a card left to answer, and its index. */
 function currentBlockOf(blocks: readonly GrammarSessionBlock[], actionable: ReadonlySet<string>): number {
@@ -183,8 +187,12 @@ export function stageCandidates(session: StagedSession | null, actionable: Reado
     return i < 0 ? null : new Set(blocks[i].ids.filter(id => actionable.has(id)));
 }
 
-/** See GrammarStage. */
-export function selectGrammarStage(session: StagedSession | null, actionable: ReadonlySet<string>): GrammarStage | null {
+/** See GrammarStage. `hasCard`: whether a chapter has a reference card. */
+export function selectGrammarStage(
+    session: StagedSession | null,
+    actionable: ReadonlySet<string>,
+    hasCard: (chapterId: string) => boolean = () => false,
+): GrammarStage | null {
     const blocks = session?.blocks ?? [];
     const i = currentBlockOf(blocks, actionable);
     if (i < 0) return null;
@@ -196,6 +204,9 @@ export function selectGrammarStage(session: StagedSession | null, actionable: Re
             kind: 'stage-change',
             upcoming: blocks.slice(i).flatMap(b => (b.chapter && left(b) > 0 ? [{ chapter: b.chapter, cards: left(b) }] : [])),
         };
+    }
+    if (block.chapter && hasCard(block.chapter.id) && !session?.cardsSeen?.includes(block.chapter.id)) {
+        return { kind: 'chapter-card', chapter: block.chapter };
     }
     const total = block.ids.length;
     const position = Math.min(total - left(block) + 1, total);

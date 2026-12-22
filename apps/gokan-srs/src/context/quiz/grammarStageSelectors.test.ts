@@ -124,6 +124,19 @@ describe('the stages as the session serves them', () => {
         expect(selectGrammarStage(continued, new Set(['c1p']))).toEqual({ kind: 'chapter', chapter: blocks[2].chapter, position: 1, total: 1 });
     });
 
+    it('opens a chapter\'s block on its reference card, once a session, only for a chapter that has one (issue #361)', () => {
+        const hasCard = (id: string) => id === 'c2';
+        const after = { blocks, pauseAfterMix: true };
+        // The pause after the mix comes first; the card waits for the block it opens.
+        expect(selectGrammarStage(after, new Set(['b1', 'c1p']), hasCard)?.kind).toBe('stage-change');
+        expect(selectGrammarStage({ blocks, pauseAfterMix: false }, new Set(['b1', 'b2', 'c1p']), hasCard)).toEqual({ kind: 'chapter-card', chapter: blocks[1].chapter });
+        expect(selectGrammarStage({ blocks, pauseAfterMix: false, cardsSeen: ['c2'] }, new Set(['b1', 'b2', 'c1p']), hasCard)).toEqual({ kind: 'chapter', chapter: blocks[1].chapter, position: 1, total: 2 });
+        // A chapter without a card goes straight to its cards.
+        expect(selectGrammarStage({ blocks, cardsSeen: ['c2'] }, new Set(['c1p']), hasCard)).toEqual({ kind: 'chapter', chapter: blocks[2].chapter, position: 1, total: 1 });
+        // The mix has no card.
+        expect(selectGrammarStage({ blocks }, new Set(['a1']), () => true)?.kind).toBe('mixed');
+    });
+
     it('leaves the stages once every planned card is answered, and has none without blocks', () => {
         expect(stageCandidates({ blocks }, new Set(['late']))).toBeNull();
         expect(selectGrammarStage({ blocks }, new Set(['late']))).toBeNull();

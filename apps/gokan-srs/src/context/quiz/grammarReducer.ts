@@ -194,6 +194,8 @@ export type GrammarQuizAction =
     | { type: 'GRAMMAR_SESSION_START'; payload: { grammarIds: string[]; blocks?: GrammarSessionBlock[]; progress?: UserProgress } }
     /** The learner continues past the pause between the mix and the chapter blocks. */
     | { type: 'GRAMMAR_STAGE_CONTINUE' }
+    /** The learner continues past a chapter's reference card, at the start of its block. */
+    | { type: 'GRAMMAR_CHAPTER_CARD_SEEN'; payload: { chapterId: string } }
     | { type: 'GRAMMAR_SESSION_END' }
     | { type: 'GRAMMAR_SESSION_SUSPEND'; payload: { now: number } }
     | { type: 'GRAMMAR_SESSION_RESUME' }
@@ -251,6 +253,7 @@ export function grammarReducer(state: QuizState, action: GrammarQuizAction): Qui
                     blocks: action.payload.blocks ?? [],
                     // The pause comes between a mix and the chapters after it, never before a lone stage.
                     pauseAfterMix: action.payload.blocks?.[0]?.chapter === null && action.payload.blocks.some(b => b.chapter !== null),
+                    cardsSeen: [],
                 },
                 // Fresh session -> fresh ticker, so the gains/losses summary reflects
                 // only this session's answers.
@@ -260,6 +263,11 @@ export function grammarReducer(state: QuizState, action: GrammarQuizAction): Qui
 
         case 'GRAMMAR_STAGE_CONTINUE':
             return state.grammarSession?.pauseAfterMix ? { ...state, grammarSession: { ...state.grammarSession, pauseAfterMix: false } } : state;
+        case 'GRAMMAR_CHAPTER_CARD_SEEN': {
+            const session = state.grammarSession;
+            if (!session || session.cardsSeen?.includes(action.payload.chapterId)) return state;
+            return { ...state, grammarSession: { ...session, cardsSeen: [...(session.cardsSeen ?? []), action.payload.chapterId] } };
+        }
         case 'GRAMMAR_SESSION_END':
             return state.grammarSession ? { ...state, grammarSession: null } : state;
 
