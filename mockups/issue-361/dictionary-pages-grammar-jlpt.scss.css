@@ -1,0 +1,17 @@
+.grammar-list > li > p {
+  padding-inline: 0.25rem;
+}
+
+.grammar-list .sentence-jp {
+  font-size: 1.125rem;
+  line-height: 2;
+}
+
+.grammar-list .sentence-en {
+  padding-bottom: 0.5rem;
+  font-size: 0.875rem;
+}
+
+.section-head + .meta {
+  margin: 0 0 0.5rem;
+}
