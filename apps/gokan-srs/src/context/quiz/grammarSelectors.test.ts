@@ -2319,6 +2319,57 @@ describe('an inflection point asked inside a sentence (issue #236)', () => {
         expect(graded.slots[0].diagnosis?.cause).toBe('form:potential>polite-past');
     });
 
+    it('names a wrong form when the host is linked to no entry, its word read off the sentence (issue 359)', async () => {
+        vi.spyOn(GrammarService, 'loadMinedExamples').mockResolvedValue([sentence]);
+        const plan = (await computeBlankPlan(point, null, drillReviewsBeforeSentence))!;
+        expect(plan.slots[0].asks).toMatchObject({ lemma: '読む', lemmaReading: 'よむ', wordClass: 'godan', target: '読みました', targetReading: 'よみました' });
+        expect(gradePlan(plan, ['読めました']).slots[0].diagnosis?.cause).toBe('form:potential>polite-past');
+        expect(gradePlan(plan, ['よめました']).slots[0].diagnosis?.cause).toBe('form:potential>polite-past');
+    });
+
+    it('names a godan verb that looks ichidan when its host is linked to no entry (知る, issue 359)', async () => {
+        const shiru: GrammarExample = {
+            jp: 'その話を知りました。', romaji: '', en: 'I learned of that story.',
+            patternWordIndices: [3],
+            host: { wordIndices: [3], lemma: '知る', reading: 'しりました' },
+            words: [
+                { surface: 'その', vocabId: null },
+                { surface: '話', vocabId: null },
+                { surface: 'を', vocabId: null },
+                { surface: '知りました', vocabId: null, baseForm: '知る' },
+                { surface: '。', vocabId: null },
+            ],
+        };
+        vi.spyOn(GrammarService, 'loadMinedExamples').mockResolvedValue([shiru]);
+        const plan = (await computeBlankPlan(point, null, drillReviewsBeforeSentence))!;
+        expect(plan.slots[0].asks).toMatchObject({ lemma: '知る', lemmaReading: 'しる', looksIchidan: true });
+        expect(gradePlan(plan, ['知ました']).slots[0].diagnosis?.cause).toBe('class:looks-ichidan');
+    });
+
+    it('names what the verb means when its link is another entry, as the form choice does (話せる for 話す, issue 359)', async () => {
+        vi.spyOn(GrammarService, 'loadConjugations').mockResolvedValue({
+            ...conjugations,
+            'n5-906': { form: 'plain-negative' as const, formLabel: 'plain negative (ない)', items: [{ vocabId: 'v-hanasu', lemma: '話す', lemmaReading: 'はなす', target: '話さない', targetReading: 'はなさない', wordClass: 'godan' as const }] },
+        });
+        const hanasu: GrammarExample = {
+            jp: '先生と話しました。', romaji: '', en: 'I spoke with the teacher.',
+            patternWordIndices: [2],
+            host: { wordIndices: [2], lemma: '話す', reading: 'はなしました' },
+            words: [
+                { surface: '先生', vocabId: null },
+                { surface: 'と', vocabId: null },
+                { surface: '話しました', vocabId: 'v-hanaseru', reading: 'はなしました', baseForm: '話す' },
+                { surface: '。', vocabId: null },
+            ],
+        };
+        vi.spyOn(GrammarService, 'loadMinedExamples').mockResolvedValue([hanasu]);
+        vi.spyOn(VocabularyService, 'loadVocab').mockImplementation(id => Promise.resolve(id === 'v-hanasu'
+            ? makeVocab({ id, writtenForm: { kanji: '話す', alternatives: [], containedKanji: ['話'] }, reading: { primary: 'はなす', alternatives: [] }, senses: [{ pos: ['v5s'], glosses: ['to speak'], misc: { rawTags: [] }, related: { compounds: [] } }] })
+            : makeVocab({ id, writtenForm: { kanji: '話せる', alternatives: [], containedKanji: ['話'] }, reading: { primary: 'はなせる', alternatives: [] }, senses: [{ pos: ['v1'], glosses: ['to be able to speak'], misc: { rawTags: [] }, related: { compounds: [] } }] })));
+        const plan = (await computeBlankPlan(point, null, drillReviewsBeforeSentence))!;
+        expect(plan.slots[0].asks).toMatchObject({ lemma: '話す', gloss: 'speak' });
+    });
+
     it('grades another form wrong when the word is one the dataset links, too', async () => {
         const linked = { ...sentence, words: sentence.words.map(w => (w.surface === '読みました' ? { ...w, vocabId: 'v-yomu', reading: 'よみました' } : w)) };
         vi.spyOn(GrammarService, 'loadMinedExamples').mockResolvedValue([linked]);

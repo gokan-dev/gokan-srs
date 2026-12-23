@@ -13,7 +13,7 @@ import { computeSessionState } from './sessionState';
 import { choiceSlot, endingSpellings, formSpellings, markerInflections, textSlot, wordSlot } from '../../services/exercise/slots';
 import { synonymsOf } from '../../services/exercise/wordRelation';
 import { formChoiceOf, formOptionNote, hostGlossOf, hostVocabIdOf } from '../../services/exercise/formChoice';
-import type { FormChoice } from '../../services/exercise/formChoice';
+import type { FormChoice, FormWordKind } from '../../services/exercise/formChoice';
 import type { MarkerToken } from '../../services/exercise/slots';
 import { inferredWord, toInflectableWord } from '../../utils/inflection.utils';
 import type { InflectableWord } from '../../utils/inflection.utils';
@@ -24,6 +24,7 @@ import type { ConjugationPair, GrammarBlankPlan, PendingGrammarQuizItem } from '
 import { coverageOf, statusIndex, type CoverageCounts } from '../../utils/coverage.utils';
 import { firstStepOf, type FirstStep } from '../../utils/firstStep.utils';
 import { hasKanji, isKanaOnly } from '../../utils/kanji.utils';
+import { splitAtEnding, stemChange } from '../../utils/stemEnding.utils';
 import { askedFormOf, diagnosedClassOfDrill, diagnosedClassOfWord, formLabelOfDrill, looksIchidanByShape } from '../../services/exercise/diagnosis';
 import { collectActionableGrammarIds, planGrammarSessionAt, stageCandidates, type GrammarCurriculum } from './grammarStageSelectors';
 
@@ -844,7 +845,7 @@ async function formChoicePlan(point: GrammarPoint, reviewCount: number): Promise
     const { example, choice } = pool[hashString(`${point.id}:form:${reviewCount}`) % pool.length];
 
     const names = await formNames(point, form, conjugations);
-    const gloss = await hostGloss(example, choice, conjugations);
+    const gloss = await hostGloss(example, choice.kind, conjugations, choice);
     const note = (option: typeof choice.answer) => formOptionNote(option, choice.kind, f => names.get(f), gloss);
     const curatedIndex = point.examples.indexOf(example);
     return {
@@ -884,19 +885,19 @@ async function formNames(point: GrammarPoint, form: ConjugationForm, conjugation
 }
 
 /**
- * What the sentence's host word means, bare ("read", "quiet"), for the options' notes
- * (hostVocabIdOf, hostGlossOf), in the card's translation's words when it can: the first of its
- * candidate words that is the lemma's own, the example's link first, then the one the conjugation
+ * What the sentence's host word means, bare ("read", "quiet"), for a form choice's notes and a
+ * typed blank's mistake note (`choice` null), through hostVocabIdOf and hostGlossOf, in the card's
+ * translation's words when it can: the first of its candidate words that is the lemma's own, the example's link first, then the one the conjugation
  * index, already loaded, gives the lemma (loaded only when the link is not the lemma's). Null when
  * none is, and the options are named without it: no word index is searched here, since the header
  * search's rows are a download of their own. A failed load of a word throws.
  */
-async function hostGloss(example: GrammarExample, choice: FormChoice, conjugations: GrammarConjugationIndex): Promise<string | null> {
+async function hostGloss(example: GrammarExample, kind: FormWordKind, conjugations: GrammarConjugationIndex, choice: FormChoice | null): Promise<string | null> {
     const word = hostVocabIdOf(example, choice, conjugations);
     if (!word || !example.host) return null;
     if ('gloss' in word) return word.gloss;
     for (const vocabId of word.vocabIds) {
-        const gloss = hostGlossOf(await VocabularyService.loadVocab(vocabId), example.host.lemma, choice.kind, example.en);
+        const gloss = hostGlossOf(await VocabularyService.loadVocab(vocabId), example.host.lemma, kind, example.en);
         if (gloss) return gloss;
     }
     return null;
@@ -949,14 +950,12 @@ async function inflectionSentencePlan(point: GrammarPoint, progress: UserProgres
     return {
         ...plan,
         slots: await Promise.all(plan.slots.map(async slot => {
+            const word = givenWordOf(slot, plan.example);
             const asked = formOnly(slot, endings, formLabel);
-            const asks = asked.given ? sentenceAskedForm(asked, drill?.items ?? [], baseLabel) : undefined;
-            if (!asks) return asked;
-            // The host's own entry, the one the sentence links (already loaded for the blank's slot):
-            // what the verb means, for the note. hostGlossOf keeps it only when it is the lemma's.
-            const host = plan.example?.host;
-            const vocabId = host ? plan.example?.words[host.wordIndices[0]]?.vocabId : null;
-            const gloss = vocabId ? hostGlossOf(await VocabularyService.loadVocab(vocabId), asks.lemma, 'verb', plan.example?.en) : null;
+            const asks = asked.given && word ? sentenceAskedForm(asked, word, drill?.items ?? [], baseLabel) : undefined;
+            if (!asks || !plan.example) return asked;
+            // What the verb means, for the note: the one lookup the form choice's notes make (hostGloss).
+            const gloss = await hostGloss(plan.example, 'verb', conjugations, null);
             return { ...asked, asks: gloss ? { ...asks, gloss } : asks };
         })),
     };
@@ -978,19 +977,47 @@ function stemBaseLabel(point: Pick<GrammarPoint, 'builtOn'>, conjugations: Gramm
  * sentence uses, and that form in kana. Whether the verb looks ichidan comes from the drill's own
  * mark when the drill has the word, else from its kana (a godan verb ending in いる or える).
  */
-function sentenceAskedForm(slot: AnswerSlot, items: ConjugationDrillItem[], baseLabel: FormLabel | undefined) {
-    const word = slot.inflections?.[0]?.word ?? slot.word?.lemma ?? null;
-    const lemma = word?.written[0];
-    const lemmaReading = word?.readings[0];
+function sentenceAskedForm(slot: AnswerSlot, word: InflectableWord, items: ConjugationDrillItem[], baseLabel: FormLabel | undefined) {
+    const lemma = word.written[0];
     const reading = slot.accept.find(a => isKanaOnly(a));
-    if (!word || !lemma || !lemmaReading || !reading) return undefined;
-    const wordClass = diagnosedClassOfWord(word.classes);
+    const lemmaReading = lemma && reading ? lemmaReadingOf(word, lemma, slot.reveal, reading) : undefined;
+    if (!lemma || !lemmaReading || !reading) return undefined;
+    const wordClass = diagnosedClassOfWord(word.classes, lemma);
     const marked = items.some(item => item.lemma === lemma && item.looksIchidan);
     return askedFormOf(
         { lemma, lemmaReading, wordClass, looksIchidan: marked || (wordClass !== null && looksIchidanByShape(lemmaReading, wordClass)) },
         { written: slot.reveal, reading, accepted: slot.accept },
         baseLabel,
     );
+}
+
+/**
+ * The word a sentence blank asks a form of, for its diagnosis: read before formOnly, which drops
+ * the slot's inflections (a host linked to no entry, 知る, is known only through them). The blank's
+ * word when it is the given one; else (a link to another entry, 話せる for 話す) the given word read
+ * off the sentence's form of it, as a token linked to nothing is.
+ */
+function givenWordOf(slot: AnswerSlot, example: GrammarExample | undefined): InflectableWord | null {
+    const given = slot.given;
+    if (!given) return null;
+    const own = [slot.inflections?.[0]?.word, slot.word?.lemma].find(w => w?.written.includes(given));
+    if (own) return own;
+    const surface = example?.host ? example.words[example.host.wordIndices[0]]?.surface : undefined;
+    return surface ? inferredWord(given, surface) : null;
+}
+
+/**
+ * The given word in kana: its own reading, or, for a token linked to no entry (whose word is read
+ * off the sentence in kanji only, inferredWord), the form's reading with the form's ending swapped
+ * for the dictionary form's: 知る from 知らない read しらない is しる. Undefined when the ending is
+ * not kana on both.
+ */
+function lemmaReadingOf(word: InflectableWord, lemma: string, written: string, reading: string): string | undefined {
+    const own = word.readings.find(r => isKanaOnly(r));
+    if (own) return own;
+    const { lemmaEnding, formEnding } = stemChange(lemma, written);
+    const { stemReading } = splitAtEnding(written, reading, formEnding);
+    return stemReading && lemmaEnding && isKanaOnly(lemmaEnding) ? stemReading + lemmaEnding : undefined;
 }
 
 /**
