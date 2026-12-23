@@ -79,6 +79,9 @@ export function grammarFamilyPath(familyId: string): string {
     return `/grammar/family/${encodeURIComponent(familyId)}`;
 }
 
+/** The Grammar home's Base forms tab (issue #360): one row per base form, each opening its drill. */
+export const BASE_FORMS_PATH = '/grammar/bases';
+
 /** The chapter browser, open on one chapter. */
 export function grammarChapterPath(chapterId: string): string {
     return `/grammar/chapters?chapter=${encodeURIComponent(chapterId)}`;
