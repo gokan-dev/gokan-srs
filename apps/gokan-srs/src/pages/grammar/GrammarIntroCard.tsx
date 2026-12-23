@@ -75,7 +75,7 @@ export function GrammarIntroCard({ grammarPoint, onLearn, onSkip }: GrammarIntro
 
             <p className="type-body mb-10"><MixedText text={grammarPoint.shortExplanation} /></p>
 
-            <GrammarFormation point={grammarPoint} frame={content => <LessonSection title="How to form it">{content}</LessonSection>} />
+            <GrammarFormation point={grammarPoint} progress={state.progress?.grammarQueue} frame={content => <LessonSection title="How to form it">{content}</LessonSection>} />
 
             {grammarPoint.examples.length > 0 && (
                 <LessonSection title="In a sentence">

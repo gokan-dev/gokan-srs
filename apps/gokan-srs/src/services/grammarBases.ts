@@ -1,9 +1,10 @@
 // The base forms (issue #360), loaded: the conjugation points other points are built on, each as the
-// Base forms tab lists it, and the base a point is built on at its root. The rules are pure, in
+// Base forms tab lists it, what a point is built on as How to form it shows it, and the base a point
+// is built on at its root. The rules are pure, in
 // utils/grammarBase.utils.ts; this file only loads what they read.
-import type { GrammarBuiltOn, GrammarPoint } from '@gokan/dataset-schema';
+import { grammarHeading, type GrammarBuiltOn, type GrammarPoint } from '@gokan/dataset-schema';
 import { GrammarService } from './grammar.service';
-import { baseFormIds, baseFormName, baseFormTitle, baseRefsOf, rootBaseOf } from '../utils/grammarBase.utils';
+import { baseFormIds, baseFormName, baseFormTitle, baseRefsOf, partsOf, rootBaseOf, stemEndingOf } from '../utils/grammarBase.utils';
 
 /** One base form as a row names it: its name, a godan verb made into it (書く → 書かない), and how many verbs its drill asks. */
 export interface BaseFormRow {
@@ -65,4 +66,37 @@ export async function loadRootBase(grammarId: string): Promise<string | null> {
         current = next;
     }
     return rootBaseOf(grammarId, id => builtOn.get(id));
+}
+
+/** What a point names as built on, as How to form it shows it: each base with its name and the ending its stem leaves out, each part, and the base whose drill it offers. */
+export interface BuiltOnView {
+    bases: { point: GrammarPoint; name: string; without: string | null }[];
+    parts: GrammarPoint[];
+    drill: { grammarId: string; name: string } | null;
+}
+
+/**
+ * What a point is built on, loaded: its bases (a conjugation point by its form's name, "Causative
+ * form", another by its heading), with " without る" when the stem is taken; its parts; and the first
+ * base that has a drill.
+ */
+export async function loadBuiltOnView(point: Pick<GrammarPoint, 'builtOn'>): Promise<BuiltOnView> {
+    const refs = baseRefsOf(point.builtOn);
+    const [conjugations, basePoints, parts] = await Promise.all([
+        GrammarService.loadConjugations(),
+        GrammarService.loadGrammarPoints(refs.map(r => r.point)),
+        GrammarService.loadGrammarPoints(partsOf(point.builtOn)),
+    ]);
+    const bases = await Promise.all(basePoints.map(async base => {
+        const names = await baseFormNamesOf(base);
+        const takes = refs.find(r => r.point === base.id)?.takes;
+        const form = conjugations[base.id]?.items[0]?.target;
+        return { point: base, names, name: conjugations[base.id] ? names.title : grammarHeading(base).title, without: takes === 'stem' && form ? stemEndingOf(form) : null };
+    }));
+    const drilled = bases.find(b => (conjugations[b.point.id]?.items.length ?? 0) > 0);
+    return {
+        bases: bases.map(({ point: base, name, without }) => ({ point: base, name, without })),
+        parts,
+        drill: drilled ? { grammarId: drilled.point.id, name: drilled.names.name } : null,
+    };
 }

@@ -4,14 +4,13 @@ import { ArrowRight } from "lucide-react";
 import { grammarHeading, plainFormationLines, type GrammarPoint, type GrammarStep, type GrammarStepPair } from "@gokan/dataset-schema";
 import { MixedText } from "../../components/MixedText";
 import { InflectedForm } from "../../components/quiz/InflectedForm";
-import { GrammarService } from "../../services/grammar.service";
 import { useAsyncData } from "../../hooks/useAsyncData";
 import { drillPath, grammarPath } from "../../utils/navigation.utils";
-import { baseRefsOf, partsOf, stemEndingOf } from "../../utils/grammarBase.utils";
+import { baseRefsOf, partsOf } from "../../utils/grammarBase.utils";
 import { grammarLearningStatus } from "../../utils/learningStatus.utils";
-import { baseFormNamesOf } from "../../services/grammarBases";
+import { loadBuiltOnView } from "../../services/grammarBases";
 import { StatusDot } from "../../components/StatusDot";
-import { useQuiz } from "../../context/useQuiz";
+import type { GrammarProgress } from "../../models/grammar.model";
 import { stemChange } from "../../utils/stemEnding.utils";
 import { wordClassLabel } from "../../utils/grammarWordClass.utils";
 
@@ -23,7 +22,12 @@ import { wordClassLabel } from "../../utils/grammarWordClass.utils";
  * build parses. The intro card and the point's page draw the same, each in its own `frame` (its
  * heading); a point with nothing to show draws no frame, so no heading stands over nothing.
  */
-export function GrammarFormation({ point, frame }: { point: GrammarPoint; frame: (content: ReactNode) => ReactNode }) {
+export function GrammarFormation({ point, frame, progress = [] }: {
+    point: GrammarPoint;
+    frame: (content: ReactNode) => ReactNode;
+    /** The learner's grammar progress, for the status of each point it contains. */
+    progress?: readonly GrammarProgress[];
+}) {
     const steps = point.steps ?? [];
     if (steps.length > 0) {
         return frame(
@@ -32,7 +36,7 @@ export function GrammarFormation({ point, frame }: { point: GrammarPoint; frame:
                     {steps.map((step, i) => <FormationStep key={`${step.kind}-${i}`} step={step} />)}
                 </div>
                 {point.stepNote && <p className="type-support leading-relaxed mt-6"><MixedText text={point.stepNote} /></p>}
-                <BuiltOn point={point} />
+                <BuiltOn point={point} progress={progress} />
             </div>,
         );
     }
@@ -45,7 +49,7 @@ export function GrammarFormation({ point, frame }: { point: GrammarPoint; frame:
                     {lines.map(line => <li key={line} className="break-words"><MixedText text={line} /></li>)}
                 </ul>
             )}
-            <BuiltOn point={point} />
+            <BuiltOn point={point} progress={progress} />
         </div>,
     );
 }
@@ -77,30 +81,6 @@ function StepPair({ pair }: { pair: GrammarStepPair }) {
     );
 }
 
-/** What a point names as built on, loaded: each base with its name and the ending its stem leaves out, each part, and the base whose drill it offers. */
-interface BuiltOnView {
-    bases: { point: GrammarPoint; name: string; without: string | null }[];
-    parts: GrammarPoint[];
-    drill: { grammarId: string; name: string } | null;
-}
-
-async function loadBuiltOn(point: GrammarPoint): Promise<BuiltOnView> {
-    const refs = baseRefsOf(point.builtOn);
-    const [conjugations, basePoints, parts] = await Promise.all([
-        GrammarService.loadConjugations(),
-        GrammarService.loadGrammarPoints(refs.map(r => r.point)),
-        GrammarService.loadGrammarPoints(partsOf(point.builtOn)),
-    ]);
-    const bases = await Promise.all(basePoints.map(async base => {
-        const names = await baseFormNamesOf(base);
-        const takes = refs.find(r => r.point === base.id)?.takes;
-        const form = conjugations[base.id]?.items[0]?.target;
-        return { point: base, name: conjugations[base.id] ? names.title : grammarHeading(base).title, without: takes === 'stem' && form ? stemEndingOf(form) : null };
-    }));
-    const drilled = bases.find(b => (conjugations[b.point.id]?.items.length ?? 0) > 0);
-    return { bases, parts, drill: drilled ? { grammarId: drilled.point.id, name: (await baseFormNamesOf(drilled.point)).name } : null };
-}
-
 /**
  * What a point is built on (issue #360): the forms it starts from ("Causative form without る"), the
  * points it contains, each a link to its page and each part with the learner's status, so a learner
@@ -108,12 +88,11 @@ async function loadBuiltOn(point: GrammarPoint): Promise<BuiltOnView> {
  * button, so Learn stays the one main action. Nothing for a point built on no taught form (a
  * conjugation point made from the dictionary form, whose steps already show it).
  */
-function BuiltOn({ point }: { point: GrammarPoint }) {
-    const { state } = useQuiz();
+function BuiltOn({ point, progress }: { point: GrammarPoint; progress: readonly GrammarProgress[] }) {
     const named = baseRefsOf(point.builtOn).length + partsOf(point.builtOn).length > 0;
-    const view = useAsyncData(named ? `built-on:${point.id}` : null, () => loadBuiltOn(point)).data;
+    const view = useAsyncData(named ? `built-on:${point.id}` : null, () => loadBuiltOnView(point)).data;
     if (!view || view.bases.length + view.parts.length === 0) return null;
-    const statusOf = (id: string) => grammarLearningStatus(state.progress?.grammarQueue.find(g => g.grammarId === id));
+    const statusOf = (id: string) => grammarLearningStatus(progress.find(g => g.grammarId === id));
     return (
         <div className="mt-6 pt-4 border-t border-divider" data-built-on>
             <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 font-sans text-sm text-primary">

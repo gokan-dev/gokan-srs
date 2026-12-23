@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GrammarService } from './grammar.service';
-import { baseFormNamesOf, hasBaseDrill, loadBaseForms, loadRootBase } from './grammarBases';
+import { baseFormNamesOf, hasBaseDrill, loadBaseForms, loadBuiltOnView, loadRootBase } from './grammarBases';
 import { publishedFetch, publishedFiles } from '../test/datasetFiles';
 
 // The dataset checkout's conjugation points (every point with drill items), and ていただきたい, a construction built on the て-form.
@@ -44,5 +44,20 @@ describe('the base forms (dataset checkout)', () => {
         expect(await baseFormNamesOf(await GrammarService.loadGrammarPoint('n5-046'))).toEqual({ name: 'て-form', title: 'て-form' });
         expect(await hasBaseDrill('n5-906')).toBe(true);
         expect(await hasBaseDrill('n4-031')).toBe(false);
+    });
+
+    it('shows what a point is built on: the causative-passive starts from the causative without る, contains the passive, and offers the causative\'s drill', async () => {
+        served();
+        const view = await loadBuiltOnView(await GrammarService.loadGrammarPoint('n4-020'));
+        expect(view.bases.map(b => [b.point.id, b.name, b.without])).toEqual([['n4-021', 'Causative form', 'る']]);
+        expect(view.parts.map(p => p.id)).toEqual(['n4-063']);
+        expect(view.drill).toEqual({ grammarId: 'n4-021', name: 'causative form' });
+    });
+
+    it('shows a construction\'s base whole, and offers the て-form\'s drill', async () => {
+        served();
+        const view = await loadBuiltOnView(await GrammarService.loadGrammarPoint('n4-031'));
+        expect(view.bases.map(b => [b.point.id, b.name, b.without])).toEqual([['n5-046', 'て-form', null]]);
+        expect(view.drill).toEqual({ grammarId: 'n5-046', name: 'て-form' });
     });
 });
