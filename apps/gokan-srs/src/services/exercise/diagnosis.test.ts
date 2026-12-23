@@ -62,7 +62,7 @@ describe('diagnoseForm', () => {
     it('names a godan verb that looks ichidan, changed as 食べる is', () => {
         const found = diagnoseForm(KAERITAI, '帰たい');
         expect(found?.cause).toBe('class:looks-ichidan');
-        expect(line(found)).toBe('帰る looks like 食べる, but it is godan: 帰[ります], 帰[りたい]. 入る and 走る are the same.');
+        expect(line(found)).toBe('帰る looks like 食べる, but it is a godan verb: 帰[ります], 帰[りたい]. 入る and 走る are the same.');
         expect(diagnoseForm(KAERITAI, 'かえたい')?.cause).toBe('class:looks-ichidan');
     });
 
@@ -88,7 +88,7 @@ describe('causeHeading', () => {
         expect(causeHeading('form:potential>negative')).toBe('The potential form where the ない-form was asked');
         expect(causeHeading('sound:つ:た:ない')).toBe('Before ない, つ becomes た');
         expect(causeHeading('stack:ずに:ない')).toBe('ずに takes the place of ない');
-        expect(causeHeading('class:looks-ichidan')).toBe('Verbs like 帰る look like 食べる, but are godan');
+        expect(causeHeading('class:looks-ichidan')).toBe('Verbs like 帰る look like 食べる, but are godan verbs');
     });
 
     it('is null for a cause this build does not know', () => {
@@ -108,10 +108,19 @@ describe('the classes a diagnosis reads', () => {
     });
 
     it('reads a word\'s one verb class, and none when it has two or is no verb', () => {
-        expect(diagnosedClassOfWord(['godan'])).toBe('godan');
-        expect(diagnosedClassOfWord(['suru-noun', 'suru'])).toBe('suru');
-        expect(diagnosedClassOfWord(['godan', 'ichidan'])).toBeNull();
-        expect(diagnosedClassOfWord(['i-adj'])).toBeNull();
+        expect(diagnosedClassOfWord(['godan'], '書く')).toBe('godan');
+        expect(diagnosedClassOfWord(['suru-noun', 'suru'], '勉強する')).toBe('suru');
+        expect(diagnosedClassOfWord(['godan', 'ichidan'], 'かえる')).toBeNull();
+        expect(diagnosedClassOfWord(['i-adj'], '高い')).toBeNull();
+    });
+
+    it('reads 問う as the godan verb it is, which inflection.utils calls plain godan', () => {
+        const touClass = diagnosedClassOfWord(['godan'], '問う');
+        expect(touClass).toBe('godan-tou');
+        // Its て-form is 問うて, with no small っ: the wrong-sound line never names 問って.
+        const towanai = asks({ lemma: '問う', lemmaReading: 'とう', wordClass: touClass ?? 'godan', target: '問わない', targetReading: 'とわない' });
+        expect(line(diagnoseForm(towanai, '問うたない'))).toBe('Before ない, う becomes わ: 問[わない].');
+        expect(line(diagnoseForm(towanai, '問ったない'))).toBeNull();
     });
 
     it('tells a godan verb that looks ichidan by its kana', () => {

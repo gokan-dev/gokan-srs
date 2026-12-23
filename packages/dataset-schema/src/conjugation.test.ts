@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { conjugate, deinflect, FORM_LABELS, formsClassOf, isAdjectiveClass, wordClassOf, type FormLabel, type ConjugationClass } from './conjugation';
+import { conjugate, deinflect, derivedClassOf, FORM_LABELS, formsClassOf, godanClassOf, isAdjectiveClass, wordClassOf, type FormLabel, type ConjugationClass } from './conjugation';
 
 function formsOf(word: string, wordClass: ConjugationClass): Partial<Record<FormLabel, string>> {
     return Object.fromEntries(conjugate(word, wordClass).map(({ label, form }) => [label, form]));
@@ -136,6 +136,26 @@ describe('wordClassOf', () => {
 
     it('returns null for words that do not conjugate', () => {
         expect(wordClassOf(['n', 'adj-no'])).toBeNull();
+    });
+});
+
+describe('derivedClassOf', () => {
+    it('names the class a derived form conjugates as, and none for a form that is no word of its own', () => {
+        expect(derivedClassOf('potential')).toBe('ichidan');
+        expect(derivedClassOf('tai')).toBe('i-adj');
+        expect(derivedClassOf('te')).toBeUndefined();
+    });
+});
+
+describe('godanClassOf', () => {
+    it('tells the godan verbs that change their own way by their dictionary form', () => {
+        expect(godanClassOf('行く')).toBe('godan-iku');
+        expect(godanClassOf('出て行く')).toBe('godan-iku');
+        expect(godanClassOf('ある')).toBe('godan-aru');
+        expect(godanClassOf('問う')).toBe('godan-tou');
+        expect(godanClassOf('こう')).toBe('godan-tou');
+        expect(godanClassOf('書く')).toBe('godan');
+        expect(godanClassOf('買う')).toBe('godan');
     });
 });
 

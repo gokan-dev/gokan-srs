@@ -13,11 +13,12 @@
 // 3. another form of the same word (書けない, the potential, for 書かない);
 // 4. the right ending on the wrong sound (まったない for 待たない).
 // Anything else is no diagnosis: a cause is never guessed, and the feedback stays as it was.
-import { conjugate } from '@gokan/dataset-schema';
+import { conjugate, derivedClassOf, godanClassOf } from '@gokan/dataset-schema';
 import type { ConjugationClass, ConjugationForm, FormLabel, GrammarWordClass } from '@gokan/dataset-schema';
 import { stemChange } from '../../utils/stemEnding.utils';
 import { isFormTail, verbMeaning } from './formChoice';
 import type { WordClass } from '../../utils/inflection.utils';
+import { wordClassLabel } from '../../utils/grammarWordClass.utils';
 
 /** The verb classes a diagnosis reads. An adjective's forms have other names, so it gets none. */
 export type DiagnosedClass = Extract<ConjugationClass, 'ichidan' | 'godan' | 'godan-iku' | 'godan-tou' | 'godan-aru' | 'suru' | 'kuru'>;
@@ -96,15 +97,6 @@ const FORM_NAMES: Partial<Record<FormLabel, string>> = {
 /** A verb form as the lessons call it, inside a sentence ("ない-form"), or undefined when none does. */
 export const formName = (label: FormLabel): string | undefined => FORM_NAMES[label];
 
-/** The forms that are verbs (or adjectives) of their own, and change again: 書ける is ichidan, so 書けない is its ない-form. */
-const DERIVED: Partial<Record<FormLabel, ConjugationClass>> = {
-    potential: 'ichidan',
-    passive: 'ichidan',
-    causative: 'ichidan',
-    'causative-passive': 'ichidan',
-    tai: 'i-adj',
-};
-
 /** Godan verbs that look ichidan, the ones a lesson names together. */
 const LOOKS_ICHIDAN_EXAMPLES = ['帰る', '入る', '走る', '切る', '知る'];
 
@@ -116,11 +108,7 @@ const isGodan = (c: DiagnosedClass) => c === 'godan' || c === 'godan-iku' || c =
 /** The drill item's class (GrammarWordClass) as the rule table's, or null for an adjective. */
 export function diagnosedClassOfDrill(wordClass: GrammarWordClass, lemma: string): DiagnosedClass | null {
     switch (wordClass) {
-        case 'godan':
-            if (/(行く|いく|ゆく)$/.test(lemma)) return 'godan-iku';
-            if (lemma === 'ある') return 'godan-aru';
-            if (/(問う|とう|請う|こう)$/.test(lemma)) return 'godan-tou';
-            return 'godan';
+        case 'godan': return godanClassOf(lemma);
         case 'ichidan': return 'ichidan';
         case 'irregular': return /(来る|くる)$/.test(lemma) ? 'kuru' : 'suru';
         case 'i-adjective':
@@ -129,11 +117,14 @@ export function diagnosedClassOfDrill(wordClass: GrammarWordClass, lemma: string
     }
 }
 
-/** A word's inflection classes (inflection.utils) as the rule table's verb class, or null when it is no verb or is ambiguous. */
-export function diagnosedClassOfWord(classes: readonly WordClass[]): DiagnosedClass | null {
+/**
+ * A word's inflection classes (inflection.utils) as the rule table's verb class, or null when it is
+ * no verb or is ambiguous. inflection.utils reads 問う as plain godan: its lemma tells (問うて).
+ */
+export function diagnosedClassOfWord(classes: readonly WordClass[], lemma: string): DiagnosedClass | null {
     const verbs = new Set(classes.flatMap((c): DiagnosedClass[] => {
         switch (c) {
-            case 'godan': return ['godan'];
+            case 'godan': return [godanClassOf(lemma)];
             case 'godan-iku': return ['godan-iku'];
             case 'godan-aru': return ['godan-aru'];
             case 'ichidan': return ['ichidan'];
@@ -203,7 +194,7 @@ export function looksIchidanByShape(reading: string, wordClass: DiagnosedClass):
 /** Every form of a word with how it was made, one step or two (書けない: potential, then negative). */
 function formsOf(word: string, wordClass: ConjugationClass): { form: string; chain: Chain }[] {
     return conjugate(word, wordClass).flatMap(({ label, form }) => {
-        const derived = DERIVED[label];
+        const derived = derivedClassOf(label);
         const further = derived
             ? conjugate(form, derived).filter(f => f.label !== 'plain').map(f => ({ form: f.form, chain: [label, f.label] }))
             : [];
@@ -302,7 +293,7 @@ function wrongClass(asks: AskedForm, input: string): Diagnosis | null {
             cause: 'class:looks-ichidan',
             note: [
                 { form: asks.lemma, ending: '' },
-                { text: ' looks like 食べる, but it is godan: ' },
+                { text: ` looks like 食べる, but it is a ${wordClassLabel('godan').toLowerCase()}: ` },
                 ...shown.flatMap((f, i) => [...(i > 0 ? [{ text: ', ' }] : []), formRun(asks.lemma, f)]),
                 { text: `. ${others.join(' and ')} are the same.` },
             ],
@@ -431,7 +422,7 @@ export function causeHeading(cause: string): string | null {
             return marker && baseEnding ? `${marker} takes the place of ${baseEnding}` : null;
         }
         case 'class':
-            return rest[0] === 'looks-ichidan' ? 'Verbs like 帰る look like 食べる, but are godan' : null;
+            return rest[0] === 'looks-ichidan' ? `Verbs like 帰る look like 食べる, but are ${wordClassLabel('godan', true).toLowerCase()}` : null;
         default:
             return null;
     }

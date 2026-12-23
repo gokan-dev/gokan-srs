@@ -219,6 +219,24 @@ const DERIVED_CLASS: Partial<Record<FormLabel, ConjugationClass>> = {
     negative: 'i-adj',
 };
 
+/**
+ * The class a form conjugates as when it changes again (書ける is ichidan, so 書けない is its
+ * ない-form; 書きたい an i-adjective), or undefined for a form that is not a word of its own.
+ */
+export const derivedClassOf = (label: FormLabel): ConjugationClass | undefined => DERIVED_CLASS[label];
+
+/**
+ * A godan verb's class by its dictionary form: 行く (and a verb ending in it) is godan-iku (行って),
+ * ある godan-aru (ない for its negative), 問う and 請う godan-tou (問うて); any other, plain godan.
+ * For a word already known to be godan: the spelling alone never says a word is a verb.
+ */
+export function godanClassOf(lemma: string): Extract<ConjugationClass, 'godan' | 'godan-iku' | 'godan-aru' | 'godan-tou'> {
+    if (/(行く|いく|ゆく)$/.test(lemma)) return 'godan-iku';
+    if (lemma === 'ある' || lemma === '有る' || lemma === '在る') return 'godan-aru';
+    if (/(問う|とう|請う|こう)$/.test(lemma)) return 'godan-tou';
+    return 'godan';
+}
+
 const VERB_POS: Record<string, ConjugationClass> = {
     v1: 'ichidan',
     'v1-s': 'ichidan',
@@ -333,7 +351,7 @@ export function deinflect(text: string): Deinflection[] {
     for (const first of applyRules(text)) {
         add(first.form, first.rule.wordClass, first.rule.label);
         for (const second of applyRules(first.form)) {
-            if (DERIVED_CLASS[second.rule.label] !== first.rule.wordClass) continue;
+            if (derivedClassOf(second.rule.label) !== first.rule.wordClass) continue;
             add(second.form, second.rule.wordClass, first.rule.label);
         }
     }

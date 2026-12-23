@@ -641,6 +641,18 @@ const KEIGO_READER = 'apps/gokan-srs/src/services/exercise/keigo.ts';
 const WORD_CLASS_TABLE = /\bRecord<\s*(GrammarWordClass|GrammarConjugationPrompt\[\s*['"]wordClass['"]\s*\])\s*,|'godan'\s*\|\s*'ichidan'/;
 const WORD_CLASS_HOME = 'apps/gokan-srs/src/utils/grammarWordClass.utils.ts';
 /**
+ * A kind of word written into prose ("but it is godan"): a string or template literal naming godan
+ * or ichidan with a space in it. A bare union member or key ('godan', 'class:looks-ichidan') has
+ * none, so it stays allowed.
+ */
+const WORD_CLASS_PROSE = /(['"`])((?:(?!\1).)*)\1/g;
+const namesWordClassInProse = (line: string): boolean =>
+    [...line.matchAll(WORD_CLASS_PROSE)].some(m => {
+        // A template's interpolations are code (wordClassLabel('godan')), not its prose.
+        const prose = (m[2] ?? '').replace(/\$\{[^}]*\}/g, '');
+        return /\s/.test(prose) && /\b(godan|ichidan)\b/i.test(prose);
+    });
+/**
  * The keigo words and sides have one home, the package's keigo.ts (`KEIGO_KIND_LABEL`, `KEIGO_WORDS`,
  * `keigoSideOf`), so a page, the intro card and a quiz's feedback say a kind alike and agree on
  * whose family a pair word is said of (#316: the quiz had copied both, and drifted). Outside it, no
@@ -1243,8 +1255,8 @@ function check(files: string[]): Violation[] {
         }
 
         if (GOKAN_SRS_SOURCE.test(file) && file !== WORD_CLASS_HOME && !/\.test\.tsx?$/.test(file)) {
-            eachLine(text, l => WORD_CLASS_TABLE.test(l) && !/^\s*(\/\/|\*|\/\*)/.test(l), line =>
-                add({ file, line, rule: 'one-word-class-label', message: 'Names the kinds of word (or redeclares them) by hand. Use wordClassLabel (utils/grammarWordClass.utils.ts) and GrammarWordClass (@gokan/dataset-schema), so every screen names a kind of word alike.' }));
+            eachLine(text, l => (WORD_CLASS_TABLE.test(l) || namesWordClassInProse(l)) && !/^\s*(\/\/|\*|\/\*)/.test(l), line =>
+                add({ file, line, rule: 'one-word-class-label', message: 'Names the kinds of word (or redeclares them) by hand, in a table or in a sentence. Use wordClassLabel (utils/grammarWordClass.utils.ts) and GrammarWordClass (@gokan/dataset-schema), so every screen names a kind of word alike.' }));
         }
 
         if (GOKAN_SRS_SOURCE.test(file) && !DUE_DATE_READERS.has(file) && !/\.test\.tsx?$/.test(file)) {
