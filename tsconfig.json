@@ -15,7 +15,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  // The app's declaration of its build's search module: scripts/lib/readmeLearner.ts reaches
-  // grammarSelectors, which looks words up through services/search.service.ts.
-  "include": ["*.ts", "scripts/**/*.ts", "apps/gokan-srs/src/searchEntries.d.ts"]
+  "include": ["*.ts", "scripts/**/*.ts"]
 }

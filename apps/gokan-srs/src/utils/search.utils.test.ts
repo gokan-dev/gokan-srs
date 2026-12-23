@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { kanjiToColumns, readExploreQuery, readSearchQuery, searchWordRow, toColumns } from '@gokan/dataset-schema';
 import type { SearchGrammarRow, SearchKanjiRow, SearchWordRow } from '@gokan/dataset-schema';
 import { vocabulary } from '../test/fixtures';
-import { matchesVocabQuery, matchesWordRow, prepareAppSearch, searchApp, wordIdOfLemma, wordRowsById, type AppSearchHit, type AppSearchIndex } from './search.utils';
+import { matchesVocabQuery, matchesWordRow, prepareAppSearch, searchApp, wordRowsById, type AppSearchHit, type AppSearchIndex } from './search.utils';
 
 /** A word's search row, as the build writes it (searchWordRow): JLPT level 0 and not common unless given. */
 const word = (id: string, kanji: string, reading: string, gloss: string, { jlpt, kana = false, pos = ['n'] }: { jlpt?: number; kana?: boolean; pos?: string[] } = {}): SearchWordRow =>
@@ -146,26 +146,5 @@ describe('the panel searches over the header search word rows', () => {
     it('finds a word learned in kana by its kanji spelling, and an id with no row by nothing', () => {
         expect(kept('此処')).toEqual(['2']);
         expect(kept('ここ')).toEqual(['2']);
-    });
-});
-
-describe('wordIdOfLemma', () => {
-    const rows = [
-        word('1', '鳴る', 'なる', 'to sound'),
-        word('2', '成る', 'なる', 'to become', { kana: true }),
-        word('3', '作る', 'つくる', 'to make'),
-        word('4', '見る', 'みる', 'to see'),
-        word('5', '診る', 'みる', 'to examine'),
-    ];
-
-    it('takes the one word whose headword is the lemma, a word learned in kana by its kana', () => {
-        expect(wordIdOfLemma(rows, 'なる')).toBe('2');
-        expect(wordIdOfLemma(rows, '作る')).toBe('3');
-    });
-
-    it('takes the one word whose secondary form is the lemma, and none when several are', () => {
-        expect(wordIdOfLemma(rows, 'つくる')).toBe('3');
-        expect(wordIdOfLemma(rows, 'みる')).toBeNull();
-        expect(wordIdOfLemma(rows, '速い')).toBeNull();
     });
 });

@@ -14,8 +14,6 @@ import { choiceSlot, endingSpellings, formSpellings, markerInflections, textSlot
 import { synonymsOf } from '../../services/exercise/wordRelation';
 import { formChoiceOf, formOptionNote, hostGlossOf, hostWordOf } from '../../services/exercise/formChoice';
 import type { FormChoice } from '../../services/exercise/formChoice';
-import { SearchService } from '../../services/search.service';
-import { wordIdOfLemma } from '../../utils/search.utils';
 import type { MarkerToken } from '../../services/exercise/slots';
 import { inferredWord, toInflectableWord } from '../../utils/inflection.utils';
 import type { InflectableWord } from '../../utils/inflection.utils';
@@ -887,21 +885,16 @@ async function formNames(point: GrammarPoint, form: ConjugationForm, conjugation
 
 /**
  * What the sentence's host word means, bare ("read", "quiet"), for the options' notes (hostWordOf,
- * hostGlossOf): the linked word's, else the word its lemma names in the app's one word index.
- * Null when it is not known, and the options are named without it. A failed load of a word throws.
+ * hostGlossOf): the word the example links, when that is the lemma itself. Null when it is not
+ * known, and the options are named without it: no word index is searched here, since the header
+ * search's rows are a download of their own. A failed load of the linked word throws.
  */
 async function hostGloss(example: GrammarExample, choice: FormChoice): Promise<string | null> {
     const word = hostWordOf(example, choice);
     if (!word || !example.host) return null;
     if ('gloss' in word) return word.gloss;
-    const lemma = example.host.lemma;
-    if (word.vocabId) {
-        const linked = hostGlossOf(await VocabularyService.loadVocab(word.vocabId), lemma, choice.kind);
-        if (linked) return linked;
-    }
-    const found = wordIdOfLemma((await SearchService.wordRows()).values(), word.lemma);
-    if (!found || found === word.vocabId) return null;
-    return hostGlossOf(await VocabularyService.loadVocab(found), lemma, choice.kind);
+    if (!word.vocabId) return null;
+    return hostGlossOf(await VocabularyService.loadVocab(word.vocabId), example.host.lemma, choice.kind);
 }
 
 /** Whether the learner has been introduced to a word. */

@@ -22,7 +22,6 @@ import { DEFAULT_GRAMMAR_PROGRESS } from '../../models/grammar.model';
 import type { VocabProgress } from '../../models/vocabulary.model';
 import { VocabularyService } from '../../services/vocabulary.service';
 import { GrammarService } from '../../services/grammar.service';
-import { SearchService } from '../../services/search.service';
 import { CONSTANTS } from '../../commons/constants';
 import { answerSlot, grammarProgress, userProgress, vocabProgress } from '../../test/fixtures';
 import { gradeExercise } from '../../services/exercise/grading';
@@ -2452,17 +2451,14 @@ describe('an inflection point picked among its own forms (issue #358)', () => {
         await expect(computeBlankPlan(point, null, drillReviewsBeforeSentence + 1)).rejects.toThrow('network error');
     });
 
-    it('finds an unlinked host by its lemma in the word index, the one word with that headword', async () => {
+    it('names an unlinked host\'s options without a meaning, loading no word for it', async () => {
         const unlinked = { ...sentence, words: sentence.words.map((w, i) => (i === 4 ? { surface: '読みました', vocabId: null } : w)) };
         vi.spyOn(GrammarService, 'loadMinedExamples').mockResolvedValue([unlinked]);
-        vi.spyOn(SearchService, 'wordRows').mockResolvedValue(new Map([
-            ['v-yomu', ['v-yomu', '読む', 'よむ', 'to read', 5, 0]],
-            ['v-yomu2', ['v-yomu2', '詠む', 'よむ', 'to compose', 0, 0]],
-        ]));
         const loadVocab = vi.spyOn(VocabularyService, 'loadVocab');
         const plan = (await computeBlankPlan(point, null, drillReviewsBeforeSentence + 1))!;
-        expect(loadVocab).toHaveBeenCalledWith('v-yomu');
-        expect(plan.slots[0].choices?.find(c => c.text === '読みました')?.note).toBe('Polite past: read');
+        expect(plan.choice).toBe('form');
+        expect(loadVocab).not.toHaveBeenCalled();
+        expect(plan.slots[0].choices?.find(c => c.text === '読みました')?.note).toBe('Polite past');
     });
 
     it('gives no meaning where it would mislead: a する joined to its noun, a て-form before いる', async () => {

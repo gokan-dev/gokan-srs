@@ -47,19 +47,3 @@ export function wordRowsById(entries: Pick<SearchIndexColumns, 'w'>): ReadonlyMa
 export function matchesWordRow(query: ExploreQuery, row: SearchWordRow | undefined): boolean {
     return row !== undefined && matchesExploreQuery(query, { english: [row[3]], japanese: [row[1], row[2]] });
 }
-
-/**
- * The one word whose headword is `lemma` (なる is 成る, learned in kana), else the one whose
- * secondary form is (つくる): its id, or null when none or several are (みる is 見る, 診る and
- * 看る). How a host word with no link of its own is found (a form choice card's meanings).
- */
-export function wordIdOfLemma(rows: Iterable<SearchWordRow>, lemma: string): string | null {
-    const byHeadword: string[] = [];
-    const bySecondary: string[] = [];
-    for (const row of rows) {
-        if (row[1] === lemma) byHeadword.push(row[0]);
-        else if (row[2] === lemma) bySecondary.push(row[0]);
-    }
-    if (byHeadword.length > 0) return byHeadword.length === 1 ? byHeadword[0] : null;
-    return bySecondary.length === 1 ? bySecondary[0] : null;
-}
