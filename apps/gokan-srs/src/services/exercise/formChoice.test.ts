@@ -3,7 +3,7 @@ import type { ConjugationForm, GrammarConjugationIndex, GrammarExample, GrammarE
 import { CONSTANTS } from '../../commons/constants';
 import { publishedFiles } from '../../test/datasetFiles';
 import { grammarExample } from '../../test/fixtures';
-import { formChoiceOf, formOf, formOptionNote, hostWordOf } from './formChoice';
+import { formChoiceOf, formOf, formOptionNote, hostVocabIdOf, hostWordOf } from './formChoice';
 import type { FormChoice, FormOption } from './formChoice';
 
 const LIMITS = { min: CONSTANTS.srs.grammar.minChoiceDistractors, max: CONSTANTS.srs.grammar.maxChoiceDistractors };
@@ -153,6 +153,69 @@ describe('hostWordOf', () => {
         const then = example(['本', 'を', '読ん', 'で', '、', '寝る', '。'], [2, 3], '読む');
         then.words[2] = { surface: '読ん', vocabId: 'v-yomu' };
         expect(hostWordOf(then, choiceOf(then, 'te'))).toEqual({ vocabId: 'v-yomu', lemma: '読む' });
+    });
+});
+
+describe('hostVocabIdOf', () => {
+    const choiceOf = (e: GrammarExample, form: ConjugationForm) => formChoiceOf(e, form, LIMITS)!;
+    const item = (vocabId: string, lemma: string, lemmaReading: string) => (
+        { vocabId, lemma, lemmaReading, target: lemma, targetReading: lemmaReading, wordClass: 'godan' as const }
+    );
+    const index = (items: ReturnType<typeof item>[]): GrammarConjugationIndex => ({
+        'n5-046': { form: 'te', formLabel: 'te-form', items },
+        'n5-906': { form: 'plain-negative', formLabel: 'negative', items: [item('v-yomu', '読む', 'よむ')] },
+    });
+    const speaks = (vocabId: string | null, reading = 'はなせる') => {
+        const e = example(['日本語', 'が', '話せる', '。'], [2], '話す');
+        e.words[2] = { surface: '話せる', vocabId };
+        e.host = { ...e.host!, reading };
+        return e;
+    };
+
+    it('takes the link when the index gives it the lemma', () => {
+        const e = speaks('v-hanasu');
+        expect(hostVocabIdOf(e, choiceOf(e, 'potential'), index([item('v-hanasu', '話す', 'はなす')]))).toEqual({ vocabId: 'v-hanasu' });
+    });
+
+    it('takes the lemma\'s id from the index when the link is another entry (話せる\'s own)', () => {
+        const e = speaks('v-hanaseru');
+        expect(hostVocabIdOf(e, choiceOf(e, 'potential'), index([item('v-hanasu', '話す', 'はなす')]))).toEqual({ vocabId: 'v-hanasu' });
+    });
+
+    it('takes it from another point\'s items for an unlinked host', () => {
+        const e = speaks(null);
+        const conjugations: GrammarConjugationIndex = {
+            'n4-906': { form: 'potential', formLabel: 'potential', items: [] },
+            'n5-046': { form: 'te', formLabel: 'te-form', items: [item('v-hanasu', '話す', 'はなす')] },
+        };
+        expect(hostVocabIdOf(e, choiceOf(e, 'potential'), conjugations)).toEqual({ vocabId: 'v-hanasu' });
+    });
+
+    it('gives nothing for a lemma with two ids the sentence does not tell apart, or none', () => {
+        const e = speaks(null);
+        expect(hostVocabIdOf(e, choiceOf(e, 'potential'), index([item('v-a', '話す', 'はなす'), item('v-b', '話す', 'はなす')]))).toBeNull();
+        expect(hostVocabIdOf(e, choiceOf(e, 'potential'), index([]))).toBeNull();
+        // The link stands where the index cannot name the lemma's word.
+        const linked = speaks('v-hanasu');
+        expect(hostVocabIdOf(linked, choiceOf(linked, 'potential'), index([]))).toEqual({ vocabId: 'v-hanasu' });
+    });
+
+    it('tells two ids apart by how the sentence reads the word (入る: はいる or いる)', () => {
+        const enters = (reading: string) => {
+            const e = example(['部屋', 'に', '入れる', '。'], [2], '入る');
+            e.host = { ...e.host!, reading };
+            return e;
+        };
+        const both = index([item('v-hairu', '入る', 'はいる'), item('v-iru', '入る', 'いる')]);
+        const hairu = enters('はいれる');
+        expect(hostVocabIdOf(hairu, choiceOf(hairu, 'potential'), both)).toEqual({ vocabId: 'v-hairu' });
+    });
+
+    it('keeps hostWordOf\'s own gloss, and its silence', () => {
+        const homework = example(['宿題', 'を', 'し', 'て', '、', '寝ます', '。'], [2, 3], 'する');
+        expect(hostVocabIdOf(homework, choiceOf(homework, 'te'), index([]))).toEqual({ gloss: 'do' });
+        const reading = example(['本', 'を', '読ん', 'で', 'いる', '。'], [2, 3], '読む');
+        expect(hostVocabIdOf(reading, choiceOf(reading, 'te'), index([item('v-yomu', '読む', 'よむ')]))).toBeNull();
     });
 });
 

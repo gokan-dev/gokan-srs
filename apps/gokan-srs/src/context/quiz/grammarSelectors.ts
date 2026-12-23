@@ -1,4 +1,4 @@
-import type { ConjugationDrillItem, ConjugationForm, GrammarChapter, GrammarContrastIndex, GrammarExample, GrammarExampleWord, GrammarPoint } from '@gokan/dataset-schema';
+import type { ConjugationDrillItem, ConjugationForm, GrammarChapter, GrammarConjugationIndex, GrammarContrastIndex, GrammarExample, GrammarExampleWord, GrammarPoint } from '@gokan/dataset-schema';
 import type { GrammarProgress } from '../../models/grammar.model';
 import type { UserProgress } from '../../models/user.model';
 import type { SessionState } from '../../models/state.model';
@@ -12,7 +12,7 @@ import { indexLearnerVocab, pickMostProductive, scoreGrammarExample, wordRole } 
 import { computeSessionState } from './sessionState';
 import { choiceSlot, endingSpellings, formSpellings, markerInflections, textSlot, wordSlot } from '../../services/exercise/slots';
 import { synonymsOf } from '../../services/exercise/wordRelation';
-import { formChoiceOf, formOptionNote, hostGlossOf, hostWordOf } from '../../services/exercise/formChoice';
+import { formChoiceOf, formOptionNote, hostGlossOf, hostVocabIdOf } from '../../services/exercise/formChoice';
 import type { FormChoice } from '../../services/exercise/formChoice';
 import type { MarkerToken } from '../../services/exercise/slots';
 import { inferredWord, toInflectableWord } from '../../utils/inflection.utils';
@@ -835,7 +835,7 @@ async function formChoicePlan(point: GrammarPoint, reviewCount: number): Promise
     const { example, choice } = pool[hashString(`${point.id}:form:${reviewCount}`) % pool.length];
 
     const names = await formNames(point, form, conjugations);
-    const gloss = await hostGloss(example, choice);
+    const gloss = await hostGloss(example, choice, conjugations);
     const note = (option: typeof choice.answer) => formOptionNote(option, choice.kind, f => names.get(f), gloss);
     const curatedIndex = point.examples.indexOf(example);
     return {
@@ -875,16 +875,16 @@ async function formNames(point: GrammarPoint, form: ConjugationForm, conjugation
 }
 
 /**
- * What the sentence's host word means, bare ("read", "quiet"), for the options' notes (hostWordOf,
- * hostGlossOf): the word the example links, when that is the lemma itself. Null when it is not
- * known, and the options are named without it: no word index is searched here, since the header
- * search's rows are a download of their own. A failed load of the linked word throws.
+ * What the sentence's host word means, bare ("read", "quiet"), for the options' notes
+ * (hostVocabIdOf, hostGlossOf): the word the example links when it is the lemma's own, else the
+ * one the conjugation index, already loaded, gives the lemma. Null when neither is known, and the
+ * options are named without it: no word index is searched here, since the header search's rows
+ * are a download of their own. A failed load of the word throws.
  */
-async function hostGloss(example: GrammarExample, choice: FormChoice): Promise<string | null> {
-    const word = hostWordOf(example, choice);
+async function hostGloss(example: GrammarExample, choice: FormChoice, conjugations: GrammarConjugationIndex): Promise<string | null> {
+    const word = hostVocabIdOf(example, choice, conjugations);
     if (!word || !example.host) return null;
     if ('gloss' in word) return word.gloss;
-    if (!word.vocabId) return null;
     return hostGlossOf(await VocabularyService.loadVocab(word.vocabId), example.host.lemma, choice.kind);
 }
 

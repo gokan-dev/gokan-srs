@@ -7,7 +7,7 @@
 // inflection point has one. Which forms are offered is a fixed table (CONFUSABLE), a judgement
 // call recorded with it in docs/ARCHITECTURE.md (Exercise engine).
 import { conjugate, FORM_LABELS, leadGloss } from '@gokan/dataset-schema';
-import type { ConjugationClass, ConjugationForm, FormLabel, GrammarExample, Vocabulary } from '@gokan/dataset-schema';
+import type { ConjugationClass, ConjugationForm, FormLabel, GrammarConjugationIndex, GrammarExample, Vocabulary } from '@gokan/dataset-schema';
 import { adverbOf, bareGloss, pastParticiple, pastTense, presentParticiple, thirdPerson } from '../../utils/englishVerb.utils';
 
 /** What the asked word is: its forms, its names and its meanings follow from it. */
@@ -260,10 +260,11 @@ const AUXILIARY_AFTER_TE = /^(い|あ|お|しま|み|く|き|こ|来|行|は|も
 
 /**
  * Where the host's meaning comes from, for the options' notes: a gloss of its own (`HOST_GLOSS`),
- * or its word: the one the example links (null when unlinked), else its lemma, looked up (the link
- * can be another entry: 話せる's own, beside the lemma 話す). Null when the notes name the forms
- * only: no host, a する joined to the noun before it (熱狂して: "do" would contradict the
- * sentence), or a て-form an auxiliary follows (読んでいる is not "reads, and").
+ * or its word: the one the example links (null when unlinked), with its lemma. The link can be
+ * another entry (話せる's own, beside the lemma 話す): `hostVocabIdOf` then takes the conjugation
+ * index's id for the lemma. Null when the notes name the forms only: no host, a する joined to the
+ * noun before it (熱狂して: "do" would contradict the sentence), or a て-form an auxiliary follows
+ * (読んでいる is not "reads, and").
  */
 export function hostWordOf(example: GrammarExample, choice: FormChoice): { gloss: string } | { vocabId: string | null; lemma: string } | null {
     const host = example.host;
@@ -275,6 +276,31 @@ export function hostWordOf(example: GrammarExample, choice: FormChoice): { gloss
     if (host.lemma === 'する' && NOUN_BEFORE.test(example.words[first - 1]?.surface ?? '')) return null;
     if (HOST_GLOSS[host.lemma]) return { gloss: HOST_GLOSS[host.lemma] };
     return { vocabId: example.words[first]?.vocabId ?? null, lemma: host.lemma };
+}
+
+/**
+ * The word whose lead gloss the notes read, without loading any: `hostWordOf`'s own gloss, or a
+ * word id. The example's link when it is the lemma's own entry, else the conjugation index's (the
+ * drill items of every point, already loaded for the card's names) for the lemma: the one distinct
+ * id its items give the lemma, narrowed when several to those that read as the sentence does (入る:
+ * はいる or いる). The link stands when the index does not know the lemma, or knows it ambiguously
+ * (hostGlossOf still checks that it is the lemma's). Null when no word is known: the options are
+ * named only, never with another word's meaning (いる, 居る or 要る).
+ */
+export function hostVocabIdOf(example: GrammarExample, choice: FormChoice, conjugations: GrammarConjugationIndex): { gloss: string } | { vocabId: string } | null {
+    const word = hostWordOf(example, choice);
+    if (!word) return null;
+    if ('gloss' in word) return word;
+    const items = Object.values(conjugations).flatMap(entry => entry.items).filter(item => item.lemma === word.lemma);
+    let ids = [...new Set(items.map(item => item.vocabId))];
+    if (word.vocabId && ids.includes(word.vocabId)) return { vocabId: word.vocabId };
+    const reading = example.host?.reading;
+    if (ids.length > 1 && reading) {
+        // The sentence reads the inflected word (はいって): the lemma's reading without its last kana leads it.
+        ids = [...new Set(items.filter(item => reading.startsWith(item.lemmaReading.slice(0, -1))).map(item => item.vocabId))];
+    }
+    if (ids.length === 1) return { vocabId: ids[0] };
+    return word.vocabId ? { vocabId: word.vocabId } : null;
 }
 
 /**

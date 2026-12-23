@@ -2445,7 +2445,22 @@ describe('an inflection point picked among its own forms (issue #358)', () => {
         await expect(computeBlankPlan(point, null, drillReviewsBeforeSentence + 1)).rejects.toThrow('network error');
     });
 
-    it('names an unlinked host\'s options without a meaning, loading no word for it', async () => {
+    it('gives an unlinked host the meaning of the word the conjugation index names for its lemma', async () => {
+        const unlinked = { ...sentence, words: sentence.words.map((w, i) => (i === 4 ? { surface: '読みました', vocabId: null } : w)) };
+        vi.spyOn(GrammarService, 'loadMinedExamples').mockResolvedValue([unlinked]);
+        // Another point's drill item names 読む: the card's own items need not.
+        vi.spyOn(GrammarService, 'loadConjugations').mockResolvedValue({
+            'n5-902': { form: 'masu-past', formLabel: 'polite past', items: [item] },
+            'n5-901': { form: 'masu', formLabel: 'polite', items: [{ ...item, vocabId: 'v-yomu', lemma: '読む', lemmaReading: 'よむ' }] },
+        });
+        const loadVocab = vi.spyOn(VocabularyService, 'loadVocab');
+        const plan = (await computeBlankPlan(point, null, drillReviewsBeforeSentence + 1))!;
+        expect(plan.choice).toBe('form');
+        expect(loadVocab).toHaveBeenCalledWith('v-yomu');
+        expect(plan.slots[0].choices?.find(c => c.text === '読みました')?.note).toBe('Polite past: read');
+    });
+
+    it('names an unlinked host\'s options without a meaning when the conjugation index does not name its lemma, loading no word for it', async () => {
         const unlinked = { ...sentence, words: sentence.words.map((w, i) => (i === 4 ? { surface: '読みました', vocabId: null } : w)) };
         vi.spyOn(GrammarService, 'loadMinedExamples').mockResolvedValue([unlinked]);
         const loadVocab = vi.spyOn(VocabularyService, 'loadVocab');
