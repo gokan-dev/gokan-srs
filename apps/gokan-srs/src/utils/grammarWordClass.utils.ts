@@ -18,3 +18,11 @@ export function wordClassLabel(wordClass: GrammarWordClass, plural = false): str
     const label = WORD_CLASS_LABEL[wordClass];
     return plural ? label.many : label.one;
 }
+
+/**
+ * A godan verb that looks ichidan (帰る, 知る), named as a base-form drill names it once answered
+ * (issue #360): "Godan verb · looks ichidan", the second word the ichidan class's own.
+ */
+export function looksIchidanLabel(): string {
+    return `${wordClassLabel('godan')} · looks ${wordClassLabel('ichidan').split(' ')[0]?.toLowerCase() ?? ''}`;
+}
