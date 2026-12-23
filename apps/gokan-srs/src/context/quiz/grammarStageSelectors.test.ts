@@ -131,6 +131,8 @@ describe('the stages as the session serves them', () => {
         expect(selectGrammarStage(after, new Set(['b1', 'c1p']), hasCard)?.kind).toBe('stage-change');
         expect(selectGrammarStage({ blocks, pauseAfterMix: false }, new Set(['b1', 'b2', 'c1p']), hasCard)).toEqual({ kind: 'chapter-card', chapter: blocks[1].chapter });
         expect(selectGrammarStage({ blocks, pauseAfterMix: false, cardsSeen: ['c2'] }, new Set(['b1', 'b2', 'c1p']), hasCard)).toEqual({ kind: 'chapter', chapter: blocks[1].chapter, position: 1, total: 2 });
+        // A block already started (the card list arrived late) carries on without it.
+        expect(selectGrammarStage({ blocks, pauseAfterMix: false }, new Set(['b1', 'c1p']), hasCard)).toEqual({ kind: 'chapter', chapter: blocks[1].chapter, position: 2, total: 2 });
         // A chapter without a card goes straight to its cards.
         expect(selectGrammarStage({ blocks, cardsSeen: ['c2'] }, new Set(['c1p']), hasCard)).toEqual({ kind: 'chapter', chapter: blocks[2].chapter, position: 1, total: 1 });
         // The mix has no card.

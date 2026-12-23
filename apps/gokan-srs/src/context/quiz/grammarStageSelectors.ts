@@ -205,7 +205,9 @@ export function selectGrammarStage(
             upcoming: blocks.slice(i).flatMap(b => (b.chapter && left(b) > 0 ? [{ chapter: b.chapter, cards: left(b) }] : [])),
         };
     }
-    if (block.chapter && hasCard(block.chapter.id) && !session?.cardsSeen?.includes(block.chapter.id)) {
+    // Only before the block's first answer: the card list can arrive after a session started,
+    // and a card that opens a chapter is never shown halfway through it.
+    if (block.chapter && hasCard(block.chapter.id) && !session?.cardsSeen?.includes(block.chapter.id) && left(block) === block.ids.length) {
         return { kind: 'chapter-card', chapter: block.chapter };
     }
     const total = block.ids.length;
