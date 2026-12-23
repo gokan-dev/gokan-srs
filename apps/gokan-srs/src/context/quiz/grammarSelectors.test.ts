@@ -2305,6 +2305,20 @@ describe('an inflection point asked inside a sentence (issue #236)', () => {
         expect(gradePlan(plan, ['読む']).overall).toBe('wrong');
     });
 
+    it('names a wrong form in the sentence, with what the verb means when its word is linked (issue 359)', async () => {
+        const linked = { ...sentence, words: sentence.words.map(w => (w.surface === '読みました' ? { ...w, vocabId: 'v-yomu', reading: 'よみました' } : w)) };
+        vi.spyOn(GrammarService, 'loadMinedExamples').mockResolvedValue([linked]);
+        vi.spyOn(VocabularyService, 'loadVocab').mockResolvedValue(makeVocab({
+            id: 'v-yomu', writtenForm: { kanji: '読む', alternatives: [], containedKanji: ['読'] }, reading: { primary: 'よむ', alternatives: [] },
+            senses: [{ pos: ['v5m'], glosses: ['to read'], misc: { rawTags: [] }, related: { compounds: [] } }],
+        }));
+        const plan = (await computeBlankPlan(point, null, drillReviewsBeforeSentence))!;
+        expect(plan.slots[0].asks).toMatchObject({ lemma: '読む', lemmaReading: 'よむ', wordClass: 'godan', target: '読みました', targetReading: 'よみました', gloss: 'read' });
+        const graded = gradePlan(plan, ['読めました']);
+        expect(graded.overall).toBe('wrong');
+        expect(graded.slots[0].diagnosis?.cause).toBe('form:potential>polite-past');
+    });
+
     it('grades another form wrong when the word is one the dataset links, too', async () => {
         const linked = { ...sentence, words: sentence.words.map(w => (w.surface === '読みました' ? { ...w, vocabId: 'v-yomu', reading: 'よみました' } : w)) };
         vi.spyOn(GrammarService, 'loadMinedExamples').mockResolvedValue([linked]);

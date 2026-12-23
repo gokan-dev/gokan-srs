@@ -951,8 +951,10 @@ async function inflectionSentencePlan(point: GrammarPoint, progress: UserProgres
         slots: await Promise.all(plan.slots.map(async slot => {
             const asked = formOnly(slot, endings, formLabel);
             if (!asked.given) return asked;
-            // The word's own entry, already loaded for its slot: what the verb means, for the note.
-            const vocabId = asked.word?.vocabId;
+            // The host's own entry, the one the sentence links (already loaded for the blank's slot):
+            // what the verb means, for the note. hostGlossOf keeps it only when it is the lemma's.
+            const host = plan.example?.host;
+            const vocabId = host ? plan.example?.words[host.wordIndices[0]]?.vocabId : null;
             const gloss = vocabId ? hostGlossOf(await VocabularyService.loadVocab(vocabId), asked.given, 'verb', plan.example?.en) : null;
             const asks = sentenceAskedForm(asked, drill?.items ?? [], baseLabel, gloss);
             return asks ? { ...asked, asks } : asked;
