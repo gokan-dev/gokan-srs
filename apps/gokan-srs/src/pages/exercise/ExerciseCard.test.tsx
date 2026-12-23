@@ -12,7 +12,8 @@ import { clipPlayer } from '../../services/clipPlayer';
 import { vocabExercise } from '../../services/exercise/builders';
 import type { Exercise } from '../../services/exercise/types';
 import { CONSTANTS } from '../../commons/constants';
-import { grammarExample, grammarPoint, keigoWords, sentence, vocabulary } from '../../test/fixtures';
+import { answerSlot, grammarExample, grammarPoint, keigoWords, sentence, vocabulary } from '../../test/fixtures';
+import { askedFormOf } from '../../services/exercise/diagnosis';
 import type { ProductionCloze } from '../../utils/productionCloze.utils';
 import type { QuizType } from '../../utils/srs.utils';
 import { gradeExercise } from '../../services/exercise/grading';
@@ -546,6 +547,37 @@ describe('a keigo word\'s cards (issue 316)', () => {
             // The feedback box alone: the card above it lists the word's glosses too.
             const text = container.textContent.slice(container.textContent.indexOf('Correct answer'));
             expect(text).toMatch(/^Correct answerto be \(animate\)おる is the humble form of いる\./);
+        } finally {
+            act(() => root.unmount());
+            container.remove();
+            vi.useRealTimers();
+        }
+    });
+});
+
+describe('the mistake a wrong form is, on the conjugation card (issue 359)', () => {
+    const asks = askedFormOf(
+        { lemma: '書く', lemmaReading: 'かく', wordClass: 'godan', looksIchidan: false },
+        { written: '書かない', reading: 'かかない', accepted: ['書かない', 'かかない'] },
+    );
+    const kakanai: Exercise = {
+        ...conjugation,
+        slots: [answerSlot({ accept: ['書かない', 'かかない'], reveal: '書かない', ...(asks ? { asks } : {}) })],
+        prompt: { lemma: '書く', lemmaReading: 'かく', formLabel: 'ない-form', wordClass: 'godan', target: '書かない', targetReading: 'かかない' },
+    };
+
+    it('names it only once the answer it spells out is revealed', () => {
+        vi.useFakeTimers();
+        const container = document.createElement('div');
+        document.body.appendChild(container);
+        const root = createRoot(container);
+        try {
+            const turn = { ...newTurn(kakanai), answers: ['書けない'], feedback: { grade: gradeExercise(kakanai, ['書けない'], [0]), effects: [] } };
+            act(() => root.render(<MemoryRouter><ExerciseCard api={apiOf(turn, true)} onVocabClick={() => undefined} /></MemoryRouter>));
+            // The note names the asked form (書かない): before the reveal it would give the answer away.
+            expect(container.querySelector('[data-diagnosis]')).toBeNull();
+            act(() => { vi.advanceTimersByTime(CONSTANTS.quiz.incorrectAnswerRevealDelay); });
+            expect(container.querySelector('[data-diagnosis]')?.textContent).toContain('You wrote the potential form');
         } finally {
             act(() => root.unmount());
             container.remove();
