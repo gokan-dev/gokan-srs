@@ -1,4 +1,5 @@
 import type { MixupRecord } from '../models/mixup.model';
+import { cappedLog, unionLog } from './datedLog.utils';
 
 /**
  * The newest records kept. A word's history needs only its recent records, and a
@@ -11,15 +12,9 @@ export function mixupKey(record: MixupRecord): string {
     return `${record.asked}\u0000${record.answer}\u0000${record.date}`;
 }
 
-/** Oldest first, capped to the newest MIXUP_LIMIT. */
-function capped(records: MixupRecord[]): MixupRecord[] {
-    const sorted = [...records].sort((a, b) => a.date - b.date);
-    return sorted.slice(Math.max(0, sorted.length - MIXUP_LIMIT));
-}
-
 /** The list with new records added, capped. */
 export function appendMixups(existing: MixupRecord[] | undefined, added: MixupRecord[]): MixupRecord[] {
-    return capped([...(existing ?? []), ...added]);
+    return cappedLog([...(existing ?? []), ...added], MIXUP_LIMIT);
 }
 
 /**
@@ -28,12 +23,7 @@ export function appendMixups(existing: MixupRecord[] | undefined, added: MixupRe
  * keeps no field at all.
  */
 export function mergeMixups(local: MixupRecord[] | undefined, remote: MixupRecord[] | undefined): MixupRecord[] | undefined {
-    if (!local && !remote) return undefined;
-    const byKey = new Map<string, MixupRecord>();
-    for (const record of [...(local ?? []), ...(remote ?? [])]) {
-        if (!byKey.has(mixupKey(record))) byKey.set(mixupKey(record), record);
-    }
-    return capped([...byKey.values()]);
+    return unionLog(local, remote, mixupKey, MIXUP_LIMIT);
 }
 
 /**

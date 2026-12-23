@@ -227,6 +227,13 @@ describe('inferredWord: how a token with no dictionary entry conjugates', () => 
         expect(formOf('なさる', 'なさい', 'なさいます')).toBe(true);
     });
 
+    it('reads a verb ending in 行く or いく, and ゆく, as 行く (出ていった)', () => {
+        expect(inferredWord('出ていく', '出ていっ')?.classes).toEqual(['godan-iku']);
+        expect(inferredWord('ゆく', 'ゆっ')?.classes).toEqual(['godan-iku']);
+        expect(formOf('出ていく', '出ていっ', '出ていった')).toBe(true);
+        expect(formOf('ゆく', 'ゆっ', 'ゆって')).toBe(true);
+    });
+
     it('tells ichidan from godan by the stem the occurrence shows', () => {
         // The bare stem is ichidan; り, ら or っ after it is godan.
         expect(inferredWord('いける', 'いけ')?.classes).toEqual(['ichidan']);

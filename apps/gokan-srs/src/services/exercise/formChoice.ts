@@ -6,7 +6,7 @@
 // (`conjugate`, @gokan/dataset-schema), so the card needs no data of its own and every
 // inflection point has one. Which forms are offered is a fixed table (CONFUSABLE), a judgement
 // call recorded with it in docs/ARCHITECTURE.md (Exercise engine).
-import { conjugate, FORM_LABELS, isRareSense, leadGloss } from '@gokan/dataset-schema';
+import { conjugate, derivedClassOf, FORM_LABELS, isRareSense, leadGloss } from '@gokan/dataset-schema';
 import type { ConjugationClass, ConjugationForm, FormLabel, GrammarConjugationIndex, GrammarExample, Vocabulary } from '@gokan/dataset-schema';
 import { adverbOf, bareGloss, pastParticiple, pastTense, presentParticiple, thirdPerson } from '../../utils/englishVerb.utils';
 
@@ -23,6 +23,9 @@ export type FormKey = FormLabel | 'zu' | 'chatta' | 'toku' | 'prohibitive' | 'ne
 export type FormTail = 'plain' | 'polite' | 'negative' | 'polite-negative' | 'past' | 'polite-past' | 'past-negative' | 'polite-past-negative' | 'te';
 
 const TAILS: readonly FormTail[] = ['plain', 'polite', 'negative', 'polite-negative', 'past', 'polite-past', 'past-negative', 'polite-past-negative', 'te'];
+
+/** Whether a label is one of the inflections that can follow a derived form (FormTail). */
+export const isFormTail = (label: string): label is FormTail => TAILS.some(tail => tail === label);
 
 /** Every inflection point's form, as the word it is made of and the form it asks. A Record, so a new form fails to compile until it has its place. */
 const ASKED: Record<ConjugationForm, { kind: FormWordKind; key: FormKey }> = {
@@ -123,14 +126,15 @@ const CLASSES: Record<FormWordKind, readonly ConjugationClass[]> = {
     'na-adjective': ['na-adj'],
 };
 
-/** The class a derived form conjugates as, for what follows it in the blank; absent: nothing follows it. */
+/**
+ * The class a derived form conjugates as, for what follows it in the blank (derivedClassOf, the rule
+ * table's); absent: nothing follows it. The ない-form's own inflections are forms of their own
+ * (past-negative), so nothing follows it here.
+ */
 function derivedClass(key: FormKey, wordClass: ConjugationClass): ConjugationClass | null {
-    switch (key) {
-        case 'plain': return wordClass;
-        case 'potential': case 'passive': case 'causative': case 'causative-passive': case 'teiru': return 'ichidan';
-        case 'tai': return 'i-adj';
-        default: return null;
-    }
+    if (key === 'plain') return wordClass;
+    if (key === 'negative' || !isFormLabel(key)) return null;
+    return derivedClassOf(key) ?? null;
 }
 
 const isFormLabel = (key: FormKey): key is FormLabel => key in FORM_LABELS;
@@ -263,15 +267,18 @@ const AUXILIARY_AFTER_TE = /^(い|あ|お|しま|み|く|き|こ|来|行|は|も
  * or its word: the one the example links (null when unlinked), with its lemma. The link can be
  * another entry (話せる's own, beside the lemma 話す), so `hostVocabIdOf` adds the conjugation
  * index's id for the lemma after it. Null when the notes name the forms only: no host, a する
- * joined to the noun before it (熱狂して: "do" would contradict the sentence), or a て-form an
- * auxiliary follows (読んでいる is not "reads, and").
+ * joined to the noun before it (熱狂して: "do" would contradict the sentence), or, on a form
+ * choice, a て-form an auxiliary follows (読んでいる is not "reads, and"). `choice` is null for a
+ * typed sentence blank (the mistake note, issue #359), which asks the same question.
  */
-export function hostWordOf(example: GrammarExample, choice: FormChoice): { gloss: string } | { vocabId: string | null; lemma: string } | null {
+export function hostWordOf(example: GrammarExample, choice: FormChoice | null): { gloss: string } | { vocabId: string | null; lemma: string } | null {
     const host = example.host;
     if (!host) return null;
-    const isTe = choice.answer.key === 'te' || choice.answer.key === 'negative-te' || choice.answer.tail === 'te';
-    const after = example.words[choice.span[choice.span.length - 1] + 1]?.surface ?? '';
-    if (isTe && AUXILIARY_AFTER_TE.test(after)) return null;
+    if (choice) {
+        const isTe = choice.answer.key === 'te' || choice.answer.key === 'negative-te' || choice.answer.tail === 'te';
+        const after = example.words[choice.span[choice.span.length - 1] + 1]?.surface ?? '';
+        if (isTe && AUXILIARY_AFTER_TE.test(after)) return null;
+    }
     const first = host.wordIndices[0];
     if (host.lemma === 'する' && NOUN_BEFORE.test(example.words[first - 1]?.surface ?? '')) return null;
     if (HOST_GLOSS[host.lemma]) return { gloss: HOST_GLOSS[host.lemma] };
@@ -288,7 +295,7 @@ export function hostWordOf(example: GrammarExample, choice: FormChoice): { gloss
  * when no word is known: the options are named only, never with another word's meaning (いる, 居る
  * or 要る, with no link).
  */
-export function hostVocabIdOf(example: GrammarExample, choice: FormChoice, conjugations: GrammarConjugationIndex): { gloss: string } | { vocabIds: string[] } | null {
+export function hostVocabIdOf(example: GrammarExample, choice: FormChoice | null, conjugations: GrammarConjugationIndex): { gloss: string } | { vocabIds: string[] } | null {
     const word = hostWordOf(example, choice);
     if (!word) return null;
     if ('gloss' in word) return word;
@@ -374,7 +381,7 @@ function inTense(head: string, rest: string, { past, negative }: Tense): string 
  * ("be born") inflects its "be" ("isn't born", "wasn't born"); its passive and causative-passive
  * have no English worth reading ("is been born"), so they are null and the note names the form only.
  */
-function verbMeaning(verb: string, key: FormKey, tail: FormTail): string | null {
+export function verbMeaning(verb: string, key: FormKey, tail: FormTail): string | null {
     const tense = TENSE[tail];
     const and = tense.and ? ', and' : '';
     const phrase = (head: string, rest: string, t: Tense = tense) => `${inTense(head, rest, t)}${and}`;

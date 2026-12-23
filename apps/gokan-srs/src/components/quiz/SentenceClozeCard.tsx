@@ -16,6 +16,7 @@ import { ClozeBlank } from "./ClozeBlank";
 import { ChoiceBlank, ChoiceNotes, SlotChoices } from "./SlotChoices";
 import { FeedbackNote } from "./FeedbackNote";
 import { RegisterNote } from "./RegisterNote";
+import { MistakeNote } from "./MistakeNote";
 import { MixedText } from "../MixedText";
 import { ContinueButton, SubmitButton } from "./QuizButtons";
 import { blankBorderClass, missStyleOf, resultAccentClass } from "./quizStyles";
@@ -141,6 +142,7 @@ export function SentenceClozeCard({ api, sentence, header, feedbackExtra, onVoca
                     // A neutral or accepted synonym is never drawn as a miss (missStyleOf).
                     <FeedbackNote accentClass={feedback.grade.overall === 'correct' ? resultAccentClass('correct') : missStyleOf(feedback.grade).accentClass} className="mb-4">
                         <p className="text-sm font-sans text-primary"><MixedText text={feedback.grade.message} unbroken /></p>
+                        <MistakeNote grade={feedback.grade} className="mt-2" />
                         <RegisterNote exercise={turn.exercise} grade={feedback.grade} className="mt-2" />
                         <LookUpWords words={synonymWords(turn)} onVocabClick={onVocabClick} synonymsOf={synonymsOf(turn)} />
                         {turn.exercise.slots.map((slot, i) => slot.choices && <ChoiceNotes key={`notes-${i}`} slot={slot} />)}

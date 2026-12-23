@@ -1,6 +1,6 @@
 import type { Vocabulary } from '@gokan/dataset-schema';
 import { hasKanji, isKanaOnly, kanjiSkeleton } from './kanji.utils';
-import { toHiragana } from '@gokan/dataset-schema';
+import { godanClassOf, toHiragana } from '@gokan/dataset-schema';
 
 /**
  * How a word inflects, from its JMdict part-of-speech tags.
@@ -468,8 +468,9 @@ function inferredClasses(base: string, surface: string): WordClass[] {
     if (base.length < 2 || base === 'ます') return [];
     if (base.endsWith('する') || base === '為る') return ['suru'];
     if (base === 'くる' || base.endsWith('来る')) return ['kuru'];
-    if (base === 'いく' || base === '行く') return ['godan-iku'];
-    if (base === 'ある' || base === '有る' || base === '在る') return ['godan-aru'];
+    // 行く and ある change their own way (行って, ない); 問う's own (問うて) this generator reads as godan.
+    const godan = godanClassOf(base);
+    if (godan === 'godan-iku' || godan === 'godan-aru') return [godan];
     if (HONORIFIC_ARU.includes(base)) return ['godan-aru-honorific'];
     if (base === 'いい') return ['ii'];
     // Only a conjugated い word is known to be an adjective: a bare noun such as

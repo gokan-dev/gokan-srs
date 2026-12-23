@@ -14,6 +14,7 @@ import type { QuizMode, QuizType } from '../../utils/srs.utils';
 import type { ProductionCue } from '../../utils/synonymContext.utils';
 import type { GrammarBlankPlan, GrammarConjugationPrompt } from '../../context/quiz/grammarReducer';
 import type { DemonstrativeParadigm } from './demonstratives';
+import type { AskedForm, Diagnosis } from './diagnosis';
 import type { SynonymOutcome, WordRelation } from './wordRelation';
 
 type GrammarRealization = NonNullable<GrammarBlankPlan['realization']>;
@@ -190,6 +191,11 @@ export interface AnswerSlot {
     inflections?: SlotInflection[];
     /** On a demonstrative's meaning slot, its series: a sibling's meaning is a neutral miss. */
     paradigm?: DemonstrativeParadigm;
+    /**
+     * On a slot asking one form of one verb (the conjugation drill, an inflection point's sentence
+     * blank): the word and the form, so a wrong form is named (diagnosis.ts, issue #359).
+     */
+    asks?: AskedForm;
 }
 
 /** A slot answered with one of its word's near-synonyms instead of the word. */
@@ -230,6 +236,8 @@ export interface SlotGrade {
     shown: string;
     synonym?: SynonymAnswer;
     sibling?: SiblingAnswer;
+    /** A wrong typed form, named: what was written and how it differs from what was asked. Never changes `result`. */
+    diagnosis?: Diagnosis;
 }
 
 /**

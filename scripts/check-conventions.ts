@@ -14,6 +14,7 @@ import { looseIssueReadLines } from './lib/releaseMembers';
 import { agentCiWaitProblems, missedEvents, strandedListenerKeys, workflowEvents } from './lib/workflowYaml';
 import { listItemDropsRole } from './lib/listItemRole';
 import { ENGLISH_TEXT, leadingTextOf } from './lib/leadingText';
+import { markupTextsOn } from './lib/markupText';
 import { leafRules, sharedComponentRestyles } from './lib/pageSheetRules';
 
 interface Violation {
@@ -81,8 +82,6 @@ const GOKAN_SRS_SOURCE = /^apps\/gokan-srs\/src\/.*\.tsx?$/;
  */
 const COPY_SOURCE = /^apps\/(gokan-srs|gokan-dictionary)\/src\/.*\.(tsx?|svelte)$|^apps\/gokan-srs\/release\/(changelog\.ts|changelog\.d\/.*\.md)$/;
 const STRING_LITERAL = /(['"`])((?:(?!\1)[^\\\n]|\\.)*)\1/g;
-const MARKUP_TEXT = />([^<>{}\n]*)</g;
-const MARKUP_TAIL = /<\/[\w.]+>([^<>{}\n]*[.?!])\s*$/;
 /**
  * A clause-joining semicolon: after a word or a closing bracket (or opening a fragment), before a
  * word or a symbol a clause can open with ("card; = and ≈ are accepted").
@@ -96,16 +95,7 @@ function copySemicolonOn(line: string, file: string): boolean {
     if (NOT_COPY_LINE.test(line)) return false;
     if (file.endsWith('.md')) return CLAUSE_SEMICOLON.test(line);
     const texts = [...line.matchAll(STRING_LITERAL)].map(m => m[2]);
-    if (file.endsWith('.tsx') || file.endsWith('.svelte')) {
-        texts.push(...[...line.matchAll(MARKUP_TEXT)].map(m => m[1]).filter(t => !/[=(]/.test(t) && !/^\s*[;,]/.test(t)));
-        // Markup text after an element's closing tag that runs on to the next line, ended as a
-        // sentence is ("…</span> card: = and ≈ are accepted."): its "=" is copy, not code.
-        const tail = MARKUP_TAIL.exec(line);
-        if (tail) texts.push(tail[1]);
-        // A line of markup text on its own, between a JSX or Svelte element's tags.
-        const bare = line.trim();
-        if (/^\p{L}/u.test(bare) && !/[=(){}<>]|[;,{]$/.test(bare)) texts.push(bare);
-    }
+    texts.push(...markupTextsOn(line, file));
     return texts.some(t => !CSS_DECLARATIONS.test(t) && CLAUSE_SEMICOLON.test(t));
 }
 
@@ -640,6 +630,19 @@ const KEIGO_READER = 'apps/gokan-srs/src/services/exercise/keigo.ts';
  */
 const WORD_CLASS_TABLE = /\bRecord<\s*(GrammarWordClass|GrammarConjugationPrompt\[\s*['"]wordClass['"]\s*\])\s*,|'godan'\s*\|\s*'ichidan'/;
 const WORD_CLASS_HOME = 'apps/gokan-srs/src/utils/grammarWordClass.utils.ts';
+/**
+ * A kind of word written into prose ("but it is godan"): a string or template literal, or markup
+ * text (`markupTextsOn`, as no-semicolon-copy reads it), naming godan or ichidan with a space in
+ * it. A bare union member or key ('godan', 'class:looks-ichidan') has
+ * none, so it stays allowed.
+ */
+const WORD_CLASS_PROSE = /(['"`])((?:(?!\1).)*)\1/g;
+const namesWordClassInProse = (line: string, file: string): boolean =>
+    [
+        // A template's interpolations are code (wordClassLabel('godan')), not its prose.
+        ...[...line.matchAll(WORD_CLASS_PROSE)].map(m => (m[2] ?? '').replace(/\$\{[^}]*\}/g, '')),
+        ...markupTextsOn(line, file),
+    ].some(prose => /\s/.test(prose) && /\b(godan|ichidan)\b/i.test(prose));
 /**
  * The keigo words and sides have one home, the package's keigo.ts (`KEIGO_KIND_LABEL`, `KEIGO_WORDS`,
  * `keigoSideOf`), so a page, the intro card and a quiz's feedback say a kind alike and agree on
@@ -1243,8 +1246,8 @@ function check(files: string[]): Violation[] {
         }
 
         if (GOKAN_SRS_SOURCE.test(file) && file !== WORD_CLASS_HOME && !/\.test\.tsx?$/.test(file)) {
-            eachLine(text, l => WORD_CLASS_TABLE.test(l) && !/^\s*(\/\/|\*|\/\*)/.test(l), line =>
-                add({ file, line, rule: 'one-word-class-label', message: 'Names the kinds of word (or redeclares them) by hand. Use wordClassLabel (utils/grammarWordClass.utils.ts) and GrammarWordClass (@gokan/dataset-schema), so every screen names a kind of word alike.' }));
+            eachLine(text, l => (WORD_CLASS_TABLE.test(l) || namesWordClassInProse(l, file)) && !/^\s*(\/\/|\*|\/\*)/.test(l), line =>
+                add({ file, line, rule: 'one-word-class-label', message: 'Names the kinds of word (or redeclares them) by hand, in a table or in a sentence. Use wordClassLabel (utils/grammarWordClass.utils.ts) and GrammarWordClass (@gokan/dataset-schema), so every screen names a kind of word alike.' }));
         }
 
         if (GOKAN_SRS_SOURCE.test(file) && !DUE_DATE_READERS.has(file) && !/\.test\.tsx?$/.test(file)) {

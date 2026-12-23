@@ -3,6 +3,7 @@ import type { VocabProgress } from "./vocabulary.model";
 import type { GrammarProgress } from "./grammar.model";
 import type { WatchedEpisode } from "./media.model";
 import type { MixupRecord } from "./mixup.model";
+import type { GrammarMistakeRecord } from "./grammarMistake.model";
 import { CONSTANTS } from "../commons/constants";
 
 /** One committed value of the review-pacing slider, in effect from `from` (an ISO date) on. */
@@ -60,6 +61,14 @@ export interface UserProgress {
      * across devices as a union (mergeMixups).
      */
     mixups?: MixupRecord[];
+
+    /**
+     * Every wrong form named on a grammar card (issue #359), newest last, capped at
+     * GRAMMAR_MISTAKE_LIMIT (utils/grammarMistakes.utils.ts). Optional and not defaulted, like
+     * mixups: progress that never had one carries no field. Merged across devices as a union
+     * (mergeGrammarMistakes).
+     */
+    grammarMistakes?: GrammarMistakeRecord[];
 
     /**
      * Vocab ids whose compiled data no longer exists in the dataset (e.g. a word

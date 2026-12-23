@@ -15,6 +15,7 @@ import {
     hydrateGrammarProgress,
     hydrateWatchedEpisodes,
     hydrateMixups,
+    hydrateGrammarMistakes,
     hydrateKanjiKnowledge,
     hydrateSRSEntry,
     hydrateStats,
@@ -294,6 +295,7 @@ export class MigrationService {
             dailyOverride: progress.dailyOverride ?? DEFAULT_PROGRESS.dailyOverride,
             watchedEpisodes: hydrateWatchedEpisodes(progress.watchedEpisodes),
             mixups: hydrateMixups(progress.mixups),
+            grammarMistakes: hydrateGrammarMistakes(progress.grammarMistakes),
             learningQueue: migratedQueue,
             grammarQueue: migratedGrammarQueue,
             // Purely additive, like grammarQueue itself - just default to [] on
