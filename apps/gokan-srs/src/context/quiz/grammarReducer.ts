@@ -1,6 +1,6 @@
 import { insertAtFraction } from '../../utils/insertAtFraction';
 import type { UserProgress } from '../../models/user.model';
-import type { ConjugationDrillItem, GrammarExample, GrammarPoint } from '@gokan/dataset-schema';
+import type { ConjugationDrillItem, GrammarExample, GrammarPoint, GrammarWordClass } from '@gokan/dataset-schema';
 import type { ShownResult } from '../../services/exercise/effects';
 import { GrammarSRSService } from '../../services/grammarSrs.service';
 import type { QuizState, SessionGains } from './quizReducer';
@@ -16,7 +16,7 @@ export interface GrammarConjugationPrompt {
     lemmaReading: string;
     /** Shown as the prompt, e.g. "て-form". */
     formLabel: string;
-    wordClass: 'godan' | 'ichidan' | 'irregular' | 'i-adjective' | 'na-adjective';
+    wordClass: GrammarWordClass;
     /** The canonical answer, revealed by the hint and shown in feedback. */
     target: string;
     /**

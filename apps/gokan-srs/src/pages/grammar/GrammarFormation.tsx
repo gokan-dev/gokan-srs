@@ -1,22 +1,14 @@
 import { Fragment, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
-import { grammarHeading, plainFormationLines, type GrammarPoint, type GrammarStep, type GrammarStepPair, type GrammarWordClass } from "@gokan/dataset-schema";
+import { grammarHeading, plainFormationLines, type GrammarPoint, type GrammarStep, type GrammarStepPair } from "@gokan/dataset-schema";
 import { MixedText } from "../../components/MixedText";
 import { InflectedForm } from "../../components/quiz/InflectedForm";
 import { GrammarService } from "../../services/grammar.service";
 import { useAsyncData } from "../../hooks/useAsyncData";
 import { grammarPath } from "../../utils/navigation.utils";
 import { stemChange } from "../../utils/stemEnding.utils";
-
-/** A step's label: the kind of word it is for, as a word's page names it. */
-const STEP_LABEL: Record<GrammarWordClass, string> = {
-    'godan': 'Godan verbs',
-    'ichidan': 'Ichidan verbs',
-    'irregular': 'Irregular verbs',
-    'i-adjective': 'い-adjectives',
-    'na-adjective': 'な-adjectives',
-};
+import { wordClassLabel } from "../../utils/grammarWordClass.utils";
 
 /**
  * How to form a grammar point (issue #361), what a lesson shows under "How to form it": a
@@ -55,7 +47,8 @@ export function GrammarFormation({ point, frame }: { point: GrammarPoint; frame:
 function FormationStep({ step }: { step: GrammarStep }) {
     return (
         <div>
-            <p className="type-meta">{STEP_LABEL[step.kind]}</p>
+            {/* The kind of word it is for, its kana ("い-adjectives") in a Japanese face. */}
+            <p className="type-meta" data-step-label><MixedText text={wordClassLabel(step.kind, true)} /></p>
             <p className="font-sans text-sm text-primary leading-relaxed mt-1"><MixedText text={step.rule} /></p>
             {step.pairs.length > 0 && (
                 <div lang="ja" className="flex flex-wrap gap-x-8 gap-y-1 mt-2 font-mincho text-xl text-primary leading-loose">

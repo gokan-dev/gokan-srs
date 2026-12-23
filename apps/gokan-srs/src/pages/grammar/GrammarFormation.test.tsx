@@ -35,6 +35,14 @@ describe('GrammarFormation (issue 361)', () => {
         expect(html).toMatch(/data-ending[^>]*><span[^>]*>ける<\/span>/);
     });
 
+    it('sets the kana of a step\'s label in a Japanese face', () => {
+        const html = render(grammarPoint({
+            kind: 'inflection',
+            steps: [{ kind: 'i-adjective', rule: 'Drop い, then add くない.', pairs: [] }],
+        }));
+        expect(html).toMatch(/data-step-label[^>]*><span class="font-gothic" lang="ja">い<\/span>-adjectives<\/p>/);
+    });
+
     it('never shows the formation template', () => {
         expect(render(potential)).not.toContain('template the dataset parses');
         expect(render(grammarPoint({ formation: 'Noun + が + いちばん (template)', plainFormation: 'Noun + が + いちばん' }))).not.toContain('(template)');

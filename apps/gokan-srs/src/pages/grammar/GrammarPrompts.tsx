@@ -4,11 +4,13 @@ import { ArrowDown } from "lucide-react";
 import type { GrammarContrastCase, GrammarPoint } from "@gokan/dataset-schema";
 import type { ConjugationPair, GrammarBlankPlan, GrammarConjugationPrompt } from "../../context/quiz/grammarReducer";
 import { JlptChip } from "../../components/JlptChip";
+import { Chip } from "../../components/ui/Chip";
 import { ContrastCaseText } from "../../components/ContrastCaseText";
 import { MixedText } from "../../components/MixedText";
 import { QuizMasteryCorner } from "../../components/quiz/QuizMasteryCorner";
 import { InflectedForm } from "../../components/quiz/InflectedForm";
 import { stemChange } from "../../utils/stemEnding.utils";
+import { wordClassLabel } from "../../utils/grammarWordClass.utils";
 import type { ExerciseCue } from "../../components/quiz/cues";
 import { PointLink } from "./PointLink";
 
@@ -40,9 +42,7 @@ export function GrammarCardHeader({ point, memoryStrength, answered, formalityLe
                     <JlptChip level={point.jlptLevel} />
                     {/* The structured formality, never the free-text usage note, which names the form on some points and would hand over the answer (#42). */}
                     {formalityLevel && (
-                        <span className="text-xs font-gothic text-secondary border border-divider rounded px-2 py-0.5">
-                            {FORMALITY_LABEL[formalityLevel]}
-                        </span>
+                        <Chip>{FORMALITY_LABEL[formalityLevel]}</Chip>
                     )}
                     {realization && realization.total > 1 && realization.metAnother && (
                         <span
@@ -115,15 +115,6 @@ export function SituationCue({ situation }: { situation: string }) {
     );
 }
 
-/** A word class as the learner meets it elsewhere (a word's page says "Godan verb"). */
-const CLASS_LABELS: Record<GrammarConjugationPrompt['wordClass'], string> = {
-    'godan': 'Godan verb',
-    'ichidan': 'Ichidan verb',
-    'irregular': 'Irregular verb',
-    'i-adjective': 'い-adjective',
-    'na-adjective': 'な-adjective',
-};
-
 /** The drill's form name, which its answer field is described by (one drill on screen at a time). */
 export const CONJUGATION_FORM_LABEL_ID = "conjugation-form";
 
@@ -140,7 +131,7 @@ export function ConjugationPrompt({ prompt, answered }: { prompt: GrammarConjuga
     return (
         <>
             <p className="text-center text-xs text-tertiary font-sans mb-1">
-                {CLASS_LABELS[prompt.wordClass]}
+                <MixedText text={wordClassLabel(prompt.wordClass)} />
             </p>
             {/* Named once: both pairs always ask the same form, so each column keeps only its arrow. */}
             <p id={CONJUGATION_FORM_LABEL_ID} data-form-label className="type-label text-center mb-3">{prompt.formLabel}</p>

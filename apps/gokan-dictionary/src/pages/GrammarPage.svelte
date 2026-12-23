@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { grammarHeading, japaneseRuns, plainFormationLines } from '@gokan/dataset-schema';
+  import { grammarHeading, plainFormationLines } from '@gokan/dataset-schema';
   import type { GrammarPageProps as Props } from '../lib/pageProps';
   import { langOf } from '../lib/documentShell';
   import { RELATION_LABELS } from '../lib/grammarVariants';
@@ -11,6 +11,7 @@
   import FuriganaToggle from './FuriganaToggle.svelte';
   import GrammarExamples from './GrammarExamples.svelte';
   import GrammarList from './GrammarList.svelte';
+  import MixedText from './MixedText.svelte';
   import SectionSearch from './SectionSearch.svelte';
 
   const { urls, messages } = pageLocale();
@@ -29,6 +30,8 @@
   const heading = $derived(grammarHeading(point));
   const steps = $derived(point.steps ?? []);
   const formationLines = $derived(steps.length === 0 && point.plainFormation ? plainFormationLines(point.plainFormation) : []);
+  /** What a step's table heads its forms with: the point's name ("て-form"), else "How to form it", never nothing. */
+  const formColumn = $derived(point.name ?? point.derives ?? messages.grammar.howToForm);
 
   const hasLongExplanation = $derived(
     point.longExplanation.trim() !== '' && point.longExplanation.trim() !== point.shortExplanation.trim(),
@@ -47,13 +50,11 @@
   ]);
 </script>
 
-{#snippet mixed(text: string)}{#each japaneseRuns(text) as run, index (index)}{#if run.japanese}<span lang="ja">{run.text}</span>{:else}{run.text}{/if}{/each}{/snippet}
-
 <PageLayout trail={[{ label: messages.chrome.sections.grammar, href: urls.grammarIndexPath() }, { label: heading.title, jp: heading.pattern === undefined }]} section="grammar" wide {voice}>
   <header class="entry-head">
     {#if heading.pattern !== undefined}
-      <h1>{@render mixed(heading.title)}</h1>
-      <p class="entry-sub">{@render mixed(heading.pattern)}</p>
+      <h1><MixedText text={heading.title} /></h1>
+      <p class="entry-sub"><MixedText text={heading.pattern} /></p>
     {:else}
       <h1 lang="ja">{heading.title}</h1>
     {/if}
@@ -75,7 +76,7 @@
 
   <div class="grammar-body" data-detail-panels>
     <div id="point" class="detail-panel" data-default-panel>
-      <p class="lead">{@render mixed(point.shortExplanation)}</p>
+      <p class="lead"><MixedText text={point.shortExplanation} /></p>
       {#if hasLongExplanation}
         <!-- The full explanation in place, under the short one it expands. -->
         <details class="disclosure explanation">
@@ -89,12 +90,12 @@
         <section class="section formation" aria-labelledby="form-heading">
           <h2 id="form-heading">{messages.grammar.howToForm}</h2>
           {#each steps as step, index (index)}
-            <p class="meta step-label">{messages.grammar.stepLabels[step.kind]}</p>
-            <p>{@render mixed(step.rule)}</p>
+            <p class="meta step-label"><MixedText text={messages.grammar.stepLabels[step.kind]} /></p>
+            <p><MixedText text={step.rule} /></p>
             {#if step.pairs.length > 0}
               <table class="conjugation-table step-table">
                 <thead>
-                  <tr><th scope="col">{messages.grammar.dictionaryForm}</th><th scope="col">{point.name ?? point.derives ?? ''}</th></tr>
+                  <tr><th scope="col">{messages.grammar.dictionaryForm}</th><th scope="col"><MixedText text={formColumn} /></th></tr>
                 </thead>
                 <tbody>
                   {#each step.pairs as pair (pair.from)}
@@ -107,10 +108,10 @@
               </table>
             {/if}
           {/each}
-          {#if point.stepNote}<p class="step-note">{@render mixed(point.stepNote)}</p>{/if}
+          {#if point.stepNote}<p class="step-note"><MixedText text={point.stepNote} /></p>{/if}
           {#if formationLines.length > 0}
             <ul class="formation-lines">
-              {#each formationLines as line (line)}<li>{@render mixed(line)}</li>{/each}
+              {#each formationLines as line (line)}<li><MixedText text={line} /></li>{/each}
             </ul>
           {/if}
         </section>
@@ -119,7 +120,7 @@
       {#if point.usageNote}
         <section class="section">
           <h2>When to use</h2>
-          <p>{@render mixed(point.usageNote)}</p>
+          <p><MixedText text={point.usageNote} /></p>
         </section>
       {/if}
 

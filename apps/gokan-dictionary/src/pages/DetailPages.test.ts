@@ -117,6 +117,16 @@ describe('GrammarPage', () => {
         expect(body).not.toContain('Formation');
     });
 
+    it('marks the kana in a step\'s label and its table\'s header, and never leaves the header empty (issue 361)', () => {
+        const step = { kind: 'i-adjective' as const, rule: 'Drop い, then add くて.', pairs: [{ from: '高い', fromReading: 'たかい', to: '高くて', toReading: 'たかくて' }] };
+        const named = grammarHtml({ ...grammarProps(1, 0, false), point: grammarPoint({ kind: 'inflection', name: 'て-form', title: 'て-form: Adjective くて', steps: [step] }) });
+        expect(named).toContain('<p class="meta step-label"><span lang="ja">い</span>-adjectives</p>');
+        expect(named).toContain('<th scope="col"><span lang="ja">て</span>-form</th>');
+        const unnamed = grammarHtml({ ...grammarProps(1, 0, false), point: grammarPoint({ kind: 'inflection', name: undefined, derives: undefined, title: '～くて', steps: [step] }) });
+        expect(unnamed).not.toContain('<th scope="col"></th>');
+        expect(unnamed).toContain('<th scope="col">How to form it</th>');
+    });
+
     it('shows a construction\'s plain formation one line per way to form it, its pattern the title (issue 361)', () => {
         const body = grammarHtml({ ...grammarProps(1, 0, false), point: grammarPoint({
             title: '～ことに', formation: 'Verb-casual + ことに (template)', plainFormation: 'Verb (casual form) + ことに, な-Adjective + なことに',
