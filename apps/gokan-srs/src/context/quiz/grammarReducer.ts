@@ -1,12 +1,13 @@
 import { insertAtFraction } from '../../utils/insertAtFraction';
 import type { UserProgress } from '../../models/user.model';
-import type { ConjugationDrillItem, GrammarExample, GrammarPoint } from '@gokan/dataset-schema';
+import type { ConjugationDrillItem, GrammarExample, GrammarPoint, GrammarWordClass } from '@gokan/dataset-schema';
 import type { ShownResult } from '../../services/exercise/effects';
 import { GrammarSRSService } from '../../services/grammarSrs.service';
 import type { QuizState, SessionGains } from './quizReducer';
 import type { AnswerSlot, Exercise } from '../../services/exercise/types';
 import { clearedTurn, newTurn, withTurn } from './exerciseReducer';
 import type { GrammarSessionBlock, GrammarStageChapter, StagedSession } from './grammarStageSelectors';
+import { withBlockStarted } from './grammarSession';
 
 /** A dictionary form and one of its forms, solved: the drill's model, the intro card's examples. */
 export type ConjugationPair = Pick<ConjugationDrillItem, 'lemma' | 'lemmaReading' | 'target' | 'targetReading'>;
@@ -16,7 +17,7 @@ export interface GrammarConjugationPrompt {
     lemmaReading: string;
     /** Shown as the prompt, e.g. "て-form". */
     formLabel: string;
-    wordClass: 'godan' | 'ichidan' | 'irregular' | 'i-adjective' | 'na-adjective';
+    wordClass: GrammarWordClass;
     /** The canonical answer, revealed by the hint and shown in feedback. */
     target: string;
     /**
@@ -198,6 +199,11 @@ export type GrammarQuizAction =
     | { type: 'GRAMMAR_SESSION_START'; payload: { grammarIds: string[]; blocks?: GrammarSessionBlock[]; progress?: UserProgress } }
     /** The learner continues past the pause between the mix and the chapter blocks. */
     | { type: 'GRAMMAR_STAGE_CONTINUE' }
+    /**
+     * The learner continues past a chapter's reference card, at the start of its block. `shown: false`:
+     * the block was already on screen when the card list arrived, so it begins without its card.
+     */
+    | { type: 'GRAMMAR_CHAPTER_CARD_SEEN'; payload: { chapterId: string; shown?: boolean } }
     | { type: 'GRAMMAR_SESSION_END' }
     | { type: 'GRAMMAR_SESSION_SUSPEND'; payload: { now: number } }
     | { type: 'GRAMMAR_SESSION_RESUME' }
@@ -255,6 +261,7 @@ export function grammarReducer(state: QuizState, action: GrammarQuizAction): Qui
                     blocks: action.payload.blocks ?? [],
                     // The pause comes between a mix and the chapters after it, never before a lone stage.
                     pauseAfterMix: action.payload.blocks?.[0]?.chapter === null && action.payload.blocks.some(b => b.chapter !== null),
+                    cardsSeen: [],
                 },
                 // Fresh session -> fresh ticker, so the gains/losses summary reflects
                 // only this session's answers.
@@ -264,6 +271,13 @@ export function grammarReducer(state: QuizState, action: GrammarQuizAction): Qui
 
         case 'GRAMMAR_STAGE_CONTINUE':
             return state.grammarSession?.pauseAfterMix ? { ...state, grammarSession: { ...state.grammarSession, pauseAfterMix: false } } : state;
+        case 'GRAMMAR_CHAPTER_CARD_SEEN': {
+            const session = state.grammarSession;
+            if (!session || session.cardsSeen?.includes(action.payload.chapterId)) return state;
+            const cardsSeen = [...(session.cardsSeen ?? []), action.payload.chapterId];
+            const shown = action.payload.shown ?? true;
+            return { ...state, grammarSession: shown ? { ...session, cardsSeen, cardJustShown: action.payload.chapterId } : { ...session, cardsSeen } };
+        }
         case 'GRAMMAR_SESSION_END':
             return state.grammarSession ? { ...state, grammarSession: null } : state;
 
@@ -327,7 +341,8 @@ export function grammarReducer(state: QuizState, action: GrammarQuizAction): Qui
             // A point the user chooses to Learn becomes part of the current session's
             // committed workload (its single entry is now due immediately), mirroring
             // VOCAB_INTRO_CHOICE. Skipped points graduate straight away and add nothing.
-            let nextGrammarSession = state.grammarSession;
+            // A lesson chosen ends what a reference card just announced (withBlockStarted).
+            let nextGrammarSession = state.grammarSession && withBlockStarted(state.grammarSession, []);
             if (nextGrammarSession && action.choice === 'learn') {
                 if (!nextGrammarSession.committed.includes(action.grammarId)) {
                     nextGrammarSession = {

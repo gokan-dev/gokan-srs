@@ -6,7 +6,7 @@
 // Text the dataset holds (meanings, explanations, examples) is the dataset's, read in the
 // locale's language (lib/locale.ts, datasetLanguageOf); this is everything else.
 
-import type { Closeness, FormLabel, LookalikeReason, FrequencyBandName, GrammarChapter, GrammarPoint, KeigoKind, KeigoSide, Kanji, KanjiOrder, Vocabulary } from '@gokan/dataset-schema';
+import type { Closeness, FormLabel, LookalikeReason, FrequencyBandName, GrammarChapter, GrammarPoint, GrammarWordClass, KeigoKind, KeigoSide, Kanji, KanjiOrder, Vocabulary } from '@gokan/dataset-schema';
 import type { DictionaryPlacement } from '@gokan/analytics';
 import type { AppLink } from '../appLinks';
 import type { AppShotName } from '../appShots';
@@ -331,6 +331,12 @@ export interface Messages {
         /** The Point tab's link to Examples: "All 1,417 examples". */
         allExamples: (n: number) => string;
         examplesSearch: { label: string; placeholder: string };
+        /** The heading over how a point is formed, its steps or its plain formation (issue #361). */
+        howToForm: string;
+        /** A step's label, the kind of word it is for: "Godan verbs". */
+        stepLabels: Record<GrammarWordClass, string>;
+        /** A step's table's first column. */
+        dictionaryForm: string;
     };
     /** A word page's words. */
     vocab: {

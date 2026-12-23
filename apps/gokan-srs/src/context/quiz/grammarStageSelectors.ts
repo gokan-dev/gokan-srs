@@ -149,6 +149,24 @@ export interface StagedSession {
     blocks?: readonly GrammarSessionBlock[];
     /** True until the learner continues past the pause between the mix and the chapter blocks. */
     pauseAfterMix?: boolean;
+    /**
+     * The chapters whose block has begun this session (issue #361): its reference card continued
+     * past, or a card of the block answered (`withBlockStarted`, `grammarSession.ts`). A chapter here never opens on its card.
+     */
+    cardsSeen?: readonly string[];
+    /**
+     * The chapter whose reference card was the last screen continued past, until the next answer
+     * or lesson choice: the lesson right after it leaves out the chapter it has just announced.
+     */
+    cardJustShown?: string;
+}
+
+/**
+ * Whether a point's lesson opens with its chapter (title, summary, "1 of N"): on the chapter's
+ * first point only, and not right after the chapter's reference card announced it (`cardJustShown`).
+ */
+export function lessonOpensChapter(chapter: { id: string; points: readonly string[] }, grammarId: string, cardJustShown: string | undefined): boolean {
+    return chapter.points[0] === grammarId && chapter.id !== cardJustShown;
 }
 
 /** A chapter still to come, on the pause after the mix: how many of its cards are left. */
@@ -160,12 +178,14 @@ export interface UpcomingChapter {
 /**
  * Where the session stands: in the mix or a chapter's block (`position` of `total`, the
  * card on screen within its stage), or at the pause between the two, which lists the
- * chapters still to come. Null without stages, or once every planned stage is done.
+ * chapters still to come, or at the start of a chapter's block whose chapter has a reference
+ * card (issue #361), shown once a session. Null without stages, or once every planned stage is done.
  */
 export type GrammarStage =
     | { kind: 'mixed'; position: number; total: number }
     | { kind: 'chapter'; chapter: GrammarStageChapter; position: number; total: number }
-    | { kind: 'stage-change'; upcoming: UpcomingChapter[] };
+    | { kind: 'stage-change'; upcoming: UpcomingChapter[] }
+    | { kind: 'chapter-card'; chapter: GrammarStageChapter };
 
 /** The first block with a card left to answer, and its index. */
 function currentBlockOf(blocks: readonly GrammarSessionBlock[], actionable: ReadonlySet<string>): number {
@@ -183,8 +203,23 @@ export function stageCandidates(session: StagedSession | null, actionable: Reado
     return i < 0 ? null : new Set(blocks[i].ids.filter(id => actionable.has(id)));
 }
 
-/** See GrammarStage. */
-export function selectGrammarStage(session: StagedSession | null, actionable: ReadonlySet<string>): GrammarStage | null {
+/**
+ * The chapter whose block is on screen, as the session stands without any reference card: the
+ * card list arriving now must not open this block on its card, since a card of it (or its
+ * feedback, or a half-typed answer) is already showing. Null in the mix, at the pause after it
+ * (the next block is not reached yet, so it still opens on its card), or without stages.
+ */
+export function chapterOnScreen(session: StagedSession | null, actionable: ReadonlySet<string>): string | null {
+    const stage = selectGrammarStage(session, actionable);
+    return stage?.kind === 'chapter' ? stage.chapter.id : null;
+}
+
+/** See GrammarStage. `hasCard`: whether a chapter has a reference card. */
+export function selectGrammarStage(
+    session: StagedSession | null,
+    actionable: ReadonlySet<string>,
+    hasCard: (chapterId: string) => boolean = () => false,
+): GrammarStage | null {
     const blocks = session?.blocks ?? [];
     const i = currentBlockOf(blocks, actionable);
     if (i < 0) return null;
@@ -196,6 +231,11 @@ export function selectGrammarStage(session: StagedSession | null, actionable: Re
             kind: 'stage-change',
             upcoming: blocks.slice(i).flatMap(b => (b.chapter && left(b) > 0 ? [{ chapter: b.chapter, cards: left(b) }] : [])),
         };
+    }
+    // Only before the block's first answer (withBlockStarted, in grammarSession.ts, records it): the card list can arrive
+    // after a session started, and a card that opens a chapter is never shown halfway through it.
+    if (block.chapter && hasCard(block.chapter.id) && !session?.cardsSeen?.includes(block.chapter.id) && left(block) === block.ids.length) {
+        return { kind: 'chapter-card', chapter: block.chapter };
     }
     const total = block.ids.length;
     const position = Math.min(total - left(block) + 1, total);

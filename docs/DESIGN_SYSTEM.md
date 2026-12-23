@@ -364,22 +364,23 @@ logo (enforced, `no-tracking-wide`); use `type-label` instead. Weights in use: 4
   - Header: the title, its romaji, the JLPT chip, then the facts row: Formality, Position (the
     chapter, "Chapter 18, point 3 of 5", a link to it), Kind (construction, inflection,
     lexical); then the status line or "Learn this grammar point".
-  - Tabs: Point (Formation; the short explanation and "Read the full explanation" in place;
-    When to use; 2 examples and "All N examples →", which opens Examples; the id in a folded
+  - Tabs: Point (in a lesson's order, issue #361: Meaning, the short explanation and "Read the
+    full explanation" in place; How to form it; then the same-meaning points or how it differs,
+    and When to use beside a same-meaning list; 2 examples and "All N examples →", which opens Examples; the id in a folded
     "Dataset details" at its foot), Examples (`#examples`: the curated examples and the
     corpus's as one searchable list, curated first, 10 at a time, each marked "Curated example"
     or "From the corpus" on its romaji line), Related (`#related`: Similar grammar, Other
     forms), Study (`#study`, a point in study: the compact Your study, one ring; a due point says its
     stage in Study, the header says Due now, so the page says it once).
-  - Full page: main Point (Formation, the short explanation with the full one in place, When
-    to use: no examples, since Examples, the next section, opens with the same two, and its
+  - Full page: main Point (Meaning with the full explanation in place, How to form it, the
+    same-meaning points, When to use: no examples, since Examples, the next section, opens with the same two, and its
     "Examples" heading would be the page's second), then under a `divider` line Examples, 5 at
     a time; side Study, then Related, then "Dataset details" folded (at the foot of Point it
     would sit between two lines). The point with the most curated and corpus examples measured, n5-001, is about
     1,600px tall at 1280px (`check:layout` holds it under 2,000px).
-  - The Formation box stays, the one boxed block on these pages: it is an object, a pattern to
-    copy (principle 5), not a card around a section, so the "no cards" direction does not
-    reach it.
+  - No box: the formation template is gone (issue #361). How to form it is text, each step a
+    `type-meta` label, its rule, its words in mincho with the changed ending underlined, as on
+    the intro card; a construction's plain formation one line per way.
 - **Readings**: on in katakana, kun in hiragana with the okurigana in parentheses, まな(ぶ),
   through `kunReadingLabel` in both apps (enforced, `kun-reading`). Parentheses, not a
   colour: every colour already means something (section 2). A reading beside its headword is
@@ -664,8 +665,21 @@ Defined once, in `components/` or `components/ui/`, never copied:
   work: the label goes, and a field left empty goes too, so a revealed form sits inline on the
   sentence's line (a wrong answer keeps its field, the right form under it on the sentence's
   baseline, so the text after the blank sits on the right form's line). The intro card
-  of an inflection point shows up to three solved pairs (one per word class first) as rows of the
-  same arrow, with furigana, the formation as their caption in the same box.
+  (issue #361) is left-aligned, a lesson read as text: the chapter on its first point above a
+  line, the name in the serif with its pattern under it, the meaning, How to form it (each step
+  of a conjugation point: its `type-meta` label, its rule, its pairs on one wrapping row of the
+  same arrow, furigana, the changed endings underlined), In a sentence (no romaji line), then
+  under a line "Grammar points with the same meaning" (`type-subsection`, no box: the current
+  point bold, the others grey links, formality in `type-meta` only when it differs) or "How it
+  differs from similar points". A chapter's reference card, at its block's start in a review or
+  under an open chapter in the curriculum, has no box either: each section a `type-subsection`
+  title, a forms table (the ending underlined), a sounds column, situations with the target in the
+  accent highlight, dialogues with the speaker in `type-meta`. A forms table fits a desktop card
+  whole (a 16px gap between columns). Wider than a phone, it scrolls in its own box, a shadow on
+  the edge that hides columns while it hides some (`scroll-fade`, its cover the colour the card
+  sits on), so a cut-off table never reads as whole; the box takes keyboard focus (the accent
+  ring), so the hidden columns can be reached without a pointer. The lesson right after a
+  chapter's card does not repeat the chapter: the card has just announced it.
 - **Option grids with a long tail** (the kanji method picker): the few options most
   learners pick in an `OptionGrid`, the rest in a collapsed "More ..." `Disclosure`, opened
   when the current choice is among them.
@@ -873,8 +887,9 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   width, so no words reads as a fact, not a list that failed to show.
 - **Grammar page** (`pages/GrammarPage.svelte`, #257): the app grammar page's sections in its
   order. Header as before: the title, its romaji, the JLPT and formality chips, the chapter.
-  **Point** (Formation, the one boxed block; the short explanation as the lead, the long one in
-  place under it, "Read the full explanation"; When to use; 2 examples, curated
+  **Point** (the short explanation as the lead, the long one in place under it, "Read the full
+  explanation"; How to form it (issue #361, no box: each step's label, rule and the conjugation
+  table, or the plain formation's lines); When to use; 2 examples, curated
   first, then the corpus's for a point with none curated, and "All N examples →" to Examples, in
   tabs only; N counts every corpus example, as "Corpus examples (N)" does, not only the 25 shipped), **Examples** (`#examples`: every curated example, then the
   corpus's in "Corpus examples (N)", searchable when there are more than 5 or any from the corpus),

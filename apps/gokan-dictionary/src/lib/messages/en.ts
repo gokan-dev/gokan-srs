@@ -325,6 +325,9 @@ export const en: Messages = {
     grammar: {
         allExamples: n => `All ${n.toLocaleString('en')} examples`,
         examplesSearch: { label: 'Search the examples', placeholder: 'English or Japanese' },
+        howToForm: 'How to form it',
+        stepLabels: { 'godan': 'Godan verbs', 'ichidan': 'Ichidan verbs', 'irregular': 'Irregular verbs', 'i-adjective': 'い-adjectives', 'na-adjective': 'な-adjectives' },
+        dictionaryForm: 'Dictionary form',
     },
     vocab: {
         usuallyKana: 'Usually written in kana. Kanji spelling',

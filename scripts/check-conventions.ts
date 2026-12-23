@@ -218,6 +218,11 @@ const DOWNLOAD_LINE_CLASS = /\bclass=(?:"[^"]*|\{[^}]*)(?<![\w-])list-download(?
 // the two pages first wrote the section each, line for line (#352 review). Its catalog words read
 // anywhere else is such a copy.
 const LOOKALIKES_COMPONENT = 'apps/gokan-dictionary/src/pages/Lookalikes.svelte';
+// Japanese inside English text is MixedText.svelte's on every dictionary page, the counterpart of
+// gokan-srs's components/MixedText.tsx: GrammarPage and VocabPage first split their runs each, the
+// same markup twice (#361 review).
+const MIXED_TEXT_COMPONENT = 'apps/gokan-dictionary/src/pages/MixedText.svelte';
+const JAPANESE_RUNS_CALL = /\bjapaneseRuns\(/;
 const LOOKALIKES_MESSAGES = /\bmessages\.lookalikes\b/;
 // A page sheet's rule another page sheet repeats (same selector, same declarations) is one rule
 // two page types use: app.scss, or a _tokens.scss mixin each includes (DESIGN_SYSTEM.md section 8,
@@ -628,6 +633,14 @@ const KEIGO_DATA = /\.keigo(Forms)?\b|\[\s*['"`]keigo(Forms)?['"`]\s*\]/;
 const SHARED_KEIGO_READERS = new Set(['packages/dataset-schema/src/keigo.ts', 'packages/dataset-schema/src/vocabulary.ts']);
 const KEIGO_READER = 'apps/gokan-srs/src/services/exercise/keigo.ts';
 /**
+ * A kind of word (godan verb, い-adjective) is named only by utils/grammarWordClass.utils.ts
+ * (`wordClassLabel`, its singular and plural), so the conjugation card and a lesson's steps say it
+ * alike (#361 review: two tables of the same names, one in the plural, about to drift as the
+ * formality labels had). The dictionary's catalogs say them through its locale, not this rule's.
+ */
+const WORD_CLASS_TABLE = /\bRecord<\s*(GrammarWordClass|GrammarConjugationPrompt\[\s*['"]wordClass['"]\s*\])\s*,|'godan'\s*\|\s*'ichidan'/;
+const WORD_CLASS_HOME = 'apps/gokan-srs/src/utils/grammarWordClass.utils.ts';
+/**
  * The keigo words and sides have one home, the package's keigo.ts (`KEIGO_KIND_LABEL`, `KEIGO_WORDS`,
  * `keigoSideOf`), so a page, the intro card and a quiz's feedback say a kind alike and agree on
  * whose family a pair word is said of (#316: the quiz had copied both, and drifted). Outside it, no
@@ -1029,6 +1042,11 @@ function check(files: string[]): Violation[] {
                 add({ file, line, rule: 'one-lookalikes', message: 'Writes the "Do not confuse with" section by hand. Use Lookalikes (pages/Lookalikes.svelte: the look-alikes and the path a linked one goes to), so a kanji\'s and a word\'s section stay alike.' }));
         }
 
+        if (DICTIONARY_PAGE_COMPONENT.test(file) && file !== MIXED_TEXT_COMPONENT) {
+            eachLine(text, l => JAPANESE_RUNS_CALL.test(l), line =>
+                add({ file, line, rule: 'one-mixed-text', message: 'Splits Japanese runs out of English text by hand. Use MixedText (pages/MixedText.svelte), so every page marks a Japanese run with lang="ja" alike.' }));
+        }
+
         if (DICTIONARY_PAGE_COMPONENT.test(file) && file !== WORD_LIST_COMPONENT) {
             for (const m of text.matchAll(LIST_ITEM)) {
                 if (!m[0].includes('vocabPath(') || !WORD_GLOSS.test(m[0])) continue;
@@ -1222,6 +1240,11 @@ function check(files: string[]): Violation[] {
                 add({ file, line, rule: 'one-keigo-words', message: 'Maps a keigo kind to a side. Use keigoSideOf (@gokan/dataset-schema), so a word page and a quiz agree on whose family a pair word is said of.' }));
             eachLine(text, l => KEIGO_TABLE.test(l) && !/^\s*(\/\/|\*|\/\*)/.test(l), line =>
                 add({ file, line, rule: 'one-keigo-words', message: 'A table keyed by a keigo kind or side. Build the words from KEIGO_KIND_LABEL and KEIGO_WORDS (@gokan/dataset-schema), adding a shape there if needed, so every product says a kind alike.' }));
+        }
+
+        if (GOKAN_SRS_SOURCE.test(file) && file !== WORD_CLASS_HOME && !/\.test\.tsx?$/.test(file)) {
+            eachLine(text, l => WORD_CLASS_TABLE.test(l) && !/^\s*(\/\/|\*|\/\*)/.test(l), line =>
+                add({ file, line, rule: 'one-word-class-label', message: 'Names the kinds of word (or redeclares them) by hand. Use wordClassLabel (utils/grammarWordClass.utils.ts) and GrammarWordClass (@gokan/dataset-schema), so every screen names a kind of word alike.' }));
         }
 
         if (GOKAN_SRS_SOURCE.test(file) && !DUE_DATE_READERS.has(file) && !/\.test\.tsx?$/.test(file)) {

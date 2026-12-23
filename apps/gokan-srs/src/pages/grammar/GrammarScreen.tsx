@@ -7,7 +7,7 @@ import type { SessionHistoryEntry } from "../../components/SessionProgress";
 import { GrammarIntroCard } from "./GrammarIntroCard";
 import { ExerciseCard } from "../exercise/ExerciseCard";
 import { GrammarChapterLessonCard } from "./GrammarChapterLessonCard";
-import { GrammarStageChange, GrammarStageLine } from "./GrammarStage";
+import { GrammarChapterCard, GrammarStageChange, GrammarStageLine } from "./GrammarStage";
 import { useIntroducedGrammarIds } from "../../hooks/useIntroducedGrammarIds";
 import { useNow } from "../../hooks/useNow";
 import { formatMinutes, minutesUntil } from "../../utils/time.utils";
@@ -123,6 +123,12 @@ export function GrammarScreen({ onVocabClick }: GrammarScreenProps) {
             // The mix is done and chapter blocks follow (issue #354): a pause naming them, while the next card loads behind it.
             if (grammarStage?.kind === 'stage-change') {
                 return sessionFrame(<GrammarStageChange upcoming={grammarStage.upcoming} onContinue={grammarActions.continueGrammarStage} />);
+            }
+
+            // A chapter's block opens on its reference card (issue #361), while its first card loads behind it.
+            if (grammarStage?.kind === 'chapter-card') {
+                const { chapter } = grammarStage;
+                return sessionFrame(<GrammarChapterCard key={chapter.id} chapter={chapter} onContinue={() => grammarActions.continueGrammarChapterCard(chapter.id)} />);
             }
 
             if (state.isLoadingGrammar || !state.currentGrammarPoint) {

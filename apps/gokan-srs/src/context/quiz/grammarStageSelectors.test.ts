@@ -5,7 +5,9 @@ import { grammarProgress, reviewLog, srsEntry, userProgress } from '../../test/f
 import { CONSTANTS } from '../../commons/constants';
 import { selectNextGrammarSessionPreview, selectNextGrammarView } from './grammarSelectors';
 import {
+    chapterOnScreen,
     collectActionableGrammarIds,
+    lessonOpensChapter,
     planGrammarSession,
     planGrammarSessionAt,
     selectGrammarStage,
@@ -13,6 +15,7 @@ import {
     stageCandidates,
     stageChapterOf,
     type GrammarCurriculum,
+    type StagedSession,
 } from './grammarStageSelectors';
 
 const now = new Date('2026-12-01T12:00:00Z');
@@ -122,6 +125,45 @@ describe('the stages as the session serves them', () => {
         expect(stageCandidates(continued, new Set(['b1', 'c1p']))).toEqual(new Set(['b1']));
         expect(selectGrammarStage(continued, new Set(['b1', 'c1p']))).toEqual({ kind: 'chapter', chapter: blocks[1].chapter, position: 2, total: 2 });
         expect(selectGrammarStage(continued, new Set(['c1p']))).toEqual({ kind: 'chapter', chapter: blocks[2].chapter, position: 1, total: 1 });
+    });
+
+    it('opens a chapter\'s block on its reference card, once a session, only for a chapter that has one (issue #361)', () => {
+        const hasCard = (id: string) => id === 'c2';
+        const after = { blocks, pauseAfterMix: true };
+        // The pause after the mix comes first; the card waits for the block it opens.
+        expect(selectGrammarStage(after, new Set(['b1', 'c1p']), hasCard)?.kind).toBe('stage-change');
+        expect(selectGrammarStage({ blocks, pauseAfterMix: false }, new Set(['b1', 'b2', 'c1p']), hasCard)).toEqual({ kind: 'chapter-card', chapter: blocks[1].chapter });
+        expect(selectGrammarStage({ blocks, pauseAfterMix: false, cardsSeen: ['c2'] }, new Set(['b1', 'b2', 'c1p']), hasCard)).toEqual({ kind: 'chapter', chapter: blocks[1].chapter, position: 1, total: 2 });
+        // A block already started (the card list arrived late) carries on without it.
+        expect(selectGrammarStage({ blocks, pauseAfterMix: false }, new Set(['b1', 'c1p']), hasCard)).toEqual({ kind: 'chapter', chapter: blocks[1].chapter, position: 2, total: 2 });
+        // A chapter without a card goes straight to its cards.
+        expect(selectGrammarStage({ blocks, cardsSeen: ['c2'] }, new Set(['c1p']), hasCard)).toEqual({ kind: 'chapter', chapter: blocks[2].chapter, position: 1, total: 1 });
+        // The mix has no card.
+        expect(selectGrammarStage({ blocks }, new Set(['a1']), () => true)?.kind).toBe('mixed');
+    });
+
+    it('names the block on screen when the card list arrives late, and only a block already reached (issue #361)', () => {
+        const hasCard = (id: string) => id === 'c2' || id === 'c3';
+        const session: StagedSession = { blocks, pauseAfterMix: false };
+        // b1's card is on screen (nothing graded yet) when the list arrives: that block begins without its card.
+        const onScreen = chapterOnScreen(session, new Set(['b1', 'b2', 'c1p']));
+        expect(onScreen).toBe('c2');
+        const begun: StagedSession = { ...session, cardsSeen: [onScreen ?? ''] };
+        expect(selectGrammarStage(begun, new Set(['b1', 'b2', 'c1p']), hasCard)).toEqual({ kind: 'chapter', chapter: blocks[1].chapter, position: 1, total: 2 });
+        // The next block with a card still opens on it.
+        expect(selectGrammarStage(begun, new Set(['c1p']), hasCard)).toEqual({ kind: 'chapter-card', chapter: blocks[2].chapter });
+        // In the mix, or at the pause after it, no chapter block is reached yet.
+        expect(chapterOnScreen({ blocks }, new Set(['a1', 'b1']))).toBeNull();
+        expect(chapterOnScreen({ blocks, pauseAfterMix: true }, new Set(['b1']))).toBeNull();
+        expect(chapterOnScreen(null, new Set(['b1']))).toBeNull();
+    });
+
+    it('opens a lesson with its chapter on its first point, unless the chapter\'s card has just announced it (issue #361)', () => {
+        const chapter = { id: 'c2', points: ['b1', 'b2'] };
+        expect(lessonOpensChapter(chapter, 'b1', undefined)).toBe(true);
+        expect(lessonOpensChapter(chapter, 'b1', 'c3')).toBe(true);
+        expect(lessonOpensChapter(chapter, 'b1', 'c2')).toBe(false);
+        expect(lessonOpensChapter(chapter, 'b2', undefined)).toBe(false);
     });
 
     it('leaves the stages once every planned card is answered, and has none without blocks', () => {
