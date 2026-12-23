@@ -12,7 +12,7 @@ describe('RepeatedMistakes (issue 359)', () => {
         ];
         const html = renderToStaticMarkup(<RepeatedMistakes grammarId="n5-906" records={records} />);
         expect(html).toContain('Mistakes that repeat');
-        expect(html).toContain('The potential form where the <span class="font-gothic whitespace-nowrap" lang="ja">ない</span>-form was asked');
+        expect(html).toContain('The potential form where the <span class="whitespace-nowrap"><span class="font-gothic" lang="ja">ない</span>-form</span> was asked');
         expect(html).toContain('>読めない</span> for <span lang="ja" class="font-gothic text-base text-primary">読まない</span>');
         expect(html).toContain('2 times');
         // Named once: a slip, not shown.

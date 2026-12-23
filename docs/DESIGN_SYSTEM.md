@@ -579,8 +579,10 @@ Defined once, in `components/` or `components/ui/`, never copied:
   Each is the card's rule as its heading (`text-base` primary), what was typed for what (the
   answer in `text-feedback-incorrect`, the form asked in primary, neither a link, so neither reads
   as one), and "4 times · last on Dec 19" in `type-meta`. On the card, the mistake is one
-  `text-sm` primary line in the feedback note (`MistakeNote`), each form it names with its changed
-  ending underlined as the card's forms are.
+  `text-sm` primary line in the feedback note (`MistakeNote`), shown with the revealed answer
+  (never before it: it spells the asked form out), each form it names with its changed ending
+  underlined as the card's forms are. A form's name (ない-form) never breaks at its hyphen: `MixedText
+  unbroken` keeps a Japanese run and the word a hyphen joins to it on one line.
 - **`KanjiTile`** (`KanjiTile.tsx`): one glyph, a word's kanji or a kanji's components. A
   box (surface, divider border, accent on hover and focus) only when it links to the glyph's
   page; a glyph with no page (氵) is drawn plain at the same size, so nothing unclickable
