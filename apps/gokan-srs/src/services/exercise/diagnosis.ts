@@ -93,6 +93,9 @@ const FORM_NAMES: Partial<Record<FormLabel, string>> = {
     tai: 'たい-form',
 };
 
+/** A verb form as the lessons call it, inside a sentence ("ない-form"), or undefined when none does. */
+export const formName = (label: FormLabel): string | undefined => FORM_NAMES[label];
+
 /** The forms that are verbs (or adjectives) of their own, and change again: 書ける is ichidan, so 書けない is its ない-form. */
 const DERIVED: Partial<Record<FormLabel, ConjugationClass>> = {
     potential: 'ichidan',
