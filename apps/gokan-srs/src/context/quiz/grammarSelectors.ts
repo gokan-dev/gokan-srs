@@ -950,14 +950,14 @@ async function inflectionSentencePlan(point: GrammarPoint, progress: UserProgres
         ...plan,
         slots: await Promise.all(plan.slots.map(async slot => {
             const asked = formOnly(slot, endings, formLabel);
-            if (!asked.given) return asked;
+            const asks = asked.given ? sentenceAskedForm(asked, drill?.items ?? [], baseLabel) : undefined;
+            if (!asks) return asked;
             // The host's own entry, the one the sentence links (already loaded for the blank's slot):
             // what the verb means, for the note. hostGlossOf keeps it only when it is the lemma's.
             const host = plan.example?.host;
             const vocabId = host ? plan.example?.words[host.wordIndices[0]]?.vocabId : null;
-            const gloss = vocabId ? hostGlossOf(await VocabularyService.loadVocab(vocabId), asked.given, 'verb', plan.example?.en) : null;
-            const asks = sentenceAskedForm(asked, drill?.items ?? [], baseLabel, gloss);
-            return asks ? { ...asked, asks } : asked;
+            const gloss = vocabId ? hostGlossOf(await VocabularyService.loadVocab(vocabId), asks.lemma, 'verb', plan.example?.en) : null;
+            return { ...asked, asks: gloss ? { ...asks, gloss } : asks };
         })),
     };
 }
@@ -978,7 +978,7 @@ function stemBaseLabel(point: Pick<GrammarPoint, 'builtOn'>, conjugations: Gramm
  * sentence uses, and that form in kana. Whether the verb looks ichidan comes from the drill's own
  * mark when the drill has the word, else from its kana (a godan verb ending in いる or える).
  */
-function sentenceAskedForm(slot: AnswerSlot, items: ConjugationDrillItem[], baseLabel: FormLabel | undefined, gloss: string | null) {
+function sentenceAskedForm(slot: AnswerSlot, items: ConjugationDrillItem[], baseLabel: FormLabel | undefined) {
     const word = slot.inflections?.[0]?.word ?? slot.word?.lemma ?? null;
     const lemma = word?.written[0];
     const lemmaReading = word?.readings[0];
@@ -990,7 +990,6 @@ function sentenceAskedForm(slot: AnswerSlot, items: ConjugationDrillItem[], base
         { lemma, lemmaReading, wordClass, looksIchidan: marked || (wordClass !== null && looksIchidanByShape(lemmaReading, wordClass)) },
         { written: slot.reveal, reading, accepted: slot.accept },
         baseLabel,
-        gloss,
     );
 }
 

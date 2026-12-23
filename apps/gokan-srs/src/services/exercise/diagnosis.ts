@@ -177,7 +177,7 @@ export interface AskedWord {
  * not read (an adjective, a word of two classes). `baseLabel`: the form the asked one is built on
  * without its ending (the ない-form, for ずに), when it is.
  */
-export function askedFormOf(word: AskedWord, target: { written: string; reading: string; accepted: string[] }, baseLabel?: FormLabel, gloss?: string | null): AskedForm | undefined {
+export function askedFormOf(word: AskedWord, target: { written: string; reading: string; accepted: string[] }, baseLabel?: FormLabel): AskedForm | undefined {
     const { wordClass } = word;
     if (!wordClass) return undefined;
     const formOf = (lemma: string) => (baseLabel ? conjugate(lemma, wordClass).find(f => f.label === baseLabel)?.form : undefined);
@@ -191,7 +191,6 @@ export function askedFormOf(word: AskedWord, target: { written: string; reading:
         target: target.written,
         targetReading: target.reading,
         accepted: target.accepted,
-        ...(gloss ? { gloss } : {}),
         ...(baseForm && baseReading ? { base: { form: baseForm, reading: baseReading } } : {}),
     };
 }
