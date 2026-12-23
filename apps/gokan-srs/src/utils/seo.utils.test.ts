@@ -62,7 +62,7 @@ describe('routeSeo', () => {
 
     it('keeps personal and session routes out of the index', () => {
         for (const route of [
-            '/quiz', '/grammar', '/grammar/', '/grammar/browse', '/grammar/chapters', '/grammar/family',
+            '/quiz', '/grammar', '/grammar/', '/grammar/browse', '/grammar/chapters', '/grammar/bases', '/grammar/family',
             '/stats', '/settings', '/kanji', '/vocab', '/vocab/mixups', '/listening', '/listening/123', '/profile',
         ]) {
             expect(routeSeo(route), route).toEqual({ kind: 'noindex' });
@@ -89,7 +89,7 @@ describe('routeSeo', () => {
 
     it('keeps every contrast drill out of the index: it is practice, not an entry', () => {
         const drills = APP_ROUTES.filter(path => path.startsWith('/grammar/drill/'));
-        expect(drills).toHaveLength(5);
+        expect(drills).toHaveLength(6);
         for (const path of drills) expect(routeSeo(path.replace(/:[a-zA-Z]+/g, 'x')), path).toEqual({ kind: 'noindex' });
     });
 

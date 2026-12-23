@@ -208,7 +208,7 @@ export function isWhatsNewPath(pathname: string): boolean {
  * removed Mix-ups page's path, which now redirects to Vocabulary (issue #162).
  */
 const APP_SCREENS: Record<string, ReadonlySet<string>> = {
-    '/grammar/': new Set(['browse', 'chapters', 'family']),
+    '/grammar/': new Set(['browse', 'chapters', 'bases', 'family']),
     '/vocab/': new Set(['mixups']),
 };
 

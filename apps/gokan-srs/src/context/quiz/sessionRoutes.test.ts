@@ -21,6 +21,7 @@ describe('sessionRouteRole', () => {
 
     it('does not mistake the grammar list pages for grammar points', () => {
         expect(sessionRouteRole('/grammar/browse', 'vocab')).toBe('leave');
+        expect(sessionRouteRole('/grammar/bases', 'grammar')).toBe('leave');
         expect(sessionRouteRole('/grammar/chapters', 'grammar')).toBe('leave');
         expect(sessionRouteRole('/grammar/family', 'grammar')).toBe('leave');
         expect(sessionRouteRole('/grammar/drill', 'grammar')).toBe('leave');

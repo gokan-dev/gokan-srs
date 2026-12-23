@@ -322,6 +322,9 @@ export function srsRoutes(): { path: string; ready: string; settled?: string; ja
         { path: '/kanji', ready: 'Kanji learning method' },
         { path: `/kanji/${encodeURIComponent('学')}`, ready: 'Components' },
         { path: '/grammar/browse', ready: 'Grammar' },
+        // The Base forms tab and a base form's drill (issue #360): its rows load after the header.
+        { path: '/grammar/bases', ready: 'Base forms', settled: '[data-base-forms]' },
+        { path: '/grammar/drill/base/n5-901', ready: 'Card 1 of', japaneseFaces: true },
         // A contrast drill (issue #249): から, ので and からです each have sentences that rule another out.
         { path: '/grammar/drill/lesson/causality/reason-core', ready: 'Card 1 of', japaneseFaces: true },
         { path: '/listening', ready: 'Listening' },

@@ -4,7 +4,7 @@ import { grammarExample, grammarPoint, grammarProgress, userProgress } from '../
 import { CONSTANTS } from '../../commons/constants';
 import { GrammarService } from '../../services/grammar.service';
 import type { DrillPointInfo, DrillSet } from '../../models/grammar.model';
-import { caseFor, drillCardsOf, drillSummary, hasDrill, interleave, lessonsCovered, loadDrill, optionPointsOf, pickOf, rulesOut, withSharedFamily } from './drillSelectors';
+import { baseDrillItems, caseFor, drillCardsOf, drillSummary, hasDrill, interleave, lessonsCovered, loadDrill, optionPointsOf, pickOf, rulesOut, withSharedFamily } from './drillSelectors';
 import type { DrillCard, DrillSource } from './drillSelectors';
 import { publishedFetch, publishedFiles } from '../../test/datasetFiles';
 
@@ -426,5 +426,58 @@ describe('the drill check:layout walks', () => {
     it('meets it on some card\'s first option under the seed the walk pins (?seed=layout), since the walk picks each first option', async () => {
         const drill = await load('layout');
         expect(drill?.cards.some(card => choicesOf(card)[0]?.contrast !== undefined)).toBe(true);
+    });
+});
+
+describe('baseDrillItems', () => {
+    const item = (lemma: string, looksIchidan = false) => ({ lemma, ...(looksIchidan ? { looksIchidan: true as const } : {}) });
+
+    it('asks every item when they fit under the cap, in an order the seed decides', () => {
+        const items = ['思う', '見る', '知る'].map(l => item(l, l === '知る'));
+        expect(baseDrillItems(items, 'a').map(i => i.lemma).sort()).toEqual(['思う', '知る', '見る']);
+        expect(baseDrillItems(items, 'a')).toEqual(baseDrillItems(items, 'a'));
+    });
+
+    it('keeps the verbs that look ichidan when the cap cuts', () => {
+        const many = Array.from({ length: CONSTANTS.srs.grammar.drillMaxCards + 4 }, (_, i) => item(`v${i}`));
+        const traps = [item('帰る', true), item('切る', true)];
+        const kept = baseDrillItems([...many, ...traps], 'seed');
+        expect(kept).toHaveLength(CONSTANTS.srs.grammar.drillMaxCards);
+        expect(kept.map(i => i.lemma)).toEqual(expect.arrayContaining(['帰る', '切る']));
+    });
+});
+
+describe('a base form\'s drill (dataset checkout)', () => {
+    afterEach(() => {
+        vi.unstubAllGlobals();
+        GrammarService.clearCache();
+    });
+
+    const files = publishedFiles(import.meta.glob(
+        '../../../dataset/compiled/{,text/en/}grammar/{conjugations,index/contrasts,points/n5-901,points/n4-031}.json',
+        { eager: true, import: 'default' },
+    ));
+    const served = () => vi.stubGlobal('fetch', publishedFetch(files));
+
+    it('asks the ます-form of every verb of its set, the trap verbs among them, each card in drill mode with its class held back', async () => {
+        served();
+        const drill = await loadDrill({ kind: 'base', grammarId: 'n5-901' }, 'seed');
+        expect(drill?.title).toBe('ます-form');
+        expect(drill?.cards).toHaveLength(12);
+        const prompts = drill?.cards.flatMap(card => (card.kind === 'conjugation' ? [card.prompt] : [])) ?? [];
+        expect(prompts).toHaveLength(12);
+        expect(drill?.cards.every(card => card.mode === 'drill' && card.point.id === 'n5-901')).toBe(true);
+        expect(prompts.every(p => p.classHidden && !p.model)).toBe(true);
+        expect(prompts.filter(p => p.looksIchidan).map(p => p.lemma).sort()).toEqual(['切る', '知る']);
+    });
+
+    it('agrees with hasDrill: a construction has no base-form drill', async () => {
+        for (const grammarId of ['n5-901', 'n4-031']) {
+            served();
+            const has = await hasDrill({ kind: 'base', grammarId });
+            expect((await loadDrill({ kind: 'base', grammarId }, 'x')) !== null).toBe(has);
+            expect(has).toBe(grammarId === 'n5-901');
+            GrammarService.clearCache();
+        }
     });
 });

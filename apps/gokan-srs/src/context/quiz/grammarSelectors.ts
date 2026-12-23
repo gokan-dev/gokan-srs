@@ -448,15 +448,26 @@ export async function computeConjugationPlan(point: GrammarPoint, reviewCount: n
 
     const index = hashString(`${point.id}:${reviewCount}`) % entry.items.length;
     const item = entry.items[index];
-
-    // Kana and kanji both accepted, plus whatever the dataset marked as an
-    // equally correct alternative (書かされる for the causative-passive, the
-    // colloquial 食べれる for the ichidan potential).
-    const accepted = Array.from(new Set([item.target, item.targetReading, ...(item.alternatives ?? [])].filter(Boolean)));
     // Shown, then asked: a worked pair beside the asked one until the model fades.
     const model = reviewCount < CONSTANTS.srs.grammar.modelPairReviews
         ? selectModelPair(point.id, entry.items, item, reviewCount)
         : undefined;
+    return conjugationPlanOf(point, conjugations, item, model);
+}
+
+/**
+ * The conjugation card's plan for one drill item of the point: asks `item`, with `model` worked
+ * beside it when given. Its own function so a base-form drill (issue #360) asks every item of a
+ * point, each exactly as its review would. `classHidden`: the word class waits for the answer (the
+ * base-form drill, where it would give its trap verbs away).
+ */
+export function conjugationPlanOf(point: Pick<GrammarPoint, 'id' | 'builtOn'>, conjugations: GrammarConjugationIndex, item: ConjugationDrillItem, model?: ConjugationPair, classHidden = false): GrammarBlankPlan {
+    const entry = conjugations[point.id];
+    const formLabel = cueFormLabel(entry?.formLabel ?? '');
+    // Kana and kanji both accepted, plus whatever the dataset marked as an
+    // equally correct alternative (書かされる for the causative-passive, the
+    // colloquial 食べれる for the ichidan potential).
+    const accepted = Array.from(new Set([item.target, item.targetReading, ...(item.alternatives ?? [])].filter(Boolean)));
     // What a wrong form is named against (issue #359). Without the verb's meaning: the drill
     // loads no word entry, and a note is not worth a download per card.
     const asks = askedFormOf(
@@ -481,7 +492,7 @@ export async function computeConjugationPlan(point: GrammarPoint, reviewCount: n
             role: 'core',
             reveal: accepted[0] ?? '',
             // The cue label, never the dataset's: its kana parenthetical is the answer.
-            gloss: cueFormLabel(entry.formLabel),
+            gloss: formLabel,
             // No word: the form is what is tested, so another form of the right
             // word stays wrong here (大変じゃない for 大変じゃなくて).
             ...(asks ? { asks } : {}),
@@ -490,8 +501,10 @@ export async function computeConjugationPlan(point: GrammarPoint, reviewCount: n
         conjugation: {
             lemma: item.lemma,
             lemmaReading: item.lemmaReading,
-            formLabel: cueFormLabel(entry.formLabel),
+            formLabel,
             wordClass: item.wordClass,
+            ...(item.looksIchidan ? { looksIchidan: true } : {}),
+            ...(classHidden ? { classHidden: true } : {}),
             target: item.target,
             targetReading: item.targetReading,
             ...(model ? { model } : {}),

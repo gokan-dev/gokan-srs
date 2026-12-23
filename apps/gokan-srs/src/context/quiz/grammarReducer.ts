@@ -18,6 +18,13 @@ export interface GrammarConjugationPrompt {
     /** Shown as the prompt, e.g. "て-form". */
     formLabel: string;
     wordClass: GrammarWordClass;
+    /** A godan verb that looks ichidan (帰る, 知る), as the dataset marks it: named so once a base-form drill's card is answered. */
+    looksIchidan?: true;
+    /**
+     * The word class waits for the answer (a base-form drill, issue #360): shown up front, "Godan
+     * verb" over 知る would give its trap away.
+     */
+    classHidden?: true;
     /** The canonical answer, revealed by the hint and shown in feedback. */
     target: string;
     /**

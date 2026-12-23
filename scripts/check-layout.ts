@@ -635,6 +635,58 @@ async function checkPointDrillInHeader(tab: Tab, app: string, width: number): Pr
     }
 }
 
+/** A construction built on the て-form (ていただきたい): How to form it ends with "Drill the て-form". */
+const BASE_DRILL_POINT_PATH = '/grammar/n4-031';
+
+/**
+ * How to form it's link to its base's drill keeps the space before the form's Japanese run: rc.23
+ * drew "Drill theて-form", each run of its label a flex item that dropped the space at its edge.
+ * innerText, as a reader sees it, not textContent, which kept the space.
+ */
+async function checkBaseDrillLinkSpace(tab: Tab, app: string, width: number): Promise<void> {
+    const page = `srs ${BASE_DRILL_POINT_PATH}`;
+    await tab.goto(`${app}${BASE_DRILL_POINT_PATH}`, 'Meaning');
+    try {
+        await tab.until(`document.querySelector('[data-base-drill-link] a') !== null`, 'the link to the て-form\'s drill under How to form it', 10000);
+    } catch {
+        failures.push(`${width}px ${page}: no link to its base's drill under How to form it`);
+        return;
+    }
+    const text = await tab.evaluate<string>(`document.querySelector('[data-base-drill-link] a').innerText`);
+    if (!text.includes('the て')) failures.push(`${width}px ${page}: the base drill link reads ${JSON.stringify(text)} (the space before て lost)`);
+}
+
+/**
+ * The links of n4-031's Starts from / Contains list share one left edge on the narrowest phone, where
+ * its parts wrap (rc.24): a "+" led the wrapped part, about 17px in, and the base had no status dot,
+ * about 16px out. Read on the page checkBaseDrillLinkSpace has just opened.
+ */
+async function checkBuiltOnEdge(tab: Tab, width: number): Promise<void> {
+    if (width !== 320) return;
+    const page = `srs ${BASE_DRILL_POINT_PATH}`;
+    // The link of every item that starts a line: the first of its list, or one below the item before it.
+    const { lefts, wrapped } = await tab.evaluate<{ lefts: number[]; wrapped: number }>(`(() => {
+        const lefts = [];
+        let wrapped = 0;
+        for (const dd of document.querySelectorAll('[data-built-on] dd')) {
+            const items = [...dd.children];
+            items.forEach((item, i) => {
+                const starts = i === 0 || item.getBoundingClientRect().top > items[i - 1].getBoundingClientRect().bottom - 1;
+                if (i > 0 && starts) wrapped++;
+                const a = item.querySelector('a');
+                if (starts && a) lefts.push(a.getBoundingClientRect().left);
+            });
+        }
+        return { lefts, wrapped };
+    })()`);
+    if (lefts.length < 2 || wrapped === 0) {
+        failures.push(`${width}px ${page}: no wrapped Starts from / Contains item to line up (${lefts.length} line starts, ${wrapped} wrapped)`);
+        return;
+    }
+    const spread = Math.max(...lefts) - Math.min(...lefts);
+    if (spread > 1) failures.push(`${width}px ${page}: the Starts from / Contains links start ${Math.round(spread)}px apart (one left edge, within 1px)`);
+}
+
 /**
  * A list's import help (ListDownload, #295) sits right under its download line, closed: its summary's
  * box starts where the line ends (1px for rounding), not a `.disclosure` margin away, where it read
@@ -4311,6 +4363,8 @@ try {
         await checkChapterDrillGap(tab, app, width);
         await checkReferenceCardFade(tab, app, width);
         await checkPointDrillInHeader(tab, app, width);
+        await checkBaseDrillLinkSpace(tab, app, width);
+        await checkBuiltOnEdge(tab, width);
         // The library's rows with a status line, the tightest rows on a phone. Before any word is
         // learned: the library ranks by known words, which would page the marked titles out of view.
         await tab.goto(`${app}/listening/${COMPLETED_TITLE}`, 'Mark all watched');

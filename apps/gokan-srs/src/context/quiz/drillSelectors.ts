@@ -14,7 +14,8 @@ import { grammarClozeSentence } from '../../utils/clozeSentence.utils';
 import { hashString } from '../../utils/deterministicPick';
 import type { UserProgress } from '../../models/user.model';
 import { grammarExercise } from '../../services/exercise/builders';
-import { choiceDistractors, computeBlankPlan, markerTextOf, patternTextOf } from './grammarSelectors';
+import { choiceDistractors, computeBlankPlan, conjugationPlanOf, markerTextOf, patternTextOf } from './grammarSelectors';
+import { baseFormNamesOf, hasBaseDrill } from '../../services/grammarBases';
 
 /**
  * A drill's card: a grammar-choice exercise in drill mode that names its point. What
@@ -350,8 +351,8 @@ export function lessonsCovered(cards: readonly DrillExercise[], lessons: readonl
     return covered.length < lessons.length ? { covered: covered.map(l => l.title), total: lessons.length } : undefined;
 }
 
-/** A set of points of its own: every DrillSet but a point's, which is drilled in one of these, and a chapter's practice, which is built apart (practiceOf). */
-type GroupSet = Exclude<DrillSet, { kind: 'point' | 'practice' }>;
+/** A set of points of its own: every DrillSet but a point's, which is drilled in one of these, and a chapter's practice and a base form's drill, which are built apart (practiceOf, baseDrillOf). */
+type GroupSet = Exclude<DrillSet, { kind: 'point' | 'practice' | 'base' }>;
 
 /** The point ids a set covers, and its title. Null when the set names nothing the dataset has. */
 async function membersOf(set: GroupSet, contrasts: GrammarContrastIndex): Promise<{ title: string; ids: string[] } | null> {
@@ -459,8 +460,40 @@ async function practiceOf(chapterId: string, seed: string, progress: UserProgres
     return { title: set.title, cards, points: Object.fromEntries(set.points.map(p => [p.id, set.info(p)])) };
 }
 
+/**
+ * The drill items a base form's drill asks, in `seed`'s order: every one up to drillMaxCards, the
+ * verbs that look ichidan (帰る, 知る) kept first when the cap cuts, since they are what it is for.
+ */
+export function baseDrillItems<T extends { lemma: string; looksIchidan?: true }>(items: readonly T[], seed: string): T[] {
+    const kept = [...items.filter(i => i.looksIchidan), ...items.filter(i => !i.looksIchidan)].slice(0, CONSTANTS.srs.grammar.drillMaxCards);
+    return kept.sort((a, b) => hashString(`${seed}:${a.lemma}`) - hashString(`${seed}:${b.lemma}`));
+}
+
+/**
+ * A base form's drill (issue #360): its conjugation card over the verbs of its drill set, each in
+ * drill mode, so it writes nothing, its word class waiting for the answer (classHidden) so a verb
+ * that looks ichidan is not given away. No worked pair: it is the form itself being practised. Null
+ * when the point has no drill items.
+ */
+async function baseDrillOf(grammarId: string, seed: string): Promise<Drill | null> {
+    const [conjugations, contrasts, point] = await Promise.all([
+        GrammarService.loadConjugations(),
+        GrammarService.loadContrasts(),
+        GrammarService.loadGrammarPoint(grammarId).catch(() => null),
+    ]);
+    const items = conjugations[grammarId]?.items ?? [];
+    if (!point || items.length === 0) return null;
+    const info = pointInfoOf(contrasts)(point);
+    const cards = baseDrillItems(items, seed).flatMap((item): DrillCard[] => {
+        const exercise = grammarExercise(point, conjugationPlanOf(point, conjugations, item, undefined, true));
+        return exercise.kind === 'conjugation' ? [{ ...exercise, mode: 'drill', point: info }] : [];
+    });
+    if (cards.length === 0) return null;
+    return { title: (await baseFormNamesOf(point)).title, cards, points: { [point.id]: info } };
+}
+
 /** The sets a drill is built from: the set itself, or a point's sets in turn (with the point as focus), the first with cards winning. */
-async function candidatesOf(set: Exclude<DrillSet, { kind: 'practice' }>, contrasts: GrammarContrastIndex): Promise<{ set: GroupSet; focus?: string }[]> {
+async function candidatesOf(set: Exclude<DrillSet, { kind: 'practice' | 'base' }>, contrasts: GrammarContrastIndex): Promise<{ set: GroupSet; focus?: string }[]> {
     if (set.kind !== 'point') return [{ set }];
     return (await setsOfPoint(set.grammarId, contrasts)).map(s => ({ set: s, focus: set.grammarId }));
 }
@@ -472,6 +505,7 @@ async function candidatesOf(set: Exclude<DrillSet, { kind: 'practice' }>, contra
  */
 export async function loadDrill(set: DrillSet, seed: string, progress: UserProgress | null = null): Promise<Drill | null> {
     if (set.kind === 'practice') return practiceOf(set.chapterId, seed, progress);
+    if (set.kind === 'base') return baseDrillOf(set.grammarId, seed);
     const contrasts = await GrammarService.loadContrasts();
     for (const { set: candidate, focus } of await candidatesOf(set, contrasts)) {
         const plan = await planOf(candidate, contrasts);
@@ -493,6 +527,7 @@ export async function loadDrill(set: DrillSet, seed: string, progress: UserProgr
  * whether a drill has cards is.
  */
 export async function hasDrill(set: DrillSet): Promise<boolean> {
+    if (set.kind === 'base') return hasBaseDrill(set.grammarId);
     if (set.kind === 'practice') {
         const practice = await practiceSetOf(set.chapterId);
         if (!practice) return false;

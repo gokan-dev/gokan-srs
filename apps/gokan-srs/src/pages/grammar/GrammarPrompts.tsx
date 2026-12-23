@@ -10,7 +10,7 @@ import { MixedText } from "../../components/MixedText";
 import { QuizMasteryCorner } from "../../components/quiz/QuizMasteryCorner";
 import { InflectedForm } from "../../components/quiz/InflectedForm";
 import { stemChange } from "../../utils/stemEnding.utils";
-import { wordClassLabel } from "../../utils/grammarWordClass.utils";
+import { looksIchidanLabel, wordClassLabel } from "../../utils/grammarWordClass.utils";
 import type { ExerciseCue } from "../../components/quiz/cues";
 import { PointLink } from "./PointLink";
 
@@ -128,10 +128,16 @@ export const CONJUGATION_FORM_LABEL_ID = "conjugation-form";
  */
 export function ConjugationPrompt({ prompt, answered }: { prompt: GrammarConjugationPrompt; answered: boolean }) {
     const asked = <PairColumn pair={prompt} solved={answered} beside={!!prompt.model} />;
+    // On a base-form drill the class waits for the answer, then says when the verb only looks ichidan.
+    // Until then its line keeps its height, invisible (to screen readers too) over a plain "Verb" that
+    // gives nothing away, so the pair, the field and the feedback do not move down on answering.
+    const classShown = !prompt.classHidden || answered;
     return (
         <>
-            <p className="text-center text-xs text-tertiary font-sans mb-1">
-                <MixedText text={wordClassLabel(prompt.wordClass)} />
+            <p className={`text-center text-xs text-tertiary font-sans mb-1 ${classShown ? '' : 'invisible'}`} data-word-class>
+                {classShown
+                    ? <MixedText text={prompt.classHidden && prompt.looksIchidan ? looksIchidanLabel() : wordClassLabel(prompt.wordClass)} />
+                    : 'Verb'}
             </p>
             {/* Named once: both pairs always ask the same form, so each column keeps only its arrow. */}
             <p id={CONJUGATION_FORM_LABEL_ID} data-form-label className="type-label text-center mb-3">{prompt.formLabel}</p>

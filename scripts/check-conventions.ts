@@ -13,6 +13,7 @@ import { BRANCH_CI_EVENTS } from './lib/fixCiGate';
 import { looseIssueReadLines } from './lib/releaseMembers';
 import { agentCiWaitProblems, missedEvents, strandedListenerKeys, workflowEvents } from './lib/workflowYaml';
 import { listItemDropsRole } from './lib/listItemRole';
+import { handDrillLinkLines } from './lib/handDrillLink';
 import { ENGLISH_TEXT, leadingTextOf } from './lib/leadingText';
 import { markupTextsOn } from './lib/markupText';
 import { leafRules, sharedComponentRestyles } from './lib/pageSheetRules';
@@ -630,6 +631,8 @@ const KEIGO_READER = 'apps/gokan-srs/src/services/exercise/keigo.ts';
  */
 const WORD_CLASS_TABLE = /\bRecord<\s*(GrammarWordClass|GrammarConjugationPrompt\[\s*['"]wordClass['"]\s*\])\s*,|'godan'\s*\|\s*'ichidan'/;
 const WORD_CLASS_HOME = 'apps/gokan-srs/src/utils/grammarWordClass.utils.ts';
+/** Where a link to a drill is drawn (`handDrillLinkLines`, scripts/lib/handDrillLink.ts, says why). */
+const DRILL_LINK_HOME = 'apps/gokan-srs/src/components/DrillLink.tsx';
 /**
  * A kind of word written into prose ("but it is godan"): a string or template literal, or markup
  * text (`markupTextsOn`, as no-semicolon-copy reads it), naming godan or ichidan with a space in
@@ -1248,6 +1251,12 @@ function check(files: string[]): Violation[] {
         if (GOKAN_SRS_SOURCE.test(file) && file !== WORD_CLASS_HOME && !/\.test\.tsx?$/.test(file)) {
             eachLine(text, l => (WORD_CLASS_TABLE.test(l) || namesWordClassInProse(l, file)) && !/^\s*(\/\/|\*|\/\*)/.test(l), line =>
                 add({ file, line, rule: 'one-word-class-label', message: 'Names the kinds of word (or redeclares them) by hand, in a table or in a sentence. Use wordClassLabel (utils/grammarWordClass.utils.ts) and GrammarWordClass (@gokan/dataset-schema), so every screen names a kind of word alike.' }));
+        }
+
+        if (GOKAN_SRS_SOURCE.test(file) && file.endsWith('.tsx') && file !== DRILL_LINK_HOME && !file.endsWith('.test.tsx')) {
+            for (const line of handDrillLinkLines(text)) {
+                add({ file, line, rule: 'one-drill-link', message: 'Links to a drill by hand. Use DrillButton (or DrillLink, which asks hasDrill first) from components/DrillLink.tsx, so every way into a drill has one size and one label layout.' });
+            }
         }
 
         if (GOKAN_SRS_SOURCE.test(file) && !DUE_DATE_READERS.has(file) && !/\.test\.tsx?$/.test(file)) {

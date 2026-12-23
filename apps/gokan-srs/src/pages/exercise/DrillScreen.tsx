@@ -5,7 +5,7 @@ import { drillSummary, loadDrill, runOnPath } from "../../context/quiz/drillSele
 import type { Drill, DrillPick } from "../../context/quiz/drillSelectors";
 import type { DrillSet } from "../../models/grammar.model";
 import { useAsyncData } from "../../hooks/useAsyncData";
-import { drillPath, grammarChapterPath, grammarFamilyPath, grammarPath, vocabPath } from "../../utils/navigation.utils";
+import { BASE_FORMS_PATH, drillPath, grammarChapterPath, grammarFamilyPath, grammarPath, vocabPath } from "../../utils/navigation.utils";
 import { MixedText } from "../../components/MixedText";
 import { Page } from "../../components/Page";
 import { PageHeader } from "../../components/PageHeader";
@@ -23,6 +23,7 @@ function setOf(kind: DrillSet['kind'], params: Readonly<Partial<Record<string, s
         case 'chapter': return params.chapterId ? { kind, chapterId: params.chapterId } : null;
         case 'point': return params.grammarId ? { kind, grammarId: params.grammarId } : null;
         case 'practice': return params.chapterId ? { kind, chapterId: params.chapterId } : null;
+        case 'base': return params.grammarId ? { kind, grammarId: params.grammarId } : null;
     }
 }
 
@@ -34,6 +35,7 @@ function parentOf(set: DrillSet | null): string {
         case 'chapter':
         case 'practice': return grammarChapterPath(set.chapterId);
         case 'point': return grammarPath(set.grammarId);
+        case 'base': return BASE_FORMS_PATH;
         case undefined: return '/grammar/chapters';
     }
 }
@@ -43,7 +45,8 @@ function parentOf(set: DrillSet | null): string {
  * of similar points, open to every learner on every point. Its cards run on the exercise
  * engine in `drill` mode, so nothing it is answered with reaches the SRS. The summary at
  * the end is kept only on screen. A chapter's practice (issue #354, `practice`) runs here
- * too, in the same frame: each point of the chapter asked as its review would ask it.
+ * too, in the same frame: each point of the chapter asked as its review would ask it. So does a
+ * base form's drill (issue #360, `base`): its conjugation card over the verbs of its drill set.
  */
 export default function DrillScreen({ kind }: { kind: DrillSet['kind'] }) {
     const params = useParams();
@@ -96,7 +99,7 @@ export default function DrillScreen({ kind }: { kind: DrillSet['kind'] }) {
                 className="mb-6"
             />
             {done ? (
-                <DrillSummary drill={drill} picks={run.picks} again={practice ? "Practice again" : "Drill again"} onAgain={() => setSeed(String(Date.now()))} />
+                <DrillSummary drill={drill} picks={run.picks} again={practice ? "Practice again" : "Drill again"} pairs={kind !== 'base'} onAgain={() => setSeed(String(Date.now()))} />
             ) : (
                 <>
                     {run.index === 0 && drill.lessons && <LessonsCovered lessons={drill.lessons} />}
@@ -125,10 +128,17 @@ function LessonsCovered({ lessons }: { lessons: NonNullable<Drill['lessons']> })
 }
 
 /**
- * The end of a drill: how many right, and which pairs were confused, each linking to where the
+ * The end of a drill: how many right, and which pairs were confused (`pairs`), each linking to where the
  * family is compared. In the question card's frame, so the column keeps its edges as the drill ends.
  */
-function DrillSummary({ drill, picks, again, onAgain }: { drill: Drill; picks: DrillPick[]; again: string; onAgain: () => void }) {
+function DrillSummary({ drill, picks, again, pairs, onAgain }: {
+    drill: Drill;
+    picks: DrillPick[];
+    again: string;
+    /** Whether its cards pick among points, so "No pair was confused" means something: a base form's drill asks one form, and never does. */
+    pairs: boolean;
+    onAgain: () => void;
+}) {
     const { right, total, confusions: all } = drillSummary(picks);
     // A pair named by its markers: a practice's choice card can offer a point of another chapter, which it does not name.
     const confusions = all.filter(c => drill.points[c.asked] && drill.points[c.picked]);
@@ -137,7 +147,7 @@ function DrillSummary({ drill, picks, again, onAgain }: { drill: Drill; picks: D
         <QuizCardFrame>
             <h2 className="type-section mb-2" data-drill-summary>{right} of {total} right</h2>
             {confusions.length === 0 ? (
-                <p className="type-body">No pair was confused.</p>
+                pairs && <p className="type-body">No pair was confused.</p>
             ) : (
                 <>
                     <p className="type-label mb-3">Confused</p>

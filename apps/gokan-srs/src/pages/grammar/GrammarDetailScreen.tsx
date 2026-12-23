@@ -226,6 +226,7 @@ function GrammarPage({ point, chapterLocation, mined, examplesSettled, hasVarian
  */
 function PointPanel({ point, examples, full, onAllExamples }: { point: GrammarPoint; examples: readonly ListedExample[]; full: boolean; onAllExamples: () => void }) {
     const [fullExplanation, setFullExplanation] = useState(false);
+    const { state } = useQuiz();
     const hasSameMeaning = (point.family?.sameMeaning?.length ?? 0) > 0;
     return (
         <div className="space-y-10">
@@ -235,7 +236,7 @@ function PointPanel({ point, examples, full, onAllExamples }: { point: GrammarPo
                     ? <p className="type-body mt-3"><MixedText text={point.longExplanation} /></p>
                     : <TextButton onClick={() => setFullExplanation(true)} className="mt-3">Read the full explanation</TextButton>)}
             </DetailSection>
-            <GrammarFormation point={point} frame={content => <DetailSection title="How to form it">{content}</DetailSection>} />
+            <GrammarFormation point={point} progress={state.progress?.grammarQueue} frame={content => <DetailSection title="How to form it">{content}</DetailSection>} />
             {/* An inflection point has no curated examples: its corpus ones, or nothing rather than an empty section. */}
             {!full && examples.length > 0 && (
                 <DetailSection
