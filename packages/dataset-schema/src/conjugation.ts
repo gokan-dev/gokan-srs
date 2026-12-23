@@ -228,7 +228,9 @@ export const derivedClassOf = (label: FormLabel): ConjugationClass | undefined =
 /**
  * A godan verb's class by its dictionary form: 行く (and a verb ending in it) is godan-iku (行って),
  * ある godan-aru (ない for its negative), 問う and 請う godan-tou (問うて); any other, plain godan.
- * For a word already known to be godan: the spelling alone never says a word is a verb.
+ * The spelling alone never says a word is a verb or godan: diagnosis calls it on a word known to be
+ * godan, and gokan-srs's `inferredClasses` on a verb base not checked as godan yet, relying on the
+ * suffix match so a compound (出ていく) or ゆく reads as godan-iku.
  */
 export function godanClassOf(lemma: string): Extract<ConjugationClass, 'godan' | 'godan-iku' | 'godan-aru' | 'godan-tou'> {
     if (/(行く|いく|ゆく)$/.test(lemma)) return 'godan-iku';
