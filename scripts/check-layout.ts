@@ -657,6 +657,37 @@ async function checkBaseDrillLinkSpace(tab: Tab, app: string, width: number): Pr
 }
 
 /**
+ * The links of n4-031's Starts from / Contains list share one left edge on the narrowest phone, where
+ * its parts wrap (rc.24): a "+" led the wrapped part, about 17px in, and the base had no status dot,
+ * about 16px out. Read on the page checkBaseDrillLinkSpace has just opened.
+ */
+async function checkBuiltOnEdge(tab: Tab, width: number): Promise<void> {
+    if (width !== 320) return;
+    const page = `srs ${BASE_DRILL_POINT_PATH}`;
+    // The link of every item that starts a line: the first of its list, or one below the item before it.
+    const { lefts, wrapped } = await tab.evaluate<{ lefts: number[]; wrapped: number }>(`(() => {
+        const lefts = [];
+        let wrapped = 0;
+        for (const dd of document.querySelectorAll('[data-built-on] dd')) {
+            const items = [...dd.children];
+            items.forEach((item, i) => {
+                const starts = i === 0 || item.getBoundingClientRect().top > items[i - 1].getBoundingClientRect().bottom - 1;
+                if (i > 0 && starts) wrapped++;
+                const a = item.querySelector('a');
+                if (starts && a) lefts.push(a.getBoundingClientRect().left);
+            });
+        }
+        return { lefts, wrapped };
+    })()`);
+    if (lefts.length < 2 || wrapped === 0) {
+        failures.push(`${width}px ${page}: no wrapped Starts from / Contains item to line up (${lefts.length} line starts, ${wrapped} wrapped)`);
+        return;
+    }
+    const spread = Math.max(...lefts) - Math.min(...lefts);
+    if (spread > 1) failures.push(`${width}px ${page}: the Starts from / Contains links start ${Math.round(spread)}px apart (one left edge, within 1px)`);
+}
+
+/**
  * A list's import help (ListDownload, #295) sits right under its download line, closed: its summary's
  * box starts where the line ends (1px for rounding), not a `.disclosure` margin away, where it read
  * as a section of its own (rc.24). From 40rem it is no wider than the intro's paragraphs above it:
@@ -4333,6 +4364,7 @@ try {
         await checkReferenceCardFade(tab, app, width);
         await checkPointDrillInHeader(tab, app, width);
         await checkBaseDrillLinkSpace(tab, app, width);
+        await checkBuiltOnEdge(tab, width);
         // The library's rows with a status line, the tightest rows on a phone. Before any word is
         // learned: the library ranks by known words, which would page the marked titles out of view.
         await tab.goto(`${app}/listening/${COMPLETED_TITLE}`, 'Mark all watched');

@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { grammarHeading, plainFormationLines, type GrammarPoint, type GrammarStep, type GrammarStepPair } from "@gokan/dataset-schema";
@@ -87,8 +87,9 @@ export function StepPair({ pair, size = "text-xl" }: { pair: GrammarStepPair; si
 
 /**
  * What a point is built on (issue #360): the forms it starts from ("Causative form without る"), the
- * points it contains, each a link to its page and each part with the learner's status, so a learner
- * who forgot a piece goes back to it; then a text link to the drill of the form it starts from, not a
+ * points it contains, each a link to its page with the learner's status (a base too: it is a point
+ * the learner may have forgotten, and its dot puts every link on one edge), so a learner who forgot a
+ * piece goes back to it; then a text link to the drill of the form it starts from, not a
  * button, so Learn stays the one main action. Nothing for a point built on no taught form (a
  * conjugation point made from the dictionary form, whose steps already show it).
  * Several bases are joined with " or ": they are alternatives, the forms it attaches to, any of them
@@ -105,13 +106,16 @@ function BuiltOn({ point, progress }: { point: GrammarPoint; progress: readonly 
                 {view.bases.length > 0 && (
                     <>
                         <dt className="type-label">Starts from</dt>
-                        <dd className="min-w-0">
+                        <dd className="min-w-0 flex flex-wrap items-center gap-x-2 gap-y-1">
                             {view.bases.map(({ point: base, name, without }, i) => (
-                                <Fragment key={base.id}>
-                                    {i > 0 && (i === view.bases.length - 1 ? ' or ' : ', ')}
-                                    <Link to={grammarPath(base.id)} className="text-accent hover:underline"><MixedText text={name} /></Link>
-                                    {without && <> without <span lang="ja" className="font-gothic">{without}</span></>}
-                                </Fragment>
+                                <span key={base.id} className="inline-flex items-center gap-1.5 min-w-0">
+                                    <StatusDot status={statusOf(base.id)} label={null} />
+                                    <span className="min-w-0">
+                                        <Link to={grammarPath(base.id)} className="text-accent hover:underline"><MixedText text={name} /></Link>
+                                        {without && <> without <span lang="ja" className="font-gothic">{without}</span></>}
+                                        {i < view.bases.length - 1 && <span className="text-tertiary">{i === view.bases.length - 2 ? ' or' : ','}</span>}
+                                    </span>
+                                </span>
                             ))}
                         </dd>
                     </>
@@ -122,9 +126,10 @@ function BuiltOn({ point, progress }: { point: GrammarPoint; progress: readonly 
                         <dd className="min-w-0 flex flex-wrap items-center gap-x-2 gap-y-1">
                             {view.parts.map((part, i) => (
                                 <span key={part.id} className="inline-flex items-center gap-1.5 min-w-0">
-                                    {i > 0 && <span className="text-tertiary mr-0.5" aria-hidden="true">+</span>}
                                     <StatusDot status={statusOf(part.id)} label={null} />
                                     <Link to={grammarPath(part.id)} className="text-accent hover:underline"><MixedText text={grammarHeading(part).title} /></Link>
+                                    {/* After its item, not before the next: a wrapped item starts on the first one's edge. */}
+                                    {i < view.parts.length - 1 && <span className="text-tertiary ml-0.5" aria-hidden="true">+</span>}
                                 </span>
                             ))}
                         </dd>
