@@ -194,8 +194,11 @@ export type GrammarQuizAction =
     | { type: 'GRAMMAR_SESSION_START'; payload: { grammarIds: string[]; blocks?: GrammarSessionBlock[]; progress?: UserProgress } }
     /** The learner continues past the pause between the mix and the chapter blocks. */
     | { type: 'GRAMMAR_STAGE_CONTINUE' }
-    /** The learner continues past a chapter's reference card, at the start of its block. */
-    | { type: 'GRAMMAR_CHAPTER_CARD_SEEN'; payload: { chapterId: string } }
+    /**
+     * The learner continues past a chapter's reference card, at the start of its block. `shown: false`:
+     * the block was already on screen when the card list arrived, so it begins without its card.
+     */
+    | { type: 'GRAMMAR_CHAPTER_CARD_SEEN'; payload: { chapterId: string; shown?: boolean } }
     | { type: 'GRAMMAR_SESSION_END' }
     | { type: 'GRAMMAR_SESSION_SUSPEND'; payload: { now: number } }
     | { type: 'GRAMMAR_SESSION_RESUME' }
@@ -266,10 +269,9 @@ export function grammarReducer(state: QuizState, action: GrammarQuizAction): Qui
         case 'GRAMMAR_CHAPTER_CARD_SEEN': {
             const session = state.grammarSession;
             if (!session || session.cardsSeen?.includes(action.payload.chapterId)) return state;
-            return {
-                ...state,
-                grammarSession: { ...session, cardsSeen: [...(session.cardsSeen ?? []), action.payload.chapterId], cardJustShown: action.payload.chapterId },
-            };
+            const cardsSeen = [...(session.cardsSeen ?? []), action.payload.chapterId];
+            const shown = action.payload.shown ?? true;
+            return { ...state, grammarSession: shown ? { ...session, cardsSeen, cardJustShown: action.payload.chapterId } : { ...session, cardsSeen } };
         }
         case 'GRAMMAR_SESSION_END':
             return state.grammarSession ? { ...state, grammarSession: null } : state;

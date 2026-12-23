@@ -221,6 +221,17 @@ export function stageCandidates(session: StagedSession | null, actionable: Reado
     return i < 0 ? null : new Set(blocks[i].ids.filter(id => actionable.has(id)));
 }
 
+/**
+ * The chapter whose block is on screen, as the session stands without any reference card: the
+ * card list arriving now must not open this block on its card, since a card of it (or its
+ * feedback, or a half-typed answer) is already showing. Null in the mix, at the pause after it
+ * (the next block is not reached yet, so it still opens on its card), or without stages.
+ */
+export function chapterOnScreen(session: StagedSession | null, actionable: ReadonlySet<string>): string | null {
+    const stage = selectGrammarStage(session, actionable);
+    return stage?.kind === 'chapter' ? stage.chapter.id : null;
+}
+
 /** See GrammarStage. `hasCard`: whether a chapter has a reference card. */
 export function selectGrammarStage(
     session: StagedSession | null,

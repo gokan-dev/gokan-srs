@@ -5,6 +5,7 @@ import { grammarProgress, reviewLog, srsEntry, userProgress } from '../../test/f
 import { CONSTANTS } from '../../commons/constants';
 import { selectNextGrammarSessionPreview, selectNextGrammarView } from './grammarSelectors';
 import {
+    chapterOnScreen,
     collectActionableGrammarIds,
     lessonOpensChapter,
     planGrammarSession,
@@ -151,6 +152,22 @@ describe('the stages as the session serves them', () => {
         // A point of the mix begins no chapter, and a session with nothing to record is kept as it is.
         const mixOnly = { blocks, pauseAfterMix: false };
         expect(withBlockStarted(mixOnly, ['a1'])).toBe(mixOnly);
+    });
+
+    it('names the block on screen when the card list arrives late, and only a block already reached (issue #361)', () => {
+        const hasCard = (id: string) => id === 'c2' || id === 'c3';
+        const session: StagedSession = { blocks, pauseAfterMix: false };
+        // b1's card is on screen (nothing graded yet) when the list arrives: that block begins without its card.
+        const onScreen = chapterOnScreen(session, new Set(['b1', 'b2', 'c1p']));
+        expect(onScreen).toBe('c2');
+        const begun: StagedSession = { ...session, cardsSeen: [onScreen ?? ''] };
+        expect(selectGrammarStage(begun, new Set(['b1', 'b2', 'c1p']), hasCard)).toEqual({ kind: 'chapter', chapter: blocks[1].chapter, position: 1, total: 2 });
+        // The next block with a card still opens on it.
+        expect(selectGrammarStage(begun, new Set(['c1p']), hasCard)).toEqual({ kind: 'chapter-card', chapter: blocks[2].chapter });
+        // In the mix, or at the pause after it, no chapter block is reached yet.
+        expect(chapterOnScreen({ blocks }, new Set(['a1', 'b1']))).toBeNull();
+        expect(chapterOnScreen({ blocks, pauseAfterMix: true }, new Set(['b1']))).toBeNull();
+        expect(chapterOnScreen(null, new Set(['b1']))).toBeNull();
     });
 
     it('ends what a reference card just announced on the next answer (issue #361)', () => {

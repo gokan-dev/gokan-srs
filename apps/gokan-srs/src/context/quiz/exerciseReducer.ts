@@ -54,6 +54,13 @@ export function withTurn(state: QuizState, host: ExerciseHost, turn: ExerciseTur
     return { ...state, turns: { ...state.turns, [host]: turn } };
 }
 
+/** The grammar session once a grammar card is answered (or studied): its chapter's block has begun. */
+function grammarSessionAfter(state: QuizState, host: ExerciseHost, effects: readonly Effect[]): QuizState['grammarSession'] {
+    if (host !== 'grammar' || !state.grammarSession) return state.grammarSession;
+    const grammarIds = effects.flatMap(e => ('item' in e && e.item.kind === 'grammar' ? [e.item.grammarId] : []));
+    return withBlockStarted(state.grammarSession, grammarIds);
+}
+
 export type ExerciseAction =
     | { type: 'EXERCISE_SET_ANSWER'; host: ExerciseHost; index: number; value: string }
     /** One hint level more, or straight to the answer with `full` (a card whose only hint is the answer). */
@@ -104,8 +111,13 @@ export function exerciseReducer(state: QuizState, action: ExerciseAction): QuizS
         case 'EXERCISE_UNHEARD':
             return turn && !turn.feedback && !turn.unheard ? withTurn(state, action.host, { ...turn, unheard: true }) : state;
 
-        case 'EXERCISE_SUBMITTED':
-            return turn ? withTurn(state, action.host, { ...turn, feedback: action.feedback, isEvaluating: false }) : state;
+        case 'EXERCISE_SUBMITTED': {
+            if (!turn) return state;
+            // Graded is begun: from here the chapter's reference card, should its list arrive
+            // only now, never replaces the feedback on screen (Continue records it again, for a studied card).
+            const answered = withTurn(state, action.host, { ...turn, feedback: action.feedback, isEvaluating: false });
+            return { ...answered, grammarSession: grammarSessionAfter(state, action.host, action.feedback.effects) };
+        }
 
         case 'EXERCISE_CONTINUE': {
             if (!state.progress) return state;
@@ -114,9 +126,7 @@ export function exerciseReducer(state: QuizState, action: ExerciseAction): QuizS
             const newlyRead = reasked.filter(id => !state.readAsWritten.includes(id));
             // Held back only from the card right after its miss: the next continue releases it.
             const heldBack = state.heldBack.length === 0 && reasked.length === 0 ? state.heldBack : reasked;
-            // A grammar card answered (or studied) begins its chapter's block in the session.
-            const grammarIds = action.effects.flatMap(e => ('item' in e && e.item.kind === 'grammar' ? [e.item.grammarId] : []));
-            const grammarSession = action.host === 'grammar' && state.grammarSession ? withBlockStarted(state.grammarSession, grammarIds) : state.grammarSession;
+            const grammarSession = grammarSessionAfter(state, action.host, action.effects);
             const next = {
                 ...withTurn(state, action.host, turn && clearedTurn(turn)),
                 progress,

@@ -63,7 +63,7 @@ function FormsTable({ section, ground }: { section: GrammarCardFormsSection; gro
             className={`max-w-full overflow-x-auto scroll-fade rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${ground === 'surface' ? 'scroll-fade-surface' : ''}`}
             data-scroll-fade
             tabIndex={0}
-            role="region"
+            role="group"
             aria-label={section.title}
         >
             <table className="text-left" lang="ja">

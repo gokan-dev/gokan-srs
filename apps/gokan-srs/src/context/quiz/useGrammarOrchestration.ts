@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { DEFAULT_SETTINGS } from '../../models/user.model';
 import type { Dispatch } from 'react';
 import { useLocation } from 'react-router-dom';
@@ -21,7 +21,7 @@ import {
     type HubChapterStatus,
     computeBlankPlan,
 } from './grammarSelectors';
-import { collectActionableGrammarIds, planGrammarSessionAt, selectGrammarStage, stageChapterOf, type GrammarCurriculum, type GrammarStage } from './grammarStageSelectors';
+import { chapterOnScreen, collectActionableGrammarIds, planGrammarSessionAt, selectGrammarStage, stageChapterOf, type GrammarCurriculum, type GrammarStage } from './grammarStageSelectors';
 import { grammarExercise } from '../../services/exercise/builders';
 import { useExerciseTurn } from './useExerciseTurn';
 import { useSessionLifecycle } from './useSessionLifecycle';
@@ -120,11 +120,24 @@ export function useGrammarOrchestration(state: QuizState, dispatch: Dispatch<Qui
     // review. Loaded once with the page; until then (or when the file fails) no block opens on one.
     const [cardChapters, setCardChapters] = useState<ReadonlySet<string>>(new Set());
 
+    // A list that arrives while a chapter block's card is already on screen (before its first
+    // answer is graded) begins that block without its card: the card never replaces what the
+    // learner is answering. Blocks not reached yet still open on theirs.
+    const beginBlockOnScreen = useEffectEvent((chapters: ReadonlySet<string>) => {
+        if (!state.progress || !state.grammarSession) return;
+        const actionable = new Set(collectActionableGrammarIds(state.progress.grammarQueue, state.settings, new Date()));
+        const chapterId = chapterOnScreen(state.grammarSession, actionable);
+        if (chapterId && chapters.has(chapterId)) dispatch({ type: 'GRAMMAR_CHAPTER_CARD_SEEN', payload: { chapterId, shown: false } });
+    });
+
     useEffect(() => {
         if (!pageRendered) return;
         let cancelled = false;
         void GrammarService.loadReferenceCards().then(cards => {
-            if (!cancelled) setCardChapters(new Set(Object.keys(cards)));
+            if (cancelled) return;
+            const chapters = new Set(Object.keys(cards));
+            beginBlockOnScreen(chapters);
+            setCardChapters(chapters);
         });
         return () => { cancelled = true; };
     }, [pageRendered]);

@@ -232,6 +232,17 @@ describe('exerciseReducer (via quizReducer)', () => {
             expect(selectGrammarStage(next.grammarSession, new Set(['n5-001', 'n5-002']), () => true)).toMatchObject({ kind: 'chapter', position: 1 });
         });
 
+        // The card list can arrive while the feedback is on screen: the block has begun at Submit, not Continue.
+        it('records the block as begun as soon as its first answer is graded, before Continue', () => {
+            const blocks = [{ chapter: { id: 'c2', number: 2, title: 'Title of c2' }, ids: ['n5-001', 'n5-002'] }];
+            const state: QuizState = { ...withGrammarCard(), progress: studying(), grammarSession: { committed: ['n5-001', 'n5-002'], blocks, cardsSeen: [] } };
+            const submitted = quizReducer(state, {
+                type: 'EXERCISE_SUBMITTED', host: 'grammar', feedback: feedbackOf([{ kind: 'retry', item: point, label: 'A が いちばん～', result: 'wrong', neutral: false }]),
+            });
+            expect(submitted.turns.grammar?.feedback).not.toBeNull();
+            expect(selectGrammarStage(submitted.grammarSession, new Set(['n5-001', 'n5-002']), () => true)).toMatchObject({ kind: 'chapter', position: 1 });
+        });
+
         it('leaves the ticker and the gains untouched on the study card (no credit)', () => {
             const state: QuizState = {
                 ...initialState,

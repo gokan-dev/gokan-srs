@@ -102,6 +102,14 @@ describe('grammarReducer (via quizReducer)', () => {
                 expect(quizReducer({ ...initialState }, { type: 'GRAMMAR_CHAPTER_CARD_SEEN', payload: { chapterId: 'c2' } }).grammarSession).toBeNull();
             });
 
+            it('GRAMMAR_CHAPTER_CARD_SEEN with shown: false begins a block already on screen without announcing it (issue #361)', () => {
+                const session = start([{ chapter: ch(2), ids: ['b'] }]);
+                const begun = quizReducer(session, { type: 'GRAMMAR_CHAPTER_CARD_SEEN', payload: { chapterId: 'c2', shown: false } });
+                expect(begun.grammarSession?.cardsSeen).toEqual(['c2']);
+                // No card was shown, so the lesson on screen keeps its chapter.
+                expect(begun.grammarSession?.cardJustShown).toBeUndefined();
+            });
+
             it('serves a point learned during the session in its chapter\'s block, a new block at the end otherwise', () => {
                 const session = start([{ chapter: null, ids: ['a'] }, { chapter: ch(2), ids: ['b'] }]);
                 const inChapter = quizReducer(session, { type: 'GRAMMAR_INTRO_CHOICE', grammarId: 'b2', choice: 'learn', chapter: ch(2) });
