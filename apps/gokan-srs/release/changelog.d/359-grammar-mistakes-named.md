@@ -1,1 +1,0 @@
-When you write the wrong form on a grammar card, the feedback now says what you wrote and how it differs from what was asked, and a grammar point's page lists the mistakes you make there more than once.
