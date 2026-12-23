@@ -2660,3 +2660,44 @@ describe('choiceDistractors (issue 361)', () => {
         expect(notes).toEqual({ であれ: 'attaches as: Noun + であれ', にしろ: '' });
     });
 });
+
+describe('a conjugation drill names a wrong form (issue #359)', () => {
+    afterEach(() => { vi.restoreAllMocks(); });
+
+    const zuPoint: GrammarPoint = {
+        id: 'n3-025', title: '～ずに', jlptLevel: 3, kind: 'inflection',
+        shortExplanation: '', longExplanation: '', formation: '',
+        builtOn: { base: [{ point: 'n5-906', takes: 'stem' }] },
+        examples: [],
+    };
+    const conjugations = {
+        'n3-025': { form: 'zu' as const, formLabel: 'ず (without doing)', items: [{ vocabId: 'v1', lemma: '書く', lemmaReading: 'かく', target: '書かずに', targetReading: 'かかずに', wordClass: 'godan' as const }] },
+        'n5-906': { form: 'plain-negative' as const, formLabel: 'plain negative (ない)', items: [] },
+        'n5-045': { form: 'tai' as const, formLabel: 'たい (want to)', items: [{ vocabId: 'v2', lemma: '帰る', lemmaReading: 'かえる', target: '帰りたい', targetReading: 'かえりたい', wordClass: 'godan' as const, looksIchidan: true as const }] },
+    };
+
+    it('carries the word, the form and the form it is built on, and names a stacked answer', async () => {
+        vi.spyOn(GrammarService, 'loadConjugations').mockResolvedValue(conjugations);
+        const plan = await computeConjugationPlan(zuPoint, 0);
+        expect(plan?.slots[0].asks).toMatchObject({ lemma: '書く', wordClass: 'godan', target: '書かずに', base: { form: '書かない', reading: 'かかない' } });
+        const graded = gradeExercise(grammarExercise(zuPoint, plan!), ['書かないずに'], [0]);
+        expect(graded.overall).toBe('wrong');
+        expect(graded.slots[0].diagnosis?.cause).toBe('stack:ずに:ない');
+    });
+
+    it('carries the dataset\'s mark on a verb that looks ichidan', async () => {
+        vi.spyOn(GrammarService, 'loadConjugations').mockResolvedValue(conjugations);
+        const taiPoint: GrammarPoint = { ...zuPoint, id: 'n5-045', builtOn: { base: [{ point: 'n5-901', takes: 'stem' }] } };
+        const plan = await computeConjugationPlan(taiPoint, 0);
+        const graded = gradeExercise(grammarExercise(taiPoint, plan!), ['帰たい'], [0]);
+        expect(graded.slots[0].diagnosis?.cause).toBe('class:looks-ichidan');
+    });
+
+    it('carries nothing on an adjective\'s drill', async () => {
+        vi.spyOn(GrammarService, 'loadConjugations').mockResolvedValue({
+            'n5-908': { form: 'i-adj-negative' as const, formLabel: 'negative (くない)', items: [{ vocabId: 'v3', lemma: '高い', lemmaReading: 'たかい', target: '高くない', targetReading: 'たかくない', wordClass: 'i-adjective' as const }] },
+        });
+        const plan = await computeConjugationPlan({ ...zuPoint, id: 'n5-908', builtOn: { base: 'dictionary' } }, 0);
+        expect(plan?.slots[0].asks).toBeUndefined();
+    });
+});
