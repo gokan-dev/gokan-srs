@@ -8,6 +8,7 @@ import { IntroCardShell } from "../../components/IntroCardShell";
 import { GrammarContrastCard } from "../../components/GrammarContrastCard";
 import { GrammarService } from "../../services/grammar.service";
 import { useQuiz } from "../../context/useQuiz";
+import { lessonOpensChapter } from "../../context/quiz/grammarStageSelectors";
 import { useAsyncData } from "../../hooks/useAsyncData";
 import { useIntroducedGrammarIds } from "../../hooks/useIntroducedGrammarIds";
 import { grammarPath } from "../../utils/navigation.utils";
@@ -42,16 +43,16 @@ function LessonSection({ title, children }: { title: string; children: ReactNode
  * read as text.
  */
 export function GrammarIntroCard({ grammarPoint, onLearn, onSkip }: GrammarIntroCardProps) {
-    const { currentGrammarProgress } = useQuiz();
+    const { currentGrammarProgress, state } = useQuiz();
     const chapter: GrammarChapter | null = useAsyncData(grammarPoint.id, () => GrammarService.loadChapterFor(grammarPoint.id)).data ?? null;
     const knownIds = useIntroducedGrammarIds();
     const heading = grammarHeading(grammarPoint);
-    const position = chapter ? chapter.points.indexOf(grammarPoint.id) + 1 : 0;
 
     return (
         <IntroCardShell onLearn={onLearn} onSkip={onSkip} learnLabel="Learn this grammar point">
-            {/* The chapter explains why its points sit together, so it opens its first point's lesson, never the middle of one. */}
-            {chapter && position === 1 && (
+            {/* The chapter explains why its points sit together, so it opens its first point's lesson, never the middle of one,
+                and not right after its reference card has just announced it. */}
+            {chapter && lessonOpensChapter(chapter, grammarPoint.id, state.grammarSession?.cardJustShown) && (
                 <div className="pb-8 mb-8 border-b border-divider" data-chapter-intro>
                     <p className="type-meta">New chapter{chapter.points.length > 1 ? ` · 1 of ${chapter.points.length}` : ''}</p>
                     <h3 className="type-subsection mt-1"><MixedText text={chapter.title} /></h3>

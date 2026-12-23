@@ -149,8 +149,42 @@ export interface StagedSession {
     blocks?: readonly GrammarSessionBlock[];
     /** True until the learner continues past the pause between the mix and the chapter blocks. */
     pauseAfterMix?: boolean;
-    /** The chapters whose reference card the learner has continued past this session (issue #361). */
+    /**
+     * The chapters whose block has begun this session (issue #361): its reference card continued
+     * past, or a card of the block answered (`withBlockStarted`). A chapter here never opens on its card.
+     */
     cardsSeen?: readonly string[];
+    /**
+     * The chapter whose reference card was the last screen continued past, until the next answer
+     * or lesson choice: the lesson right after it leaves out the chapter it has just announced.
+     */
+    cardJustShown?: string;
+}
+
+/**
+ * The session past an answer on `grammarIds` (the reducer's, on Continue): the chapter block each
+ * falls in counts as begun, so its reference card, if the card list arrives only now, never opens
+ * halfway through it. Recorded rather than read from what is still actionable: a point answered
+ * wrong stays actionable (needsRetry), and its block would look untouched.
+ */
+export function withBlockStarted<T extends StagedSession>(session: T, grammarIds: readonly string[]): T {
+    const seen = session.cardsSeen ?? [];
+    const begun = (session.blocks ?? []).flatMap(b => (
+        b.chapter && !seen.includes(b.chapter.id) && b.ids.some(id => grammarIds.includes(id)) ? [b.chapter.id] : []
+    ));
+    const unchanged = begun.length === 0 && session.cardJustShown === undefined;
+    if (unchanged) return session;
+    const next: T = { ...session, cardsSeen: [...seen, ...new Set(begun)] };
+    delete next.cardJustShown;
+    return next;
+}
+
+/**
+ * Whether a point's lesson opens with its chapter (title, summary, "1 of N"): on the chapter's
+ * first point only, and not right after the chapter's reference card announced it (`cardJustShown`).
+ */
+export function lessonOpensChapter(chapter: { id: string; points: readonly string[] }, grammarId: string, cardJustShown: string | undefined): boolean {
+    return chapter.points[0] === grammarId && chapter.id !== cardJustShown;
 }
 
 /** A chapter still to come, on the pause after the mix: how many of its cards are left. */
@@ -205,8 +239,8 @@ export function selectGrammarStage(
             upcoming: blocks.slice(i).flatMap(b => (b.chapter && left(b) > 0 ? [{ chapter: b.chapter, cards: left(b) }] : [])),
         };
     }
-    // Only before the block's first answer: the card list can arrive after a session started,
-    // and a card that opens a chapter is never shown halfway through it.
+    // Only before the block's first answer (withBlockStarted records it): the card list can arrive
+    // after a session started, and a card that opens a chapter is never shown halfway through it.
     if (block.chapter && hasCard(block.chapter.id) && !session?.cardsSeen?.includes(block.chapter.id) && left(block) === block.ids.length) {
         return { kind: 'chapter-card', chapter: block.chapter };
     }

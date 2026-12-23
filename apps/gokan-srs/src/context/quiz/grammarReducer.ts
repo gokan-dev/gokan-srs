@@ -6,7 +6,7 @@ import { GrammarSRSService } from '../../services/grammarSrs.service';
 import type { QuizState, SessionGains } from './quizReducer';
 import type { AnswerSlot, Exercise } from '../../services/exercise/types';
 import { clearedTurn, newTurn, withTurn } from './exerciseReducer';
-import type { GrammarSessionBlock, GrammarStageChapter, StagedSession } from './grammarStageSelectors';
+import { withBlockStarted, type GrammarSessionBlock, type GrammarStageChapter, type StagedSession } from './grammarStageSelectors';
 
 /** A dictionary form and one of its forms, solved: the drill's model, the intro card's examples. */
 export type ConjugationPair = Pick<ConjugationDrillItem, 'lemma' | 'lemmaReading' | 'target' | 'targetReading'>;
@@ -266,7 +266,10 @@ export function grammarReducer(state: QuizState, action: GrammarQuizAction): Qui
         case 'GRAMMAR_CHAPTER_CARD_SEEN': {
             const session = state.grammarSession;
             if (!session || session.cardsSeen?.includes(action.payload.chapterId)) return state;
-            return { ...state, grammarSession: { ...session, cardsSeen: [...(session.cardsSeen ?? []), action.payload.chapterId] } };
+            return {
+                ...state,
+                grammarSession: { ...session, cardsSeen: [...(session.cardsSeen ?? []), action.payload.chapterId], cardJustShown: action.payload.chapterId },
+            };
         }
         case 'GRAMMAR_SESSION_END':
             return state.grammarSession ? { ...state, grammarSession: null } : state;
@@ -331,7 +334,8 @@ export function grammarReducer(state: QuizState, action: GrammarQuizAction): Qui
             // A point the user chooses to Learn becomes part of the current session's
             // committed workload (its single entry is now due immediately), mirroring
             // VOCAB_INTRO_CHOICE. Skipped points graduate straight away and add nothing.
-            let nextGrammarSession = state.grammarSession;
+            // A lesson chosen ends what a reference card just announced (withBlockStarted).
+            let nextGrammarSession = state.grammarSession && withBlockStarted(state.grammarSession, []);
             if (nextGrammarSession && action.choice === 'learn') {
                 if (!nextGrammarSession.committed.includes(action.grammarId)) {
                     nextGrammarSession = {

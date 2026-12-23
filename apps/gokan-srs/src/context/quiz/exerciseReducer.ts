@@ -4,6 +4,7 @@ import type { Exercise, ExerciseGrade } from '../../services/exercise/types';
 import { applyEffects } from '../../services/exercise/effects';
 import type { Effect } from '../../services/exercise/effects';
 import { addToGains } from './sessionGains';
+import { withBlockStarted } from './grammarStageSelectors';
 
 /** What serves exercises: the two activities and the contrast drill. Each has at most one exercise on screen. */
 export type ExerciseHost = 'vocab' | 'grammar' | 'drill';
@@ -113,9 +114,13 @@ export function exerciseReducer(state: QuizState, action: ExerciseAction): QuizS
             const newlyRead = reasked.filter(id => !state.readAsWritten.includes(id));
             // Held back only from the card right after its miss: the next continue releases it.
             const heldBack = state.heldBack.length === 0 && reasked.length === 0 ? state.heldBack : reasked;
+            // A grammar card answered (or studied) begins its chapter's block in the session.
+            const grammarIds = action.effects.flatMap(e => ('item' in e && e.item.kind === 'grammar' ? [e.item.grammarId] : []));
+            const grammarSession = action.host === 'grammar' && state.grammarSession ? withBlockStarted(state.grammarSession, grammarIds) : state.grammarSession;
             const next = {
                 ...withTurn(state, action.host, turn && clearedTurn(turn)),
                 progress,
+                grammarSession,
                 ...(newlyRead.length > 0 ? { readAsWritten: [...state.readAsWritten, ...newlyRead] } : {}),
                 heldBack,
             };

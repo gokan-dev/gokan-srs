@@ -93,6 +93,11 @@ describe('grammarReducer (via quizReducer)', () => {
                 const session = start([{ chapter: ch(2), ids: ['b'] }]);
                 const seen = quizReducer(session, { type: 'GRAMMAR_CHAPTER_CARD_SEEN', payload: { chapterId: 'c2' } });
                 expect(seen.grammarSession?.cardsSeen).toEqual(['c2']);
+                expect(seen.grammarSession?.cardJustShown).toBe('c2');
+                // The lesson chosen next ends the announcement (the card stays seen).
+                const chosen = quizReducer({ ...seen, progress: userProgress() }, { type: 'GRAMMAR_INTRO_CHOICE', grammarId: 'b', choice: 'skip' });
+                expect(chosen.grammarSession?.cardJustShown).toBeUndefined();
+                expect(chosen.grammarSession?.cardsSeen).toEqual(['c2']);
                 expect(quizReducer(seen, { type: 'GRAMMAR_CHAPTER_CARD_SEEN', payload: { chapterId: 'c2' } })).toBe(seen);
                 expect(quizReducer({ ...initialState }, { type: 'GRAMMAR_CHAPTER_CARD_SEEN', payload: { chapterId: 'c2' } }).grammarSession).toBeNull();
             });
