@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { ConjugationForm, GrammarConjugationIndex, GrammarExample, GrammarExampleWord, GrammarPoint } from '@gokan/dataset-schema';
 import { CONSTANTS } from '../../commons/constants';
 import { publishedFiles } from '../../test/datasetFiles';
-import { grammarExample } from '../../test/fixtures';
-import { formChoiceOf, formOf, formOptionNote, hostVocabIdOf, hostWordOf } from './formChoice';
+import { grammarExample, vocabulary } from '../../test/fixtures';
+import { formChoiceOf, formOf, formOptionNote, hostGlossOf, hostVocabIdOf, hostWordOf } from './formChoice';
 import type { FormChoice, FormOption } from './formChoice';
 
 const LIMITS = { min: CONSTANTS.srs.grammar.minChoiceDistractors, max: CONSTANTS.srs.grammar.maxChoiceDistractors };
@@ -156,6 +156,25 @@ describe('hostWordOf', () => {
     });
 });
 
+describe('hostGlossOf', () => {
+    const kantan = vocabulary({
+        writtenForm: { kanji: '簡単', alternatives: [], containedKanji: ['簡', '単'] },
+        reading: { primary: 'かんたん', alternatives: [] },
+        senses: [{ pos: ['adj-na'], glosses: ['simple', 'easy'], misc: { rawTags: [] }, related: { compounds: [] } }],
+    });
+
+    it('takes the gloss the card\'s translation uses, else the lead gloss', () => {
+        expect(hostGlossOf(kantan, '簡単', 'na-adjective', "It wasn't easy for me.")).toBe('easy');
+        expect(hostGlossOf(kantan, '簡単', 'na-adjective', 'The test was a breeze.')).toBe('simple');
+        // A whole word only: "easygoing" is not "easy".
+        expect(hostGlossOf(kantan, '簡単', 'na-adjective', 'He is easygoing.')).toBe('simple');
+    });
+
+    it('gives nothing for a word that is not the lemma\'s own', () => {
+        expect(hostGlossOf(kantan, '単純', 'na-adjective', 'It is easy.')).toBeNull();
+    });
+});
+
 describe('hostVocabIdOf', () => {
     const choiceOf = (e: GrammarExample, form: ConjugationForm) => formChoiceOf(e, form, LIMITS)!;
     const item = (vocabId: string, lemma: string, lemmaReading: string) => (
@@ -174,12 +193,19 @@ describe('hostVocabIdOf', () => {
 
     it('takes the link when the index gives it the lemma', () => {
         const e = speaks('v-hanasu');
-        expect(hostVocabIdOf(e, choiceOf(e, 'potential'), index([item('v-hanasu', '話す', 'はなす')]))).toEqual({ vocabId: 'v-hanasu' });
+        expect(hostVocabIdOf(e, choiceOf(e, 'potential'), index([item('v-hanasu', '話す', 'はなす')]))).toEqual({ vocabIds: ['v-hanasu'] });
     });
 
-    it('takes the lemma\'s id from the index when the link is another entry (話せる\'s own)', () => {
+    it('tries the lemma\'s id from the index after a link to another entry (話せる\'s own)', () => {
         const e = speaks('v-hanaseru');
-        expect(hostVocabIdOf(e, choiceOf(e, 'potential'), index([item('v-hanasu', '話す', 'はなす')]))).toEqual({ vocabId: 'v-hanasu' });
+        expect(hostVocabIdOf(e, choiceOf(e, 'potential'), index([item('v-hanasu', '話す', 'はなす')]))).toEqual({ vocabIds: ['v-hanaseru', 'v-hanasu'] });
+    });
+
+    it('puts a link first even when the index gives the lemma another single id (要る linked, 居る indexed)', () => {
+        const needs = example(['お金', 'が', 'いらない', '。'], [2], 'いる');
+        needs.words[2] = { surface: 'いらない', vocabId: 'v-iru-need' };
+        const word = hostVocabIdOf(needs, choiceOf(needs, 'plain-negative'), index([item('v-iru-be', 'いる', 'いる')]));
+        expect(word).toEqual({ vocabIds: ['v-iru-need', 'v-iru-be'] });
     });
 
     it('takes it from another point\'s items for an unlinked host', () => {
@@ -188,7 +214,7 @@ describe('hostVocabIdOf', () => {
             'n4-906': { form: 'potential', formLabel: 'potential', items: [] },
             'n5-046': { form: 'te', formLabel: 'te-form', items: [item('v-hanasu', '話す', 'はなす')] },
         };
-        expect(hostVocabIdOf(e, choiceOf(e, 'potential'), conjugations)).toEqual({ vocabId: 'v-hanasu' });
+        expect(hostVocabIdOf(e, choiceOf(e, 'potential'), conjugations)).toEqual({ vocabIds: ['v-hanasu'] });
     });
 
     it('gives nothing for a lemma with two ids the sentence does not tell apart, or none', () => {
@@ -197,7 +223,7 @@ describe('hostVocabIdOf', () => {
         expect(hostVocabIdOf(e, choiceOf(e, 'potential'), index([]))).toBeNull();
         // The link stands where the index cannot name the lemma's word.
         const linked = speaks('v-hanasu');
-        expect(hostVocabIdOf(linked, choiceOf(linked, 'potential'), index([]))).toEqual({ vocabId: 'v-hanasu' });
+        expect(hostVocabIdOf(linked, choiceOf(linked, 'potential'), index([]))).toEqual({ vocabIds: ['v-hanasu'] });
     });
 
     it('tells two ids apart by how the sentence reads the word (入る: はいる or いる)', () => {
@@ -208,7 +234,9 @@ describe('hostVocabIdOf', () => {
         };
         const both = index([item('v-hairu', '入る', 'はいる'), item('v-iru', '入る', 'いる')]);
         const hairu = enters('はいれる');
-        expect(hostVocabIdOf(hairu, choiceOf(hairu, 'potential'), both)).toEqual({ vocabId: 'v-hairu' });
+        expect(hostVocabIdOf(hairu, choiceOf(hairu, 'potential'), both)).toEqual({ vocabIds: ['v-hairu'] });
+        const iru = enters('いれる');
+        expect(hostVocabIdOf(iru, choiceOf(iru, 'potential'), both)).toEqual({ vocabIds: ['v-iru'] });
     });
 
     it('keeps hostWordOf\'s own gloss, and its silence', () => {

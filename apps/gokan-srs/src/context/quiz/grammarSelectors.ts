@@ -876,16 +876,21 @@ async function formNames(point: GrammarPoint, form: ConjugationForm, conjugation
 
 /**
  * What the sentence's host word means, bare ("read", "quiet"), for the options' notes
- * (hostVocabIdOf, hostGlossOf): the word the example links when it is the lemma's own, else the
- * one the conjugation index, already loaded, gives the lemma. Null when neither is known, and the
- * options are named without it: no word index is searched here, since the header search's rows
- * are a download of their own. A failed load of the word throws.
+ * (hostVocabIdOf, hostGlossOf), in the card's translation's words when it can: the first of its
+ * candidate words that is the lemma's own, the example's link first, then the one the conjugation
+ * index, already loaded, gives the lemma (loaded only when the link is not the lemma's). Null when
+ * none is, and the options are named without it: no word index is searched here, since the header
+ * search's rows are a download of their own. A failed load of a word throws.
  */
 async function hostGloss(example: GrammarExample, choice: FormChoice, conjugations: GrammarConjugationIndex): Promise<string | null> {
     const word = hostVocabIdOf(example, choice, conjugations);
     if (!word || !example.host) return null;
     if ('gloss' in word) return word.gloss;
-    return hostGlossOf(await VocabularyService.loadVocab(word.vocabId), example.host.lemma, choice.kind);
+    for (const vocabId of word.vocabIds) {
+        const gloss = hostGlossOf(await VocabularyService.loadVocab(vocabId), example.host.lemma, choice.kind, example.en);
+        if (gloss) return gloss;
+    }
+    return null;
 }
 
 /** Whether the learner has been introduced to a word. */

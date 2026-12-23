@@ -37,8 +37,12 @@ describe('a form choice card\'s meanings over the compiled dataset', () => {
                 // Named only by design: hostWordOf's silence is not a missing meaning.
                 if (!hostWordOf(example, choice)) continue;
                 const word = hostVocabIdOf(example, choice, conjugations);
-                const entry = !word || 'gloss' in word ? null : vocab(word.vocabId);
-                if ((word && 'gloss' in word) || (entry && hostGlossOf(entry, example.host.lemma, choice.kind))) withMeaning++;
+                const lemma = example.host.lemma;
+                const found = !!word && ('gloss' in word || word.vocabIds.some(id => {
+                    const entry = vocab(id);
+                    return !!entry && hostGlossOf(entry, lemma, choice.kind, example.en) !== null;
+                }));
+                if (found) withMeaning++;
                 else unfound.push(`${point.id} ${example.host.lemma}`);
             }
             return { cards, withMeaning, unfound };
