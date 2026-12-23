@@ -1,11 +1,10 @@
-import { Link } from "react-router-dom";
 import { useQuiz } from "../../context/useQuiz";
 import { useAsyncData } from "../../hooks/useAsyncData";
 import { GrammarService } from "../../services/grammar.service";
 import { baseFormNamesOf, hasBaseDrill, loadRootBase } from "../../services/grammarBases";
 import { causeHeading } from "../../services/exercise/diagnosis";
 import { baseOfferOf, type BaseOffer } from "../../utils/grammarBase.utils";
-import { drillPath } from "../../utils/navigation.utils";
+import { DrillButton } from "../DrillLink";
 import { MixedText } from "../MixedText";
 
 /** The offer, once its base is known to have a drill: the offer itself, the cause as the card names it, and the base's name. */
@@ -52,11 +51,9 @@ export function BaseDrillOffer({ grammarId, cause, expected }: { grammarId: stri
                 {offer.expected.map((form, i) => (
                     <span key={form}>{i > 0 && ', '}<span lang="ja" className="font-gothic whitespace-nowrap">{form}</span></span>
                 ))}
-                {`). They are all built on the ${name}.`}
+                {`). They all come from the ${name}.`}
             </p>
-            <Link to={drillPath({ kind: 'base', grammarId: offer.base })} className="inline-flex items-center min-h-11 md:min-h-8 font-sans text-sm text-accent hover:underline">
-                <MixedText text={`Drill the ${name}`} />
-            </Link>
+            <DrillButton set={{ kind: 'base', grammarId: offer.base }} text name={`Drill the ${name}`} label={<MixedText text={`Drill the ${name}`} />} className="-ml-2" />
         </div>
     );
 }

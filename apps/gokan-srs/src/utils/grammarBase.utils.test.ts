@@ -113,6 +113,18 @@ describe('baseOfferOf', () => {
         expect(baseOfferOf(records, miss, rootOf)?.expected).toEqual(['知らせられる']);
         expect(baseOfferOf(records, { ...miss, grammarId: 'n1-001' }, rootOf)).toBeNull();
     });
+
+    // The offer then reads "They all come from the ない-form", true of the base itself as of a form built on it.
+    it('offers the base itself when the misses are on it, or on it and the forms built on it', () => {
+        const onBase = { grammarId: 'n5-906', cause, expected: '知らない' };
+        const own = [1, 2].map(date => grammarMistakeRecord({ grammarId: 'n5-906', cause, expected: date === 1 ? '帰らない' : '切らない', date }));
+        expect(baseOfferOf(own, onBase, rootOf)).toEqual({ base: 'n5-906', count: 3, expected: ['知らない', '切らない', '帰らない'] });
+        const mixed = [
+            grammarMistakeRecord({ grammarId: 'n5-906', cause, expected: '切らない', date: 1 }),
+            grammarMistakeRecord({ grammarId: 'n4-020', cause, expected: '知らせられる', date: 2 }),
+        ];
+        expect(baseOfferOf(mixed, onBase, rootOf)?.base).toBe('n5-906');
+    });
 });
 
 describe('baseFormName and baseFormTitle', () => {

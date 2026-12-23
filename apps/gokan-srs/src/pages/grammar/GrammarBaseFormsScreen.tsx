@@ -8,11 +8,13 @@ import { loadBaseForms } from "../../services/grammarBases";
 import { drillPath } from "../../utils/navigation.utils";
 import { looksIchidanPhrase } from "../../utils/grammarWordClass.utils";
 import { GrammarHomeHeader } from "./GrammarHomeHeader";
+import { StepPair } from "./GrammarFormation";
 
 /**
  * Route /grammar/bases, the Grammar home's Base forms tab (issue #360): one row per base form (the
- * forms other points are built on), each with a godan verb made into it and how many verbs its drill
- * asks, each opening its drill. A tab rather than a section of Curriculum, which opens scrolled to
+ * forms other points are built on), each with a godan verb made into it, drawn as How to form it draws
+ * it (StepPair), each opening its drill. No verb count: every drill asks about as many, so it told the
+ * rows apart by nothing. A tab rather than a section of Curriculum, which opens scrolled to
  * the learner's chapter, where a section at its top would rarely be seen.
  */
 export function GrammarBaseFormsScreen() {
@@ -30,10 +32,10 @@ export function GrammarBaseFormsScreen() {
             {rows.data && (
                 <div className="grid gap-1 sm:grid-cols-2 border-y border-divider py-2" data-base-forms>
                     {rows.data.map(row => (
-                        <ListRow key={row.id} to={drillPath({ kind: 'base', grammarId: row.id })} trailing={<span className="type-meta">{row.verbs} verbs</span>}>
+                        <ListRow key={row.id} to={drillPath({ kind: 'base', grammarId: row.id })}>
                             <span className="block font-sans text-base text-primary"><MixedText text={row.title} /></span>
                             {row.example && (
-                                <span className="block font-mincho text-base text-secondary truncate" lang="ja">{row.example.from} → {row.example.to}</span>
+                                <span className="block font-mincho text-secondary" lang="ja"><StepPair pair={row.example} size="text-base" /></span>
                             )}
                         </ListRow>
                     ))}

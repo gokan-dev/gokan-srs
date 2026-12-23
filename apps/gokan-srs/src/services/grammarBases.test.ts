@@ -27,7 +27,7 @@ describe('the base forms (dataset checkout)', () => {
         expect(ids).not.toContain('n4-020');
         expect(ids.indexOf('n5-901')).toBeLessThan(ids.indexOf('n4-021'));
         const masu = rows.find(r => r.id === 'n5-901');
-        expect(masu).toEqual({ id: 'n5-901', title: 'ます-form', example: { from: '書く', to: '書きます' }, verbs: 12 });
+        expect(masu).toEqual({ id: 'n5-901', title: 'ます-form', example: { from: '書く', fromReading: 'かく', to: '書きます', toReading: 'かきます' } });
         expect(rows.find(r => r.id === 'n4-021')?.title).toBe('Causative form');
     });
 

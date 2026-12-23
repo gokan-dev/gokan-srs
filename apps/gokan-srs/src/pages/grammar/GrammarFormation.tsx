@@ -5,7 +5,8 @@ import { grammarHeading, plainFormationLines, type GrammarPoint, type GrammarSte
 import { MixedText } from "../../components/MixedText";
 import { InflectedForm } from "../../components/quiz/InflectedForm";
 import { useAsyncData } from "../../hooks/useAsyncData";
-import { drillPath, grammarPath } from "../../utils/navigation.utils";
+import { grammarPath } from "../../utils/navigation.utils";
+import { DrillButton } from "../../components/DrillLink";
 import { baseRefsOf, partsOf } from "../../utils/grammarBase.utils";
 import { grammarLearningStatus } from "../../utils/learningStatus.utils";
 import { loadBuiltOnView } from "../../services/grammarBases";
@@ -61,7 +62,7 @@ function FormationStep({ step }: { step: GrammarStep }) {
             <p className="type-meta" data-step-label><MixedText text={wordClassLabel(step.kind, true)} /></p>
             <p className="font-sans text-sm text-primary leading-relaxed mt-1"><MixedText text={step.rule} /></p>
             {step.pairs.length > 0 && (
-                <div lang="ja" className="flex flex-wrap gap-x-8 gap-y-1 mt-2 font-mincho text-xl text-primary leading-loose">
+                <div lang="ja" className="flex flex-wrap gap-x-8 gap-y-1 mt-2 font-mincho text-primary leading-loose">
                     {step.pairs.map(pair => <StepPair key={`${pair.from}:${pair.to}`} pair={pair} />)}
                 </div>
             )}
@@ -69,11 +70,14 @@ function FormationStep({ step }: { step: GrammarStep }) {
     );
 }
 
-/** One word of a step, dictionary form to form, the changed endings underlined in both. */
-function StepPair({ pair }: { pair: GrammarStepPair }) {
+/**
+ * One word of a step, dictionary form to form, the changed endings underlined in both: a step's, and a
+ * Base forms row's (`size`, its text size, the row's rather than a step's), so one form is drawn one way.
+ */
+export function StepPair({ pair, size = "text-xl" }: { pair: GrammarStepPair; size?: "text-xl" | "text-base" }) {
     const change = stemChange(pair.from, pair.to);
     return (
-        <span className="inline-flex items-center gap-2 max-w-full">
+        <span className={`inline-flex items-center gap-2 max-w-full ${size}`}>
             <span><InflectedForm written={pair.from} reading={pair.fromReading} ending={change.lemmaEnding} tone="text-tertiary" /></span>
             <ArrowRight className="w-4 h-4 text-tertiary shrink-0" aria-hidden="true" />
             <span><InflectedForm written={pair.to} reading={pair.toReading} ending={change.formEnding} tone="text-tertiary" /></span>
@@ -87,6 +91,8 @@ function StepPair({ pair }: { pair: GrammarStepPair }) {
  * who forgot a piece goes back to it; then a text link to the drill of the form it starts from, not a
  * button, so Learn stays the one main action. Nothing for a point built on no taught form (a
  * conjugation point made from the dictionary form, whose steps already show it).
+ * Several bases are joined with " or ": they are alternatives, the forms it attaches to, any of them
+ * (`GrammarBuiltOn.base` in @gokan/dataset-schema), never forms it needs together.
  */
 function BuiltOn({ point, progress }: { point: GrammarPoint; progress: readonly GrammarProgress[] }) {
     const named = baseRefsOf(point.builtOn).length + partsOf(point.builtOn).length > 0;
@@ -126,14 +132,10 @@ function BuiltOn({ point, progress }: { point: GrammarPoint; progress: readonly 
                 )}
             </dl>
             {view.drill && (
-                <Link
-                    to={drillPath({ kind: 'base', grammarId: view.drill.grammarId })}
-                    // 44px tall on phones, as every small action, 32px from md.
-                    className="inline-flex items-center min-h-11 md:min-h-8 mt-2 font-sans text-sm text-accent hover:underline"
-                    data-base-drill-link
-                >
-                    <MixedText text={`Drill the ${view.drill.name}`} />
-                </Link>
+                // The wrapper marks the link for check:layout; -ml-2 keeps its text on the list's edge past the link's own padding.
+                <div data-base-drill-link>
+                    <DrillButton set={{ kind: 'base', grammarId: view.drill.grammarId }} text name={`Drill the ${view.drill.name}`} label={<MixedText text={`Drill the ${view.drill.name}`} />} className="mt-2 -ml-2" />
+                </div>
             )}
         </div>
     );

@@ -631,6 +631,13 @@ const KEIGO_READER = 'apps/gokan-srs/src/services/exercise/keigo.ts';
 const WORD_CLASS_TABLE = /\bRecord<\s*(GrammarWordClass|GrammarConjugationPrompt\[\s*['"]wordClass['"]\s*\])\s*,|'godan'\s*\|\s*'ichidan'/;
 const WORD_CLASS_HOME = 'apps/gokan-srs/src/utils/grammarWordClass.utils.ts';
 /**
+ * A link to a drill drawn by hand (issue #360, rc.23): two copies of DrillButton's text link had drifted
+ * from it (no padding) and dropped the space in "Drill the て-form". A `<Link` whose `to` is a drillPath
+ * goes through components/DrillLink.tsx; a ListRow to a drill (the Base forms tab) is a row, not this.
+ */
+const DRILL_LINK_HOME = 'apps/gokan-srs/src/components/DrillLink.tsx';
+const HAND_DRILL_LINK = /<Link\b[^>]*?\bto=\{\s*drillPath\(/g;
+/**
  * A kind of word written into prose ("but it is godan"): a string or template literal, or markup
  * text (`markupTextsOn`, as no-semicolon-copy reads it), naming godan or ichidan with a space in
  * it. A bare union member or key ('godan', 'class:looks-ichidan') has
@@ -1248,6 +1255,12 @@ function check(files: string[]): Violation[] {
         if (GOKAN_SRS_SOURCE.test(file) && file !== WORD_CLASS_HOME && !/\.test\.tsx?$/.test(file)) {
             eachLine(text, l => (WORD_CLASS_TABLE.test(l) || namesWordClassInProse(l, file)) && !/^\s*(\/\/|\*|\/\*)/.test(l), line =>
                 add({ file, line, rule: 'one-word-class-label', message: 'Names the kinds of word (or redeclares them) by hand, in a table or in a sentence. Use wordClassLabel (utils/grammarWordClass.utils.ts) and GrammarWordClass (@gokan/dataset-schema), so every screen names a kind of word alike.' }));
+        }
+
+        if (GOKAN_SRS_SOURCE.test(file) && file.endsWith('.tsx') && file !== DRILL_LINK_HOME && !file.endsWith('.test.tsx')) {
+            for (const m of text.matchAll(HAND_DRILL_LINK)) {
+                add({ file, line: text.slice(0, m.index).split('\n').length, rule: 'one-drill-link', message: 'Links to a drill by hand. Use DrillButton (or DrillLink, which asks hasDrill first) from components/DrillLink.tsx, so every way into a drill has one size and one label layout.' });
+            }
         }
 
         if (GOKAN_SRS_SOURCE.test(file) && !DUE_DATE_READERS.has(file) && !/\.test\.tsx?$/.test(file)) {

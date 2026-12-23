@@ -2,16 +2,15 @@
 // Base forms tab lists it, what a point is built on as How to form it shows it, and the base a point
 // is built on at its root. The rules are pure, in
 // utils/grammarBase.utils.ts; this file only loads what they read.
-import { grammarHeading, type GrammarBuiltOn, type GrammarPoint } from '@gokan/dataset-schema';
+import { grammarHeading, type GrammarBuiltOn, type GrammarPoint, type GrammarStepPair } from '@gokan/dataset-schema';
 import { GrammarService } from './grammar.service';
 import { baseFormIds, baseFormName, baseFormTitle, baseRefsOf, partsOf, rootBaseOf, stemEndingOf } from '../utils/grammarBase.utils';
 
-/** One base form as a row names it: its name, a godan verb made into it (書く → 書かない), and how many verbs its drill asks. */
+/** One base form as a row names it: its name and a godan verb made into it (書く → 書かない, its first godan step pair). */
 export interface BaseFormRow {
     id: string;
     title: string;
-    example: { from: string; to: string } | null;
-    verbs: number;
+    example: GrammarStepPair | null;
 }
 
 /** A base form as a sentence and a heading name it ("ない-form", "causative form"). */
@@ -42,13 +41,7 @@ export async function loadBaseForms(): Promise<BaseFormRow[]> {
         const point = byId.get(id);
         if (!point) return [];
         const pair = point.steps?.find(step => step.kind === 'godan')?.pairs[0];
-        const form = conjugations[id]?.form;
-        return [{
-            id,
-            title: baseFormTitle(form, point.name, point.title),
-            example: pair ? { from: pair.from, to: pair.to } : null,
-            verbs: conjugations[id]?.items.length ?? 0,
-        }];
+        return [{ id, title: baseFormTitle(conjugations[id]?.form, point.name, point.title), example: pair ?? null }];
     });
 }
 
