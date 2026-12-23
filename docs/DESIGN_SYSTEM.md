@@ -574,6 +574,13 @@ Defined once, in `components/` or `components/ui/`, never copied:
   in `type-meta`. Five, then "Show all mix-ups". It is an answer history, so the grading uses
   the feedback pair (accepted correct, marked wrong incorrect, the words being the second cue);
   "no penalty" is neither and stays secondary.
+- **Mistakes that repeat** (`pages/grammar/RepeatedMistakes.tsx`, issue #359): in a grammar
+  page's Study tab, under Your study, only the causes named twice or more, most frequent first.
+  Each is the card's rule as its heading (`text-base` primary), what was typed for what (the
+  answer in `text-feedback-incorrect`, the form asked in primary, neither a link, so neither reads
+  as one), and "4 times · last on Dec 19" in `type-meta`. On the card, the mistake is one
+  `text-sm` primary line in the feedback note (`MistakeNote`), each form it names with its changed
+  ending underlined as the card's forms are.
 - **`KanjiTile`** (`KanjiTile.tsx`): one glyph, a word's kanji or a kanji's components. A
   box (surface, divider border, accent on hover and focus) only when it links to the glyph's
   page; a glyph with no page (氵) is drawn plain at the same size, so nothing unclickable
