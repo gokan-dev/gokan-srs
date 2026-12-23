@@ -1,0 +1,1 @@
+A grammar lesson now names the forms and points it is built on, each linked, and a new Base forms tab drills the forms other points are built on, including godan verbs that look ichidan, which a review also offers when the same mistake keeps coming back.
