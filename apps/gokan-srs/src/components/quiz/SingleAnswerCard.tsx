@@ -13,6 +13,7 @@ import { QuizCardFrame } from "./QuizCardFrame";
 import { AnswerInput } from "./AnswerInput";
 import { FeedbackNote } from "./FeedbackNote";
 import { RegisterNote } from "./RegisterNote";
+import { MistakeNote } from "./MistakeNote";
 import { MixedText } from "../MixedText";
 import { ContinueButton, SubmitButton } from "./QuizButtons";
 import { missStyleOf } from "./quizStyles";
@@ -249,6 +250,8 @@ export function SingleAnswerCard({
                             {/* After the answer, which the heading labels, and only once it shows:
                                 the note is context, never alone under the heading. */}
                             {showCorrectAnswer && grade && <RegisterNote exercise={turn.exercise} grade={grade} className="mt-2" />}
+                            {/* The mistake named, under the answer the heading labels (issue 359). */}
+                            {grade && <MistakeNote grade={grade} className="mt-3" />}
                             {lookUp}
                         </FeedbackNote>
                     )}

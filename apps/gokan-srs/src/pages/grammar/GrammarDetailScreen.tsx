@@ -30,6 +30,7 @@ import { grammarChapterPath } from "../../utils/navigation.utils";
 import { MixedText } from "../../components/MixedText";
 import { GrammarFormation } from "./GrammarFormation";
 import { GrammarSameMeaning } from "./GrammarSameMeaning";
+import { RepeatedMistakes } from "./RepeatedMistakes";
 
 type GrammarTab = typeof GRAMMAR_TABS.tabs[number];
 
@@ -184,14 +185,17 @@ function GrammarPage({ point, chapterLocation, mined, examplesSettled, hasVarian
                 );
             case 'study':
                 return studied ? (
-                    <YourProgress
-                        focusable={preview}
-                        directions={[{ key: 'grammar', label: 'Mastery', strength: studied.entry.memoryStrength, variant: 'default', status: directionStatus(studied.entry, true, now, state.settings, true) }]}
-                        introductionAt={studied.introductionAt}
-                        totalReviews={studied.totalReviews}
-                        series={[{ key: 'grammar', label: 'Mastery', entry: studied.entry, color: THEME.mastery.loop1 }]}
-                        history={[{ history: studied.entry.history }]}
-                    />
+                    <div className="space-y-10">
+                        <YourProgress
+                            focusable={preview}
+                            directions={[{ key: 'grammar', label: 'Mastery', strength: studied.entry.memoryStrength, variant: 'default', status: directionStatus(studied.entry, true, now, state.settings, true) }]}
+                            introductionAt={studied.introductionAt}
+                            totalReviews={studied.totalReviews}
+                            series={[{ key: 'grammar', label: 'Mastery', entry: studied.entry, color: THEME.mastery.loop1 }]}
+                            history={[{ history: studied.entry.history }]}
+                        />
+                        <RepeatedMistakes grammarId={point.id} records={state.progress?.grammarMistakes} />
+                    </div>
                 ) : null;
         }
     };
