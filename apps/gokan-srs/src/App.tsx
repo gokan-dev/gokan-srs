@@ -26,6 +26,7 @@ const VocabQuizScreen = lazy(() => import('./pages/quiz/VocabQuizScreen').then(m
 const GrammarScreen = lazy(() => import('./pages/grammar/GrammarScreen').then(module => ({ default: module.GrammarScreen })));
 const GrammarBrowseScreen = lazy(() => import('./pages/grammar/GrammarBrowseScreen').then(module => ({ default: module.GrammarBrowseScreen })));
 const GrammarChapterBrowseScreen = lazy(() => import('./pages/grammar/GrammarChapterBrowseScreen').then(module => ({ default: module.GrammarChapterBrowseScreen })));
+const GrammarBaseFormsScreen = lazy(() => import('./pages/grammar/GrammarBaseFormsScreen').then(module => ({ default: module.GrammarBaseFormsScreen })));
 const SettingsScreen = lazy(() => import('./pages/settings/Settings').then(module => ({ default: module.SettingsScreen })));
 const UserProfileScreen = lazy(() => import('./pages/profile/UserProfileScreen').then(module => ({ default: module.UserProfileScreen })));
 const StatsScreen = lazy(() => import('./pages/stats/StatsScreen').then(module => ({ default: module.StatsScreen }))); // START_ADD (conceptually)
@@ -174,6 +175,7 @@ const AppScreens: React.FC<{ setupLink: SetupLink }> = ({ setupLink }) => {
                                 <Route path="/grammar/browse" element={
                                     <GrammarBrowseScreen />
                                 } />
+                                <Route path="/grammar/bases" element={<GrammarBaseFormsScreen />} />
                                 <Route path="/grammar/chapters" element={
                                     <GrammarChapterBrowseScreen />
                                 } />

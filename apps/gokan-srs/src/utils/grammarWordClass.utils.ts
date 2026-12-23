@@ -24,5 +24,13 @@ export function wordClassLabel(wordClass: GrammarWordClass, plural = false): str
  * (issue #360): "Godan verb · looks ichidan", the second word the ichidan class's own.
  */
 export function looksIchidanLabel(): string {
-    return `${wordClassLabel('godan')} · looks ${wordClassLabel('ichidan').split(' ')[0]?.toLowerCase() ?? ''}`;
+    return `${wordClassLabel('godan')} · looks ${ichidanWord()}`;
 }
+
+/** The same verbs inside a sentence, as the Base forms tab names them: "godan verbs that look ichidan". */
+export function looksIchidanPhrase(): string {
+    return `${wordClassLabel('godan', true).toLowerCase()} that look ${ichidanWord()}`;
+}
+
+/** "ichidan", the ichidan class's name without its noun. */
+const ichidanWord = () => wordClassLabel('ichidan').split(' ')[0]?.toLowerCase() ?? '';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { looksIchidanLabel, wordClassLabel } from './grammarWordClass.utils';
+import { looksIchidanLabel, looksIchidanPhrase, wordClassLabel } from './grammarWordClass.utils';
 
 describe('wordClassLabel', () => {
     it('names one word of a kind, or the kind in the plural', () => {
@@ -13,5 +13,6 @@ describe('wordClassLabel', () => {
 describe('looksIchidanLabel', () => {
     it('names a godan verb that looks ichidan', () => {
         expect(looksIchidanLabel()).toBe('Godan verb · looks ichidan');
+        expect(looksIchidanPhrase()).toBe('godan verbs that look ichidan');
     });
 });
