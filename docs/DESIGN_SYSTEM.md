@@ -674,9 +674,12 @@ Defined once, in `components/` or `components/ui/`, never copied:
   differs from similar points". A chapter's reference card, at its block's start in a review or
   under an open chapter in the curriculum, has no box either: each section a `type-subsection`
   title, a forms table (the ending underlined), a sounds column, situations with the target in the
-  accent highlight, dialogues with the speaker in `type-meta`. A forms table wider than a phone
-  scrolls in its own box, a shadow on the edge that hides columns while it hides some
-  (`scroll-fade`, its cover the colour the card sits on), so a cut-off table never reads as whole.
+  accent highlight, dialogues with the speaker in `type-meta`. A forms table fits a desktop card
+  whole (a 16px gap between columns). Wider than a phone, it scrolls in its own box, a shadow on
+  the edge that hides columns while it hides some (`scroll-fade`, its cover the colour the card
+  sits on), so a cut-off table never reads as whole; the box takes keyboard focus (the accent
+  ring), so the hidden columns can be reached without a pointer. The lesson right after a
+  chapter's card does not repeat the chapter: the card has just announced it.
 - **Option grids with a long tail** (the kanji method picker): the few options most
   learners pick in an `OptionGrid`, the rest in a collapsed "More ..." `Disclosure`, opened
   when the current choice is among them.

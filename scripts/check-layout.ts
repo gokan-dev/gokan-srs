@@ -562,6 +562,11 @@ const REFERENCE_SCROLL_FADES = `(() => {
             const local = getComputedStyle(el).backgroundAttachment.split(',').some(a => a.trim() === 'local');
             if (!el.hasAttribute('data-scroll-fade') || !local) problems.push('a box ' + el.clientWidth + 'px wide hides ' + (el.scrollWidth - el.clientWidth) + 'px of its ' + el.scrollWidth + 'px with nothing showing it scrolls (no scroll-fade)');
         }
+        // Safari tabs into no scroll box by itself: the box takes focus, named for a screen reader.
+        for (const el of card.querySelectorAll('[data-scroll-fade]')) {
+            if (el.getAttribute('tabindex') !== '0') problems.push('a scroll box is not reachable from the keyboard (no tabindex="0")');
+            if (!(el.getAttribute('aria-label') ?? '').trim() && !el.hasAttribute('aria-labelledby')) problems.push('a scroll box has no accessible name (no aria-label)');
+        }
     }
     return { problems, scrolling };
 })()`;
@@ -577,6 +582,34 @@ async function checkReferenceCardFade(tab: Tab, app: string, width: number): Pro
     const { problems, scrolling } = await tab.evaluate<{ problems: string[]; scrolling: number }>(REFERENCE_SCROLL_FADES);
     for (const problem of problems) failures.push(`${width}px ${page}, the reference card: ${problem}`);
     if (scrolling === 0) failures.push(`${width}px ${page}: no forms table scrolls, so the edge shadow went unchecked (pick a wider chapter)`);
+}
+
+/** n5-c24's first point: a session over it opens on the chapter's reference card, its forms table the widest (436px on a phone). */
+const WIDE_CARD_POINT = 'n5-911';
+
+/**
+ * A session's reference card at 1280px fits its forms tables: a forms table scrolls only on a
+ * phone. rc.11: n5-c24's "With friends" table was 581px in a 574px card (a 24px gap on each of
+ * five columns), its last column cut at た.
+ */
+async function checkReferenceCardDesktop(chrome: Chrome, app: string): Promise<void> {
+    const { width, height } = DESKTOP;
+    const tab = await chrome.openTab(width, height);
+    const page = `srs /grammar, a session opening on n5-c24's reference card`;
+    try {
+        await learnGrammarPoint(tab, app, WIDE_CARD_POINT);
+        await makeGrammarDue(tab, app, WIDE_CARD_POINT, 0);
+        await tab.goto(`${app}/grammar`, '');
+        await tab.until(`document.querySelector('[data-chapter-card]') !== null && document.querySelector('[data-reference-section="forms"]') !== null`, "n5-c24's reference card with its forms table", 10000);
+        await measure(tab, page, width);
+        const { problems, scrolling } = await tab.evaluate<{ problems: string[]; scrolling: number }>(REFERENCE_SCROLL_FADES);
+        for (const problem of problems) failures.push(`${width}px ${page}: ${problem}`);
+        if (scrolling > 0) failures.push(`${width}px ${page}: ${scrolling} forms table${scrolling === 1 ? '' : 's'} scroll${scrolling === 1 ? 's' : ''} sideways in the card (a desktop card holds them whole)`);
+    } catch (error) {
+        failures.push(`${width}px ${page}: ${error instanceof Error ? error.message : String(error)}`);
+    } finally {
+        await tab.close();
+    }
 }
 
 /** A grammar point with a drill against its siblings (～から、～, "Giving a reason"). */
@@ -4112,6 +4145,7 @@ try {
     // A studied word's header at 1280px, where the narrow page leaves the header its one column.
     await desktop.click('Start learning');
     await checkIntroDesktop(desktop, `http://127.0.0.1:${srs.port}`);
+    await checkReferenceCardDesktop(chrome, `http://127.0.0.1:${srs.port}`);
     // The listening library: a paged list long enough to scroll at any width (#328).
     await desktop.goto(`http://127.0.0.1:${srs.port}/listening`, 'Listening');
     await desktop.until(PAGED_LIST, 'the listening library over pages');

@@ -51,28 +51,36 @@ function capitalized(text: string): string {
 }
 
 /**
- * One word per row, one form per column, each form's changed ending underlined. Scrolls on its
+ * One word per row, one form per column, each form's changed ending underlined. Fits a desktop
+ * card (the 16px column gap: five columns of 24px cut the widest at 1280px). Scrolls on its
  * own, never the page, if a phone is too narrow for it, with a shadow on the edge that hides
  * columns while it hides some (`scroll-fade`), so a cut-off table never reads as complete.
  */
 function FormsTable({ section, ground }: { section: GrammarCardFormsSection; ground: Ground }) {
     return (
-        <div className={`max-w-full overflow-x-auto scroll-fade ${ground === 'surface' ? 'scroll-fade-surface' : ''}`} data-scroll-fade>
+        // Focusable, so a keyboard reaches the columns the shadow says are hidden (Safari tabs into no scroll box on its own).
+        <div
+            className={`max-w-full overflow-x-auto scroll-fade rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${ground === 'surface' ? 'scroll-fade-surface' : ''}`}
+            data-scroll-fade
+            tabIndex={0}
+            role="region"
+            aria-label={section.title}
+        >
             <table className="text-left" lang="ja">
                 <thead>
                     <tr>
-                        <th scope="col" className="pb-1 pr-3 md:pr-6 font-sans font-normal"><span className="sr-only" lang="en">Word</span></th>
+                        <th scope="col" className="pb-1 pr-3 md:pr-4 font-sans font-normal"><span className="sr-only" lang="en">Word</span></th>
                         {section.columns.map(column => (
-                            <th key={column.point} scope="col" lang="en" className="pb-1 pr-3 md:pr-6 last:pr-0 type-meta font-sans font-normal">{capitalized(column.says)}</th>
+                            <th key={column.point} scope="col" lang="en" className="pb-1 pr-3 md:pr-4 last:pr-0 type-meta font-sans font-normal">{capitalized(column.says)}</th>
                         ))}
                     </tr>
                 </thead>
                 <tbody className="font-mincho text-base md:text-xl text-primary leading-loose">
                     {section.rows.map(row => (
                         <tr key={row.word}>
-                            <th scope="row" className="pr-3 md:pr-6 font-normal text-secondary whitespace-nowrap"><Ruby text={row.word} reading={row.reading} tone="text-tertiary" /></th>
+                            <th scope="row" className="pr-3 md:pr-4 font-normal text-secondary whitespace-nowrap"><Ruby text={row.word} reading={row.reading} tone="text-tertiary" /></th>
                             {row.forms.map((form, j) => (
-                                <td key={j} className="pr-3 md:pr-6 last:pr-0 whitespace-nowrap">
+                                <td key={j} className="pr-3 md:pr-4 last:pr-0 whitespace-nowrap">
                                     <InflectedForm written={form.written} reading={form.reading} ending={stemChange(row.word, form.written).formEnding} tone="text-tertiary" />
                                 </td>
                             ))}
