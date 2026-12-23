@@ -1,5 +1,6 @@
 import type { AnswerSlot, SlotGrade } from "../../services/exercise/types";
 import { MixedText } from "../MixedText";
+import { resultTextClass } from "./quizStyles";
 import { SelectableOption } from "../ui/SelectableOption";
 
 interface SlotChoicesProps {
@@ -32,7 +33,7 @@ export function SlotChoices({ slot, value, onPick, grade }: SlotChoicesProps) {
                         disabled={!!grade}
                         className="px-4 py-3 pr-8 min-w-0"
                     >
-                        <span lang="ja" className={`text-lg font-gothic ${wrongPick ? 'text-feedback-incorrect' : 'text-primary'}`}>
+                        <span lang="ja" className={`text-lg font-gothic ${wrongPick ? resultTextClass('wrong') : 'text-primary'}`}>
                             {choice.text}
                         </span>
                     </SelectableOption>
@@ -55,7 +56,7 @@ export function ChoiceNotes({ slot }: { slot: AnswerSlot }) {
         <ul className="mt-2 space-y-1">
             {ordered.map(choice => (
                 <li key={choice.text} className="text-xs font-sans text-secondary">
-                    <span lang="ja" className={`font-gothic ${choice.text === slot.reveal ? 'text-feedback-correct' : 'text-primary'}`}>{choice.text}</span>
+                    <span lang="ja" className={`font-gothic ${choice.text === slot.reveal ? resultTextClass('correct') : 'text-primary'}`}>{choice.text}</span>
                     {' '}<MixedText text={choice.note ?? ''} />
                 </li>
             ))}
