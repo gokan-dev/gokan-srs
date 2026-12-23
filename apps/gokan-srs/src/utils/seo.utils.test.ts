@@ -62,7 +62,7 @@ describe('routeSeo', () => {
 
     it('keeps personal and session routes out of the index', () => {
         for (const route of [
-            '/quiz', '/grammar', '/grammar/', '/grammar/browse', '/grammar/chapters', '/grammar/family',
+            '/quiz', '/grammar', '/grammar/', '/grammar/browse', '/grammar/chapters', '/grammar/bases', '/grammar/family',
             '/stats', '/settings', '/kanji', '/vocab', '/vocab/mixups', '/listening', '/listening/123', '/profile',
         ]) {
             expect(routeSeo(route), route).toEqual({ kind: 'noindex' });

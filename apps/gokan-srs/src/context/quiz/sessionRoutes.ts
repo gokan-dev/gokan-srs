@@ -35,7 +35,7 @@ const CONSULT_PATTERNS = [
  * `/grammar/:grammarId` pattern (App.tsx relies on route order to tell them apart),
  * so they are excluded here explicitly.
  */
-const GRAMMAR_LIST_SEGMENTS = new Set(['browse', 'chapters', 'family', 'drill']);
+const GRAMMAR_LIST_SEGMENTS = new Set(['browse', 'chapters', 'bases', 'family', 'drill']);
 
 export function sessionRouteRole(pathname: string, activity: SessionActivity): SessionRouteRole {
     return routeRole(pathname, ACTIVITY_PATH[activity]);
