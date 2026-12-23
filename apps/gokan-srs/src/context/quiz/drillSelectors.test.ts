@@ -17,7 +17,7 @@ const example = (tokens: string[], pattern: number[], ruledOut?: string[]): Gram
 });
 
 const point = (id: string, title: string, examples: GrammarExample[], overrides: Partial<GrammarPoint> = {}): GrammarPoint =>
-    grammarPoint({ id, title, formation: `Clause + ${title}`, examples, family: { id: 'reason', name: 'Reason', relatedPoints: [] }, ...overrides });
+    grammarPoint({ id, title, formation: `Clause + ${title}`, plainFormation: `Clause + ${title}`, examples, family: { id: 'reason', name: 'Reason', relatedPoints: [] }, ...overrides });
 
 // から and ので stand in the same place of a sentence: either may fit, so neither is
 // ever the other's wrong answer. からです ends a sentence, so it never fits theirs.

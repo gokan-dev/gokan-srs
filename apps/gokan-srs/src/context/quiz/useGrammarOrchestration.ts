@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { DEFAULT_SETTINGS } from '../../models/user.model';
 import type { Dispatch } from 'react';
 import { useLocation } from 'react-router-dom';
@@ -21,7 +21,7 @@ import {
     type HubChapterStatus,
     computeBlankPlan,
 } from './grammarSelectors';
-import { collectActionableGrammarIds, planGrammarSessionAt, selectGrammarStage, stageChapterOf, type GrammarCurriculum, type GrammarStage } from './grammarStageSelectors';
+import { chapterOnScreen, collectActionableGrammarIds, planGrammarSessionAt, selectGrammarStage, stageChapterOf, type GrammarCurriculum, type GrammarStage } from './grammarStageSelectors';
 import { grammarExercise } from '../../services/exercise/builders';
 import { useExerciseTurn } from './useExerciseTurn';
 import { useSessionLifecycle } from './useSessionLifecycle';
@@ -35,6 +35,8 @@ export interface GrammarActions {
     dismissGrammarChapterLesson: (chapterId: string) => void;
     /** Continues past the pause between the mix and the chapter blocks (issue #354). */
     continueGrammarStage: () => void;
+    /** Past a chapter's reference card, at the start of its block (issue #361). */
+    continueGrammarChapterCard: (chapterId: string) => void;
 }
 
 /** The end-of-chapter review step's content, once a chapter completes and has anchored lessons - see selectChapterEndFocusIds. */
@@ -114,6 +116,32 @@ export function useGrammarOrchestration(state: QuizState, dispatch: Dispatch<Qui
         return () => { cancelled = true; };
     }, [pageRendered]);
 
+    // The chapters with a reference card (issue #361), each shown at the start of its block in a
+    // review. Loaded once with the page; until then (or when the file fails) no block opens on one.
+    const [cardChapters, setCardChapters] = useState<ReadonlySet<string>>(new Set());
+
+    // A list that arrives while a chapter block's card is already on screen (before its first
+    // answer is graded) begins that block without its card: the card never replaces what the
+    // learner is answering. Blocks not reached yet still open on theirs.
+    const beginBlockOnScreen = useEffectEvent((chapters: ReadonlySet<string>) => {
+        if (!state.progress || !state.grammarSession) return;
+        const actionable = new Set(collectActionableGrammarIds(state.progress.grammarQueue, state.settings, new Date()));
+        const chapterId = chapterOnScreen(state.grammarSession, actionable);
+        if (chapterId && chapters.has(chapterId)) dispatch({ type: 'GRAMMAR_CHAPTER_CARD_SEEN', payload: { chapterId, shown: false } });
+    });
+
+    useEffect(() => {
+        if (!pageRendered) return;
+        let cancelled = false;
+        void GrammarService.loadReferenceCards().then(cards => {
+            if (cancelled) return;
+            const chapters = new Set(Object.keys(cards));
+            beginBlockOnScreen(chapters);
+            setCardChapters(chapters);
+        });
+        return () => { cancelled = true; };
+    }, [pageRendered]);
+
     // End-of-chapter review step: once every teachable point in a chapter has
     // been introduced, its anchored contrast lessons (lesson.taughtInChapterId)
     // surface once as a consolidated recap - see GrammarChapterLessonCard. A
@@ -175,9 +203,9 @@ export function useGrammarOrchestration(state: QuizState, dispatch: Dispatch<Qui
     // Where the session stands among its stages: the line over the card, or the pause after the mix.
     const grammarStage = useMemo<GrammarStage | null>(
         () => progress && grammarSession
-            ? selectGrammarStage(grammarSession, new Set(collectActionableGrammarIds(progress.grammarQueue, settings, new Date())))
+            ? selectGrammarStage(grammarSession, new Set(collectActionableGrammarIds(progress.grammarQueue, settings, new Date())), id => cardChapters.has(id))
             : null,
-        [progress, settings, grammarSession]
+        [progress, settings, grammarSession, cardChapters]
     );
 
     const currentGrammarProgress = useMemo(
@@ -325,6 +353,10 @@ export function useGrammarOrchestration(state: QuizState, dispatch: Dispatch<Qui
 
         continueGrammarStage() {
             dispatch({ type: 'GRAMMAR_STAGE_CONTINUE' });
+        },
+
+        continueGrammarChapterCard(chapterId) {
+            dispatch({ type: 'GRAMMAR_CHAPTER_CARD_SEEN', payload: { chapterId } });
         },
     };
 

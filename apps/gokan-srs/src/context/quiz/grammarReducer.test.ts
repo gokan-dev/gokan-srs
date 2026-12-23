@@ -43,7 +43,7 @@ describe('grammarReducer (via quizReducer)', () => {
     describe('GRAMMAR_SESSION_START / GRAMMAR_SESSION_END', () => {
         it('GRAMMAR_SESSION_START snapshots the committed grammar ids', () => {
             const next = quizReducer(initialState, { type: 'GRAMMAR_SESSION_START', payload: { grammarIds: ['n5-001', 'n5-002'] } });
-            expect(next.grammarSession).toEqual({ committed: ['n5-001', 'n5-002'], blocks: [], pauseAfterMix: false });
+            expect(next.grammarSession).toEqual({ committed: ['n5-001', 'n5-002'], blocks: [], pauseAfterMix: false, cardsSeen: [] });
         });
 
         it('GRAMMAR_SESSION_START leaves progress untouched when no updated progress is supplied', () => {
@@ -67,7 +67,7 @@ describe('grammarReducer (via quizReducer)', () => {
                 payload: { grammarIds: ['n5-001'], progress: clearedProgress },
             });
             expect(next.progress).toBe(clearedProgress);
-            expect(next.grammarSession).toEqual({ committed: ['n5-001'], blocks: [], pauseAfterMix: false });
+            expect(next.grammarSession).toEqual({ committed: ['n5-001'], blocks: [], pauseAfterMix: false, cardsSeen: [] });
         });
 
         describe('staged sessions (issue #354)', () => {
@@ -87,6 +87,27 @@ describe('grammarReducer (via quizReducer)', () => {
                 const next = quizReducer(paused, { type: 'GRAMMAR_STAGE_CONTINUE' });
                 expect(next.grammarSession).toEqual({ ...paused.grammarSession, pauseAfterMix: false });
                 expect(quizReducer(next, { type: 'GRAMMAR_STAGE_CONTINUE' })).toBe(next);
+            });
+
+            it('GRAMMAR_CHAPTER_CARD_SEEN records a chapter\'s reference card as seen, once (issue #361)', () => {
+                const session = start([{ chapter: ch(2), ids: ['b'] }]);
+                const seen = quizReducer(session, { type: 'GRAMMAR_CHAPTER_CARD_SEEN', payload: { chapterId: 'c2' } });
+                expect(seen.grammarSession?.cardsSeen).toEqual(['c2']);
+                expect(seen.grammarSession?.cardJustShown).toBe('c2');
+                // The lesson chosen next ends the announcement (the card stays seen).
+                const chosen = quizReducer({ ...seen, progress: userProgress() }, { type: 'GRAMMAR_INTRO_CHOICE', grammarId: 'b', choice: 'skip' });
+                expect(chosen.grammarSession?.cardJustShown).toBeUndefined();
+                expect(chosen.grammarSession?.cardsSeen).toEqual(['c2']);
+                expect(quizReducer(seen, { type: 'GRAMMAR_CHAPTER_CARD_SEEN', payload: { chapterId: 'c2' } })).toBe(seen);
+                expect(quizReducer({ ...initialState }, { type: 'GRAMMAR_CHAPTER_CARD_SEEN', payload: { chapterId: 'c2' } }).grammarSession).toBeNull();
+            });
+
+            it('GRAMMAR_CHAPTER_CARD_SEEN with shown: false begins a block already on screen without announcing it (issue #361)', () => {
+                const session = start([{ chapter: ch(2), ids: ['b'] }]);
+                const begun = quizReducer(session, { type: 'GRAMMAR_CHAPTER_CARD_SEEN', payload: { chapterId: 'c2', shown: false } });
+                expect(begun.grammarSession?.cardsSeen).toEqual(['c2']);
+                // No card was shown, so the lesson on screen keeps its chapter.
+                expect(begun.grammarSession?.cardJustShown).toBeUndefined();
             });
 
             it('serves a point learned during the session in its chapter\'s block, a new block at the end otherwise', () => {

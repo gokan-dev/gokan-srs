@@ -136,7 +136,8 @@ export interface ChoiceDistractor {
 
 /**
  * The wrong options `siblings` offer a blank whose answer is `answer`: each one's
- * marker as its examples write it, saying what it attaches to, once per text (two
+ * marker as its examples write it, saying what it attaches to (its plain formation, never the
+ * `formation` template the dataset parses; none without one), once per text (two
  * points can write their marker alike, から and から: the same text is no choice),
  * never the answer's own text. Ordered by a hash of `seed`, so the caller's cap
  * keeps the same ones on a recomputed card. Shared by the SRS choice card and the
@@ -147,7 +148,7 @@ export function choiceDistractors(answer: string, siblings: readonly GrammarPoin
     for (const sibling of siblings) {
         const text = markerTextOf(sibling);
         if (!text || text === answer || distractors.some(d => d.text === text)) continue;
-        distractors.push({ text, note: `attaches as: ${sibling.formation}`, pointId: sibling.id });
+        distractors.push({ text, note: sibling.plainFormation ? `attaches as: ${sibling.plainFormation}` : '', pointId: sibling.id });
     }
     return distractors.sort((a, b) => hashString(`${seed}:${a.text}`) - hashString(`${seed}:${b.text}`));
 }
@@ -420,16 +421,6 @@ export function selectModelPair(pointId: string, items: ConjugationDrillItem[], 
     const pool = sameClass.length > 0 ? sameClass : others;
     if (pool.length === 0) return undefined;
     return pairOf(pool[hashString(`${pointId}:model:${reviewCount}`) % pool.length]);
-}
-
-/**
- * Up to `count` solved pairs of a point, one per word class first (書く, 食べる, する),
- * in the dataset's order: the intro card's examples of what the point does.
- */
-export function selectSolvedPairs(items: ConjugationDrillItem[], count: number): ConjugationPair[] {
-    const firstOfClass = items.filter((item, i) => items.findIndex(other => other.wordClass === item.wordClass) === i);
-    const rest = items.filter(item => !firstOfClass.includes(item));
-    return [...firstOfClass, ...rest].slice(0, count).map(pairOf);
 }
 
 /**
