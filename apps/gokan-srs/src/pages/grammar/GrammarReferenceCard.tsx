@@ -9,26 +9,28 @@ import { stemChange } from "../../utils/stemEnding.utils";
 import { vocabPath } from "../../utils/navigation.utils";
 
 type Heading = 'h3' | 'h4';
+/** What the card is drawn on: a sideways scroll's edge shadow is covered in that colour. */
+type Ground = 'background' | 'surface';
 
 /**
  * A chapter's reference card (issue #361): its points side by side, one section each, as the
  * dataset writes them. Shown at the start of the chapter's block in a review and on the
- * chapter's page; `heading` is the level its section titles take there. A chapter without a card
+ * chapter's page; `heading` is the level its section titles take there, `ground` what it sits on. A chapter without a card
  * shows nothing in its place (the caller draws nothing).
  */
-export function GrammarReferenceSections({ card, heading }: { card: GrammarReferenceCards[string]; heading: Heading }) {
+export function GrammarReferenceSections({ card, heading, ground }: { card: GrammarReferenceCards[string]; heading: Heading; ground: Ground }) {
     return (
         <div className="space-y-10" data-reference-card>
-            {card.sections.map((section, i) => <ReferenceSection key={`${section.type}-${i}`} section={section} heading={heading} id={i} />)}
+            {card.sections.map((section, i) => <ReferenceSection key={`${section.type}-${i}`} section={section} heading={heading} ground={ground} id={i} />)}
         </div>
     );
 }
 
-function ReferenceSection({ section, heading, id }: { section: GrammarCardSection; heading: Heading; id: number }) {
+function ReferenceSection({ section, heading, ground, id }: { section: GrammarCardSection; heading: Heading; ground: Ground; id: number }) {
     const Title = heading;
     const body = (() => {
         switch (section.type) {
-            case 'forms': return <FormsTable section={section} />;
+            case 'forms': return <FormsTable section={section} ground={ground} />;
             case 'sounds': return <SoundsRows section={section} />;
             case 'choose': return <ChooseRows section={section} id={id} />;
             case 'dialogue': return <DialogueLines section={section} id={id} />;
@@ -48,10 +50,14 @@ function capitalized(text: string): string {
     return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-/** One word per row, one form per column, each form's changed ending underlined. Scrolls on its own, never the page, if a phone is too narrow for it. */
-function FormsTable({ section }: { section: GrammarCardFormsSection }) {
+/**
+ * One word per row, one form per column, each form's changed ending underlined. Scrolls on its
+ * own, never the page, if a phone is too narrow for it, with a shadow on the edge that hides
+ * columns while it hides some (`scroll-fade`), so a cut-off table never reads as complete.
+ */
+function FormsTable({ section, ground }: { section: GrammarCardFormsSection; ground: Ground }) {
     return (
-        <div className="max-w-full overflow-x-auto">
+        <div className={`max-w-full overflow-x-auto scroll-fade ${ground === 'surface' ? 'scroll-fade-surface' : ''}`} data-scroll-fade>
             <table className="text-left" lang="ja">
                 <thead>
                     <tr>

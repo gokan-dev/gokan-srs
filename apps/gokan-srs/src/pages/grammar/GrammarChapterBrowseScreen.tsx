@@ -183,7 +183,7 @@ export function GrammarChapterBrowseScreen() {
 
                                         {isOpen && referenceCards[chapter.id] && (
                                             <div className="px-2 pt-2 pb-8 max-w-2xl">
-                                                <GrammarReferenceSections card={referenceCards[chapter.id]} heading="h4" />
+                                                <GrammarReferenceSections card={referenceCards[chapter.id]} heading="h4" ground="background" />
                                             </div>
                                         )}
                                         {/* Only a chapter where two points share a family has anything to contrast. */}

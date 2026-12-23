@@ -545,6 +545,40 @@ async function checkChapterDrillGap(tab: Tab, app: string, width: number): Promi
     }
 }
 
+/**
+ * Problems with a reference card's sideways scroll (issue #361): a box narrower than what it
+ * holds shows that it hides some (the edge shadow, `scroll-fade`, found by `data-scroll-fade`).
+ * At 320px n5-c24's forms table cut "Was" mid-word and hid "Was not", with nothing to say more
+ * was there (rc.9). Also returns how many boxes scroll, so a caller expecting one can say so.
+ */
+const REFERENCE_SCROLL_FADES = `(() => {
+    const problems = [];
+    let scrolling = 0;
+    for (const card of document.querySelectorAll('[data-reference-card]')) {
+        for (const el of card.querySelectorAll('*')) {
+            const x = getComputedStyle(el).overflowX;
+            if ((x !== 'auto' && x !== 'scroll') || el.scrollWidth <= el.clientWidth + 1) continue;
+            scrolling++;
+            const local = getComputedStyle(el).backgroundAttachment.split(',').some(a => a.trim() === 'local');
+            if (!el.hasAttribute('data-scroll-fade') || !local) problems.push('a box ' + el.clientWidth + 'px wide hides ' + (el.scrollWidth - el.clientWidth) + 'px of its ' + el.scrollWidth + 'px with nothing showing it scrolls (no scroll-fade)');
+        }
+    }
+    return { problems, scrolling };
+})()`;
+
+/** A chapter whose reference card's forms table is wider than a phone (n5-c24, "With friends": 436px). */
+const WIDE_CARD_CHAPTER_PATH = '/grammar/chapters?chapter=n5-c24';
+
+/** The curriculum's open chapter draws its reference card: a table wider than the phone shows that it scrolls. */
+async function checkReferenceCardFade(tab: Tab, app: string, width: number): Promise<void> {
+    const page = `srs ${WIDE_CARD_CHAPTER_PATH}`;
+    await tab.goto(`${app}${WIDE_CARD_CHAPTER_PATH}`, '');
+    await tab.until(`document.querySelector('[data-reference-card] [data-reference-section="forms"]') !== null`, 'n5-c24\'s reference card with its forms table', 10000);
+    const { problems, scrolling } = await tab.evaluate<{ problems: string[]; scrolling: number }>(REFERENCE_SCROLL_FADES);
+    for (const problem of problems) failures.push(`${width}px ${page}, the reference card: ${problem}`);
+    if (scrolling === 0) failures.push(`${width}px ${page}: no forms table scrolls, so the edge shadow went unchecked (pick a wider chapter)`);
+}
+
 /** A grammar point with a drill against its siblings (～から、～, "Giving a reason"). */
 const DRILL_POINT_PATH = '/grammar/n5-073';
 
@@ -1933,6 +1967,8 @@ async function openGrammarSession(tab: Tab, app: string, readyText: string, page
     await tab.until(`document.body.innerText.includes(${text}) || document.querySelector('[data-chapter-card]') !== null`, `"${readyText}" or a chapter's reference card on /grammar`, 10000);
     if (await tab.evaluate<boolean>(`document.querySelector('[data-chapter-card]') !== null`)) {
         await measure(tab, `${page}, the chapter's reference card`, width);
+        const { problems } = await tab.evaluate<{ problems: string[]; scrolling: number }>(REFERENCE_SCROLL_FADES);
+        for (const problem of problems) failures.push(`${width}px ${page}, the chapter's reference card: ${problem}`);
         await tab.click('Continue');
         await tab.until(`document.body.innerText.includes(${text})`, `"${readyText}" on /grammar after the reference card`, 10000);
     }
@@ -4239,6 +4275,7 @@ try {
         }
         await checkDrillWalk(tab, app, width);
         await checkChapterDrillGap(tab, app, width);
+        await checkReferenceCardFade(tab, app, width);
         await checkPointDrillInHeader(tab, app, width);
         // The library's rows with a status line, the tightest rows on a phone. Before any word is
         // learned: the library ranks by known words, which would page the marked titles out of view.

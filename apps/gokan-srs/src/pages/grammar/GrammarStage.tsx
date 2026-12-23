@@ -93,7 +93,7 @@ export function GrammarChapterCard({ chapter, onContinue }: { chapter: GrammarSt
                 <p className="type-meta">New chapter</p>
                 <h2 className="font-serif text-2xl text-primary leading-snug mt-1"><MixedText text={chapter.title} /></h2>
             </div>
-            {card && <GrammarReferenceSections card={card} heading="h3" />}
+            {card && <GrammarReferenceSections card={card} heading="h3" ground="surface" />}
             <CardDivider />
             <ContinueButton buttonRef={buttonRef} showEnterKey={!isMobile} />
         </QuizCardFrame>
