@@ -120,9 +120,9 @@ export function grammarExercise(point: Pick<GrammarPoint, 'id' | 'title' | 'exam
     const id = `${point.id}:${plan.exampleIndex}`;
     if (plan.readOnly) return { ...base, kind: 'study', cue: {}, sentence: grammarExampleToSentence(example, id) };
     // The same word in other forms: only the English says which one the sentence means.
-    if (plan.formChoice) return { ...base, kind: 'form-choice', cue: { sentence: example.en }, sentence: grammarClozeSentence(example, plan.blankWordSpans, id) };
+    if (plan.choice === 'form') return { ...base, kind: 'form-choice', cue: { sentence: example.en }, sentence: grammarClozeSentence(example, plan.blankWordSpans, id) };
     // No English in front of the learner: the sentence is read, and the options decide.
-    if (plan.choice) return { ...base, kind: 'grammar-choice', cue: {}, sentence: grammarClozeSentence(example, plan.blankWordSpans, id) };
+    if (plan.choice === 'pattern') return { ...base, kind: 'grammar-choice', cue: {}, sentence: grammarClozeSentence(example, plan.blankWordSpans, id) };
     return {
         ...base,
         kind: 'grammar-cloze',

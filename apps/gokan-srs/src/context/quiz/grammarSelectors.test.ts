@@ -22,6 +22,7 @@ import { DEFAULT_GRAMMAR_PROGRESS } from '../../models/grammar.model';
 import type { VocabProgress } from '../../models/vocabulary.model';
 import { VocabularyService } from '../../services/vocabulary.service';
 import { GrammarService } from '../../services/grammar.service';
+import { SearchService } from '../../services/search.service';
 import { CONSTANTS } from '../../commons/constants';
 import { answerSlot, grammarProgress, userProgress, vocabProgress } from '../../test/fixtures';
 import { gradeExercise } from '../../services/exercise/grading';
@@ -2415,9 +2416,9 @@ describe('an inflection point picked among its own forms (issue #358)', () => {
 
     it('asks every other sentence review, the same verb in the forms it is confused with', async () => {
         const typed = (await computeBlankPlan(point, null, drillReviewsBeforeSentence))!;
-        expect(typed.formChoice).toBeUndefined();
+        expect(typed.choice).toBeUndefined();
         const plan = (await computeBlankPlan(point, null, drillReviewsBeforeSentence + 1))!;
-        expect(plan.formChoice).toBe(true);
+        expect(plan.choice).toBe('form');
         expect(plan.blankWordSpans).toEqual([[4]]);
         expect(plan.slots[0].choices?.map(c => c.text).sort()).toEqual(['読みます', '読みません', '読みませんでした', '読みました'].sort());
         expect(gradePlan(plan, ['読みました']).overall).toBe('correct');
@@ -2443,7 +2444,63 @@ describe('an inflection point picked among its own forms (issue #358)', () => {
     it('stays on the typed sentence when no sentence carries one', async () => {
         vi.spyOn(GrammarService, 'loadMinedExamples').mockResolvedValue([{ ...sentence, host: { ...sentence.host!, lemma: '詠む' } }]);
         const plan = (await computeBlankPlan(point, null, drillReviewsBeforeSentence + 1))!;
-        expect(plan.formChoice).toBeUndefined();
+        expect(plan.choice).toBeUndefined();
+    });
+
+    it('fails loudly when the host word the example links does not load', async () => {
+        vi.spyOn(VocabularyService, 'loadVocab').mockRejectedValue(new Error('network error'));
+        await expect(computeBlankPlan(point, null, drillReviewsBeforeSentence + 1)).rejects.toThrow('network error');
+    });
+
+    it('finds an unlinked host by its lemma in the word index, the one word with that headword', async () => {
+        const unlinked = { ...sentence, words: sentence.words.map((w, i) => (i === 4 ? { surface: '読みました', vocabId: null } : w)) };
+        vi.spyOn(GrammarService, 'loadMinedExamples').mockResolvedValue([unlinked]);
+        vi.spyOn(SearchService, 'wordRows').mockResolvedValue(new Map([
+            ['v-yomu', ['v-yomu', '読む', 'よむ', 'to read', 5, 0]],
+            ['v-yomu2', ['v-yomu2', '詠む', 'よむ', 'to compose', 0, 0]],
+        ]));
+        const loadVocab = vi.spyOn(VocabularyService, 'loadVocab');
+        const plan = (await computeBlankPlan(point, null, drillReviewsBeforeSentence + 1))!;
+        expect(loadVocab).toHaveBeenCalledWith('v-yomu');
+        expect(plan.slots[0].choices?.find(c => c.text === '読みました')?.note).toBe('Polite past: read');
+    });
+
+    it('gives no meaning where it would mislead: a する joined to its noun, a て-form before いる', async () => {
+        const words = (surfaces: string[]) => surfaces.map(surface => ({ surface, vocabId: null }));
+        const fanatical: GrammarExample = {
+            jp: '彼らは信仰に熱狂している。', romaji: '', en: 'They are fanatical in their beliefs.',
+            patternWordIndices: [5, 6], host: { wordIndices: [5, 6], lemma: 'する', reading: 'して' },
+            words: words(['彼ら', 'は', '信仰', 'に', '熱狂', 'し', 'て', 'いる', '。']),
+        };
+        const reading: GrammarExample = {
+            jp: '本を読んでいる。', romaji: '', en: 'I am reading a book.',
+            patternWordIndices: [2, 3], host: { wordIndices: [2, 3], lemma: '読む', reading: 'よんで' },
+            words: [...words(['本', 'を']), { surface: '読ん', vocabId: 'v-yomu' }, ...words(['で', 'いる', '。'])],
+        };
+        const tePoint: GrammarPoint = { ...point, id: 'n5-046', name: 'て-form' };
+        vi.spyOn(GrammarService, 'loadConjugations').mockResolvedValue({ 'n5-046': { form: 'te', formLabel: 'te-form', items: [item] } });
+        for (const example of [fanatical, reading]) {
+            vi.spyOn(GrammarService, 'loadMinedExamples').mockResolvedValue([example]);
+            const plan = (await computeBlankPlan(tePoint, null, drillReviewsBeforeSentence + 1))!;
+            expect(plan.choice).toBe('form');
+            const notes = (plan.slots[0].choices ?? []).map(c => c.note ?? '');
+            expect(notes.length).toBeGreaterThan(0);
+            for (const note of notes) expect(note).not.toMatch(/\bdo(es)?\b|reads, and|:/);
+        }
+    });
+
+    it('names a form two lessons teach by the lower level, whatever their ids', async () => {
+        vi.spyOn(GrammarService, 'loadConjugations').mockResolvedValue({
+            'n5-902': { form: 'masu-past', formLabel: 'polite past', items: [item] },
+            'a-polite': { form: 'masu', formLabel: 'polite', items: [item] },
+            'b-polite': { form: 'masu', formLabel: 'polite', items: [item] },
+        });
+        vi.spyOn(GrammarService, 'loadGrammarPoints').mockResolvedValue([
+            { ...point, id: 'b-polite', name: 'Polite form, again', jlptLevel: 4 },
+            { ...point, id: 'a-polite', name: 'Polite form (ます-form)', jlptLevel: 5 },
+        ]);
+        const plan = (await computeBlankPlan(point, null, drillReviewsBeforeSentence + 1))!;
+        expect(plan.slots[0].choices?.find(c => c.text === '読みます')?.note).toBe('Polite form (ます-form): reads');
     });
 });
 
@@ -2527,7 +2584,7 @@ describe('a point picked among the forms it is confused with (issue #238)', () =
 
     it('offers the marker among the siblings the sentence rules out, each saying what it attaches to', async () => {
         const plan = (await computeBlankPlan(point(['n1-101', 'n1-102']), introduced('n1-101', 'n1-102'), 1))!;
-        expect(plan.choice).toBe(true);
+        expect(plan.choice).toBe('pattern');
         expect(plan.blankWordSpans).toEqual([[3]]);
         const [slot] = plan.slots;
         expect(slot.choices?.map(c => c.text).sort()).toEqual(['であれ', 'と', 'にしろ']);
@@ -2558,7 +2615,7 @@ describe('a point picked among the forms it is confused with (issue #238)', () =
         const progress = introduced('n1-101', 'n1-102');
         expect((await computeBlankPlan(point(['n1-101', 'n1-102']), progress, 0))!.choice).toBeUndefined();
         expect((await computeBlankPlan(point(['n1-101', 'n1-102']), progress, 2))!.choice).toBeUndefined();
-        expect((await computeBlankPlan(point(['n1-101', 'n1-102']), progress, 3))!.choice).toBe(true);
+        expect((await computeBlankPlan(point(['n1-101', 'n1-102']), progress, 3))!.choice).toBe('pattern');
     });
 
     it('keeps the options in the same order when the turn is computed again', async () => {

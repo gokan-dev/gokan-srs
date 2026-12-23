@@ -3,8 +3,8 @@ import type { ConjugationForm, GrammarConjugationIndex, GrammarExample, GrammarE
 import { CONSTANTS } from '../../commons/constants';
 import { publishedFiles } from '../../test/datasetFiles';
 import { grammarExample } from '../../test/fixtures';
-import { formChoiceOf, formOf, formOptionNote } from './formChoice';
-import type { FormChoice } from './formChoice';
+import { formChoiceOf, formOf, formOptionNote, hostWordOf } from './formChoice';
+import type { FormChoice, FormOption } from './formChoice';
 
 const LIMITS = { min: CONSTANTS.srs.grammar.minChoiceDistractors, max: CONSTANTS.srs.grammar.maxChoiceDistractors };
 
@@ -99,8 +99,60 @@ describe('formOptionNote', () => {
         expect(formOptionNote({ text: '高くない', key: 'negative', tail: 'plain' }, 'i-adjective', names, 'expensive')).toBe("Negative: isn't expensive");
     });
 
+    it('inflects the "be" of a "be ..." gloss, and names its passives only (to be born)', () => {
+        const note = (key: FormOption['key'], tail: FormOption['tail']) => formOptionNote({ text: '', key, tail }, 'verb', names, 'be born');
+        const notes = {
+            negative: note('negative', 'plain'),
+            past: note('past', 'plain'),
+            politePastNegative: note('polite-past-negative', 'plain'),
+            passive: note('passive', 'plain'),
+            causativePassive: note('causative-passive', 'past'),
+        };
+        expect(notes.negative).toBe("Casual negative (ない-form): isn't born");
+        expect(notes.past).toBe('Past: was born');
+        expect(notes.politePastNegative).toBe("Polite past negative: wasn't born");
+        expect(notes.passive).toBe('Passive form');
+        expect(notes.causativePassive).toBe('Causative-passive, past');
+        for (const line of Object.values(notes)) expect(line).not.toMatch(/doesn't be|didn't be|been/);
+        expect(note('te', 'plain')).toMatch(/: is born, and$/);
+        expect(note('ba', 'plain')).toMatch(/: if you are born$/);
+    });
+
     it('gives the name alone when the word\'s meaning is not known', () => {
         expect(formOptionNote({ text: '話せる', key: 'potential', tail: 'plain' }, 'verb', names, null)).toBe('Potential form');
+    });
+});
+
+describe('hostWordOf', () => {
+    const choiceOf = (e: GrammarExample, form: ConjugationForm) => formChoiceOf(e, form, LIMITS)!;
+
+    it('takes the example\'s link and its lemma, or する\'s own gloss', () => {
+        const linked = example(['日本語', 'が', '話せる', '。'], [2], '話す');
+        linked.words[2] = { surface: '話せる', vocabId: 'v-hanasu' };
+        expect(hostWordOf(linked, choiceOf(linked, 'potential'))).toEqual({ vocabId: 'v-hanasu', lemma: '話す' });
+        const unlinked = example(['日本語', 'が', '話せる', '。'], [2], '話す');
+        expect(hostWordOf(unlinked, choiceOf(unlinked, 'potential'))).toEqual({ vocabId: null, lemma: '話す' });
+        const homework = example(['宿題', 'を', 'し', 'て', '、', '寝ます', '。'], [2, 3], 'する');
+        expect(hostWordOf(homework, choiceOf(homework, 'te'))).toEqual({ gloss: 'do' });
+    });
+
+    it('gives no meaning to a する joined to its noun (熱狂して)', () => {
+        const fanatical = example(['彼ら', 'は', '信仰', 'に', '熱狂', 'し', 'て', '、', '叫ぶ', '。'], [5, 6], 'する');
+        expect(hostWordOf(fanatical, choiceOf(fanatical, 'te'))).toBeNull();
+        const notes = [choiceOf(fanatical, 'te').answer, ...choiceOf(fanatical, 'te').distractors]
+            .map(o => formOptionNote(o, 'verb', () => undefined, null));
+        for (const line of notes) expect(line).not.toMatch(/\bdo(es)?\b/);
+    });
+
+    it('gives no meaning to a て-form an auxiliary follows (熱狂している, 読んでいる)', () => {
+        const fanatical = example(['彼ら', 'は', '信仰', 'に', '熱狂', 'し', 'て', 'いる', '。'], [5, 6], 'する');
+        expect(hostWordOf(fanatical, choiceOf(fanatical, 'te'))).toBeNull();
+        const reading = example(['本', 'を', '読ん', 'で', 'いる', '。'], [2, 3], '読む');
+        reading.words[2] = { surface: '読ん', vocabId: 'v-yomu' };
+        expect(hostWordOf(reading, choiceOf(reading, 'te'))).toBeNull();
+        const then = example(['本', 'を', '読ん', 'で', '、', '寝る', '。'], [2, 3], '読む');
+        then.words[2] = { surface: '読ん', vocabId: 'v-yomu' };
+        expect(hostWordOf(then, choiceOf(then, 'te'))).toEqual({ vocabId: 'v-yomu', lemma: '読む' });
     });
 });
 

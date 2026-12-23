@@ -7,14 +7,15 @@ import { VocabularyService } from '../../services/vocabulary.service';
 import { GrammarService } from '../../services/grammar.service';
 import { CONSTANTS } from '../../commons/constants';
 import { hashString, pickStable } from '../../utils/deterministicPick';
-import { isRareSense, surfaceReading } from '@gokan/dataset-schema';
+import { surfaceReading } from '@gokan/dataset-schema';
 import { indexLearnerVocab, pickMostProductive, scoreGrammarExample, wordRole } from '../../utils/sentenceRanking';
 import { computeSessionState } from './sessionState';
 import { choiceSlot, endingSpellings, formSpellings, markerInflections, textSlot, wordSlot } from '../../services/exercise/slots';
 import { synonymsOf } from '../../services/exercise/wordRelation';
-import { formChoiceOf, formOptionNote } from '../../services/exercise/formChoice';
-import type { FormWordKind } from '../../services/exercise/formChoice';
-import { bareGloss } from '../../utils/englishVerb.utils';
+import { formChoiceOf, formOptionNote, hostGlossOf, hostWordOf } from '../../services/exercise/formChoice';
+import type { FormChoice } from '../../services/exercise/formChoice';
+import { SearchService } from '../../services/search.service';
+import { wordIdOfLemma } from '../../utils/search.utils';
 import type { MarkerToken } from '../../services/exercise/slots';
 import { inferredWord, toInflectableWord } from '../../utils/inflection.utils';
 import type { InflectableWord } from '../../utils/inflection.utils';
@@ -817,7 +818,7 @@ async function choicePlan(point: GrammarPoint, progress: UserProgress | null, re
             blankWordSpans: [span],
             slots: [choiceSlot({ answer, distractors: kept, role: 'core', seed })],
             readOnly: false,
-            choice: true,
+            choice: 'pattern',
         };
     }
     return null;
@@ -845,7 +846,7 @@ async function formChoicePlan(point: GrammarPoint, reviewCount: number): Promise
     const { example, choice } = pool[hashString(`${point.id}:form:${reviewCount}`) % pool.length];
 
     const names = await formNames(point, form, conjugations);
-    const gloss = await hostGloss(example, choice.kind);
+    const gloss = await hostGloss(example, choice);
     const note = (option: typeof choice.answer) => formOptionNote(option, choice.kind, f => names.get(f), gloss);
     const curatedIndex = point.examples.indexOf(example);
     return {
@@ -861,51 +862,46 @@ async function formChoicePlan(point: GrammarPoint, reviewCount: number): Promise
             seed: `${point.id}:${example.jp}`,
         })],
         readOnly: false,
-        choice: true,
-        formChoice: true,
+        choice: 'form',
     };
 }
 
 /**
  * Each taught form's name, as its lesson calls it (GrammarPoint.name), by the form: the asked
  * point's own, then the points that teach the others. Two points teaching one form (the
- * adverbial い-adjective, at N5 and N4) name it by the earlier one.
+ * adverbial い-adjective, at N5 and N4) name it by the earlier one: the lower level, then the id.
  */
 async function formNames(point: GrammarPoint, form: ConjugationForm, conjugations: Awaited<ReturnType<typeof GrammarService.loadConjugations>>): Promise<Map<ConjugationForm, string>> {
-    const teacher = new Map<ConjugationForm, string>();
-    for (const [id, entry] of Object.entries(conjugations).sort(([a], [b]) => b.localeCompare(a))) {
-        if (!teacher.has(entry.form)) teacher.set(entry.form, id);
-    }
-    teacher.set(form, point.id);
-    const points = await GrammarService.loadGrammarPoints([...new Set(teacher.values())]);
-    const nameOf = new Map(points.map(p => [p.id, p.name]));
+    const teachers = Object.keys(conjugations).filter(id => id !== point.id);
+    const points = await GrammarService.loadGrammarPoints(teachers);
+    // jlptLevel 5 is N5, the earliest; a point with no level comes last.
+    const earliest = [...points].sort((a, b) => (b.jlptLevel ?? 0) - (a.jlptLevel ?? 0) || a.id.localeCompare(b.id));
     const names = new Map<ConjugationForm, string>();
-    for (const [taught, id] of teacher) {
-        const name = id === point.id ? point.name : nameOf.get(id);
-        if (name) names.set(taught, name);
+    if (point.name) names.set(form, point.name);
+    for (const teacher of earliest) {
+        const taught = conjugations[teacher.id]?.form;
+        if (taught && teacher.name && !names.has(taught) && taught !== form) names.set(taught, teacher.name);
     }
     return names;
 }
 
-/** Verbs a host often is with no word of its own in the sentence (させ, 来られ). */
-const HOST_GLOSS: Record<string, string> = { する: 'do', 来る: 'come', くる: 'come' };
-
 /**
- * What the sentence's host word means, bare ("read", "quiet"), for the options' meanings: its
- * first common gloss, when the host's word is the lemma itself (話せる has an entry of its own,
- * which is not 話す). Null when it is not known, and the options are named without it.
+ * What the sentence's host word means, bare ("read", "quiet"), for the options' notes (hostWordOf,
+ * hostGlossOf): the linked word's, else the word its lemma names in the app's one word index.
+ * Null when it is not known, and the options are named without it. A failed load of a word throws.
  */
-async function hostGloss(example: GrammarExample, kind: FormWordKind): Promise<string | null> {
-    const host = example.host;
-    if (!host) return null;
-    if (HOST_GLOSS[host.lemma]) return HOST_GLOSS[host.lemma];
-    const vocabId = example.words[host.wordIndices[0]]?.vocabId;
-    if (!vocabId) return null;
-    const vocab = await VocabularyService.loadVocab(vocabId).catch(() => null);
-    const forms = vocab ? [vocab.writtenForm.kanji, ...vocab.writtenForm.alternatives, vocab.reading.primary, ...vocab.reading.alternatives] : [];
-    if (!vocab || !forms.includes(host.lemma)) return null;
-    const gloss = vocab.senses.find(sense => !isRareSense(sense))?.glosses[0];
-    return gloss ? bareGloss(gloss, kind === 'verb' ? 'verb' : 'adjective') : null;
+async function hostGloss(example: GrammarExample, choice: FormChoice): Promise<string | null> {
+    const word = hostWordOf(example, choice);
+    if (!word || !example.host) return null;
+    if ('gloss' in word) return word.gloss;
+    const lemma = example.host.lemma;
+    if (word.vocabId) {
+        const linked = hostGlossOf(await VocabularyService.loadVocab(word.vocabId), lemma, choice.kind);
+        if (linked) return linked;
+    }
+    const found = wordIdOfLemma((await SearchService.wordRows()).values(), word.lemma);
+    if (!found || found === word.vocabId) return null;
+    return hostGlossOf(await VocabularyService.loadVocab(found), lemma, choice.kind);
 }
 
 /** Whether the learner has been introduced to a word. */

@@ -6,9 +6,9 @@
 // (`conjugate`, @gokan/dataset-schema), so the card needs no data of its own and every
 // inflection point has one. Which forms are offered is a fixed table (CONFUSABLE), a judgement
 // call recorded with it in docs/ARCHITECTURE.md (Exercise engine).
-import { conjugate, FORM_LABELS } from '@gokan/dataset-schema';
-import type { ConjugationClass, ConjugationForm, FormLabel, GrammarExample } from '@gokan/dataset-schema';
-import { adverbOf, pastParticiple, pastTense, presentParticiple, thirdPerson } from '../../utils/englishVerb.utils';
+import { conjugate, FORM_LABELS, leadGloss } from '@gokan/dataset-schema';
+import type { ConjugationClass, ConjugationForm, FormLabel, GrammarExample, Vocabulary } from '@gokan/dataset-schema';
+import { adverbOf, bareGloss, pastParticiple, pastTense, presentParticiple, thirdPerson } from '../../utils/englishVerb.utils';
 
 /** What the asked word is: its forms, its names and its meanings follow from it. */
 export type FormWordKind = 'verb' | 'i-adjective' | 'na-adjective';
@@ -244,6 +244,50 @@ function optionsOf(word: string, wordClass: ConjugationClass, form: ConjugationF
     return options;
 }
 
+/** Verbs a host often is with no word of its own in the sentence (させ, 来られ). */
+const HOST_GLOSS: Record<string, string> = { する: 'do', 来る: 'come', くる: 'come' };
+
+/** A noun before the host: kanji or katakana (熱狂, コピー), where a particle or an adverb is kana. */
+const NOUN_BEFORE = /[\p{Script=Han}\p{Script=Katakana}]/u;
+
+/**
+ * What follows a て-form to make one phrase of it, by its first kana: an auxiliary (読んでいる,
+ * 作っておく, 食べてしまう, 見てみる, 持ってくる, 歩いていく), or は and も (読んではいけない,
+ * 読んでもいい). The options' "reads, and" would misdescribe it. Broad on purpose (く also takes
+ * ください): a match only drops the meanings, which is never wrong.
+ */
+const AUXILIARY_AFTER_TE = /^(い|あ|お|しま|み|く|き|こ|来|行|は|も)/;
+
+/**
+ * Where the host's meaning comes from, for the options' notes: a gloss of its own (`HOST_GLOSS`),
+ * or its word: the one the example links (null when unlinked), else its lemma, looked up (the link
+ * can be another entry: 話せる's own, beside the lemma 話す). Null when the notes name the forms
+ * only: no host, a する joined to the noun before it (熱狂して: "do" would contradict the
+ * sentence), or a て-form an auxiliary follows (読んでいる is not "reads, and").
+ */
+export function hostWordOf(example: GrammarExample, choice: FormChoice): { gloss: string } | { vocabId: string | null; lemma: string } | null {
+    const host = example.host;
+    if (!host) return null;
+    const isTe = choice.answer.key === 'te' || choice.answer.key === 'negative-te' || choice.answer.tail === 'te';
+    const after = example.words[choice.span[choice.span.length - 1] + 1]?.surface ?? '';
+    if (isTe && AUXILIARY_AFTER_TE.test(after)) return null;
+    const first = host.wordIndices[0];
+    if (host.lemma === 'する' && NOUN_BEFORE.test(example.words[first - 1]?.surface ?? '')) return null;
+    if (HOST_GLOSS[host.lemma]) return { gloss: HOST_GLOSS[host.lemma] };
+    return { vocabId: example.words[first]?.vocabId ?? null, lemma: host.lemma };
+}
+
+/**
+ * The host's meaning, bare ("read", "quiet"), from its word: its lead gloss, when the word is the
+ * lemma itself (話せる has an entry of its own, which is not 話す). Null otherwise.
+ */
+export function hostGlossOf(vocab: Pick<Vocabulary, 'writtenForm' | 'reading' | 'senses'>, lemma: string, kind: FormWordKind): string | null {
+    const forms = [vocab.writtenForm.kanji, ...vocab.writtenForm.alternatives, vocab.reading.primary, ...vocab.reading.alternatives];
+    if (!forms.includes(lemma)) return null;
+    const gloss = leadGloss(vocab.senses);
+    return gloss ? bareGloss(gloss, kind === 'verb' ? 'verb' : 'adjective') : null;
+}
+
 /** The inflection point that teaches a form of a kind of word, whose name names it. */
 function formTaughtBy(kind: FormWordKind, key: FormKey): ConjugationForm | null {
     const entry = (Object.entries(ASKED) as [ConjugationForm, { kind: FormWordKind; key: FormKey }][])
@@ -284,28 +328,35 @@ function inTense(head: string, rest: string, { past, negative }: Tense): string 
     return rest ? `${lead} ${rest}` : lead;
 }
 
-/** What a verb `verb` says in a form: "can read", "is read", "makes someone read". */
-function verbMeaning(verb: string, key: FormKey, tail: FormTail): string {
+/**
+ * What a verb `verb` says in a form: "can read", "is read", "makes someone read". A "be ..." gloss
+ * ("be born") inflects its "be" ("isn't born", "wasn't born"); its passive and causative-passive
+ * have no English worth reading ("is been born"), so they are null and the note names the form only.
+ */
+function verbMeaning(verb: string, key: FormKey, tail: FormTail): string | null {
     const tense = TENSE[tail];
     const and = tense.and ? ', and' : '';
     const phrase = (head: string, rest: string, t: Tense = tense) => `${inTense(head, rest, t)}${and}`;
+    const be = verb.startsWith('be ') ? verb.slice(3) : null;
+    /** The verb itself in a tense: "doesn't read", or a "be ..." gloss's "isn't born". */
+    const own = (t: Tense) => (be === null ? inTense(verb, '', t) : inTense('be', be, t));
     switch (key) {
-        case 'plain': return phrase(verb, '');
+        case 'plain': return `${own(tense)}${and}`;
         case 'potential': return phrase('can', verb);
-        case 'passive': return phrase('be', pastParticiple(verb));
+        case 'passive': return be === null ? phrase('be', pastParticiple(verb)) : null;
         case 'causative': return phrase('make', `someone ${verb}`);
-        case 'causative-passive': return phrase('be', `made to ${verb}`);
+        case 'causative-passive': return be === null ? phrase('be', `made to ${verb}`) : null;
         case 'teiru': case 'teru': return phrase('be', presentParticiple(verb));
         case 'tai': return phrase('want', `to ${verb}`);
-        case 'negative': return phrase(verb, '', { ...tense, negative: true });
-        case 'polite': return inTense(verb, '', TENSE.plain);
-        case 'past': case 'polite-past': return inTense(verb, '', TENSE.past);
-        case 'polite-negative': return inTense(verb, '', TENSE.negative);
-        case 'past-negative': case 'polite-past-negative': return inTense(verb, '', TENSE['past-negative']);
-        case 'te': return `${thirdPerson(verb)}, and`;
-        case 'negative-te': return `${inTense(verb, '', TENSE.negative)}, and`;
-        case 'ba': return `if you ${verb}`;
-        case 'tara': return `if or when you ${verb}`;
+        case 'negative': return `${own({ ...tense, negative: true })}${and}`;
+        case 'polite': return own(TENSE.plain);
+        case 'past': case 'polite-past': return own(TENSE.past);
+        case 'polite-negative': return own(TENSE.negative);
+        case 'past-negative': case 'polite-past-negative': return own(TENSE['past-negative']);
+        case 'te': return `${own(TENSE.plain)}, and`;
+        case 'negative-te': return `${own(TENSE.negative)}, and`;
+        case 'ba': return be === null ? `if you ${verb}` : `if you are ${be}`;
+        case 'tara': return be === null ? `if or when you ${verb}` : `if or when you are ${be}`;
         case 'volitional': return `let's ${verb}`;
         case 'imperative': return `${verb} (an order)`;
         case 'prohibitive': return `don't ${verb}`;
@@ -341,5 +392,5 @@ export function formOptionNote(option: FormOption, kind: FormWordKind, names: (f
     const named = option.tail === 'plain' ? name : `${name}, ${FORM_LABELS[option.tail].toLowerCase()}`;
     if (!gloss) return named;
     const meaning = kind === 'verb' ? verbMeaning(gloss, option.key, option.tail) : adjectiveMeaning(gloss, option.key);
-    return `${named}: ${meaning}`;
+    return meaning ? `${named}: ${meaning}` : named;
 }

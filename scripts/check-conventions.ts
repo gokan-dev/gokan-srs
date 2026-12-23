@@ -138,6 +138,14 @@ const DATASET_URL_HELPER = 'apps/gokan-srs/src/services/http.ts';
  */
 const SECOND_WORD_INDEX = /['"`/]index\/search\.json['"`]/;
 /**
+ * A word a quiz's selector loads is one the dataset names (an example's link, a drill's item), so
+ * a failed load is a dataset or network fault, and data integrity fails loudly: a selector never
+ * swallows it into a card that quietly lacks the word (#358 review: a form choice card lost its
+ * meanings). Prefetches outside the selectors may still catch.
+ */
+const QUIZ_SELECTOR = /^apps\/gokan-srs\/src\/context\/quiz\/[^/]*Selectors\.ts$/;
+const SWALLOWED_WORD_LOAD = /VocabularyService\.loadVocabs?\([^)]*\)\s*\.catch\(/;
+/**
  * A clip is served at one path on the shared host, for both apps: one builder names it
  * (`audioUrl`, `@gokan/dataset-schema`), so the app and the dictionary cannot ask for a clip at
  * two different addresses (#255).
@@ -948,6 +956,11 @@ function check(files: string[]): Violation[] {
         if (DATASET_URL_SOURCE.test(file) && !/\.test\.tsx?$/.test(file)) {
             eachLine(text, l => SECOND_WORD_INDEX.test(l) && !/^\s*(\/\/|\*|\/\*)/.test(l), line =>
                 add({ file, line, rule: 'one-word-index', message: 'Reads index/search.json. The app\'s one word index is the header search\'s rows (virtual:gokan-search-entries): read a word\'s row through SearchService.wordRows (services/search.service.ts), so a learner downloads the words once.' }));
+        }
+
+        if (QUIZ_SELECTOR.test(file)) {
+            eachLine(text, l => SWALLOWED_WORD_LOAD.test(l) && !/^\s*(\/\/|\*|\/\*)/.test(l), line =>
+                add({ file, line, rule: 'word-load-fails-loudly', message: 'Swallows a failed VocabularyService load in a quiz selector. The word is one the dataset names, so a failed load is a fault that must surface (data integrity fails loudly): drop the .catch and let it throw.' }));
         }
 
         if (AUDIO_URL_SOURCE.test(file) && file !== AUDIO_URL_HELPER && !/\.test\.tsx?$/.test(file)) {
