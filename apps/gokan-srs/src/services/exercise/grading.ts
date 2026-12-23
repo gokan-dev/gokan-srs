@@ -11,6 +11,7 @@ import type { AnswerResult } from '../../utils/answerMatching';
 import { isFormOfWord, sameFormUpToRegister } from '../../utils/inflection.utils';
 import type { ProductionCue } from '../../utils/synonymContext.utils';
 import { DEMONSTRATIVE_SERIES_NOTE } from './demonstratives';
+import { diagnoseForm } from './diagnosis';
 import type { DemonstrativeParadigm } from './demonstratives';
 import { registerNote } from './keigo';
 import { wordSlot } from './slots';
@@ -120,8 +121,19 @@ function reconjugationGrade(input: string, { lead, word, form, tail, registerFre
  *    typo of the word's own meaning.
  * Each step can only improve the grade, except 8, which makes it neutral, and 6,
  * which names a typo of the word that is another register's word as that word.
+ * Then a miss on a slot asking one form of one verb (AnswerSlot.asks) is named, when the
+ * rule table can tell what was written (diagnosis.ts): the grade stays as it is.
  */
 export function gradeSlot(slot: AnswerSlot, input: string, hintLevel: number, cue: ProductionCue): SlotGrade {
+    const grade = gradeAnswer(slot, input, hintLevel, cue);
+    // A miss typed on a slot asking one form is named when the rule table can tell what it is
+    // (diagnosis.ts). Only after grading, so it never changes the grade.
+    if (grade.result !== 'wrong' || !slot.asks || slot.choices || grade.synonym || grade.sibling) return grade;
+    const diagnosis = diagnoseForm(slot.asks, input);
+    return diagnosis ? { ...grade, diagnosis } : grade;
+}
+
+function gradeAnswer(slot: AnswerSlot, input: string, hintLevel: number, cue: ProductionCue): SlotGrade {
     if (hintLevel >= 2) return { result: 'minor_error', shown: slot.reveal };
     if (input.trim().length === 0) return { result: 'pass', shown: slot.reveal };
     // A pick is exact. There is no typing to forgive, and typo distance would make のに a near miss of ので.

@@ -14,8 +14,9 @@
 // 4. the right ending on the wrong sound (まったない for 待たない).
 // Anything else is no diagnosis: a cause is never guessed, and the feedback stays as it was.
 import { conjugate } from '@gokan/dataset-schema';
-import type { ConjugationClass, FormLabel, GrammarWordClass } from '@gokan/dataset-schema';
+import type { ConjugationClass, ConjugationForm, FormLabel, GrammarWordClass } from '@gokan/dataset-schema';
 import { stemChange } from '../../utils/stemEnding.utils';
+import { isFormTail, verbMeaning } from './formChoice';
 import type { WordClass } from '../../utils/inflection.utils';
 
 /** The verb classes a diagnosis reads. An adjective's forms have other names, so it gets none. */
@@ -43,6 +44,8 @@ export interface AskedForm {
     targetReading: string;
     /** Every spelling that answers it (待たせられる and 待たされる): the asked form is read from any. */
     accepted: string[];
+    /** What the verb means, bare ("write"), when its word is known: a form named says what it means ("can write"). */
+    gloss?: string;
     /**
      * A form built on another's without its ending (ずに on the ない-form, たい on the ます-form): that
      * form of this word, as written and in kana (書かない, かかない).
@@ -63,16 +66,21 @@ export interface Diagnosis {
     note: NoteRun[];
 }
 
-/** The forms as the lessons call them, for a verb. A label without one is never named, so it is never diagnosed. */
+/**
+ * The forms as the lessons call them, for a verb: a lesson's name (GrammarPoint.name), by the
+ * form in its brackets when it has one ("Casual negative (ない-form)" is the ない-form), lower-cased
+ * inside a sentence. Held equal to the dataset's names by diagnosis.node.test.ts. A label without
+ * one is never named, so it is never diagnosed.
+ */
 const FORM_NAMES: Partial<Record<FormLabel, string>> = {
     plain: 'dictionary form',
     polite: 'ます-form',
     negative: 'ない-form',
-    'polite-negative': 'polite negative (ません)',
+    'polite-negative': 'polite negative',
     past: 'た-form',
-    'polite-past': 'polite past (ました)',
-    'past-negative': 'casual past negative (なかった)',
-    'polite-past-negative': 'polite past negative (ませんでした)',
+    'polite-past': 'polite past',
+    'past-negative': 'casual past negative',
+    'polite-past-negative': 'polite past negative',
     te: 'て-form',
     potential: 'potential form',
     passive: 'passive form',
@@ -142,6 +150,49 @@ export function diagnosedClassOfWord(classes: readonly WordClass[]): DiagnosedCl
     return verbs.size === 1 ? [...verbs][0] : null;
 }
 
+/** A verb form a drill asks (ConjugationForm) as the rule table labels it; none for an adjective's or one the table has no row for (ずに). */
+const DRILL_FORM_LABELS: Partial<Record<ConjugationForm, FormLabel>> = {
+    te: 'te', tai: 'tai', causative: 'causative', 'causative-passive': 'causative-passive', passive: 'passive', potential: 'potential',
+    'plain-past': 'past', 'plain-negative': 'negative', 'plain-past-negative': 'past-negative',
+    masu: 'polite', 'masu-past': 'polite-past', 'masu-negative': 'polite-negative', 'masu-past-negative': 'polite-past-negative',
+    volitional: 'volitional', imperative: 'imperative', ba: 'ba',
+};
+
+/** A drill's form as the rule table labels it, or undefined when the table has none. */
+export const formLabelOfDrill = (form: ConjugationForm): FormLabel | undefined => DRILL_FORM_LABELS[form];
+
+/** The word a slot asks a form of, as its builder knows it. */
+export interface AskedWord {
+    lemma: string;
+    lemmaReading: string;
+    wordClass: DiagnosedClass | null;
+    looksIchidan: boolean;
+}
+
+/**
+ * What a slot asking `target` of a verb carries for its diagnosis, or undefined for a word it does
+ * not read (an adjective, a word of two classes). `baseLabel`: the form the asked one is built on
+ * without its ending (the ない-form, for ずに), when it is.
+ */
+export function askedFormOf(word: AskedWord, target: { written: string; reading: string; accepted: string[] }, baseLabel?: FormLabel, gloss?: string | null): AskedForm | undefined {
+    const { wordClass } = word;
+    if (!wordClass) return undefined;
+    const formOf = (lemma: string) => (baseLabel ? conjugate(lemma, wordClass).find(f => f.label === baseLabel)?.form : undefined);
+    const baseForm = formOf(word.lemma);
+    const baseReading = formOf(word.lemmaReading);
+    return {
+        lemma: word.lemma,
+        lemmaReading: word.lemmaReading,
+        wordClass,
+        looksIchidan: word.looksIchidan,
+        target: target.written,
+        targetReading: target.reading,
+        accepted: target.accepted,
+        ...(gloss ? { gloss } : {}),
+        ...(baseForm && baseReading ? { base: { form: baseForm, reading: baseReading } } : {}),
+    };
+}
+
 /** A godan verb whose kana ends in いる or える (帰る, 切る): the shape that makes it look ichidan. */
 export function looksIchidanByShape(reading: string, wordClass: DiagnosedClass): boolean {
     return wordClass === 'godan' && /[いきしちにひみりぎじびぴえけせてねへめれげぜべぺ]る$/.test(reading);
@@ -184,6 +235,19 @@ function chainName(chain: Chain): string | null {
     if (names.length === 0 || names.some(n => n === undefined)) return null;
     const [first, second] = names;
     return second ? `${second} of the ${first}` : first ?? null;
+}
+
+/** What a form of the verb says ("can write"), when its meaning is known and the form has one. */
+function meaningOf(gloss: string | undefined, chain: Chain): string | null {
+    const [key, tail = 'plain'] = chain;
+    if (!gloss || !key || chain.length > 2 || !isFormTail(tail)) return null;
+    return verbMeaning(gloss, key, tail);
+}
+
+/** A form named in a note, with what it means after it when known: 書ける, can write. */
+function namedForm(asks: AskedForm, form: string, chain: Chain | null): NoteRun[] {
+    const meaning = chain ? meaningOf(asks.gloss, chain) : null;
+    return [formRun(asks.lemma, form), ...(meaning ? [{ text: `, ${meaning}` }] : [])];
 }
 
 /** A form shown with what changed from the dictionary form underlined (書|かない). */
@@ -294,9 +358,9 @@ function anotherForm(asks: AskedForm, input: string): Diagnosis | null {
             cause: `form:${chainKey(named)}>${chainKey(asked)}`,
             note: [
                 { text: `You wrote the ${wroteName} (` },
-                formRun(asks.lemma, shown),
+                ...namedForm(asks, shown, named),
                 { text: `). This asks for the ${askedName} (` },
-                formRun(asks.lemma, asks.target),
+                ...namedForm(asks, asks.target, asked),
                 { text: ').' },
             ],
         };

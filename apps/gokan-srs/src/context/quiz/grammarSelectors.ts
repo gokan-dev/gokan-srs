@@ -1,4 +1,4 @@
-import type { ConjugationDrillItem, ConjugationForm, GrammarChapter, GrammarConjugationIndex, GrammarContrastIndex, GrammarExample, GrammarExampleWord, GrammarPoint } from '@gokan/dataset-schema';
+import type { ConjugationDrillItem, ConjugationForm, FormLabel, GrammarChapter, GrammarConjugationIndex, GrammarContrastIndex, GrammarExample, GrammarExampleWord, GrammarPoint } from '@gokan/dataset-schema';
 import type { GrammarProgress } from '../../models/grammar.model';
 import type { UserProgress } from '../../models/user.model';
 import type { SessionState } from '../../models/state.model';
@@ -23,7 +23,8 @@ import type { QuizState } from './quizReducer';
 import type { ConjugationPair, GrammarBlankPlan, PendingGrammarQuizItem } from './grammarReducer';
 import { coverageOf, statusIndex, type CoverageCounts } from '../../utils/coverage.utils';
 import { firstStepOf, type FirstStep } from '../../utils/firstStep.utils';
-import { hasKanji } from '../../utils/kanji.utils';
+import { hasKanji, isKanaOnly } from '../../utils/kanji.utils';
+import { askedFormOf, diagnosedClassOfDrill, diagnosedClassOfWord, formLabelOfDrill, looksIchidanByShape } from '../../services/exercise/diagnosis';
 import { collectActionableGrammarIds, planGrammarSessionAt, stageCandidates, type GrammarCurriculum } from './grammarStageSelectors';
 
 /** Grammar has no kanji-gated learning step, so 'learn-kanji' never applies here. */
@@ -455,6 +456,13 @@ export async function computeConjugationPlan(point: GrammarPoint, reviewCount: n
     const model = reviewCount < CONSTANTS.srs.grammar.modelPairReviews
         ? selectModelPair(point.id, entry.items, item, reviewCount)
         : undefined;
+    // What a wrong form is named against (issue #359). Without the verb's meaning: the drill
+    // loads no word entry, and a note is not worth a download per card.
+    const asks = askedFormOf(
+        { lemma: item.lemma, lemmaReading: item.lemmaReading, wordClass: diagnosedClassOfDrill(item.wordClass, item.lemma), looksIchidan: !!item.looksIchidan },
+        { written: item.target, reading: item.targetReading, accepted },
+        stemBaseLabel(point, conjugations),
+    );
 
     return {
         // No sentence is involved; 0 keeps the field well-formed for any consumer
@@ -475,6 +483,7 @@ export async function computeConjugationPlan(point: GrammarPoint, reviewCount: n
             gloss: cueFormLabel(entry.formLabel),
             // No word: the form is what is tested, so another form of the right
             // word stays wrong here (大変じゃない for 大変じゃなくて).
+            ...(asks ? { asks } : {}),
         }],
         readOnly: false,
         conjugation: {
@@ -932,10 +941,55 @@ async function inflectionSentencePlan(point: GrammarPoint, progress: UserProgres
     const namesHost = (example: GrammarExample) => !!example.host && example.patternWordIndices.length > 0;
     const plan = await hostedPlan(point, progress, reviewCount, namesHost);
     if (!plan) return null;
-    const drill = (await GrammarService.loadConjugations())[point.id];
+    const conjugations = await GrammarService.loadConjugations();
+    const drill = conjugations[point.id];
     const endings = endingSpellings(drill?.items ?? []);
     const formLabel = drill ? cueFormLabel(drill.formLabel) : undefined;
-    return { ...plan, slots: plan.slots.map(slot => formOnly(slot, endings, formLabel)) };
+    const baseLabel = stemBaseLabel(point, conjugations);
+    return {
+        ...plan,
+        slots: await Promise.all(plan.slots.map(async slot => {
+            const asked = formOnly(slot, endings, formLabel);
+            if (!asked.given) return asked;
+            // The word's own entry, already loaded for its slot: what the verb means, for the note.
+            const vocabId = asked.word?.vocabId;
+            const gloss = vocabId ? hostGlossOf(await VocabularyService.loadVocab(vocabId), asked.given, 'verb', plan.example?.en) : null;
+            const asks = sentenceAskedForm(asked, drill?.items ?? [], baseLabel, gloss);
+            return asks ? { ...asked, asks } : asked;
+        })),
+    };
+}
+
+/**
+ * The form a point is built on without its ending (ずに on the ない-form, たい on the ます-form), as
+ * the rule table labels it: a stacked answer (書かないずに) is named against it.
+ */
+function stemBaseLabel(point: Pick<GrammarPoint, 'builtOn'>, conjugations: GrammarConjugationIndex): FormLabel | undefined {
+    const base = point.builtOn?.base;
+    const stem = Array.isArray(base) ? base.find(b => b.takes === 'stem') : undefined;
+    const form = stem ? conjugations[stem.point]?.form : undefined;
+    return form ? formLabelOfDrill(form) : undefined;
+}
+
+/**
+ * An inflection point's sentence blank as a diagnosis reads it: its given word, the form the
+ * sentence uses, and that form in kana. Whether the verb looks ichidan comes from the drill's own
+ * mark when the drill has the word, else from its kana (a godan verb ending in いる or える).
+ */
+function sentenceAskedForm(slot: AnswerSlot, items: ConjugationDrillItem[], baseLabel: FormLabel | undefined, gloss: string | null) {
+    const word = slot.inflections?.[0]?.word ?? slot.word?.lemma ?? null;
+    const lemma = word?.written[0];
+    const lemmaReading = word?.readings[0];
+    const reading = slot.accept.find(a => isKanaOnly(a));
+    if (!word || !lemma || !lemmaReading || !reading) return undefined;
+    const wordClass = diagnosedClassOfWord(word.classes);
+    const marked = items.some(item => item.lemma === lemma && item.looksIchidan);
+    return askedFormOf(
+        { lemma, lemmaReading, wordClass, looksIchidan: marked || (wordClass !== null && looksIchidanByShape(lemmaReading, wordClass)) },
+        { written: slot.reveal, reading, accepted: slot.accept },
+        baseLabel,
+        gloss,
+    );
 }
 
 /**

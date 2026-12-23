@@ -24,6 +24,9 @@ export type FormTail = 'plain' | 'polite' | 'negative' | 'polite-negative' | 'pa
 
 const TAILS: readonly FormTail[] = ['plain', 'polite', 'negative', 'polite-negative', 'past', 'polite-past', 'past-negative', 'polite-past-negative', 'te'];
 
+/** Whether a label is one of the inflections that can follow a derived form (FormTail). */
+export const isFormTail = (label: string): label is FormTail => TAILS.some(tail => tail === label);
+
 /** Every inflection point's form, as the word it is made of and the form it asks. A Record, so a new form fails to compile until it has its place. */
 const ASKED: Record<ConjugationForm, { kind: FormWordKind; key: FormKey }> = {
     te: { kind: 'verb', key: 'te' },
@@ -374,7 +377,7 @@ function inTense(head: string, rest: string, { past, negative }: Tense): string 
  * ("be born") inflects its "be" ("isn't born", "wasn't born"); its passive and causative-passive
  * have no English worth reading ("is been born"), so they are null and the note names the form only.
  */
-function verbMeaning(verb: string, key: FormKey, tail: FormTail): string | null {
+export function verbMeaning(verb: string, key: FormKey, tail: FormTail): string | null {
     const tense = TENSE[tail];
     const and = tense.and ? ', and' : '';
     const phrase = (head: string, rest: string, t: Tense = tense) => `${inTense(head, rest, t)}${and}`;

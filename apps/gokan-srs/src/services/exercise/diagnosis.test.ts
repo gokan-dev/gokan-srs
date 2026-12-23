@@ -29,6 +29,8 @@ describe('diagnoseForm', () => {
         const found = diagnoseForm(KAKANAI, '書けない');
         expect(found?.cause).toBe('form:potential>negative');
         expect(line(found)).toBe('You wrote the potential form (書[ける]). This asks for the ない-form (書[かない]).');
+        // With what each form says, when the verb's meaning is known.
+        expect(line(diagnoseForm({ ...KAKANAI, gloss: 'write' }, '書けない'))).toBe("You wrote the potential form (書[ける], can write). This asks for the ない-form (書[かない], doesn't write).");
         // In kana too.
         expect(diagnoseForm(KAKANAI, 'かけない')?.cause).toBe('form:potential>negative');
     });
