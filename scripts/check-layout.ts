@@ -1927,7 +1927,8 @@ const STEPS_WITHIN_CARD = `(() => {
  * reference card (issue #361), once a session: when one shows, it is measured, then continued past.
  */
 async function openGrammarSession(tab: Tab, app: string, readyText: string, page: string, width: number): Promise<void> {
-    await tab.goto(`${app}/grammar`, 'Grammar');
+    // A session hides the app's header, so no text is common to both: the document loaded, then either.
+    await tab.goto(`${app}/grammar`, '');
     const text = JSON.stringify(readyText);
     await tab.until(`document.body.innerText.includes(${text}) || document.querySelector('[data-chapter-card]') !== null`, `"${readyText}" or a chapter's reference card on /grammar`, 10000);
     if (await tab.evaluate<boolean>(`document.querySelector('[data-chapter-card]') !== null`)) {
