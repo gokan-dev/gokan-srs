@@ -121,14 +121,17 @@ function reconjugationGrade(input: string, { lead, word, form, tail, registerFre
  *    typo of the word's own meaning.
  * Each step can only improve the grade, except 8, which makes it neutral, and 6,
  * which names a typo of the word that is another register's word as that word.
- * Then a miss on a slot asking one form of one verb (AnswerSlot.asks) is named, when the
- * rule table can tell what was written (diagnosis.ts): the grade stays as it is.
+ * Then a miss or a near miss typed on a slot asking one form of one verb (AnswerSlot.asks) is
+ * named, when the rule table can tell what was written (diagnosis.ts): the grade stays as it is.
  */
 export function gradeSlot(slot: AnswerSlot, input: string, hintLevel: number, cue: ProductionCue): SlotGrade {
     const grade = gradeAnswer(slot, input, hintLevel, cue);
     // A miss typed on a slot asking one form is named when the rule table can tell what it is
-    // (diagnosis.ts). Only after grading, so it never changes the grade.
-    if (grade.result !== 'wrong' || !slot.asks || slot.choices || grade.synonym || grade.sibling) return grade;
+    // (diagnosis.ts), a near miss too: まったない is one key from またない, so typo tolerance calls
+    // it close, yet it is the wrong sound. Only after grading, so it never changes the grade, and
+    // never on a revealed answer, which was read.
+    const missed = grade.result === 'wrong' || grade.result === 'minor_error';
+    if (!missed || hintLevel >= 2 || !slot.asks || slot.choices || grade.synonym || grade.sibling) return grade;
     const diagnosis = diagnoseForm(slot.asks, input);
     return diagnosis ? { ...grade, diagnosis } : grade;
 }

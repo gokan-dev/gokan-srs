@@ -645,7 +645,19 @@ describe('a wrong form named (issue #359)', () => {
         expect(graded).toEqual(gradeExercise(conjugation(bare), ['食べない'], [0]));
     });
 
-    it('names nothing on a right answer, a near miss, a skip or a revealed hint', () => {
+    it('names a near miss that is a form mistake, its grade kept', () => {
+        // One key from まつ's またない, so typo tolerance calls it close: it is still the wrong sound.
+        const matsu = askedFormOf(
+            { lemma: '待つ', lemmaReading: 'まつ', wordClass: 'godan', looksIchidan: false },
+            { written: '待たない', reading: 'またない', accepted: ['待たない', 'またない'] },
+        );
+        const lenient = answerSlot({ accept: ['待たない', 'またない'], leniency: 'lenient', ...(matsu ? { asks: matsu } : {}) });
+        const graded = grade(lenient, 'まったない');
+        expect(graded.result).toBe('minor_error');
+        expect(graded.diagnosis?.cause).toBe('sound:つ:た:ない');
+    });
+
+    it('names nothing on a right answer, a slip it cannot explain, a skip or a revealed hint', () => {
         expect(grade(slot, '書かない').diagnosis).toBeUndefined();
         expect(grade(slot, 'かかなi').diagnosis).toBeUndefined();
         expect(grade(slot, '').diagnosis).toBeUndefined();
