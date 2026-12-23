@@ -1,4 +1,6 @@
 import type { AnswerSlot, SlotGrade } from "../../services/exercise/types";
+import { MixedText } from "../MixedText";
+import { resultTextClass } from "./quizStyles";
 import { SelectableOption } from "../ui/SelectableOption";
 
 interface SlotChoicesProps {
@@ -31,7 +33,7 @@ export function SlotChoices({ slot, value, onPick, grade }: SlotChoicesProps) {
                         disabled={!!grade}
                         className="px-4 py-3 pr-8 min-w-0"
                     >
-                        <span lang="ja" className={`text-lg font-gothic ${wrongPick ? 'text-feedback-incorrect' : 'text-primary'}`}>
+                        <span lang="ja" className={`text-lg font-gothic ${wrongPick ? resultTextClass('wrong') : 'text-primary'}`}>
                             {choice.text}
                         </span>
                     </SelectableOption>
@@ -41,16 +43,22 @@ export function SlotChoices({ slot, value, onPick, grade }: SlotChoicesProps) {
     );
 }
 
-/** Why each wrong option does not fit: the part of a choice card that answers "why was I wrong", shown whatever was picked. */
+/**
+ * Why each wrong option does not fit: the part of a choice card that answers "why was I wrong",
+ * shown whatever was picked. When the right one has a note too (a form choice names every
+ * option's form), it comes first, in the correct colour. A wrapped note hangs under its option's
+ * text, so the options lead the list on every line.
+ */
 export function ChoiceNotes({ slot }: { slot: AnswerSlot }) {
     const notes = (slot.choices ?? []).filter(choice => choice.note);
     if (notes.length === 0) return null;
+    const ordered = [...notes.filter(c => c.text === slot.reveal), ...notes.filter(c => c.text !== slot.reveal)];
     return (
         <ul className="mt-2 space-y-1">
-            {notes.map(choice => (
-                <li key={choice.text} className="text-xs font-gothic text-secondary">
-                    <span lang="ja" className="text-primary">{choice.text}</span>
-                    {' '}{choice.note}
+            {ordered.map(choice => (
+                <li key={choice.text} className="pl-4 -indent-4 text-xs font-sans text-secondary">
+                    <span lang="ja" className={`font-gothic ${choice.text === slot.reveal ? resultTextClass('correct') : 'text-primary'}`}>{choice.text}</span>
+                    {' '}<MixedText text={choice.note ?? ''} />
                 </li>
             ))}
         </ul>

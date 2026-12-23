@@ -1,4 +1,4 @@
-import type { ConjugationDrillItem, GrammarChapter, GrammarContrastIndex, GrammarExample, GrammarExampleWord, GrammarPoint } from '@gokan/dataset-schema';
+import type { ConjugationDrillItem, ConjugationForm, GrammarChapter, GrammarConjugationIndex, GrammarContrastIndex, GrammarExample, GrammarExampleWord, GrammarPoint } from '@gokan/dataset-schema';
 import type { GrammarProgress } from '../../models/grammar.model';
 import type { UserProgress } from '../../models/user.model';
 import type { SessionState } from '../../models/state.model';
@@ -12,6 +12,8 @@ import { indexLearnerVocab, pickMostProductive, scoreGrammarExample, wordRole } 
 import { computeSessionState } from './sessionState';
 import { choiceSlot, endingSpellings, formSpellings, markerInflections, textSlot, wordSlot } from '../../services/exercise/slots';
 import { synonymsOf } from '../../services/exercise/wordRelation';
+import { formChoiceOf, formOptionNote, hostGlossOf, hostVocabIdOf } from '../../services/exercise/formChoice';
+import type { FormChoice } from '../../services/exercise/formChoice';
 import type { MarkerToken } from '../../services/exercise/slots';
 import { inferredWord, toInflectableWord } from '../../utils/inflection.utils';
 import type { InflectableWord } from '../../utils/inflection.utils';
@@ -700,10 +702,12 @@ export async function computeBlankPlan(point: GrammarPoint, progress: UserProgre
     // conjugation drill. Falls through to the cloze path when the dataset has no
     // items, so a partially-built dataset degrades rather than breaking.
     if (point.kind === 'inflection') {
-        // Once the form can be made, it is asked where a sentence needs it.
-        const sentencePlan = reviewCount >= CONSTANTS.srs.grammar.drillReviewsBeforeSentence
-            ? await inflectionSentencePlan(point, progress, reviewCount)
-            : null;
+        // Once the form can be made, it is asked where a sentence needs it: typed, and every
+        // other review picked among the same word in the forms it is confused with.
+        const inSentence = reviewCount >= CONSTANTS.srs.grammar.drillReviewsBeforeSentence;
+        const formPlan = inSentence && reviewCount % 2 === 1 ? await formChoicePlan(point, reviewCount) : null;
+        if (formPlan) return formPlan;
+        const sentencePlan = inSentence ? await inflectionSentencePlan(point, progress, reviewCount) : null;
         if (sentencePlan) return sentencePlan;
         const conjugationPlan = await computeConjugationPlan(point, reviewCount);
         if (conjugationPlan) return conjugationPlan;
@@ -803,8 +807,88 @@ async function choicePlan(point: GrammarPoint, progress: UserProgress | null, re
             blankWordSpans: [span],
             slots: [choiceSlot({ answer, distractors: kept, role: 'core', seed })],
             readOnly: false,
-            choice: true,
+            choice: 'pattern',
         };
+    }
+    return null;
+}
+
+/**
+ * An inflection point's form picked among the same word in the forms a learner confuses it
+ * with (issue #358, services/exercise/formChoice.ts): one of its sentences, curated or mined,
+ * that the rule table reads, rotating on the review count, its form blanked. Every option,
+ * the right one too, says once answered what form it is (its lesson's name) and what it
+ * means. Null when no sentence of the point carries one.
+ */
+async function formChoicePlan(point: GrammarPoint, reviewCount: number): Promise<GrammarBlankPlan | null> {
+    const conjugations = await GrammarService.loadConjugations();
+    const form = conjugations[point.id]?.form;
+    if (!form) return null;
+    const limits = { min: CONSTANTS.srs.grammar.minChoiceDistractors, max: CONSTANTS.srs.grammar.maxChoiceDistractors };
+
+    const mined = await GrammarService.loadMinedExamples(point.id);
+    const pool = [...point.examples, ...(mined ?? [])].flatMap(example => {
+        const choice = formChoiceOf(example, form, limits);
+        return choice ? [{ example, choice }] : [];
+    });
+    if (pool.length === 0) return null;
+    const { example, choice } = pool[hashString(`${point.id}:form:${reviewCount}`) % pool.length];
+
+    const names = await formNames(point, form, conjugations);
+    const gloss = await hostGloss(example, choice, conjugations);
+    const note = (option: typeof choice.answer) => formOptionNote(option, choice.kind, f => names.get(f), gloss);
+    const curatedIndex = point.examples.indexOf(example);
+    return {
+        exampleIndex: curatedIndex !== -1 ? curatedIndex : (mined?.indexOf(example) ?? -1),
+        example,
+        blankWordIndices: [choice.span[0]],
+        blankWordSpans: [choice.span],
+        slots: [choiceSlot({
+            answer: choice.answer.text,
+            answerNote: note(choice.answer),
+            distractors: choice.distractors.map(option => ({ text: option.text, note: note(option) })),
+            role: 'core',
+            seed: `${point.id}:${example.jp}`,
+        })],
+        readOnly: false,
+        choice: 'form',
+    };
+}
+
+/**
+ * Each taught form's name, as its lesson calls it (GrammarPoint.name), by the form: the asked
+ * point's own, then the points that teach the others. Two points teaching one form (the
+ * adverbial い-adjective, at N5 and N4) name it by the earlier one: the lower level, then the id.
+ */
+async function formNames(point: GrammarPoint, form: ConjugationForm, conjugations: Awaited<ReturnType<typeof GrammarService.loadConjugations>>): Promise<Map<ConjugationForm, string>> {
+    const teachers = Object.keys(conjugations).filter(id => id !== point.id);
+    const points = await GrammarService.loadGrammarPoints(teachers);
+    // jlptLevel 5 is N5, the earliest; a point with no level comes last.
+    const earliest = [...points].sort((a, b) => (b.jlptLevel ?? 0) - (a.jlptLevel ?? 0) || a.id.localeCompare(b.id));
+    const names = new Map<ConjugationForm, string>();
+    if (point.name) names.set(form, point.name);
+    for (const teacher of earliest) {
+        const taught = conjugations[teacher.id]?.form;
+        if (taught && teacher.name && !names.has(taught) && taught !== form) names.set(taught, teacher.name);
+    }
+    return names;
+}
+
+/**
+ * What the sentence's host word means, bare ("read", "quiet"), for the options' notes
+ * (hostVocabIdOf, hostGlossOf), in the card's translation's words when it can: the first of its
+ * candidate words that is the lemma's own, the example's link first, then the one the conjugation
+ * index, already loaded, gives the lemma (loaded only when the link is not the lemma's). Null when
+ * none is, and the options are named without it: no word index is searched here, since the header
+ * search's rows are a download of their own. A failed load of a word throws.
+ */
+async function hostGloss(example: GrammarExample, choice: FormChoice, conjugations: GrammarConjugationIndex): Promise<string | null> {
+    const word = hostVocabIdOf(example, choice, conjugations);
+    if (!word || !example.host) return null;
+    if ('gloss' in word) return word.gloss;
+    for (const vocabId of word.vocabIds) {
+        const gloss = hostGlossOf(await VocabularyService.loadVocab(vocabId), example.host.lemma, choice.kind, example.en);
+        if (gloss) return gloss;
     }
     return null;
 }

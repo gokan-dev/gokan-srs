@@ -158,12 +158,18 @@ export function ExerciseCard({ api, onVocabClick }: ExerciseCardProps) {
             );
         }
 
-        case 'grammar-choice': {
+        case 'grammar-choice':
+        case 'form-choice': {
             // A drill's card names its own point (the drill's, not the session's) and moves no mastery.
             const shown = exercise.point ?? point;
             if (!shown) return null;
             const picked = exercise.slots[0]?.choices?.find(c => c.text === api.turn?.answers[0]);
             const contrast = answered ? picked?.contrast : undefined;
+            // One card, its data deciding (never a separate flow): a pattern's translation would
+            // answer the card, so it comes with the feedback; a form choice's options are all the
+            // same word, so the translation says which form is meant, in front of the learner (the
+            // form is never named before answering, since its name would be the answer).
+            const english = exercise.kind === 'form-choice' || answered ? exercise.sentence?.sentence.en[0]?.text : undefined;
             return (
                 <SentenceClozeCard
                     api={api}
@@ -172,12 +178,8 @@ export function ExerciseCard({ api, onVocabClick }: ExerciseCardProps) {
                         <>
                             <GrammarCardHeader point={shown} memoryStrength={exercise.mode === 'drill' ? null : grammarStrength} answered={answered} />
                             {exercise.sentence ? (
-                                // The translation would answer the card: it comes with the feedback.
-                                <SentenceCue
-                                    instruction="Choose what fits the sentence"
-                                    english={answered ? exercise.sentence.sentence.en[0]?.text : undefined}
-                                />
-                            ) : exercise.situation && <SituationCue situation={exercise.situation} />}
+                                <SentenceCue instruction="Choose what fits the sentence" english={english} />
+                            ) : exercise.kind === 'grammar-choice' && exercise.situation && <SituationCue situation={exercise.situation} />}
                         </>
                     )}
                     feedbackExtra={(contrast || shown.usageNote) && (

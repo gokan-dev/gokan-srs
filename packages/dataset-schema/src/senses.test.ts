@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isRareSense, summaryGloss } from './senses';
+import { isRareSense, leadGloss, summaryGloss } from './senses';
 import type { Sense } from './vocabulary';
 
 function sense(glosses: string[], rawTags: string[] = []): Sense {
@@ -26,5 +26,13 @@ describe('summaryGloss', () => {
 
     it('falls back to the rare senses when every sense is rare', () => {
         expect(summaryGloss([sense(['lady'], ['arch'])])).toBe('lady');
+    });
+});
+
+describe('leadGloss', () => {
+    it('is the first common gloss, a rare sense\'s only when every sense is rare, null with none', () => {
+        expect(leadGloss([sense(['emperor'], ['arch']), sense(['to read', 'to recite'])])).toBe('to read');
+        expect(leadGloss([sense(['lady'], ['arch'])])).toBe('lady');
+        expect(leadGloss([])).toBeNull();
     });
 });

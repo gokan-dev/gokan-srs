@@ -19,7 +19,7 @@ import type { SynonymOutcome, WordRelation } from './wordRelation';
 type GrammarRealization = NonNullable<GrammarBlankPlan['realization']>;
 
 /** Every exercise the app serves. A switch over it must name each one, so a new kind fails to compile until it is handled. */
-export type ExerciseKind = 'reading' | 'meaning' | 'production' | 'production-cloze' | 'listening-cloze' | 'grammar-cloze' | 'grammar-choice' | 'conjugation' | 'study';
+export type ExerciseKind = 'reading' | 'meaning' | 'production' | 'production-cloze' | 'listening-cloze' | 'grammar-cloze' | 'grammar-choice' | 'form-choice' | 'conjugation' | 'study';
 
 /** The item an exercise reviews: one direction of a word, or a grammar point. Its SRS entry is what a `review` effect moves. */
 export type HostItem =
@@ -136,7 +136,10 @@ export interface SlotInflection {
 /** One option of a slot answered by picking (AnswerSlot.choices). */
 export interface SlotChoice {
     text: string;
-    /** Why it does not fit, shown once the card is answered. Absent on the right one. */
+    /**
+     * Why it does not fit, shown once the card is answered. On the right one only on a form
+     * choice card, where every option says what form it is and what it means.
+     */
     note?: string;
     /** The grammar point whose marker it is, when it is a wrong one (a contrast drill names what was picked by it). */
     pointId?: string;
@@ -293,6 +296,13 @@ export type Exercise = ExerciseBase & (
      * A drill's contrast-case card has no sentence (`null`): its `situation` is asked instead, the points picked among for it.
      */
     | { kind: 'grammar-choice'; sentence: ClozeSentence | null; situation?: string; point?: DrillPointInfo }
+    /**
+     * An inflection point's sentence, its form picked among the same word in the forms it is
+     * confused with (issue #358, services/exercise/formChoice.ts). The translation is in front of
+     * the learner from the start: 読まない and 読めない both fit most sentences, and only the meaning
+     * says which one is asked. `point`: as on a grammar choice.
+     */
+    | { kind: 'form-choice'; sentence: ClozeSentence; point?: DrillPointInfo }
     | { kind: 'conjugation'; prompt: GrammarConjugationPrompt; point?: DrillPointInfo }
     /** Nothing in the point's examples can be blanked: the sentence is shown to read. */
     | { kind: 'study'; sentence: Sentence }
