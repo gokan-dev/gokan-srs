@@ -151,7 +151,7 @@ export interface StagedSession {
     pauseAfterMix?: boolean;
     /**
      * The chapters whose block has begun this session (issue #361): its reference card continued
-     * past, or a card of the block answered (`withBlockStarted`). A chapter here never opens on its card.
+     * past, or a card of the block answered (`withBlockStarted`, `grammarSession.ts`). A chapter here never opens on its card.
      */
     cardsSeen?: readonly string[];
     /**
@@ -159,24 +159,6 @@ export interface StagedSession {
      * or lesson choice: the lesson right after it leaves out the chapter it has just announced.
      */
     cardJustShown?: string;
-}
-
-/**
- * The session past an answer on `grammarIds` (the reducer's, on Continue): the chapter block each
- * falls in counts as begun, so its reference card, if the card list arrives only now, never opens
- * halfway through it. Recorded rather than read from what is still actionable: a point answered
- * wrong stays actionable (needsRetry), and its block would look untouched.
- */
-export function withBlockStarted<T extends StagedSession>(session: T, grammarIds: readonly string[]): T {
-    const seen = session.cardsSeen ?? [];
-    const begun = (session.blocks ?? []).flatMap(b => (
-        b.chapter && !seen.includes(b.chapter.id) && b.ids.some(id => grammarIds.includes(id)) ? [b.chapter.id] : []
-    ));
-    const unchanged = begun.length === 0 && session.cardJustShown === undefined;
-    if (unchanged) return session;
-    const next: T = { ...session, cardsSeen: [...seen, ...new Set(begun)] };
-    delete next.cardJustShown;
-    return next;
 }
 
 /**
@@ -250,7 +232,7 @@ export function selectGrammarStage(
             upcoming: blocks.slice(i).flatMap(b => (b.chapter && left(b) > 0 ? [{ chapter: b.chapter, cards: left(b) }] : [])),
         };
     }
-    // Only before the block's first answer (withBlockStarted records it): the card list can arrive
+    // Only before the block's first answer (withBlockStarted, in grammarSession.ts, records it): the card list can arrive
     // after a session started, and a card that opens a chapter is never shown halfway through it.
     if (block.chapter && hasCard(block.chapter.id) && !session?.cardsSeen?.includes(block.chapter.id) && left(block) === block.ids.length) {
         return { kind: 'chapter-card', chapter: block.chapter };

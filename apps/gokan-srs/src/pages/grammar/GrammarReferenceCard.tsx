@@ -9,13 +9,18 @@ import { stemChange } from "../../utils/stemEnding.utils";
 import { vocabPath } from "../../utils/navigation.utils";
 
 type Heading = 'h3' | 'h4';
-/** What the card is drawn on: a sideways scroll's edge shadow is covered in that colour. */
+/**
+ * The background the card sits on, which a sideways scroll's edge covers and its focus ring's
+ * offset are drawn in: `surface` inside a session's card (GrammarStage), `background` in the
+ * curriculum (GrammarChapterBrowseScreen). It must match: a wrong one draws a band of the wrong
+ * colour over the table's ends, which check:layout does not see.
+ */
 type Ground = 'background' | 'surface';
 
 /**
  * A chapter's reference card (issue #361): its points side by side, one section each, as the
  * dataset writes them. Shown at the start of the chapter's block in a review and on the
- * chapter's page; `heading` is the level its section titles take there, `ground` what it sits on. A chapter without a card
+ * chapter's page; `heading` is the level its section titles take there, `ground` the background it sits on (see `Ground`). A chapter without a card
  * shows nothing in its place (the caller draws nothing).
  */
 export function GrammarReferenceSections({ card, heading, ground }: { card: GrammarReferenceCards[string]; heading: Heading; ground: Ground }) {
@@ -59,8 +64,9 @@ function capitalized(text: string): string {
 function FormsTable({ section, ground }: { section: GrammarCardFormsSection; ground: Ground }) {
     return (
         // Focusable, so a keyboard reaches the columns the shadow says are hidden (Safari tabs into no scroll box on its own).
+        // The ring stands off the table (an offset in the ground's colour), never touching its first and last glyphs.
         <div
-            className={`max-w-full overflow-x-auto scroll-fade rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${ground === 'surface' ? 'scroll-fade-surface' : ''}`}
+            className={`max-w-full overflow-x-auto scroll-fade rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${ground === 'surface' ? 'scroll-fade-surface focus-visible:ring-offset-surface' : 'focus-visible:ring-offset-background'}`}
             data-scroll-fade
             tabIndex={0}
             role="group"
@@ -150,7 +156,7 @@ function ChooseRows({ section, id }: { section: GrammarCardChooseSection; id: nu
         <ol className="space-y-5">
             {section.rows.map((row, i) => (
                 <li key={`${row.point}-${i}`}>
-                    <p className="font-sans text-sm text-primary"><MixedText text={row.use} /></p>
+                    <p className="mb-1 font-sans text-sm text-primary"><MixedText text={row.use} /></p>
                     <CardSentence jp={row.jp} en={row.en} words={row.words} target={row.target} id={`card-${id}-${i}`} size="text-xl" />
                     <p className="type-support">{row.en}</p>
                 </li>

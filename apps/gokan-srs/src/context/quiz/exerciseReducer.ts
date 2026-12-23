@@ -4,7 +4,7 @@ import type { Exercise, ExerciseGrade } from '../../services/exercise/types';
 import { applyEffects } from '../../services/exercise/effects';
 import type { Effect } from '../../services/exercise/effects';
 import { addToGains } from './sessionGains';
-import { withBlockStarted } from './grammarStageSelectors';
+import { withBlockStarted } from './grammarSession';
 
 /** What serves exercises: the two activities and the contrast drill. Each has at most one exercise on screen. */
 export type ExerciseHost = 'vocab' | 'grammar' | 'drill';

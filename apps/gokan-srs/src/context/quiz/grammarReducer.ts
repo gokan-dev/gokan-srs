@@ -6,7 +6,8 @@ import { GrammarSRSService } from '../../services/grammarSrs.service';
 import type { QuizState, SessionGains } from './quizReducer';
 import type { AnswerSlot, Exercise } from '../../services/exercise/types';
 import { clearedTurn, newTurn, withTurn } from './exerciseReducer';
-import { withBlockStarted, type GrammarSessionBlock, type GrammarStageChapter, type StagedSession } from './grammarStageSelectors';
+import type { GrammarSessionBlock, GrammarStageChapter, StagedSession } from './grammarStageSelectors';
+import { withBlockStarted } from './grammarSession';
 
 /** A dictionary form and one of its forms, solved: the drill's model, the intro card's examples. */
 export type ConjugationPair = Pick<ConjugationDrillItem, 'lemma' | 'lemmaReading' | 'target' | 'targetReading'>;

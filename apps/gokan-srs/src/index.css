@@ -280,7 +280,8 @@ body {
   it hides some (issue #361: a reference card's forms table on a phone). No script: the covers
   scroll with the content (`local`) and hide the shadows (`scroll`) once an edge is reached.
   The covers take the colour the pane sits on: the page by default, a card with
-  `scroll-fade-surface`. check:layout finds the pane by `data-scroll-fade`.
+  `scroll-fade-surface`. It must be the pane's real background (GrammarReferenceCard's `ground`):
+  a wrong one draws a band of the wrong colour over the ends, which check:layout does not see. check:layout finds the pane by `data-scroll-fade`.
 */
 .scroll-fade {
   --scroll-fade-ground: var(--background);

@@ -14,7 +14,6 @@ import {
     selectSettledChapterIds,
     stageCandidates,
     stageChapterOf,
-    withBlockStarted,
     type GrammarCurriculum,
     type StagedSession,
 } from './grammarStageSelectors';
@@ -143,17 +142,6 @@ describe('the stages as the session serves them', () => {
         expect(selectGrammarStage({ blocks }, new Set(['a1']), () => true)?.kind).toBe('mixed');
     });
 
-    it('never opens a block on its card once a card of it was answered, even wrong and still actionable (issue #361)', () => {
-        const hasCard = (id: string) => id === 'c2';
-        // b1 answered wrong: needsRetry keeps it actionable, so the block's actionable count is still whole.
-        const answered = withBlockStarted<StagedSession>({ blocks, pauseAfterMix: false }, ['b1']);
-        expect(answered.cardsSeen).toEqual(['c2']);
-        expect(selectGrammarStage(answered, new Set(['b1', 'b2', 'c1p']), hasCard)).toEqual({ kind: 'chapter', chapter: blocks[1].chapter, position: 1, total: 2 });
-        // A point of the mix begins no chapter, and a session with nothing to record is kept as it is.
-        const mixOnly = { blocks, pauseAfterMix: false };
-        expect(withBlockStarted(mixOnly, ['a1'])).toBe(mixOnly);
-    });
-
     it('names the block on screen when the card list arrives late, and only a block already reached (issue #361)', () => {
         const hasCard = (id: string) => id === 'c2' || id === 'c3';
         const session: StagedSession = { blocks, pauseAfterMix: false };
@@ -168,13 +156,6 @@ describe('the stages as the session serves them', () => {
         expect(chapterOnScreen({ blocks }, new Set(['a1', 'b1']))).toBeNull();
         expect(chapterOnScreen({ blocks, pauseAfterMix: true }, new Set(['b1']))).toBeNull();
         expect(chapterOnScreen(null, new Set(['b1']))).toBeNull();
-    });
-
-    it('ends what a reference card just announced on the next answer (issue #361)', () => {
-        const announced = { blocks, cardsSeen: ['c2'], cardJustShown: 'c2' };
-        const next = withBlockStarted(announced, ['b1']);
-        expect(next.cardJustShown).toBeUndefined();
-        expect(next.cardsSeen).toEqual(['c2']);
     });
 
     it('opens a lesson with its chapter on its first point, unless the chapter\'s card has just announced it (issue #361)', () => {
