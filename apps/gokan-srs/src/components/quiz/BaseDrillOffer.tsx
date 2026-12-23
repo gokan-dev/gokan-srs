@@ -46,7 +46,7 @@ export function BaseDrillOffer({ grammarId, cause, expected }: { grammarId: stri
     return (
         <div className="mt-3 pt-3 border-t border-divider" data-base-drill-offer>
             <p className="text-secondary text-sm font-sans">
-                {`${offer.count} recent misses had this cause: `}
+                {`${offer.count} of your misses had this cause: `}
                 <MixedText text={heading.charAt(0).toLowerCase() + heading.slice(1)} unbroken />
                 {' ('}
                 {offer.expected.map((form, i) => (

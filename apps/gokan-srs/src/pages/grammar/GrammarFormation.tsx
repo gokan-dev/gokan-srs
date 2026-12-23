@@ -18,8 +18,8 @@ import { wordClassLabel } from "../../utils/grammarWordClass.utils";
  * How to form a grammar point (issue #361), what a lesson shows under "How to form it": a
  * conjugation point's steps, one per kind of word, each with its rule and its words (the changed
  * ending underlined), then its note; any other point its plain formation, one line per way to
- * form it. Under either, what it is built on (`builtOn`, issue #360), and the drill of its base. Never `formation`, the template the dataset's
- * build parses. The intro card and the point's page draw the same, each in its own `frame` (its
+ * form it. Under either, what it is built on (`builtOn`, issue #360) and the drill of its base.
+ * Never `formation`, the template the dataset's build parses. The intro card and the point's page draw the same, each in its own `frame` (its
  * heading); a point with nothing to show draws no frame, so no heading stands over nothing.
  */
 export function GrammarFormation({ point, frame, progress = [] }: {
