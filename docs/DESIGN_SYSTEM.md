@@ -56,6 +56,9 @@ Rules that follow from the table:
 
 - Text in `text-accent` is always a link or an action. A plain-text or chip usage of
   accent is a bug: fix the colour, not the rule.
+- The converse holds too: a link is never grey. A `<Link>`, `<NavLink>` or `<a>` whose own
+  colour is `text-secondary` or `text-tertiary` fails check:conventions (`no-grey-link`, rc.26:
+  the same-meaning list's other points were grey links).
 - A link in running text (any `<a>` inside a `<p>`) is also underlined, so it is never
   told apart from the words around it by colour alone (one base rule, `p a`, in
   `index.css`, as in the dictionary, #128; a utility on the link still wins). Rows, cards,
@@ -680,7 +683,7 @@ Defined once, in `components/` or `components/ui/`, never copied:
   of a conjugation point: its `type-meta` label, its rule, its pairs on one wrapping row of the
   same arrow, furigana, the changed endings underlined), In a sentence (no romaji line), then
   under a line "Grammar points with the same meaning" (`type-subsection`, no box: the current
-  point bold, the others grey links, formality in `type-meta` only when it differs) or "How it
+  point bold, the others accent links, formality in `type-meta` only when it differs) or "How it
   differs from similar points". A chapter's reference card, at its block's start in a review or
   under an open chapter in the curriculum, has no box either: each section a `type-subsection`
   title, a forms table (the ending underlined), a sounds column, situations with the target in the

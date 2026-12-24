@@ -41,7 +41,7 @@ export function GrammarSameMeaning({ point, frame }: { point: GrammarPoint; fram
                 <li key={p.id} className="flex flex-wrap items-baseline gap-x-3">
                     {p.id === point.id
                         ? <span className="min-w-0 break-words font-sans text-base text-primary font-semibold" aria-current="true"><MixedText text={patternOf(p)} /></span>
-                        : <Link to={grammarPath(p.id)} className="min-w-0 break-words font-sans text-base text-secondary hover:text-primary transition-colors"><MixedText text={patternOf(p)} /></Link>}
+                        : <Link to={grammarPath(p.id)} className="min-w-0 break-words font-sans text-base text-accent hover:underline"><MixedText text={patternOf(p)} /></Link>}
                     {showFormality && p.formalityLevel && <span className="type-meta shrink-0">{FORMALITY_LABEL[p.formalityLevel]}</span>}
                 </li>
             ))}

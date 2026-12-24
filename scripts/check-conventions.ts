@@ -14,6 +14,7 @@ import { looseIssueReadLines } from './lib/releaseMembers';
 import { agentCiWaitProblems, missedEvents, strandedListenerKeys, workflowEvents } from './lib/workflowYaml';
 import { listItemDropsRole } from './lib/listItemRole';
 import { handDrillLinkLines } from './lib/handDrillLink';
+import { greyLinkLines } from './lib/greyLink';
 import { ENGLISH_TEXT, leadingTextOf } from './lib/leadingText';
 import { markupTextsOn } from './lib/markupText';
 import { leafRules, sharedComponentRestyles } from './lib/pageSheetRules';
@@ -1256,6 +1257,12 @@ function check(files: string[]): Violation[] {
         if (GOKAN_SRS_SOURCE.test(file) && file.endsWith('.tsx') && file !== DRILL_LINK_HOME && !file.endsWith('.test.tsx')) {
             for (const line of handDrillLinkLines(text)) {
                 add({ file, line, rule: 'one-drill-link', message: 'Links to a drill by hand. Use DrillButton (or DrillLink, which asks hasDrill first) from components/DrillLink.tsx, so every way into a drill has one size and one label layout.' });
+            }
+        }
+
+        if (GOKAN_SRS_SOURCE.test(file) && file.endsWith('.tsx') && !file.endsWith('.test.tsx')) {
+            for (const line of greyLinkLines(text)) {
+                add({ file, line, rule: 'no-grey-link', message: 'A link drawn in text-secondary or text-tertiary. A link is accent (text-accent hover:underline): grey reads as metadata, never as something to click (docs/DESIGN_SYSTEM.md section 2).' });
             }
         }
 
