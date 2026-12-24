@@ -18,6 +18,8 @@ export const CONSTANTS = {
         romajiAnswerPlaceholder: "Type in romaji or kana",
         correctAnswerAutoAdvanceDelay: 1800,
         incorrectAnswerRevealDelay: 400,
+        /** What practice outside the SRS leaves alone, said the same way under a chapter's practice links and on the practice page (issue #354). */
+        practiceOnlyNote: "Practice only: nothing you answer here changes your reviews.",
     },
 
     srs: {

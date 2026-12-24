@@ -1,4 +1,5 @@
 import { DrillButton } from "../../components/DrillLink";
+import { CONSTANTS } from "../../commons/constants";
 import { hasDrill } from "../../context/quiz/drillSelectors";
 import type { DrillSet } from "../../models/grammar.model";
 import { useAsyncData } from "../../hooks/useAsyncData";
@@ -32,7 +33,7 @@ export function ChapterPracticeLinks({ chapterId, drill }: { chapterId: string; 
                     </span>
                 )}
             </div>
-            <p className="type-meta mt-1.5">Practice only: your reviews are not changed.</p>
+            <p className="type-meta mt-1.5">{CONSTANTS.quiz.practiceOnlyNote}</p>
         </div>
     );
 }

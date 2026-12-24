@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { CONSTANTS } from "../../commons/constants";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuiz } from "../../context/useQuiz";
 import { drillSummary, loadDrill, runOnPath } from "../../context/quiz/drillSelectors";
@@ -94,7 +95,7 @@ export default function DrillScreen({ kind }: { kind: DrillSet['kind'] }) {
         <Page width="narrow">
             <PageHeader
                 title={<>{practice ? "Practice" : "Drill"}: <MixedText text={drill.title} /></>}
-                subtitle="Practice only: nothing you answer here changes your reviews."
+                subtitle={CONSTANTS.quiz.practiceOnlyNote}
                 parentPath={parentPath}
                 className="mb-6"
             />

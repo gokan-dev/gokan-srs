@@ -4,6 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DrillSet } from '../../models/grammar.model';
+import { CONSTANTS } from '../../commons/constants';
 import { ChapterPracticeLinks } from './ChapterPracticeLinks';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -11,7 +12,7 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 const hasDrill = vi.fn<(set: DrillSet) => Promise<boolean>>();
 vi.mock('../../context/quiz/drillSelectors', () => ({ hasDrill: (set: DrillSet) => hasDrill(set) }));
 
-const NOTE = 'Practice only: your reviews are not changed.';
+const NOTE = CONSTANTS.quiz.practiceOnlyNote;
 
 let root: Root;
 let container: HTMLDivElement;
