@@ -364,13 +364,14 @@ logo (enforced, `no-tracking-wide`); use `type-label` instead. Weights in use: 4
     never accent; the heading names no meaning relation. Absent data, no section. The dictionary's
     kanji and word pages have the same section in word list rows (section 8).
 - **Grammar page** (`pages/grammar/GrammarDetailScreen.tsx`, issue 169): the same two arrangements.
-  - Header: the title, its romaji, the JLPT chip, then the facts row: Formality, Position (the
-    chapter, "Chapter 18, point 3 of 5", a link to it), Kind (construction, inflection,
-    lexical); then the status line or "Learn this grammar point".
+  - Header: a named point's name (serif) with its pattern under it (`secondary`), an unnamed one
+    its pattern (mincho), both through `grammarHeading`; its romaji, the JLPT chip, then the facts
+    row: Formality, Position (the chapter, "Chapter 18, point 3 of 5", a link to it), Kind
+    ("Pattern", "Form of a word" or "Word"); then the status line or "Learn this grammar point".
   - Tabs: Point (in a lesson's order, issue #361: Meaning, the short explanation and "Read the
-    full explanation" in place; How to form it; then the same-meaning points or how it differs,
-    and When to use beside a same-meaning list; 2 examples and "All N examples →", which opens Examples; the id in a folded
-    "Dataset details" at its foot), Examples (`#examples`: the curated examples and the
+    full explanation" in place; How to form it; 2 examples and "All N examples →", which opens
+    Examples; then the same-meaning points (with When to use under them) or how it differs; the
+    id in a folded "Dataset details" at its foot), Examples (`#examples`: the curated examples and the
     corpus's as one searchable list, curated first, 10 at a time, each marked "Curated example"
     or "From the corpus" on its romaji line), Related (`#related`: Similar grammar, Other
     forms), Study (`#study`, a point in study: the compact Your study, one ring; a due point says its
@@ -413,7 +414,8 @@ logo (enforced, `no-tracking-wide`); use `type-label` instead. Weights in use: 4
 - **Practice outside the SRS**: an expanded chapter in the curriculum offers "Practice this
   chapter" first and, where its points share a family, "Drill the related points" beside it (both
   secondary `touch` buttons, wrapping on a phone), with one `type-meta` note under them: "Practice
-  only: your reviews are not changed." The block shows only once one of them is known to have
+  only: nothing you answer here changes your reviews." (`CONSTANTS.quiz.practiceOnlyNote`, the
+  practice page's subtitle too). The block shows only once one of them is known to have
   cards, so the note never stands alone. The practice page is the drill page's frame (title
   "Practice: <chapter>", the same subtitle, "Card 2 of 5"), and its cards have no mastery ring.
 - **Settings**: Account, Storage (only where the browser can keep progress from being
@@ -583,7 +585,9 @@ Defined once, in `components/` or `components/ui/`, never copied:
   answer in `text-feedback-incorrect`, the form asked in primary, neither a link, so neither reads
   as one), and "4 times · last on Dec 19" in `type-meta`. On the card, the mistake is one
   `text-sm` primary line in the feedback note (`MistakeNote`), shown with the revealed answer
-  (never before it: it spells the asked form out), each form it names with its changed ending
+  (never before it: it spells the asked form out); the base-form drill offer, when a cause keeps
+  coming back (`MistakeDrillOffer`), sits under Continue, above a `divider` line, never in the
+  note, since it loads after the feedback and would push the button down; each form it names with its changed ending
   underlined as the card's forms are. A form's name never breaks at its hyphen, whether Japanese (ない-form)
   or English (causative-passive): `MixedText unbroken` keeps a Japanese run and the word a hyphen
   joins to it on one line, and each hyphenated English word.
@@ -899,7 +903,9 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   section's gap and one line ("No word in this dictionary uses this kanji yet."), shown at every
   width, so no words reads as a fact, not a list that failed to show.
 - **Grammar page** (`pages/GrammarPage.svelte`, #257): the app grammar page's sections in its
-  order. Header as before: the title, its romaji, the JLPT and formality chips, the chapter.
+  order, but for two the app's Point tab has and the dictionary leaves out: the points with the
+  same meaning, and How to form it's "Starts from" / "Contains" (not ported yet: a follow-up);
+  When to use is always shown, not only beside a same-meaning list. Header as before: the title, its romaji, the JLPT and formality chips, the chapter.
   **Point** (the short explanation as the lead, the long one in place under it, "Read the full
   explanation"; How to form it (issue #361, no box: each step's label, rule and the conjugation
   table, or the plain formation's lines); When to use; 2 examples, curated

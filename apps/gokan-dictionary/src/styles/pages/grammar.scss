@@ -1,8 +1,8 @@
 // Grammar point page (GrammarPage.svelte) only.
 //
-// The app grammar page's sections in its order: below $bp-detail a row of tabs (Point, Examples,
-// Related), one section at a time (the detail-tabs mixin, client/detailTabs.ts); from it the full
-// page, stacked at the text measure.
+// The app grammar page's sections in its order, less the two docs/DESIGN_SYSTEM.md section 8
+// names: below $bp-detail a row of tabs (Point, Examples, Related), one section at a time (the
+// detail-tabs mixin, client/detailTabs.ts); from it the full page, stacked at the text measure.
 
 @use '../tokens' as *;
 
