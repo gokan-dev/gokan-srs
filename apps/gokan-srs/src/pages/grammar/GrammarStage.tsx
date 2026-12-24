@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import type { FormEvent } from "react";
+import type { FormEvent, ReactNode } from "react";
 import type { GrammarStage, GrammarStageChapter, UpcomingChapter } from "../../context/quiz/grammarStageSelectors";
 import { useResponsive } from "../../context/Responsive/useResponsive";
 import { MixedText } from "../../components/MixedText";
@@ -37,13 +37,7 @@ export function GrammarStageLine({ stage }: { stage: Extract<GrammarStage, { kin
  * A move from one chapter's block to the next is shown only by the stage line.
  */
 export function GrammarStageChange({ upcoming, onContinue }: { upcoming: UpcomingChapter[]; onContinue: () => void }) {
-    const { isMobile } = useResponsive();
-    const buttonRef = useRef<HTMLButtonElement>(null);
-    useEffect(() => { buttonRef.current?.focus(); }, []);
-    const submit = (e: FormEvent) => {
-        e.preventDefault();
-        onContinue();
-    };
+    const { submit, button } = useContinueCard(onContinue);
     return (
         <QuizCardFrame onSubmit={submit}>
             <CardSection>
@@ -66,9 +60,7 @@ export function GrammarStageChange({ upcoming, onContinue }: { upcoming: Upcomin
                     ))}
                 </ol>
             </CardSection>
-            <CardSection>
-                <ContinueButton buttonRef={buttonRef} showEnterKey={!isMobile} />
-            </CardSection>
+            <CardSection>{button}</CardSection>
         </QuizCardFrame>
     );
 }
@@ -79,14 +71,8 @@ export function GrammarStageChange({ upcoming, onContinue }: { upcoming: Upcomin
  * its first point's lesson. Shown once a session, in the session card's frame.
  */
 export function GrammarChapterCard({ chapter, onContinue }: { chapter: GrammarStageChapter; onContinue: () => void }) {
-    const { isMobile } = useResponsive();
-    const buttonRef = useRef<HTMLButtonElement>(null);
+    const { submit, button } = useContinueCard(onContinue);
     const card = useAsyncData('reference-cards', () => GrammarService.loadReferenceCards()).data?.[chapter.id];
-    useEffect(() => { buttonRef.current?.focus({ preventScroll: true }); }, []);
-    const submit = (e: FormEvent) => {
-        e.preventDefault();
-        onContinue();
-    };
     return (
         <QuizCardFrame onSubmit={submit}>
             <div className="mb-10" data-chapter-card>
@@ -95,7 +81,23 @@ export function GrammarChapterCard({ chapter, onContinue }: { chapter: GrammarSt
             </div>
             {card && <GrammarReferenceSections card={card} heading="h3" ground="surface" />}
             <CardDivider />
-            <ContinueButton buttonRef={buttonRef} showEnterKey={!isMobile} />
+            {button}
         </QuizCardFrame>
     );
+}
+
+/**
+ * A pause card's way on, for both pauses above: its Continue, focused once shown without scrolling
+ * (on a phone the focus would otherwise jump the page to the button, past what the card says), and
+ * the form's submit, so Enter continues too. Enter's key is shown only off a phone.
+ */
+function useContinueCard(onContinue: () => void): { submit: (e: FormEvent) => void; button: ReactNode } {
+    const { isMobile } = useResponsive();
+    const buttonRef = useRef<HTMLButtonElement>(null);
+    useEffect(() => { buttonRef.current?.focus({ preventScroll: true }); }, []);
+    const submit = (e: FormEvent) => {
+        e.preventDefault();
+        onContinue();
+    };
+    return { submit, button: <ContinueButton buttonRef={buttonRef} showEnterKey={!isMobile} /> };
 }
