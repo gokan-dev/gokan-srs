@@ -61,3 +61,41 @@ describe('the base forms (dataset checkout)', () => {
         expect(view.drill).toEqual({ grammarId: 'n5-046', name: 'て-form' });
     });
 });
+
+// Every point of the checkout, for what each is built on.
+const allFiles = publishedFiles(import.meta.glob(
+    '../../dataset/compiled/{,text/en/}grammar/{conjugations,points/*}.json',
+    { eager: true, import: 'default' },
+));
+
+describe('what a point is built on, named apart (dataset checkout)', () => {
+    afterEach(() => {
+        vi.unstubAllGlobals();
+        GrammarService.clearCache();
+    });
+    const served = () => vi.stubGlobal('fetch', publishedFetch(allFiles));
+
+    it('puts the kind of word in front of two bases that share a name, and in the drill that names one of them', async () => {
+        served();
+        const view = await loadBuiltOnView(await GrammarService.loadGrammarPoint('n4-097'));
+        expect(view.bases.map(b => [b.point.id, b.name])).toEqual([
+            ['n5-046', 'Verb て-form'],
+            ['n5-017', 'い-adjective て-form'],
+            ['n5-919', 'Verb negative て-form'],
+            ['n5-920', 'い-adjective negative て-form'],
+        ]);
+        expect(view.drill).toEqual({ grammarId: 'n5-046', name: 'verb て-form' });
+    });
+
+    it('never names two of a point\'s bases the same', async () => {
+        served();
+        const ids = Object.keys(allFiles).flatMap(path => /^grammar\/points\/([^/]+)\.json$/.exec(path)?.[1] ?? []);
+        const points = await GrammarService.loadGrammarPoints(ids);
+        const clashes: string[] = [];
+        for (const point of points.filter(p => p.builtOn)) {
+            const names = (await loadBuiltOnView(point)).bases.map(b => b.name);
+            if (new Set(names).size !== names.length) clashes.push(`${point.id}: ${names.join(', ')}`);
+        }
+        expect(clashes).toEqual([]);
+    });
+});

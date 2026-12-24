@@ -2,9 +2,10 @@
 // Base forms tab lists it, what a point is built on as How to form it shows it, and the base a point
 // is built on at its root. The rules are pure, in
 // utils/grammarBase.utils.ts; this file only loads what they read.
-import { grammarHeading, type GrammarBuiltOn, type GrammarPoint, type GrammarStepPair } from '@gokan/dataset-schema';
+import { grammarHeading, type GrammarBuiltOn, type GrammarPoint, type GrammarStepPair, type GrammarWordClass } from '@gokan/dataset-schema';
 import { GrammarService } from './grammar.service';
 import { baseFormIds, baseFormName, baseFormTitle, baseRefsOf, partsOf, rootBaseOf, stemEndingOf } from '../utils/grammarBase.utils';
+import { withWordClass } from '../utils/grammarWordClass.utils';
 
 /** One base form as a row names it: its name and a godan verb made into it (書く → 書かない, its first godan step pair). */
 export interface BaseFormRow {
@@ -71,7 +72,9 @@ export interface BuiltOnView {
 /**
  * What a point is built on, loaded: its bases (a conjugation point by its form's name, "Causative
  * form", another by its heading), with " without る" when the stem is taken; its parts; and the first
- * base that has a drill.
+ * base that has a drill. Two bases that would show the same name (the verb and the い-adjective
+ * て-form) each carry the kind of word they are made from ("Verb て-form"), and so does the drill's
+ * name when its base's does; a name the list holds once stays as it is.
  */
 export async function loadBuiltOnView(point: Pick<GrammarPoint, 'builtOn'>): Promise<BuiltOnView> {
     const refs = baseRefsOf(point.builtOn);
@@ -80,16 +83,27 @@ export async function loadBuiltOnView(point: Pick<GrammarPoint, 'builtOn'>): Pro
         GrammarService.loadGrammarPoints(refs.map(r => r.point)),
         GrammarService.loadGrammarPoints(partsOf(point.builtOn)),
     ]);
-    const bases = await Promise.all(basePoints.map(async base => {
+    const named = await Promise.all(basePoints.map(async base => {
         const names = await baseFormNamesOf(base);
         const takes = refs.find(r => r.point === base.id)?.takes;
         const form = conjugations[base.id]?.items[0]?.target;
         return { point: base, names, name: conjugations[base.id] ? names.title : grammarHeading(base).title, without: takes === 'stem' && form ? stemEndingOf(form) : null };
     }));
+    const shared = new Set(named.map(b => b.name).filter((name, i, all) => all.indexOf(name) !== i));
+    const bases = named.map(b => {
+        if (!shared.has(b.name)) return b;
+        const classes = wordClassesOf(b.point, conjugations[b.point.id]?.items);
+        return { ...b, name: withWordClass(b.name, classes, false), names: { ...b.names, name: withWordClass(b.names.name, classes, true) } };
+    });
     const drilled = bases.find(b => (conjugations[b.point.id]?.items.length ?? 0) > 0);
     return {
         bases: bases.map(({ point: base, name, without }) => ({ point: base, name, without })),
         parts,
         drill: drilled ? { grammarId: drilled.point.id, name: drilled.names.name } : null,
     };
+}
+
+/** The kinds of word a point's form is made from: its drill items', else its steps'. */
+function wordClassesOf(point: Pick<GrammarPoint, 'steps'>, items: readonly { wordClass: GrammarWordClass }[] | undefined): GrammarWordClass[] {
+    return items && items.length > 0 ? items.map(i => i.wordClass) : (point.steps ?? []).map(s => s.kind);
 }

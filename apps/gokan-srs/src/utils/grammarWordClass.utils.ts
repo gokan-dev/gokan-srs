@@ -19,6 +19,33 @@ export function wordClassLabel(wordClass: GrammarWordClass, plural = false): str
     return plural ? label.many : label.one;
 }
 
+const VERB_CLASSES: ReadonlySet<GrammarWordClass> = new Set(['godan', 'ichidan', 'irregular']);
+
+/**
+ * The kind of word a form is made from, named once: a single kind by its name ("い-adjective"),
+ * verbs of any kind together as "Verb"; null for no kind or a mix of verbs and adjectives.
+ */
+export function formWordClassLabel(classes: readonly GrammarWordClass[]): string | null {
+    const kinds = [...new Set(classes)];
+    if (kinds.length === 1 && kinds[0]) return wordClassLabel(kinds[0]);
+    return kinds.length > 0 && kinds.every(k => VERB_CLASSES.has(k)) ? 'Verb' : null;
+}
+
+/**
+ * A form's name with the kind of word it is made from in front, to tell apart two forms that share
+ * a name (the verb て-form and the い-adjective て-form, issue #360): "Verb て-form" as a heading,
+ * "verb て-form" inside a sentence. The name as it was when the kinds name none.
+ */
+export function withWordClass(name: string, classes: readonly GrammarWordClass[], inSentence: boolean): string {
+    const label = formWordClassLabel(classes);
+    if (!label) return name;
+    const lead = inSentence ? lowerFirst(label) : label;
+    return `${lead} ${lowerFirst(name)}`;
+}
+
+/** An English word's first letter lower-cased ("Casual past" to "casual past"); kana and acronyms kept. */
+const lowerFirst = (text: string) => /^[A-Z][a-z]/.test(text) ? text.charAt(0).toLowerCase() + text.slice(1) : text;
+
 /**
  * A godan verb that looks ichidan (帰る, 知る), named as a base-form drill names it once answered
  * (issue #360): "Godan verb · looks ichidan", the second word the ichidan class's own.
