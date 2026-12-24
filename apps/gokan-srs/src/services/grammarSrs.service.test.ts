@@ -3,7 +3,7 @@ import { GrammarSRSService } from './grammarSrs.service';
 import { GrammarService } from './grammar.service';
 import { CONSTANTS } from '../commons/constants';
 import type { GrammarProgress } from '../models/grammar.model';
-import { grammarProgress, srsEntry } from '../test/fixtures';
+import { grammarMistakeRecord, grammarProgress, srsEntry, userProgress, vocabProgress } from '../test/fixtures';
 import type { GrammarConjugationIndex, GrammarKindIndex, GrammarTeachingOrder } from '@gokan/dataset-schema';
 import { englishFiles, publishedFiles } from '../test/datasetFiles';
 
@@ -15,6 +15,20 @@ const makeProgress = (overrides: Partial<GrammarProgress> = {}): GrammarProgress
 
 afterEach(() => {
     vi.restoreAllMocks();
+});
+
+describe('GrammarSRSService.resetProgress', () => {
+    it('clears the grammar queue and the mistakes its cards named, and keeps the rest', () => {
+        const progress = userProgress({
+            grammarQueue: [makeProgress({ grammarId: 'n5-040' })],
+            grammarMistakes: [grammarMistakeRecord({ date: 100 })],
+            learningQueue: [vocabProgress({ vocabId: 'v-1' })],
+        });
+        const reset = GrammarSRSService.resetProgress(progress);
+        expect(reset.grammarQueue).toEqual([]);
+        expect(reset.grammarMistakes).toEqual([]);
+        expect(reset.learningQueue.map(v => v.vocabId)).toEqual(['v-1']);
+    });
 });
 
 describe('GrammarSRSService.applyGrammarIntroChoice', () => {

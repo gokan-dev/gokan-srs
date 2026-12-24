@@ -7,6 +7,7 @@ import type { Vocabulary } from '@gokan/dataset-schema';
 import { StorageService } from '../../services/storage.service';
 import { VocabularyService, VocabNotFoundError } from '../../services/vocabulary.service';
 import { SRSService } from '../../services/srs.service';
+import { GrammarSRSService } from '../../services/grammarSrs.service';
 import { isVocabDue } from '../../services/scheduling';
 import { vocabExercise } from '../../services/exercise/builders';
 import { refineMeaningWithAi } from '../../services/exercise/aiRefine';
@@ -417,7 +418,8 @@ export function useQuizOrchestration(state: QuizState, dispatch: Dispatch<QuizAc
         },
 
         /**
-         * Wipes grammar progress only, keeping vocab, kanji and settings.
+         * Wipes grammar progress only (GrammarSRSService.resetProgress: the queue and the
+         * mistakes its cards named), keeping vocab, kanji and settings.
          *
          * Exists because the old teaching order was alphabetical and anyone who
          * started before the curriculum landed has a queue built on it; there is
@@ -427,7 +429,8 @@ export function useQuizOrchestration(state: QuizState, dispatch: Dispatch<QuizAc
          *
          * The Drive push is AUTHORITATIVE and awaited. Both matter:
          *
-         * - Authoritative, because mergeGrammarQueues is a pure union by id.
+         * - Authoritative, because mergeGrammarQueues is a pure union by id, and
+         *   mergeGrammarMistakes a union by record.
          *   A normal upload fetches the remote copy and merges it, so every entry
          *   just deleted comes straight back and the reset silently undoes
          *   itself. This is the only place in the app that needs to express a
@@ -437,7 +440,7 @@ export function useQuizOrchestration(state: QuizState, dispatch: Dispatch<QuizAc
          */
         async resetGrammarProgress() {
             if (!state.progress) return;
-            const progress = { ...state.progress, grammarQueue: [] };
+            const progress = GrammarSRSService.resetProgress(state.progress);
 
             void StorageService.saveProgress(progress);
             dispatch({ type: 'GRAMMAR_RESET_PROGRESS', payload: { progress } });
