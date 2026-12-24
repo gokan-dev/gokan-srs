@@ -5,15 +5,15 @@ import {
     cueFormLabel,
     selectCurrentGrammarProgress,
     selectNextGrammarSessionPreview,
-    selectSolvedPairs,
     computeConjugationPlan,
-    collectActionableGrammarIds,
     selectGrammarSessionStats,
     selectChapterEndFocusIds,
     selectNewlyCompletedChapterIds,
     computeGrammarChapterProgress,
     describeHubChapter,
+    choiceDistractors,
 } from './grammarSelectors';
+import { collectActionableGrammarIds } from './grammarStageSelectors';
 import type { QuizState } from './quizReducer';
 import type { UserProgress } from '../../models/user.model';
 import type { GrammarChapter, GrammarContrastIndex, GrammarExample, GrammarPoint, GrammarVariantGroupIndex, Vocabulary } from '@gokan/dataset-schema';
@@ -1281,7 +1281,7 @@ describe('selectNextGrammarSessionPreview', () => {
         const progress = makeProgress({
             grammarQueue: [
                 grammarProgress({ grammarId: 'retry-1', needsRetry: true, totalReviews: 1 }),
-                grammarProgress({ grammarId: 'new-1', totalReviews: 0 }),
+                grammarProgress({ grammarId: 'new-1', totalReviews: 0, entry: { ...DEFAULT_GRAMMAR_PROGRESS.entry, dueDate: past } }),
                 grammarProgress({ grammarId: 'review-1', totalReviews: 1, entry: { ...DEFAULT_GRAMMAR_PROGRESS.entry, dueDate: past } }),
                 grammarProgress({ grammarId: 'graduated-1', stage: 'graduated', totalReviews: 5 }),
             ],
@@ -1468,12 +1468,6 @@ describe('computeConjugationPlan / computeBlankPlan for inflection points', () =
 
         const later = await computeConjugationPlan(tePoint, CONSTANTS.srs.grammar.modelPairReviews);
         expect(later!.conjugation!.model).toBeUndefined();
-    });
-
-    it('picks solved pairs for the intro card, one per word class first', () => {
-        const items = [...conjugations['n5-046'].items];
-        expect(selectSolvedPairs(items, 2).map(p => p.lemma)).toEqual(['飲む', 'する']);
-        expect(selectSolvedPairs(items, 3).map(p => p.lemma)).toEqual(['飲む', 'する', '書く']);
     });
 
     it('picks deterministically for a turn, and cycles across reviews', async () => {
@@ -2311,6 +2305,71 @@ describe('an inflection point asked inside a sentence (issue #236)', () => {
         expect(gradePlan(plan, ['読む']).overall).toBe('wrong');
     });
 
+    it('names a wrong form in the sentence, with what the verb means when its word is linked (issue 359)', async () => {
+        const linked = { ...sentence, words: sentence.words.map(w => (w.surface === '読みました' ? { ...w, vocabId: 'v-yomu', reading: 'よみました' } : w)) };
+        vi.spyOn(GrammarService, 'loadMinedExamples').mockResolvedValue([linked]);
+        vi.spyOn(VocabularyService, 'loadVocab').mockResolvedValue(makeVocab({
+            id: 'v-yomu', writtenForm: { kanji: '読む', alternatives: [], containedKanji: ['読'] }, reading: { primary: 'よむ', alternatives: [] },
+            senses: [{ pos: ['v5m'], glosses: ['to read'], misc: { rawTags: [] }, related: { compounds: [] } }],
+        }));
+        const plan = (await computeBlankPlan(point, null, drillReviewsBeforeSentence))!;
+        expect(plan.slots[0].asks).toMatchObject({ lemma: '読む', lemmaReading: 'よむ', wordClass: 'godan', target: '読みました', targetReading: 'よみました', gloss: 'read' });
+        const graded = gradePlan(plan, ['読めました']);
+        expect(graded.overall).toBe('wrong');
+        expect(graded.slots[0].diagnosis?.cause).toBe('form:potential>polite-past');
+    });
+
+    it('names a wrong form when the host is linked to no entry, its word read off the sentence (issue 359)', async () => {
+        vi.spyOn(GrammarService, 'loadMinedExamples').mockResolvedValue([sentence]);
+        const plan = (await computeBlankPlan(point, null, drillReviewsBeforeSentence))!;
+        expect(plan.slots[0].asks).toMatchObject({ lemma: '読む', lemmaReading: 'よむ', wordClass: 'godan', target: '読みました', targetReading: 'よみました' });
+        expect(gradePlan(plan, ['読めました']).slots[0].diagnosis?.cause).toBe('form:potential>polite-past');
+        expect(gradePlan(plan, ['よめました']).slots[0].diagnosis?.cause).toBe('form:potential>polite-past');
+    });
+
+    it('names a godan verb that looks ichidan when its host is linked to no entry (知る, issue 359)', async () => {
+        const shiru: GrammarExample = {
+            jp: 'その話を知りました。', romaji: '', en: 'I learned of that story.',
+            patternWordIndices: [3],
+            host: { wordIndices: [3], lemma: '知る', reading: 'しりました' },
+            words: [
+                { surface: 'その', vocabId: null },
+                { surface: '話', vocabId: null },
+                { surface: 'を', vocabId: null },
+                { surface: '知りました', vocabId: null, baseForm: '知る' },
+                { surface: '。', vocabId: null },
+            ],
+        };
+        vi.spyOn(GrammarService, 'loadMinedExamples').mockResolvedValue([shiru]);
+        const plan = (await computeBlankPlan(point, null, drillReviewsBeforeSentence))!;
+        expect(plan.slots[0].asks).toMatchObject({ lemma: '知る', lemmaReading: 'しる', looksIchidan: true });
+        expect(gradePlan(plan, ['知ました']).slots[0].diagnosis?.cause).toBe('class:looks-ichidan');
+    });
+
+    it('names what the verb means when its link is another entry, as the form choice does (話せる for 話す, issue 359)', async () => {
+        vi.spyOn(GrammarService, 'loadConjugations').mockResolvedValue({
+            ...conjugations,
+            'n5-906': { form: 'plain-negative' as const, formLabel: 'plain negative (ない)', items: [{ vocabId: 'v-hanasu', lemma: '話す', lemmaReading: 'はなす', target: '話さない', targetReading: 'はなさない', wordClass: 'godan' as const }] },
+        });
+        const hanasu: GrammarExample = {
+            jp: '先生と話しました。', romaji: '', en: 'I spoke with the teacher.',
+            patternWordIndices: [2],
+            host: { wordIndices: [2], lemma: '話す', reading: 'はなしました' },
+            words: [
+                { surface: '先生', vocabId: null },
+                { surface: 'と', vocabId: null },
+                { surface: '話しました', vocabId: 'v-hanaseru', reading: 'はなしました', baseForm: '話す' },
+                { surface: '。', vocabId: null },
+            ],
+        };
+        vi.spyOn(GrammarService, 'loadMinedExamples').mockResolvedValue([hanasu]);
+        vi.spyOn(VocabularyService, 'loadVocab').mockImplementation(id => Promise.resolve(id === 'v-hanasu'
+            ? makeVocab({ id, writtenForm: { kanji: '話す', alternatives: [], containedKanji: ['話'] }, reading: { primary: 'はなす', alternatives: [] }, senses: [{ pos: ['v5s'], glosses: ['to speak'], misc: { rawTags: [] }, related: { compounds: [] } }] })
+            : makeVocab({ id, writtenForm: { kanji: '話せる', alternatives: [], containedKanji: ['話'] }, reading: { primary: 'はなせる', alternatives: [] }, senses: [{ pos: ['v1'], glosses: ['to be able to speak'], misc: { rawTags: [] }, related: { compounds: [] } }] })));
+        const plan = (await computeBlankPlan(point, null, drillReviewsBeforeSentence))!;
+        expect(plan.slots[0].asks).toMatchObject({ lemma: '話す', gloss: 'speak' });
+    });
+
     it('grades another form wrong when the word is one the dataset links, too', async () => {
         const linked = { ...sentence, words: sentence.words.map(w => (w.surface === '読みました' ? { ...w, vocabId: 'v-yomu', reading: 'よみました' } : w)) };
         vi.spyOn(GrammarService, 'loadMinedExamples').mockResolvedValue([linked]);
@@ -2374,6 +2433,159 @@ describe('an inflection point asked inside a sentence (issue #236)', () => {
     });
 });
 
+describe('an inflection point picked among its own forms (issue #358)', () => {
+    const point: GrammarPoint = {
+        id: 'n5-902',
+        title: '{verb} ました',
+        name: 'Polite past',
+        jlptLevel: 5,
+        kind: 'inflection' as const,
+        shortExplanation: '', longExplanation: '', formation: '',
+        examples: [],
+    };
+    const item = { vocabId: 'v1', lemma: '飲む', lemmaReading: 'のむ', target: '飲みました', targetReading: 'のみました', wordClass: 'godan' as const };
+    const sentence: GrammarExample = {
+        jp: '昨日、本を読みました。', romaji: '', en: 'I read a book yesterday.',
+        patternWordIndices: [4],
+        host: { wordIndices: [4], lemma: '読む', reading: 'よみました' },
+        words: [
+            { surface: '昨日', vocabId: null },
+            { surface: '、', vocabId: null },
+            { surface: '本', vocabId: null },
+            { surface: 'を', vocabId: null },
+            { surface: '読みました', vocabId: 'v-yomu', reading: 'よみました', baseForm: '読む' },
+            { surface: '。', vocabId: null },
+        ],
+    };
+    const { drillReviewsBeforeSentence } = CONSTANTS.srs.grammar;
+
+    beforeEach(() => {
+        vi.spyOn(GrammarService, 'loadConjugations').mockResolvedValue({
+            'n5-902': { form: 'masu-past', formLabel: 'polite past', items: [item] },
+            'n5-901': { form: 'masu', formLabel: 'polite', items: [item] },
+        });
+        vi.spyOn(GrammarService, 'loadGrammarPoints').mockResolvedValue([{ ...point, id: 'n5-901', name: 'Polite form (ます-form)' }]);
+        vi.spyOn(GrammarService, 'loadMinedExamples').mockResolvedValue([sentence]);
+        vi.spyOn(VocabularyService, 'loadVocab').mockResolvedValue(makeVocab({
+            id: 'v-yomu', writtenForm: { kanji: '読む', alternatives: [], containedKanji: ['読'] }, reading: { primary: 'よむ', alternatives: [] },
+            senses: [{ pos: ['v5m'], glosses: ['to read'], misc: { rawTags: [] }, related: { compounds: [] } }],
+        }));
+    });
+
+    it('asks every other sentence review, the same verb in the forms it is confused with', async () => {
+        const typed = (await computeBlankPlan(point, null, drillReviewsBeforeSentence))!;
+        expect(typed.choice).toBeUndefined();
+        const plan = (await computeBlankPlan(point, null, drillReviewsBeforeSentence + 1))!;
+        expect(plan.choice).toBe('form');
+        expect(plan.blankWordSpans).toEqual([[4]]);
+        expect(plan.slots[0].choices?.map(c => c.text).sort()).toEqual(['読みます', '読みません', '読みませんでした', '読みました'].sort());
+        expect(gradePlan(plan, ['読みました']).overall).toBe('correct');
+        expect(gradePlan(plan, ['読みます']).overall).toBe('wrong');
+    });
+
+    it('names every option\'s form as its lesson does, with what it means', async () => {
+        const plan = (await computeBlankPlan(point, null, drillReviewsBeforeSentence + 1))!;
+        const notes = Object.fromEntries((plan.slots[0].choices ?? []).map(c => [c.text, c.note]));
+        expect(notes['読みました']).toBe('Polite past: read');
+        expect(notes['読みます']).toBe('Polite form (ます-form): reads');
+        expect(notes['読みません']).toBe("Polite negative: doesn't read");
+        expect(notes['読みませんでした']).toBe("Polite past negative: didn't read");
+    });
+
+    it('is a form choice card, its translation in front of the learner', async () => {
+        const plan = (await computeBlankPlan(point, null, drillReviewsBeforeSentence + 1))!;
+        const exercise = grammarExercise(point, plan);
+        expect(exercise.kind).toBe('form-choice');
+        expect(exercise.cue.sentence).toBe('I read a book yesterday.');
+    });
+
+    it('stays on the typed sentence when no sentence carries one', async () => {
+        vi.spyOn(GrammarService, 'loadMinedExamples').mockResolvedValue([{ ...sentence, host: { ...sentence.host!, lemma: '詠む' } }]);
+        const plan = (await computeBlankPlan(point, null, drillReviewsBeforeSentence + 1))!;
+        expect(plan.choice).toBeUndefined();
+    });
+
+    it('fails loudly when the host word the example links does not load', async () => {
+        vi.spyOn(VocabularyService, 'loadVocab').mockRejectedValue(new Error('network error'));
+        await expect(computeBlankPlan(point, null, drillReviewsBeforeSentence + 1)).rejects.toThrow('network error');
+    });
+
+    it('gives an unlinked host the meaning of the word the conjugation index names for its lemma', async () => {
+        const unlinked = { ...sentence, words: sentence.words.map((w, i) => (i === 4 ? { surface: '読みました', vocabId: null } : w)) };
+        vi.spyOn(GrammarService, 'loadMinedExamples').mockResolvedValue([unlinked]);
+        // Another point's drill item names 読む: the card's own items need not.
+        vi.spyOn(GrammarService, 'loadConjugations').mockResolvedValue({
+            'n5-902': { form: 'masu-past', formLabel: 'polite past', items: [item] },
+            'n5-901': { form: 'masu', formLabel: 'polite', items: [{ ...item, vocabId: 'v-yomu', lemma: '読む', lemmaReading: 'よむ' }] },
+        });
+        const loadVocab = vi.spyOn(VocabularyService, 'loadVocab');
+        const plan = (await computeBlankPlan(point, null, drillReviewsBeforeSentence + 1))!;
+        expect(plan.choice).toBe('form');
+        expect(loadVocab).toHaveBeenCalledWith('v-yomu');
+        expect(plan.slots[0].choices?.find(c => c.text === '読みました')?.note).toBe('Polite past: read');
+    });
+
+    it('reads the linked word when it is the lemma\'s own, never loading the index\'s other word for it', async () => {
+        vi.spyOn(GrammarService, 'loadConjugations').mockResolvedValue({
+            'n5-902': { form: 'masu-past', formLabel: 'polite past', items: [item] },
+            'n5-901': { form: 'masu', formLabel: 'polite', items: [{ ...item, vocabId: 'v-yomu-other', lemma: '読む', lemmaReading: 'よむ' }] },
+        });
+        const loadVocab = vi.spyOn(VocabularyService, 'loadVocab');
+        const plan = (await computeBlankPlan(point, null, drillReviewsBeforeSentence + 1))!;
+        expect(loadVocab).toHaveBeenCalledWith('v-yomu');
+        expect(loadVocab).not.toHaveBeenCalledWith('v-yomu-other');
+        expect(plan.slots[0].choices?.find(c => c.text === '読みました')?.note).toBe('Polite past: read');
+    });
+
+    it('names an unlinked host\'s options without a meaning when the conjugation index does not name its lemma, loading no word for it', async () => {
+        const unlinked = { ...sentence, words: sentence.words.map((w, i) => (i === 4 ? { surface: '読みました', vocabId: null } : w)) };
+        vi.spyOn(GrammarService, 'loadMinedExamples').mockResolvedValue([unlinked]);
+        const loadVocab = vi.spyOn(VocabularyService, 'loadVocab');
+        const plan = (await computeBlankPlan(point, null, drillReviewsBeforeSentence + 1))!;
+        expect(plan.choice).toBe('form');
+        expect(loadVocab).not.toHaveBeenCalled();
+        expect(plan.slots[0].choices?.find(c => c.text === '読みました')?.note).toBe('Polite past');
+    });
+
+    it('gives no meaning where it would mislead: a する joined to its noun, a て-form before いる', async () => {
+        const words = (surfaces: string[]) => surfaces.map(surface => ({ surface, vocabId: null }));
+        const fanatical: GrammarExample = {
+            jp: '彼らは信仰に熱狂している。', romaji: '', en: 'They are fanatical in their beliefs.',
+            patternWordIndices: [5, 6], host: { wordIndices: [5, 6], lemma: 'する', reading: 'して' },
+            words: words(['彼ら', 'は', '信仰', 'に', '熱狂', 'し', 'て', 'いる', '。']),
+        };
+        const reading: GrammarExample = {
+            jp: '本を読んでいる。', romaji: '', en: 'I am reading a book.',
+            patternWordIndices: [2, 3], host: { wordIndices: [2, 3], lemma: '読む', reading: 'よんで' },
+            words: [...words(['本', 'を']), { surface: '読ん', vocabId: 'v-yomu' }, ...words(['で', 'いる', '。'])],
+        };
+        const tePoint: GrammarPoint = { ...point, id: 'n5-046', name: 'て-form' };
+        vi.spyOn(GrammarService, 'loadConjugations').mockResolvedValue({ 'n5-046': { form: 'te', formLabel: 'te-form', items: [item] } });
+        for (const example of [fanatical, reading]) {
+            vi.spyOn(GrammarService, 'loadMinedExamples').mockResolvedValue([example]);
+            const plan = (await computeBlankPlan(tePoint, null, drillReviewsBeforeSentence + 1))!;
+            expect(plan.choice).toBe('form');
+            const notes = (plan.slots[0].choices ?? []).map(c => c.note ?? '');
+            expect(notes.length).toBeGreaterThan(0);
+            for (const note of notes) expect(note).not.toMatch(/\bdo(es)?\b|reads, and|:/);
+        }
+    });
+
+    it('names a form two lessons teach by the lower level, whatever their ids', async () => {
+        vi.spyOn(GrammarService, 'loadConjugations').mockResolvedValue({
+            'n5-902': { form: 'masu-past', formLabel: 'polite past', items: [item] },
+            'a-polite': { form: 'masu', formLabel: 'polite', items: [item] },
+            'b-polite': { form: 'masu', formLabel: 'polite', items: [item] },
+        });
+        vi.spyOn(GrammarService, 'loadGrammarPoints').mockResolvedValue([
+            { ...point, id: 'b-polite', name: 'Polite form, again', jlptLevel: 4 },
+            { ...point, id: 'a-polite', name: 'Polite form (ます-form)', jlptLevel: 5 },
+        ]);
+        const plan = (await computeBlankPlan(point, null, drillReviewsBeforeSentence + 1))!;
+        expect(plan.slots[0].choices?.find(c => c.text === '読みます')?.note).toBe('Polite form (ます-form): reads');
+    });
+});
+
 describe('formSpellings', () => {
     const item = (target: string, alternatives: string[]) => ({ vocabId: 'v', lemma: '', lemmaReading: '', target, targetReading: '', alternatives, wordClass: 'godan' as const });
     const hanasu: InflectableWord = { written: ['話す'], readings: ['はなす'], classes: ['godan'] };
@@ -2419,8 +2631,8 @@ describe('a point picked among the forms it is confused with (issue #238)', () =
             }],
         });
     }
-    const sibling = (id: string, marker: string, formation: string): GrammarPoint => makeGrammarPoint({
-        id, title: `～${marker}`, formation,
+    const sibling = (id: string, marker: string, plainFormation: string): GrammarPoint => makeGrammarPoint({
+        id, title: `～${marker}`, formation: `${plainFormation} (template)`, plainFormation,
         examples: [{
             jp: `雨${marker}行く。`, romaji: '', en: '', patternWordIndices: [1],
             words: [{ surface: '雨', vocabId: null }, { surface: marker, vocabId: null }, { surface: '行く', vocabId: null }, { surface: '。', vocabId: null }],
@@ -2454,7 +2666,7 @@ describe('a point picked among the forms it is confused with (issue #238)', () =
 
     it('offers the marker among the siblings the sentence rules out, each saying what it attaches to', async () => {
         const plan = (await computeBlankPlan(point(['n1-101', 'n1-102']), introduced('n1-101', 'n1-102'), 1))!;
-        expect(plan.choice).toBe(true);
+        expect(plan.choice).toBe('pattern');
         expect(plan.blankWordSpans).toEqual([[3]]);
         const [slot] = plan.slots;
         expect(slot.choices?.map(c => c.text).sort()).toEqual(['であれ', 'と', 'にしろ']);
@@ -2485,7 +2697,7 @@ describe('a point picked among the forms it is confused with (issue #238)', () =
         const progress = introduced('n1-101', 'n1-102');
         expect((await computeBlankPlan(point(['n1-101', 'n1-102']), progress, 0))!.choice).toBeUndefined();
         expect((await computeBlankPlan(point(['n1-101', 'n1-102']), progress, 2))!.choice).toBeUndefined();
-        expect((await computeBlankPlan(point(['n1-101', 'n1-102']), progress, 3))!.choice).toBe(true);
+        expect((await computeBlankPlan(point(['n1-101', 'n1-102']), progress, 3))!.choice).toBe('pattern');
     });
 
     it('keeps the options in the same order when the turn is computed again', async () => {
@@ -2498,5 +2710,59 @@ describe('a point picked among the forms it is confused with (issue #238)', () =
     it('stays typed when the sentence rules nothing out', async () => {
         const plan = (await computeBlankPlan(point(undefined), introduced('n1-101', 'n1-102'), 1))!;
         expect(plan.choice).toBeUndefined();
+    });
+});
+
+describe('choiceDistractors (issue 361)', () => {
+    const withMarker = (id: string, marker: string, extra: Partial<GrammarPoint>): GrammarPoint => makeGrammarPoint({
+        id, title: `～${marker}`, formation: `Noun + ${marker} (template)`, ...extra,
+        examples: [{ jp: `雨${marker}`, romaji: '', en: '', patternWordIndices: [1], words: [{ surface: '雨', vocabId: null }, { surface: marker, vocabId: null }] }],
+    });
+
+    it('says what a wrong option attaches to from its plain formation, never the formation template', () => {
+        const [withPlain, without] = [withMarker('a', 'であれ', { plainFormation: 'Noun + であれ' }), withMarker('b', 'にしろ', {})];
+        const notes = Object.fromEntries(choiceDistractors('と', [withPlain, without], 'seed').map(d => [d.text, d.note]));
+        expect(notes).toEqual({ であれ: 'attaches as: Noun + であれ', にしろ: '' });
+    });
+});
+
+describe('a conjugation drill names a wrong form (issue #359)', () => {
+    afterEach(() => { vi.restoreAllMocks(); });
+
+    const zuPoint: GrammarPoint = {
+        id: 'n3-025', title: '～ずに', jlptLevel: 3, kind: 'inflection',
+        shortExplanation: '', longExplanation: '', formation: '',
+        builtOn: { base: [{ point: 'n5-906', takes: 'stem' }] },
+        examples: [],
+    };
+    const conjugations = {
+        'n3-025': { form: 'zu' as const, formLabel: 'ず (without doing)', items: [{ vocabId: 'v1', lemma: '書く', lemmaReading: 'かく', target: '書かずに', targetReading: 'かかずに', wordClass: 'godan' as const }] },
+        'n5-906': { form: 'plain-negative' as const, formLabel: 'plain negative (ない)', items: [] },
+        'n5-045': { form: 'tai' as const, formLabel: 'たい (want to)', items: [{ vocabId: 'v2', lemma: '帰る', lemmaReading: 'かえる', target: '帰りたい', targetReading: 'かえりたい', wordClass: 'godan' as const, looksIchidan: true as const }] },
+    };
+
+    it('carries the word, the form and the form it is built on, and names a stacked answer', async () => {
+        vi.spyOn(GrammarService, 'loadConjugations').mockResolvedValue(conjugations);
+        const plan = await computeConjugationPlan(zuPoint, 0);
+        expect(plan?.slots[0].asks).toMatchObject({ lemma: '書く', wordClass: 'godan', target: '書かずに', base: { form: '書かない', reading: 'かかない' } });
+        const graded = gradeExercise(grammarExercise(zuPoint, plan!), ['書かないずに'], [0]);
+        expect(graded.overall).toBe('wrong');
+        expect(graded.slots[0].diagnosis?.cause).toBe('stack:ずに:ない');
+    });
+
+    it('carries the dataset\'s mark on a verb that looks ichidan', async () => {
+        vi.spyOn(GrammarService, 'loadConjugations').mockResolvedValue(conjugations);
+        const taiPoint: GrammarPoint = { ...zuPoint, id: 'n5-045', builtOn: { base: [{ point: 'n5-901', takes: 'stem' }] } };
+        const plan = await computeConjugationPlan(taiPoint, 0);
+        const graded = gradeExercise(grammarExercise(taiPoint, plan!), ['帰たい'], [0]);
+        expect(graded.slots[0].diagnosis?.cause).toBe('class:looks-ichidan');
+    });
+
+    it('carries nothing on an adjective\'s drill', async () => {
+        vi.spyOn(GrammarService, 'loadConjugations').mockResolvedValue({
+            'n5-908': { form: 'i-adj-negative' as const, formLabel: 'negative (くない)', items: [{ vocabId: 'v3', lemma: '高い', lemmaReading: 'たかい', target: '高くない', targetReading: 'たかくない', wordClass: 'i-adjective' as const }] },
+        });
+        const plan = await computeConjugationPlan({ ...zuPoint, id: 'n5-908', builtOn: { base: 'dictionary' } }, 0);
+        expect(plan?.slots[0].asks).toBeUndefined();
     });
 });

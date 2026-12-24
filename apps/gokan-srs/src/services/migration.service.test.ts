@@ -8,6 +8,8 @@ import type { StoredProgress, StoredVocabProgress } from './progressHydration';
 import { GrammarService } from './grammar.service';
 import type { GrammarProgress } from '../models/grammar.model';
 import { srsEntry, vocabProgress } from '../test/fixtures';
+import type { GrammarAliasIndex } from '@gokan/dataset-schema';
+import { englishFiles, publishedFiles } from '../test/datasetFiles';
 
 describe('MigrationService', () => {
     const maxMemoryStrength = CONSTANTS.srs.formula.mastery.maxMemoryStrength;
@@ -783,6 +785,29 @@ describe('MigrationService.migrateGrammarQueueIdsAsync', () => {
 
         expect(migrated.grammarQueue[0].grammarId).toBe('n4-025');
         expect(migrated._formatVersion).toBe(CURRENT_FORMAT_VERSION);
+    });
+
+    it('carries progress on n1-178, the potential taught at N1, to n4-906 from format 16, history included', async () => {
+        // The published alias index, as the app's loader builds it.
+        const files = publishedFiles(import.meta.glob('../../dataset/compiled/grammar/index/aliases.json', { eager: true, import: 'default' }));
+        const aliases = (await englishFiles<GrammarAliasIndex>(files))['grammar/index/aliases.json'];
+        expect(aliases['n1-178']).toBe('n4-906');
+        vi.spyOn(GrammarService, 'loadAliases').mockResolvedValue(aliases);
+        const history = [log(1000, 'correct'), log(2000, 'wrong'), log(3000, 'correct')];
+        const progress = makeProgressWith([
+            makeGrammar({ grammarId: 'n1-178', totalReviews: 3, entry: { ...makeGrammar().entry, memoryStrength: 12, history } }),
+            makeGrammar({ grammarId: 'n5-001' }),
+        ], 16);
+
+        const migrated = await MigrationService.migrateGrammarQueueIdsAsync(progress);
+
+        expect(migrated._formatVersion).toBe(17);
+        expect(migrated.grammarQueue.map(g => g.grammarId)).toEqual(['n4-906', 'n5-001']);
+        const potential = migrated.grammarQueue[0];
+        expect(potential.totalReviews).toBe(3);
+        expect(potential.entry.memoryStrength).toBe(12);
+        expect(potential.entry.history).toEqual(history);
+        expect(potential.introductionAt).toEqual(progress.grammarQueue[0].introductionAt);
     });
 
     it('transfers a realization variant onto its canonical', async () => {

@@ -72,7 +72,7 @@ export function GrammarContrastCard({ pointId, knownIds, showFamilyLink = true }
                     <p className="text-primary font-sans text-sm leading-relaxed">
                         This is interchangeable with{" "}
                         {interchangeable.known.length === 1 ? "another form" : `${interchangeable.known.length} other forms`}{" "}
-                        you already know. They say the same thing in the same register, so there is no
+                        you already know. They mean the same and sound just as formal, so there is no
                         rule here to work out: recognise it and move on.
                     </p>
                 )}

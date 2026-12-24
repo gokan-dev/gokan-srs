@@ -16,7 +16,7 @@ describe('isDestinationActive', () => {
     });
 
     it('covers every grammar page except the grammar session', () => {
-        for (const path of ['/grammar/chapters', '/grammar/browse', '/grammar/family/x', '/grammar/n5-001']) {
+        for (const path of ['/grammar/chapters', '/grammar/browse', '/grammar/bases', '/grammar/family/x', '/grammar/n5-001']) {
             expect(isDestinationActive(path, GRAMMAR)).toBe(true);
         }
         expect(isDestinationActive('/grammar', GRAMMAR)).toBe(false);
@@ -89,6 +89,8 @@ describe('drillPath', () => {
         expect(drillPath({ kind: 'family', familyId: 'contradiction' })).toBe('/grammar/drill/family/contradiction');
         expect(drillPath({ kind: 'chapter', chapterId: 'n5-c17' })).toBe('/grammar/drill/chapter/n5-c17');
         expect(drillPath({ kind: 'point', grammarId: 'a/b' })).toBe('/grammar/drill/point/a%2Fb');
+        expect(drillPath({ kind: 'practice', chapterId: 'n4-c41' })).toBe('/grammar/drill/practice/n4-c41');
+        expect(drillPath({ kind: 'base', grammarId: 'n5-906' })).toBe('/grammar/drill/base/n5-906');
     });
 
     it('is a grammar page, inside Grammar, and no study session', () => {

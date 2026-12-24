@@ -16,6 +16,7 @@ import type { DrillActions } from './useDrillOrchestration';
 import type { GrammarActions, PendingGrammarChapterLesson } from './useGrammarOrchestration';
 import type { ExerciseTurnApi } from './useExerciseTurn';
 import type { ExerciseHost } from './exerciseReducer';
+import type { GrammarStage } from './grammarStageSelectors';
 import type { GrammarSessionState, NextGrammarSessionPreview, GrammarSessionStats, HubChapterStatus } from './grammarSelectors';
 
 export interface QuizContextValue {
@@ -47,6 +48,8 @@ export interface QuizContextValue {
     grammarHubChapter: HubChapterStatus | null | undefined;
     /** The end-of-chapter review step, when a chapter has just completed and has anchored contrast lessons - null otherwise. */
     pendingGrammarChapterLesson: PendingGrammarChapterLesson | null;
+    /** Where the grammar session stands among its stages (issue #354): the mix, a chapter's block, or the pause between. Null without stages. */
+    grammarStage: GrammarStage | null;
     grammarActions: GrammarActions;
     /** The contrast drill on screen, if any (state.drill; its card is exercises.drill). */
     drillActions: DrillActions;
@@ -87,6 +90,7 @@ export const QuizProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         grammarSessionStats,
         grammarHubChapter,
         pendingGrammarChapterLesson,
+        grammarStage,
     } = useGrammarOrchestration(state, dispatch, pageRendered);
     const { drillExercise, drillActions } = useDrillOrchestration(state, dispatch);
 
@@ -111,6 +115,7 @@ export const QuizProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
                 grammarSessionStats,
                 grammarHubChapter,
                 pendingGrammarChapterLesson,
+                grammarStage,
                 grammarActions,
                 drillActions,
                 markPageRendered,

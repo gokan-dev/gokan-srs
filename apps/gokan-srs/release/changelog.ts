@@ -17,6 +17,18 @@ import type { ChangelogEntry } from '../src/models/release.model';
  */
 export const CHANGELOG: readonly ChangelogEntry[] = [
     {
+        version: '1.85.0',
+        date: '2026-12-23',
+        summary: 'Clearer grammar lessons, one theme at a time, with the mistake named',
+        changes: [
+            { summary: 'A grammar review now mixes the chapters you know well, then reviews each newer chapter on its own, under its title, and any chapter can be practiced from the curriculum without changing your reviews.', issue: 354 },
+            { summary: 'Every conjugation lesson now has a card that asks you to pick the right form of one verb or adjective among the forms it is easily confused with, and once you answer, each option names its form and, for most words, what it means.', issue: 358 },
+            { summary: 'When you write the wrong form on a grammar card, the feedback now says what you wrote and how it differs from what was asked, and a grammar point\'s page lists the mistakes you make there more than once.', issue: 359 },
+            { summary: 'A grammar lesson now names the forms and points it is built on, each linked, and a new Base forms tab drills the forms other points are built on, including godan verbs that look ichidan, which a review also offers when the same mistake keeps coming back.', issue: 360 },
+            { summary: 'Each grammar lesson now shows the form\'s name, how to form it step by step, example sentences and the points that mean the same, and a chapter\'s reference card opens its block in a review and its page in the curriculum.', issue: 361 },
+        ],
+    },
+    {
         version: '1.84.0',
         date: '2026-12-21',
         summary: 'Look-alikes in the dictionary, and shorter dictionary titles',

@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { isGrammarFullyMastered, grammarNextReviewAt, isGrammarDue, clearStaleGrammarNeedsRetry } from './grammarScheduling';
+import { isGrammarFullyMastered, grammarNextReviewAt, isGrammarDue, clearStaleGrammarNeedsRetry, grammarPointHolds } from './grammarScheduling';
 import { CONSTANTS } from '../commons/constants';
 import type { SRSEntry } from '../models/vocabulary.model';
 import type { GrammarProgress } from '../models/grammar.model';
-import { grammarProgress, srsEntry } from '../test/fixtures';
+import { grammarProgress, reviewLog, srsEntry } from '../test/fixtures';
 
 const MAX = CONSTANTS.srs.formula.mastery.maxMemoryStrength;
 
@@ -95,5 +95,36 @@ describe('grammarScheduling', () => {
             const [result] = clearStaleGrammarNeedsRetry([g], now);
             expect(result.needsRetry).toBe(true);
         });
+    });
+});
+
+describe('grammarPointHolds (issue #354)', () => {
+    const holding = (overrides: Partial<SRSEntry> = {}) => makeGrammarProgress({
+        entry: makeEntry({ interval: 7, history: [reviewLog({ result: 'correct' }), reviewLog({ result: 'minor_error' })], ...overrides }),
+    });
+
+    it('holds once its last two reviews passed and its interval is a week', () => {
+        expect(grammarPointHolds(holding())).toBe(true);
+    });
+
+    it('does not hold below a week, nor after a lapse among its last two reviews', () => {
+        expect(grammarPointHolds(holding({ interval: 6.9 }))).toBe(false);
+        expect(grammarPointHolds(holding({ history: [reviewLog({ result: 'wrong' }), reviewLog({ result: 'correct' })] }))).toBe(false);
+        expect(grammarPointHolds(holding({ history: [reviewLog({ result: 'correct' }), reviewLog({ result: 'pass' })] }))).toBe(false);
+    });
+
+    it('needs two reviews of its own: a reinforcement log is not one', () => {
+        expect(grammarPointHolds(holding({ history: [reviewLog()] }))).toBe(false);
+        expect(grammarPointHolds(holding({ history: [reviewLog(), reviewLog({ result: 'wrong', source: 'reinforcement' })] }))).toBe(false);
+    });
+
+    it('holds again once two passes follow the lapse', () => {
+        expect(grammarPointHolds(holding({ history: [reviewLog({ result: 'wrong' }), reviewLog(), reviewLog()] }))).toBe(true);
+    });
+
+    it('never holds before its introduction; a point skipped as known or mastered holds', () => {
+        expect(grammarPointHolds(grammarProgress({ entry: makeEntry({ interval: 30, history: [reviewLog(), reviewLog()] }) }))).toBe(false);
+        expect(grammarPointHolds(makeGrammarProgress({ stage: 'graduated' }))).toBe(true);
+        expect(grammarPointHolds(makeGrammarProgress({ entry: makeEntry({ memoryStrength: MAX }) }))).toBe(true);
     });
 });

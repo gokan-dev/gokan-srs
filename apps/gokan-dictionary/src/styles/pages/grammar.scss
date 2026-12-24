@@ -1,8 +1,9 @@
 // Grammar point page (GrammarPage.svelte) only.
 //
-// The app grammar page's sections in its order: below $bp-detail a row of tabs (Point, Examples,
-// Related), one section at a time (the detail-tabs mixin, client/detailTabs.ts); from it the full
-// page, stacked at the text measure.
+// The app grammar page's sections in its order, less the two docs/DESIGN_SYSTEM.md section 8
+// names (not ported yet: #377): below $bp-detail a row of tabs (Point, Examples, Related), one
+// section at a time (the detail-tabs mixin, client/detailTabs.ts); from it the full page, stacked
+// at the text measure.
 
 @use '../tokens' as *;
 
@@ -14,27 +15,41 @@
   max-width: $measure-text;
 }
 
-// The formation template, e.g. "Noun + が + いちばん + Adjective/Verb": the first thing a reader
-// needs, as a highlighted panel, loosely led so the "+" separators read as a pattern.
+// How to form it (issue #361): each step's label, its rule and its table, then its note; or a
+// construction's plain formation, one line per way to form it.
 .formation {
-  @include surface;
-  border-left: 3px solid var(--accent);
-  margin-bottom: $space-3;
+  .step-label {
+    margin: $space-3 0 0;
+  }
 
-  p {
-    margin: 0;
-    font-size: $text-lg;
-    line-height: 1.8;
-    white-space: pre-line;
+  .step-label:first-of-type {
+    margin-top: 0;
+  }
+
+  .step-table {
+    table-layout: fixed;
+
+    // A reading never breaks inside its word (たべ / させる at 320px, rc.26): it moves to a line of
+    // its own under the form instead, which the narrowest cell has room for.
+    small {
+      white-space: nowrap;
+    }
+  }
+
+  .step-note {
+    margin-top: $space-3;
   }
 }
 
-.formation-label {
-  margin: 0 0 $space-half;
-  font-family: $font-sans;
-  font-size: $text-sm;
-  font-weight: 500;
-  color: var(--secondary);
+// One line per way to form it, unbulleted as in the app: a single bulleted line read as an unfinished list.
+.formation-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li + li {
+    margin-top: $space-half;
+  }
 }
 
 .lead {

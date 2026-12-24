@@ -110,6 +110,20 @@ export interface GrammarPoint {
     variantOf?: string;
     /** The operation relating this point to its canonical. */
     variantRelation?: string;
+    /**
+     * What the point is built on: the forms it attaches to and the points it is made of. Every
+     * inflection point has it; a construction only when it attaches to a taught form or is made of
+     * other points. The teaching order never introduces a point before what it names.
+     */
+    builtOn?: GrammarBuiltOn;
+    /** What an inflection point's form is called ("Potential form"): a label, the title carries it too. */
+    name?: string;
+    /** How an inflection point's form is made, one step per kind of word. Every inflection point has it, no other point. */
+    steps?: GrammarStep[];
+    /** The question a learner asks next about an inflection point's form ("Why not 書けられる?"). */
+    stepNote?: string;
+    /** A construction's formation in plain words, what a lesson shows. `formation` stays the template the dataset parses. */
+    plainFormation?: string;
     examples: GrammarExample[];
     /**
      * Register/formality of this point, for points that have one (most don't -
@@ -151,6 +165,12 @@ export interface GrammarPoint {
         /** Ids of the OTHER points in this family. */
         relatedPoints: string[];
         /**
+         * The related points that mean the same as this one (they differ only in how formal they
+         * sound, or not at all). てください and ないでください are related and do not mean the same.
+         * Absent when there is none.
+         */
+        sameMeaning?: string[];
+        /**
          * What this member adds over its family siblings - the field that makes
          * a near-synonym cluster teachable instead of merely adjacent.
          *
@@ -171,6 +191,46 @@ export interface GrammarPoint {
 }
 
 export type GrammarAxis = 'register' | 'constraint' | 'variant';
+
+/** The kinds of word a conjugation is described for, a step's and a drill item's. */
+export type GrammarWordClass = 'godan' | 'ichidan' | 'irregular' | 'i-adjective' | 'na-adjective';
+
+/**
+ * A point whose form another attaches to, taken whole (`form`: 待って + から) or as its stem
+ * (`stem`: 書か + ずに, the ない-form without ない).
+ */
+export interface GrammarBase {
+    point: string;
+    takes: 'form' | 'stem';
+}
+
+/** What a grammar point is built on (`GrammarPoint.builtOn`). */
+export interface GrammarBuiltOn {
+    /**
+     * The forms it attaches to, any of them (ても after 食べて, 高くて), or "dictionary" for an
+     * inflection point made straight from the dictionary form. Absent when it attaches to no taught form.
+     */
+    base?: 'dictionary' | GrammarBase[];
+    /** The other points it is made of, beyond its base (ば and いい for ばいい). */
+    parts?: string[];
+}
+
+/** One word a step shows, from its dictionary form to the form taught, each with its reading in kana. */
+export interface GrammarStepPair {
+    from: string;
+    fromReading: string;
+    to: string;
+    toReading: string;
+}
+
+/** One step of how an inflection point's form is made, for one kind of word (several may share a kind: the て-form's godan endings). */
+export interface GrammarStep {
+    kind: GrammarWordClass;
+    /** The step in words. */
+    rule: string;
+    /** Words made by this step, computed by the dataset's conjugator. */
+    pairs: GrammarStepPair[];
+}
 
 /** JLPT level (1..5) -> grammar point ids, in the source's original order (alphabetical - grammar has no frequency data to sort by, unlike vocab). */
 export type GrammarJlptIndex = Record<number, string[]>;
@@ -377,7 +437,9 @@ export interface ConjugationDrillItem {
     targetReading: string;
     /** Other equally correct answers, e.g. 書かされる for the causative-passive. */
     alternatives?: string[];
-    wordClass: 'godan' | 'ichidan' | 'irregular' | 'i-adjective' | 'na-adjective';
+    wordClass: GrammarWordClass;
+    /** A godan verb ending in いる or える (帰る, 切る), so it looks ichidan: the conjugations learners get wrong most. */
+    looksIchidan?: true;
 }
 
 /**
@@ -393,3 +455,51 @@ export type GrammarConjugationIndex = Record<string, {
     formLabel: string;
     items: ConjugationDrillItem[];
 }>;
+
+/** One conjugated form a reference card shows, with its reading in kana. */
+export interface GrammarCardForm {
+    written: string;
+    reading: string;
+}
+
+/** Every section of a reference card has a title, and may have a note under it. */
+interface GrammarCardSectionText {
+    title: string;
+    note?: string;
+}
+
+/** Words (rows) in several forms (columns, one per point): `rows[i].forms[j]` is the word in the form `columns[j].point` teaches. */
+export interface GrammarCardFormsSection extends GrammarCardSectionText {
+    type: 'forms';
+    /** Each column's point, and what its form says ("did"). */
+    columns: { point: string; says: string }[];
+    rows: { word: string; reading: string; forms: GrammarCardForm[] }[];
+}
+
+/** A godan verb, and which sound of its last kana each form uses, in the order か き く け こ. */
+export interface GrammarCardSoundsSection extends GrammarCardSectionText {
+    type: 'sounds';
+    word: string;
+    reading: string;
+    rows: { sound: string; forms: (GrammarCardForm & { point: string })[] }[];
+}
+
+/** When to use each point, with a sentence: every place `target` occurs in `jp` is the point. */
+export interface GrammarCardChooseSection extends GrammarCardSectionText {
+    type: 'choose';
+    rows: { point: string; jp: string; target: string; words: GrammarExampleWord[]; use: string; en: string }[];
+}
+
+/** A short exchange. */
+export interface GrammarCardDialogueSection extends GrammarCardSectionText {
+    type: 'dialogue';
+    lines: { speaker: string; jp: string; words: GrammarExampleWord[]; en: string }[];
+}
+
+export type GrammarCardSection = GrammarCardFormsSection | GrammarCardSoundsSection | GrammarCardChooseSection | GrammarCardDialogueSection;
+
+/**
+ * Chapter id -> its reference card, its points side by side, from
+ * `compiled/grammar/index/reference-cards.json`. A chapter with nothing to compare has none.
+ */
+export type GrammarReferenceCards = Record<string, { sections: GrammarCardSection[] }>;

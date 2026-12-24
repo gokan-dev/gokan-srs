@@ -1,5 +1,6 @@
 import type { GrammarChapter } from '@gokan/dataset-schema';
 import type { GrammarProgress } from '../models/grammar.model';
+import type { UserProgress } from '../models/user.model';
 import { JLPT_LEVELS } from '@gokan/dataset-schema';
 import type { AnswerResult } from './srs.service';
 import { SRSService } from './srs.service';
@@ -21,6 +22,16 @@ import { collectJlptCandidates, countJlptCandidates } from './jlptWalk';
  * settings.preferredLearningOrder's variety of orders.
  */
 export class GrammarSRSService {
+    /**
+     * Progress with the grammar activity started over: its queue and the mistakes its cards named
+     * (issue #359), so a point learned again shows no "Mistakes that repeat" and offers no drill for
+     * misses from before. Vocab, kanji and the rest are kept. Both lists merge as unions, so the
+     * result is published only through the authoritative upload.
+     */
+    static resetProgress(progress: UserProgress): UserProgress {
+        return { ...progress, grammarQueue: [], grammarMistakes: [] };
+    }
+
     static createGrammarProgress(grammarId: string): GrammarProgress {
         return {
             grammarId,

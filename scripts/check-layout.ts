@@ -518,27 +518,97 @@ const DRILL_CHAPTER_PATH = '/grammar/chapters?chapter=n5-c16';
 const CHAPTER_DRILL_GAP = 8;
 
 /**
- * The chapter browser's "Drill the related points" stands apart from the expanded chapter's header
- * (the toggle's shaded block) by the group's spacing: flush against it, in dark its border touches
- * the header's tint and reads as part of it (PR 280, rc.16).
+ * The chapter browser's ways into practice ("Practice this chapter", issue #354, and "Drill the
+ * related points") stand apart from the expanded chapter's header (the toggle's shaded block) by
+ * the group's spacing: flush against it, in dark the first button's border touches the header's
+ * tint and reads as part of it (PR 280, rc.16).
  */
 async function checkChapterDrillGap(tab: Tab, app: string, width: number): Promise<void> {
     const page = `srs ${DRILL_CHAPTER_PATH}`;
     await tab.goto(`${app}${DRILL_CHAPTER_PATH}`, 'Giving a reason');
-    await tab.until(`document.querySelector('[data-chapter-drill] a') !== null`, 'the chapter\'s drill link', 10000);
+    await tab.until(`document.querySelector('[data-chapter-drill] a') !== null && document.querySelector('[data-chapter-practice] a[href*="/grammar/drill/practice/"]') !== null`, 'the chapter\'s practice and drill links', 10000);
     const gap = await tab.evaluate<number | null>(`(() => {
-        const wrapper = document.querySelector('[data-chapter-drill]');
+        const wrapper = document.querySelector('[data-chapter-practice]');
         const header = wrapper?.previousElementSibling;
         const link = wrapper?.querySelector('a');
         if (!header || !link) return null;
         return Math.round(link.getBoundingClientRect().top - header.getBoundingClientRect().bottom);
     })()`);
-    if (gap === null) failures.push(`${width}px ${page}: no chapter header before the drill link to measure`);
-    else if (gap < CHAPTER_DRILL_GAP) failures.push(`${width}px ${page}: "Drill the related points" sits ${gap}px under the chapter's header (at least ${CHAPTER_DRILL_GAP}px)`);
-    // The only way into a drill: tapped on a phone, so 44px there (32px from md, where a pointer clicks it).
+    if (gap === null) failures.push(`${width}px ${page}: no chapter header before the practice links to measure`);
+    else if (gap < CHAPTER_DRILL_GAP) failures.push(`${width}px ${page}: "Practice this chapter" sits ${gap}px under the chapter's header (at least ${CHAPTER_DRILL_GAP}px)`);
+    // The only ways into practice and a drill: tapped on a phone, so 44px there (32px from md, where a pointer clicks them).
     if (width < DESKTOP.width) {
-        const height = await tab.evaluate<number | null>(`(() => { const link = document.querySelector('[data-chapter-drill] a'); return link ? Math.round(link.getBoundingClientRect().height) : null; })()`);
-        if (height !== null && height < 44) failures.push(`${width}px ${page}: "Drill the related points" is ${height}px tall (at least 44px on a phone)`);
+        const heights = await tab.evaluate<number[]>(`[...document.querySelectorAll('[data-chapter-practice] a')].map(a => Math.round(a.getBoundingClientRect().height))`);
+        for (const height of heights) {
+            if (height < 44) failures.push(`${width}px ${page}: a chapter's practice or drill link is ${height}px tall (at least 44px on a phone)`);
+        }
+    }
+}
+
+/**
+ * Problems with a reference card's sideways scroll (issue #361): a box narrower than what it
+ * holds shows that it hides some (the edge shadow, `scroll-fade`, found by `data-scroll-fade`).
+ * At 320px n5-c24's forms table cut "Was" mid-word and hid "Was not", with nothing to say more
+ * was there (rc.9). Also returns how many boxes scroll, so a caller expecting one can say so.
+ */
+const REFERENCE_SCROLL_FADES = `(() => {
+    const problems = [];
+    let scrolling = 0;
+    for (const card of document.querySelectorAll('[data-reference-card]')) {
+        for (const el of card.querySelectorAll('*')) {
+            const x = getComputedStyle(el).overflowX;
+            if ((x !== 'auto' && x !== 'scroll') || el.scrollWidth <= el.clientWidth + 1) continue;
+            scrolling++;
+            const local = getComputedStyle(el).backgroundAttachment.split(',').some(a => a.trim() === 'local');
+            if (!el.hasAttribute('data-scroll-fade') || !local) problems.push('a box ' + el.clientWidth + 'px wide hides ' + (el.scrollWidth - el.clientWidth) + 'px of its ' + el.scrollWidth + 'px with nothing showing it scrolls (no scroll-fade)');
+        }
+        // Safari tabs into no scroll box by itself: the box takes focus, named for a screen reader.
+        for (const el of card.querySelectorAll('[data-scroll-fade]')) {
+            if (el.getAttribute('tabindex') !== '0') problems.push('a scroll box is not reachable from the keyboard (no tabindex="0")');
+            if (!(el.getAttribute('aria-label') ?? '').trim() && !el.hasAttribute('aria-labelledby')) problems.push('a scroll box has no accessible name (no aria-label)');
+        }
+    }
+    return { problems, scrolling };
+})()`;
+
+/** A chapter whose reference card's forms table is wider than a phone (n5-c24, "With friends": 436px). */
+const WIDE_CARD_CHAPTER_PATH = '/grammar/chapters?chapter=n5-c24';
+
+/** The curriculum's open chapter draws its reference card: a table wider than the phone shows that it scrolls. */
+async function checkReferenceCardFade(tab: Tab, app: string, width: number): Promise<void> {
+    const page = `srs ${WIDE_CARD_CHAPTER_PATH}`;
+    await tab.goto(`${app}${WIDE_CARD_CHAPTER_PATH}`, '');
+    await tab.until(`document.querySelector('[data-reference-card] [data-reference-section="forms"]') !== null`, 'n5-c24\'s reference card with its forms table', 10000);
+    const { problems, scrolling } = await tab.evaluate<{ problems: string[]; scrolling: number }>(REFERENCE_SCROLL_FADES);
+    for (const problem of problems) failures.push(`${width}px ${page}, the reference card: ${problem}`);
+    if (scrolling === 0) failures.push(`${width}px ${page}: no forms table scrolls, so the edge shadow went unchecked (pick a wider chapter)`);
+}
+
+/** n5-c24's first point: a session over it opens on the chapter's reference card, its forms table the widest (436px on a phone). */
+const WIDE_CARD_POINT = 'n5-911';
+
+/**
+ * A session's reference card at 1280px fits its forms tables: a forms table scrolls only on a
+ * phone. rc.11: n5-c24's "With friends" table was 581px in a 574px card (a 24px gap on each of
+ * five columns), its last column cut at た.
+ */
+async function checkReferenceCardDesktop(chrome: Chrome, app: string): Promise<void> {
+    const { width, height } = DESKTOP;
+    const tab = await chrome.openTab(width, height);
+    const page = `srs /grammar, a session opening on n5-c24's reference card`;
+    try {
+        await learnGrammarPoint(tab, app, WIDE_CARD_POINT);
+        await makeGrammarDue(tab, app, WIDE_CARD_POINT, 0);
+        await tab.goto(`${app}/grammar`, '');
+        await tab.until(`document.querySelector('[data-chapter-card]') !== null && document.querySelector('[data-reference-section="forms"]') !== null`, "n5-c24's reference card with its forms table", 10000);
+        await measure(tab, page, width);
+        const { problems, scrolling } = await tab.evaluate<{ problems: string[]; scrolling: number }>(REFERENCE_SCROLL_FADES);
+        for (const problem of problems) failures.push(`${width}px ${page}: ${problem}`);
+        if (scrolling > 0) failures.push(`${width}px ${page}: ${scrolling} forms table${scrolling === 1 ? '' : 's'} scroll${scrolling === 1 ? 's' : ''} sideways in the card (a desktop card holds them whole)`);
+    } catch (error) {
+        failures.push(`${width}px ${page}: ${error instanceof Error ? error.message : String(error)}`);
+    } finally {
+        await tab.close();
     }
 }
 
@@ -563,6 +633,58 @@ async function checkPointDrillInHeader(tab: Tab, app: string, width: number): Pr
         const height = await tab.evaluate<number>(`Math.round(document.querySelector('header a[href*="/grammar/drill/point/"]').getBoundingClientRect().height)`);
         if (height < 44) failures.push(`${width}px ${page}: "Drill against its siblings" is ${height}px tall (at least 44px on a phone)`);
     }
+}
+
+/** A construction built on the て-form (ていただきたい): How to form it ends with "Drill the て-form". */
+const BASE_DRILL_POINT_PATH = '/grammar/n4-031';
+
+/**
+ * How to form it's link to its base's drill keeps the space before the form's Japanese run: rc.23
+ * drew "Drill theて-form", each run of its label a flex item that dropped the space at its edge.
+ * innerText, as a reader sees it, not textContent, which kept the space.
+ */
+async function checkBaseDrillLinkSpace(tab: Tab, app: string, width: number): Promise<void> {
+    const page = `srs ${BASE_DRILL_POINT_PATH}`;
+    await tab.goto(`${app}${BASE_DRILL_POINT_PATH}`, 'Meaning');
+    try {
+        await tab.until(`document.querySelector('[data-base-drill-link] a') !== null`, 'the link to the て-form\'s drill under How to form it', 10000);
+    } catch {
+        failures.push(`${width}px ${page}: no link to its base's drill under How to form it`);
+        return;
+    }
+    const text = await tab.evaluate<string>(`document.querySelector('[data-base-drill-link] a').innerText`);
+    if (!text.includes('the て')) failures.push(`${width}px ${page}: the base drill link reads ${JSON.stringify(text)} (the space before て lost)`);
+}
+
+/**
+ * The links of n4-031's Starts from / Contains list share one left edge on the narrowest phone, where
+ * its parts wrap (rc.24): a "+" led the wrapped part, about 17px in, and the base had no status dot,
+ * about 16px out. Read on the page checkBaseDrillLinkSpace has just opened.
+ */
+async function checkBuiltOnEdge(tab: Tab, width: number): Promise<void> {
+    if (width !== 320) return;
+    const page = `srs ${BASE_DRILL_POINT_PATH}`;
+    // The link of every item that starts a line: the first of its list, or one below the item before it.
+    const { lefts, wrapped } = await tab.evaluate<{ lefts: number[]; wrapped: number }>(`(() => {
+        const lefts = [];
+        let wrapped = 0;
+        for (const dd of document.querySelectorAll('[data-built-on] dd')) {
+            const items = [...dd.children];
+            items.forEach((item, i) => {
+                const starts = i === 0 || item.getBoundingClientRect().top > items[i - 1].getBoundingClientRect().bottom - 1;
+                if (i > 0 && starts) wrapped++;
+                const a = item.querySelector('a');
+                if (starts && a) lefts.push(a.getBoundingClientRect().left);
+            });
+        }
+        return { lefts, wrapped };
+    })()`);
+    if (lefts.length < 2 || wrapped === 0) {
+        failures.push(`${width}px ${page}: no wrapped Starts from / Contains item to line up (${lefts.length} line starts, ${wrapped} wrapped)`);
+        return;
+    }
+    const spread = Math.max(...lefts) - Math.min(...lefts);
+    if (spread > 1) failures.push(`${width}px ${page}: the Starts from / Contains links start ${Math.round(spread)}px apart (one left edge, within 1px)`);
 }
 
 /**
@@ -646,6 +768,47 @@ async function checkLevelNavRows(tab: Tab, page: string, width: number): Promise
         if (lead !== null) for (const start of starts) {
             if (Math.abs(start.left - lead) > 1) failures.push(`${width}px ${page}: the level link ${start.text} starts its line at x=${Math.round(start.left)}, not under its lead's text at x=${Math.round(lead)}`);
         }
+    }
+}
+
+/**
+ * Dictionary conjugation points whose How to form it holds the readings most likely to break or
+ * overflow a step table cell: n4-021's たべさせる (cut as たべ / させる at 320px, rc.26), and n5-914's
+ * しずかじゃなかった and げんきじゃなかった, at 9 kana the longest reading in any step table cell.
+ */
+const STEP_READING_POINTS = ['n4-021', 'n5-914'];
+
+/**
+ * A reading in a dictionary grammar page's step table (How to form it) never breaks inside its word:
+ * rc.26 drew 食べさせる's reading as たべ / させる at 320px. It may sit on a line of its own under the form.
+ * Kept whole (`white-space: nowrap`) in a fixed-layout table, a reading too long for its cell would
+ * spill past it into the next column without splitting a line or scrolling the page, so its right
+ * edge is held within its cell's too.
+ */
+async function checkStepReadingsUnbroken(tab: Tab, base: string, width: number): Promise<void> {
+    for (const point of STEP_READING_POINTS) {
+        const page = `dictionary /grammar/${point}/`;
+        await tab.goto(`${base}/grammar/${point}/`, 'How to form it');
+        const result = await tab.evaluate<{ count: number; broken: string[]; overflowing: { text: string; by: number }[] }>(`(() => {
+            const readings = [...document.querySelectorAll('.step-table small')].filter(el => el.getClientRects().length > 0);
+            const lines = el => { const range = document.createRange(); range.selectNodeContents(el); return new Set([...range.getClientRects()].filter(r => r.width > 0).map(r => Math.round(r.top))).size; };
+            const overflow = el => {
+                const cell = el.closest('td, th');
+                if (!cell) return 0;
+                const range = document.createRange();
+                range.selectNodeContents(el);
+                const right = Math.max(...[...range.getClientRects()].map(r => r.right));
+                return Math.round(right - cell.getBoundingClientRect().right);
+            };
+            return {
+                count: readings.length,
+                broken: readings.filter(el => lines(el) > 1).slice(0, 3).map(el => el.textContent.trim()),
+                overflowing: readings.map(el => ({ text: el.textContent.trim(), by: overflow(el) })).filter(o => o.by > 1).slice(0, 3),
+            };
+        })()`);
+        if (result.count === 0) failures.push(`${width}px ${page}: no step table reading (.step-table small) to check`);
+        for (const text of result.broken) failures.push(`${width}px ${page}: the step table reading ${text} breaks across lines`);
+        for (const { text, by } of result.overflowing) failures.push(`${width}px ${page}: the step table reading ${text} runs ${by}px past its cell's right edge`);
     }
 }
 
@@ -1241,7 +1404,7 @@ const DUE_NOW_COUNT = `(document.body.innerText.match(/Due now/g) ?? []).length`
  */
 async function checkGrammarDueOnce(tab: Tab, app: string, width: number): Promise<void> {
     const page = `srs /grammar/${GRAMMAR_POINT}, due`;
-    await tab.goto(`${app}/grammar/${GRAMMAR_POINT}`, 'Formation');
+    await tab.goto(`${app}/grammar/${GRAMMAR_POINT}`, 'Meaning');
     if (await tab.evaluate<boolean>(`[...document.querySelectorAll('button')].some(el => el.textContent.trim() === 'Learn this grammar point')`)) {
         await tab.click('Learn this grammar point');
         try {
@@ -1254,7 +1417,7 @@ async function checkGrammarDueOnce(tab: Tab, app: string, width: number): Promis
     await tab.goto(`${app}/vocab`, 'Vocabulary');
     await new Promise(resolve => setTimeout(resolve, 1000));
     await tab.evaluate<void>(makeDue(GRAMMAR_ENTRY, GRAMMAR_POINT));
-    await tab.goto(`${app}/grammar/${GRAMMAR_POINT}`, 'Formation');
+    await tab.goto(`${app}/grammar/${GRAMMAR_POINT}`, 'Meaning');
     if (width < FULL_PAGE_WIDTH && !(await openWordTab(tab, page, width, 'Study'))) return;
     try {
         await tab.until(`[...document.querySelectorAll('h2, h3')].some(el => el.textContent.trim() === 'Your study') && document.body.innerText.includes('Due now')`, 'Your study on a due grammar point', 10000);
@@ -1758,7 +1921,8 @@ const DRILL_FORM_NAME_ONCE = `(() => {
  * Problems with a sentence blank that carries a given word: the word wider than its field (1.78.0-rc.1:
  * the label widened the blank and the sentence broke mid-word around it; placed out of flow since, a
  * wider label would overlap the characters beside the blank), or the
- * word off its field's centre (1.78.0-rc.3: centred over the field and its "?", 10px to the right).
+ * word off its field's centre (1.78.0-rc.3: centred over the field and its "?", 10px to the right),
+ * or the word repeated inside the field as its placeholder, or a field not labelled with it (issue #354).
  */
 const GIVEN_BLANK_NO_WIDER = `(() => {
     const labels = [...document.querySelectorAll('form [data-given]')];
@@ -1772,6 +1936,10 @@ const GIVEN_BLANK_NO_WIDER = `(() => {
             problems.push('the given word is not over its field');
             continue;
         }
+        // The word is over the field, never repeated inside it, and named to a screen reader (issue #354).
+        if (input.placeholder) problems.push('the field repeats the given word as its placeholder ("' + input.placeholder + '")');
+        const word = label.querySelector('[lang="ja"]')?.textContent ?? '';
+        if (!(input.getAttribute('aria-label') ?? '').startsWith(word)) problems.push('the field is not labelled with its given word ' + word);
         const extra = label.getBoundingClientRect().width - input.getBoundingClientRect().width;
         if (extra > 1) problems.push('the given word is wider than its field by ' + Math.round(extra) + 'px');
         const centre = r => r.left + r.width / 2;
@@ -1892,27 +2060,45 @@ const PAIRS_WITHIN_COLUMNS = `(() => {
 })()`;
 
 /**
- * Problems with the intro card's solved pairs: the grid, or an ending in it, past its box's
- * content edge (an ending kept whole in an auto column cannot shrink, so a long one would push
- * the grid past the card on a phone).
+ * Problems with the intro card's steps (issue #361): the steps, a word of them or an ending in
+ * one, past the lesson's content edge (a word is kept on one line, so a long one would push past
+ * the card on a phone).
  */
-const SOLVED_PAIRS_WITHIN_BOX = `(() => {
-    const grid = document.querySelector('[data-solved-pairs]');
-    if (!grid) return ['no solved pairs on the intro card ([data-solved-pairs])'];
-    const box = grid.parentElement;
+const STEPS_WITHIN_CARD = `(() => {
+    const steps = document.querySelector('[data-formation-steps]');
+    if (!steps) return ['no steps on the intro card ([data-formation-steps])'];
+    const box = steps.parentElement;
     const problems = [];
-    if (box.scrollWidth > box.clientWidth) problems.push('the pairs box overflows by ' + (box.scrollWidth - box.clientWidth) + 'px');
+    if (steps.scrollWidth > steps.clientWidth) problems.push('the steps overflow by ' + (steps.scrollWidth - steps.clientWidth) + 'px');
     const rect = box.getBoundingClientRect();
     const style = getComputedStyle(box);
-    const left = rect.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft);
-    const right = rect.right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight);
-    for (const el of [grid, ...grid.querySelectorAll('span.underline')]) {
+    const left = rect.left + parseFloat(style.paddingLeft);
+    const right = rect.right - parseFloat(style.paddingRight);
+    for (const el of steps.querySelectorAll('span.inline-flex, span.underline')) {
         for (const r of el.getClientRects()) {
-            if (r.right > right + 0.5 || r.left < left - 0.5) problems.push((el === grid ? 'the pairs grid' : 'the ending ' + el.textContent) + ' runs ' + Math.round(Math.max(r.right - right, left - r.left)) + 'px past its box');
+            if (r.right > right + 0.5 || r.left < left - 0.5) problems.push((el.classList.contains('underline') ? 'the ending ' : 'the word ') + el.textContent + ' runs ' + Math.round(Math.max(r.right - right, left - r.left)) + 'px past the card');
         }
     }
     return problems;
 })()`;
+
+/**
+ * Opens the grammar session on its first card, showing `readyText`. A chapter's block opens on its
+ * reference card (issue #361), once a session: when one shows, it is measured, then continued past.
+ */
+async function openGrammarSession(tab: Tab, app: string, readyText: string, page: string, width: number): Promise<void> {
+    // A session hides the app's header, so no text is common to both: the document loaded, then either.
+    await tab.goto(`${app}/grammar`, '');
+    const text = JSON.stringify(readyText);
+    await tab.until(`document.body.innerText.includes(${text}) || document.querySelector('[data-chapter-card]') !== null`, `"${readyText}" or a chapter's reference card on /grammar`, 10000);
+    if (await tab.evaluate<boolean>(`document.querySelector('[data-chapter-card]') !== null`)) {
+        await measure(tab, `${page}, the chapter's reference card`, width);
+        const { problems } = await tab.evaluate<{ problems: string[]; scrolling: number }>(REFERENCE_SCROLL_FADES);
+        for (const problem of problems) failures.push(`${width}px ${page}, the chapter's reference card: ${problem}`);
+        await tab.click('Continue');
+        await tab.until(`document.body.innerText.includes(${text})`, `"${readyText}" on /grammar after the reference card`, 10000);
+    }
+}
 
 /** A fresh learner who learns a grammar point from its page, so the next grammar session serves it. */
 async function learnGrammarPoint(tab: Tab, app: string, point: string): Promise<void> {
@@ -1920,7 +2106,7 @@ async function learnGrammarPoint(tab: Tab, app: string, point: string): Promise<
     await tab.click('I already know some kanji');
     await tab.until(`document.body.innerText.includes('Kanji learning method')`, 'the setup screen');
     await tab.click('Start learning');
-    await tab.goto(`${app}/grammar/${point}`, 'Formation');
+    await tab.goto(`${app}/grammar/${point}`, 'Meaning');
     await tab.click('Learn this grammar point');
     await tab.until(`!document.body.innerText.includes('Not in your study yet')`, 'the grammar point in study', 5000);
 }
@@ -1948,7 +2134,7 @@ const unintroduceGrammar = (id: string) => `(async () => {
 
 /**
  * The point with the longest changed ending (longestEndingPoint: ませんでした, seven kana), on a
- * phone: its drill's two pairs, asked and answered, and its intro card's solved pairs stay inside
+ * phone: its drill's two pairs, asked and answered, and its intro card's steps stay inside
  * their box and columns (1.78.0-rc.4: an ending kept whole at any length ran about 30px past a
  * 320px column). An ending this long breaks only at its middle; one within ENDING_KEPT_WHOLE never breaks.
  */
@@ -1960,7 +2146,7 @@ async function checkLongestEnding(chrome: Chrome, app: string, width: number, he
         await learnGrammarPoint(tab, app, id);
 
         await makeGrammarDue(tab, app, id, 0);
-        await tab.goto(`${app}/grammar`, 'Conjugation');
+        await openGrammarSession(tab, app, 'Conjugation', page, width);
         await tab.until(`document.querySelector('[aria-label="Example"]') !== null`, "the drill's model pair", 10000);
         await measure(tab, `${page}, the drill with its model`, width);
         for (const problem of await tab.evaluate<string[]>(ENDING_ON_ONE_LINE)) failures.push(`${width}px ${page}, the drill: ${problem}`);
@@ -1974,11 +2160,11 @@ async function checkLongestEnding(chrome: Chrome, app: string, width: number, he
         // Last: an unintroduced point's record is left as the intro card reads it.
         await makeGrammarDue(tab, app, id, 0);
         await tab.evaluate<void>(unintroduceGrammar(id));
-        await tab.goto(`${app}/grammar`, 'Formation');
-        await tab.until(`document.querySelector('[data-solved-pairs]') !== null`, "the intro card's solved pairs", 10000);
+        await openGrammarSession(tab, app, 'How to form it', page, width);
+        await tab.until(`document.querySelector('[data-formation-steps]') !== null`, "the intro card's steps", 10000);
         await measure(tab, `${page}, the intro card`, width);
-        for (const problem of await tab.evaluate<string[]>(SOLVED_PAIRS_WITHIN_BOX)) failures.push(`${width}px ${page}, the intro card: ${problem}`);
-        for (const problem of await tab.evaluate<string[]>(endingLines('[data-solved-pairs]'))) failures.push(`${width}px ${page}, the intro card: ${problem}`);
+        for (const problem of await tab.evaluate<string[]>(STEPS_WITHIN_CARD)) failures.push(`${width}px ${page}, the intro card: ${problem}`);
+        for (const problem of await tab.evaluate<string[]>(endingLines('[data-formation-steps]'))) failures.push(`${width}px ${page}, the intro card: ${problem}`);
     } catch (error) {
         failures.push(`${width}px ${page}: ${error instanceof Error ? error.message : String(error)}`);
     } finally {
@@ -2012,7 +2198,7 @@ async function checkInflectionCards(chrome: Chrome, app: string, width: number, 
         await learnGrammarPoint(tab, app, INFLECTION_POINT);
 
         await due(0);
-        await tab.goto(`${app}/grammar`, 'Conjugation');
+        await openGrammarSession(tab, app, 'Conjugation', page, width);
         await tab.until(`document.querySelector('[aria-label="Example"]') !== null`, "the drill's model pair", 10000);
         await measure(tab, `${page}, the drill with its model`, width);
         for (const problem of await tab.evaluate<string[]>(DRILL_FORM_NAME_ONCE)) failures.push(`${width}px ${page}: ${problem}`);
@@ -2024,8 +2210,8 @@ async function checkInflectionCards(chrome: Chrome, app: string, width: number, 
         for (const problem of await tab.evaluate<string[]>(PAIRS_WITHIN_COLUMNS)) failures.push(`${width}px ${page}, the drill answered: ${problem}`);
 
         await due(CONSTANTS.srs.grammar.drillReviewsBeforeSentence);
-        await tab.goto(`${app}/grammar`, 'Translate into Japanese');
-        await tab.until(`document.querySelector('form input[placeholder]') !== null`, "the blank's given word", 10000);
+        await openGrammarSession(tab, app, 'Translate into Japanese', page, width);
+        await tab.until(`document.querySelector('form [data-given]') !== null`, "the blank's given word", 10000);
         await measure(tab, `${page}, the sentence card`, width);
         for (const problem of await tab.evaluate<string[]>(GIVEN_BLANK_NO_WIDER)) failures.push(`${width}px ${page}: ${problem}`);
         // Submitted empty: the answer is revealed in the blank.
@@ -2035,8 +2221,8 @@ async function checkInflectionCards(chrome: Chrome, app: string, width: number, 
 
         // Answered wrong: the learner's form stays in its field, the right one under it.
         await due(CONSTANTS.srs.grammar.drillReviewsBeforeSentence);
-        await tab.goto(`${app}/grammar`, 'Translate into Japanese');
-        await tab.until(`document.querySelector('form input[placeholder]') !== null`, "the blank's given word", 10000);
+        await openGrammarSession(tab, app, 'Translate into Japanese', page, width);
+        await tab.until(`document.querySelector('form [data-given]') !== null`, "the blank's given word", 10000);
         // React reads its own value tracker: the native setter, then input, as typing sends it.
         await tab.evaluate<void>(`(() => {
             const el = document.querySelector('form p input');
@@ -2312,7 +2498,7 @@ async function checkDetailFullPages(tab: Tab, app: string): Promise<void> {
             if (glyph === '一') await checkNameReadingsUnbroken(tab, `srs /kanji/${glyph}, full page`, width);
         }
         for (const id of DETAIL_GRAMMAR) {
-            await tab.goto(`${app}/grammar/${id}`, 'Formation');
+            await tab.goto(`${app}/grammar/${id}`, 'Meaning');
             await tab.until(`document.querySelector(${JSON.stringify(GRAMMAR_PAGE.settled)}) !== null`, `the examples on /grammar/${id}`, 10000);
             await checkFullPage(tab, `srs /grammar/${id}`, width, id === GRAMMAR_POINT ? GRAMMAR_FULL_SECTIONS : ['point', 'examples'], GRAMMAR_PAGE);
         }
@@ -2320,7 +2506,7 @@ async function checkDetailFullPages(tab: Tab, app: string): Promise<void> {
     await tab.resize(DESKTOP.width, DESKTOP.height);
     await tab.goto(`${app}/kanji/${encodeURIComponent('一')}#words`, 'Meanings');
     await checkLanding(tab, 'srs /kanji/一#words', DESKTOP.width, 'words', KANJI_PAGE);
-    await tab.goto(`${app}/grammar/${GRAMMAR_POINT}#examples`, 'Formation');
+    await tab.goto(`${app}/grammar/${GRAMMAR_POINT}#examples`, 'Meaning');
     await checkLanding(tab, `srs /grammar/${GRAMMAR_POINT}#examples`, DESKTOP.width, 'examples', GRAMMAR_PAGE);
     await tab.resize(FULL_PAGE_WIDTH, DESKTOP.height);
     await checkGrammarDueOnce(tab, app, FULL_PAGE_WIDTH);
@@ -2344,7 +2530,7 @@ async function checkDetailTabPages(tab: Tab, app: string, width: number): Promis
     }
     for (const id of DETAIL_GRAMMAR) {
         const page = `srs /grammar/${id}`;
-        await tab.goto(`${app}/grammar/${id}`, 'Formation');
+        await tab.goto(`${app}/grammar/${id}`, 'Meaning');
         await measure(tab, page, width, PAGE_TABS);
         await checkTabRowBleed(tab, page, width);
         if (!(await openWordTab(tab, page, width, 'Examples'))) continue;
@@ -4052,6 +4238,7 @@ try {
     // A studied word's header at 1280px, where the narrow page leaves the header its one column.
     await desktop.click('Start learning');
     await checkIntroDesktop(desktop, `http://127.0.0.1:${srs.port}`);
+    await checkReferenceCardDesktop(chrome, `http://127.0.0.1:${srs.port}`);
     // The listening library: a paged list long enough to scroll at any width (#328).
     await desktop.goto(`http://127.0.0.1:${srs.port}/listening`, 'Listening');
     await desktop.until(PAGED_LIST, 'the listening library over pages');
@@ -4215,7 +4402,10 @@ try {
         }
         await checkDrillWalk(tab, app, width);
         await checkChapterDrillGap(tab, app, width);
+        await checkReferenceCardFade(tab, app, width);
         await checkPointDrillInHeader(tab, app, width);
+        await checkBaseDrillLinkSpace(tab, app, width);
+        await checkBuiltOnEdge(tab, width);
         // The library's rows with a status line, the tightest rows on a phone. Before any word is
         // learned: the library ranks by known words, which would page the marked titles out of view.
         await tab.goto(`${app}/listening/${COMPLETED_TITLE}`, 'Mark all watched');
@@ -4256,7 +4446,7 @@ try {
         await tab.until(`document.querySelector('[data-kanji-reading]') !== null`, "the Kanji tab's readings", 10000);
         await measure(tab, `srs /vocab/${HYPHEN_KUN_WORD}, kanji tab`, width);
         await checkKanjiReadingsUnbroken(tab, `srs /vocab/${HYPHEN_KUN_WORD}, kanji tab`, width);
-        await tab.goto(`${app}/grammar/${GRAMMAR_POINT}`, 'Formation');
+        await tab.goto(`${app}/grammar/${GRAMMAR_POINT}`, 'Meaning');
         await measure(tab, `srs /grammar/${GRAMMAR_POINT}`, width, PLAY_BUTTONS);
         await checkSentencePlayButtons(tab, `srs /grammar/${GRAMMAR_POINT}`, width);
         await checkExamplesUnruled(tab, `srs /grammar/${GRAMMAR_POINT}`, width);
@@ -4378,6 +4568,7 @@ try {
         }
         await checkDictionaryWordTabs(tab, `http://127.0.0.1:${dictionary.port}/dictionary`, width);
         await checkFormsOneLine(tab, `http://127.0.0.1:${dictionary.port}/dictionary`, width);
+        await checkStepReadingsUnbroken(tab, `http://127.0.0.1:${dictionary.port}/dictionary`, width);
         await checkNuanceHeadsOneLine(tab, `http://127.0.0.1:${dictionary.port}/dictionary`, width);
         await checkIntroJapaneseWhole(tab, `http://127.0.0.1:${dictionary.port}/dictionary`, width);
         if (width === 375) await checkFormsHashLanding(tab, `http://127.0.0.1:${dictionary.port}/dictionary`, width);

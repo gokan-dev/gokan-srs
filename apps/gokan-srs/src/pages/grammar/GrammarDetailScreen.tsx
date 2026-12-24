@@ -1,6 +1,7 @@
+import { FORMALITY_LABEL } from "../../utils/grammarFormality.utils";
 import { useMemo, useState, type ReactNode } from "react";
 import { Link, useParams } from 'react-router-dom';
-import type { GrammarChapter, GrammarExample, GrammarPoint } from "@gokan/dataset-schema";
+import { grammarHeading, type GrammarChapter, type GrammarExample, type GrammarPoint } from "@gokan/dataset-schema";
 import { JlptChip } from "../../components/JlptChip";
 import { Disclosure } from "../../components/ui/Disclosure";
 import { TextButton } from "../../components/ui/TextButton";
@@ -26,6 +27,10 @@ import { GRAMMAR_TABS } from "../../utils/detailTabs.utils";
 import { directionStatus, grammarLearningStatus, statusReviewPhrase } from "../../utils/learningStatus.utils";
 import { grammarNextReviewAt } from "../../services/grammarScheduling";
 import { grammarChapterPath } from "../../utils/navigation.utils";
+import { MixedText } from "../../components/MixedText";
+import { GrammarFormation } from "./GrammarFormation";
+import { GrammarSameMeaning } from "./GrammarSameMeaning";
+import { RepeatedMistakes } from "./RepeatedMistakes";
 
 type GrammarTab = typeof GRAMMAR_TABS.tabs[number];
 
@@ -45,18 +50,11 @@ const POINT_EXAMPLES = 2;
 /** The Examples section's first page on the full page (its tab: 10). */
 const FULL_EXAMPLES = 5;
 
+/** What kind of point it is, in plain words (no "inflection"): a pattern of words, a form of one word, or one word. */
 const KIND_LABELS: Record<NonNullable<GrammarPoint['kind']>, string> = {
-    'construction': 'Construction',
-    'inflection': 'Inflection',
-    'lexical': 'Lexical',
-};
-
-const FORMALITY_LABELS: Record<NonNullable<GrammarPoint['formalityLevel']>, string> = {
-    'casual': 'Casual',
-    'neutral': 'Neutral',
-    'polite': 'Polite',
-    'formal': 'Formal',
-    'very-formal-literary': 'Very formal / literary',
+    'construction': 'Pattern',
+    'inflection': 'Form of a word',
+    'lexical': 'Word',
 };
 
 interface ChapterLocation {
@@ -129,17 +127,20 @@ function GrammarPage({ point, chapterLocation, mined, examplesSettled, hasVarian
         related: (point.family?.relatedPoints.length ?? 0) > 0 || hasVariants,
         study: studied !== null,
     };
+    const heading = grammarHeading(point);
     const tabs = useDetailTabs({ set: GRAMMAR_TABS, prefix: 'grammar', has, sections: [...FULL_MAIN, ...FULL_SIDE], settled: examplesSettled });
 
     const header = (
         <DetailHeader
             parentPath="/grammar/browse"
             layout={tabs.full ? 'grid' : 'column'}
-            title={<span className="font-mincho text-3xl md:text-4xl text-primary leading-snug">{point.title}</span>}
+            title={heading.pattern
+                ? <span className="font-serif text-3xl md:text-4xl text-primary leading-snug"><MixedText text={heading.title} /></span>
+                : <span lang="ja" className="font-mincho text-3xl md:text-4xl text-primary leading-snug">{heading.title}</span>}
             chips={<JlptChip level={point.jlptLevel} />}
             facts={(
                 <>
-                    {point.formalityLevel && <DetailField compact label="Formality">{FORMALITY_LABELS[point.formalityLevel]}</DetailField>}
+                    {point.formalityLevel && <DetailField compact label="Formality">{FORMALITY_LABEL[point.formalityLevel]}</DetailField>}
                     {chapterLocation && (
                         <DetailField compact label="Position">
                             <Link to={grammarChapterPath(chapterLocation.chapter.id)} className="text-accent hover:underline">
@@ -164,6 +165,7 @@ function GrammarPage({ point, chapterLocation, mined, examplesSettled, hasVarian
                 </PointHeaderActions>
             )}
         >
+            {heading.pattern && <p className="font-sans text-base text-secondary break-words"><MixedText text={heading.pattern} /></p>}
             {point.romaji && <p className="type-meta">{point.romaji}</p>}
         </DetailHeader>
     );
@@ -183,14 +185,17 @@ function GrammarPage({ point, chapterLocation, mined, examplesSettled, hasVarian
                 );
             case 'study':
                 return studied ? (
-                    <YourProgress
-                        focusable={preview}
-                        directions={[{ key: 'grammar', label: 'Mastery', strength: studied.entry.memoryStrength, variant: 'default', status: directionStatus(studied.entry, true, now, state.settings, true) }]}
-                        introductionAt={studied.introductionAt}
-                        totalReviews={studied.totalReviews}
-                        series={[{ key: 'grammar', label: 'Mastery', entry: studied.entry, color: THEME.mastery.loop1 }]}
-                        history={[{ history: studied.entry.history }]}
-                    />
+                    <div className="space-y-10">
+                        <YourProgress
+                            focusable={preview}
+                            directions={[{ key: 'grammar', label: 'Mastery', strength: studied.entry.memoryStrength, variant: 'default', status: directionStatus(studied.entry, true, now, state.settings, true) }]}
+                            introductionAt={studied.introductionAt}
+                            totalReviews={studied.totalReviews}
+                            series={[{ key: 'grammar', label: 'Mastery', entry: studied.entry, color: THEME.mastery.loop1 }]}
+                            history={[{ history: studied.entry.history }]}
+                        />
+                        <RepeatedMistakes grammarId={point.id} records={state.progress?.grammarMistakes} />
+                    </div>
                 ) : null;
         }
     };
@@ -213,32 +218,25 @@ function GrammarPage({ point, chapterLocation, mined, examplesSettled, hasVarian
 }
 
 /**
- * The Point tab, what a learner opens a point for: its formation, the short explanation, when to
- * use it. Below `lg` (a tab) the full explanation shows on request, then two examples and the id
- * folded at the foot; on the full page (`full`) the full explanation is in place, Examples is the
+ * The Point tab, what a learner opens a point for, in a lesson's order (issue #361): its meaning,
+ * how to form it, then the points with the same meaning or how it differs. Below `lg` (a tab) the
+ * full explanation shows on request, two examples come before the same-meaning section and the id
+ * folds at the foot; on the full page (`full`) the full explanation is in place, Examples is the
  * next section rather than a preview of it, and the id folds in the side column.
  */
 function PointPanel({ point, examples, full, onAllExamples }: { point: GrammarPoint; examples: readonly ListedExample[]; full: boolean; onAllExamples: () => void }) {
     const [fullExplanation, setFullExplanation] = useState(false);
+    const { state } = useQuiz();
+    const hasSameMeaning = (point.family?.sameMeaning?.length ?? 0) > 0;
     return (
         <div className="space-y-10">
-            {/* The one box on these pages: a pattern to copy, an object rather than a section's card. */}
-            <DetailSection title="Formation">
-                <p className="rounded-md bg-surface border border-divider px-4 py-3 font-gothic text-lg text-primary leading-relaxed break-words whitespace-pre-line">
-                    {point.formation}
-                </p>
-            </DetailSection>
-            <DetailSection title="Explanation">
-                <p className="font-sans text-lg text-primary leading-relaxed">{point.shortExplanation}</p>
+            <DetailSection title="Meaning">
+                <p className="font-sans text-lg text-primary leading-relaxed"><MixedText text={point.shortExplanation} /></p>
                 {point.longExplanation && (full || fullExplanation
-                    ? <p className="type-body mt-3">{point.longExplanation}</p>
+                    ? <p className="type-body mt-3"><MixedText text={point.longExplanation} /></p>
                     : <TextButton onClick={() => setFullExplanation(true)} className="mt-3">Read the full explanation</TextButton>)}
             </DetailSection>
-            {point.usageNote && (
-                <DetailSection title="When to use">
-                    <p className="type-body">{point.usageNote}</p>
-                </DetailSection>
-            )}
+            <GrammarFormation point={point} progress={state.progress?.grammarQueue} frame={content => <DetailSection title="How to form it">{content}</DetailSection>} />
             {/* An inflection point has no curated examples: its corpus ones, or nothing rather than an empty section. */}
             {!full && examples.length > 0 && (
                 <DetailSection
@@ -248,6 +246,13 @@ function PointPanel({ point, examples, full, onAllExamples }: { point: GrammarPo
                         : undefined}
                 >
                     <GrammarExampleList examples={examples.slice(0, POINT_EXAMPLES)} />
+                </DetailSection>
+            )}
+            <GrammarSameMeaning point={point} frame={(title, content) => <DetailSection title={title}>{content}</DetailSection>} />
+            {/* With points of the same meaning listed, the usage note is what tells them apart; without, the section above is it. */}
+            {hasSameMeaning && point.usageNote && (
+                <DetailSection title="When to use">
+                    <p className="type-body"><MixedText text={point.usageNote} /></p>
                 </DetailSection>
             )}
             {!full && <DatasetDetails point={point} className="border-t border-divider pt-4" />}

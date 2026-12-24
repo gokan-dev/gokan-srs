@@ -7,7 +7,9 @@ import { useQuiz } from "../../context/useQuiz";
 import { ChapterProgressBar } from "../../components/ChapterProgressBar";
 import { computeGrammarChapterProgress } from "../../context/quiz/grammarSelectors";
 import { withSharedFamily } from "../../context/quiz/drillSelectors";
-import { ChapterDrillLink } from "./ChapterDrillLink";
+import { ChapterPracticeLinks } from "./ChapterPracticeLinks";
+import { GrammarReferenceSections } from "./GrammarReferenceCard";
+import { useAsyncData } from "../../hooks/useAsyncData";
 import { DrillLink } from "../../components/DrillLink";
 import { Page } from "../../components/Page";
 import { StatusDot } from "../../components/StatusDot";
@@ -38,6 +40,8 @@ export function GrammarChapterBrowseScreen() {
     const [failed, setFailed] = useState(false);
     const [query, setQuery] = useState('');
     const [expanded, setExpanded] = useState<Set<string>>(new Set());
+    // Each chapter's reference card (issue #361), shown when it is open, between its header and its points.
+    const referenceCards = useAsyncData('reference-cards', () => GrammarService.loadReferenceCards()).data ?? {};
     const chapterRefs = useRef(new Map<string, HTMLElement>());
     const scrolledToTarget = useRef(false);
 
@@ -177,9 +181,17 @@ export function GrammarChapterBrowseScreen() {
                                             />
                                         </button>
 
+                                        {isOpen && referenceCards[chapter.id] && (
+                                            <div className="px-2 pt-2 pb-8 max-w-2xl">
+                                                <GrammarReferenceSections card={referenceCards[chapter.id]} heading="h4" ground="background" />
+                                            </div>
+                                        )}
                                         {/* Only a chapter where two points share a family has anything to contrast. */}
-                                        {isOpen && withSharedFamily(chapter.points, id => rowById.get(id)?.familyId).length > 0 && (
-                                            <ChapterDrillLink chapterId={chapter.id} />
+                                        {isOpen && (
+                                            <ChapterPracticeLinks
+                                                chapterId={chapter.id}
+                                                drill={withSharedFamily(chapter.points, id => rowById.get(id)?.familyId).length > 0}
+                                            />
                                         )}
                                         {isOpen && (
                                             <div className="pb-3 grid gap-1 sm:grid-cols-2">

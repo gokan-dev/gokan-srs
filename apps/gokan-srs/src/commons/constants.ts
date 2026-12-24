@@ -18,6 +18,8 @@ export const CONSTANTS = {
         romajiAnswerPlaceholder: "Type in romaji or kana",
         correctAnswerAutoAdvanceDelay: 1800,
         incorrectAnswerRevealDelay: 400,
+        /** What practice outside the SRS leaves alone, said the same way under a chapter's practice links and on the practice page (issue #354). */
+        practiceOnlyNote: "Practice only: nothing you answer here changes your reviews.",
     },
 
     srs: {
@@ -80,6 +82,22 @@ export const CONSTANTS = {
              * drillReviewsBeforeSentence on the form is asked in a sentence.
              */
             modelPairReviews: 1,
+            /**
+             * When a grammar point holds (issue #354, grammarPointHolds): its last this many
+             * reviews passed and its interval is at least holdIntervalDays. A chapter whose
+             * every point holds is settled: a review mixes it with the other settled chapters,
+             * and reviews an unsettled one on its own, as a block. A judgement call: a week
+             * apart, twice in a row, is past the first days' short intervals, where a pass
+             * says little about the next week.
+             */
+            holdPassedReviews: 2,
+            holdIntervalDays: 7,
+            /**
+             * Cards a grammar session commits (issue #354): the mixed stage first, then the
+             * chapter blocks, whole blocks preferred (planGrammarSession). What does not fit
+             * is served once the planned stages are done, as before the stages existed.
+             */
+            sessionCap: 100,
         },
 
         /**

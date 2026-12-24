@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
+import { CONSTANTS } from "../../commons/constants";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuiz } from "../../context/useQuiz";
 import { drillSummary, loadDrill, runOnPath } from "../../context/quiz/drillSelectors";
 import type { Drill, DrillPick } from "../../context/quiz/drillSelectors";
 import type { DrillSet } from "../../models/grammar.model";
 import { useAsyncData } from "../../hooks/useAsyncData";
-import { drillPath, grammarChapterPath, grammarFamilyPath, grammarPath, vocabPath } from "../../utils/navigation.utils";
+import { BASE_FORMS_PATH, drillPath, grammarChapterPath, grammarFamilyPath, grammarPath, vocabPath } from "../../utils/navigation.utils";
 import { MixedText } from "../../components/MixedText";
 import { Page } from "../../components/Page";
 import { PageHeader } from "../../components/PageHeader";
@@ -22,6 +23,8 @@ function setOf(kind: DrillSet['kind'], params: Readonly<Partial<Record<string, s
         case 'family': return params.familyId ? { kind, familyId: params.familyId } : null;
         case 'chapter': return params.chapterId ? { kind, chapterId: params.chapterId } : null;
         case 'point': return params.grammarId ? { kind, grammarId: params.grammarId } : null;
+        case 'practice': return params.chapterId ? { kind, chapterId: params.chapterId } : null;
+        case 'base': return params.grammarId ? { kind, grammarId: params.grammarId } : null;
     }
 }
 
@@ -30,8 +33,10 @@ function parentOf(set: DrillSet | null): string {
     switch (set?.kind) {
         case 'lesson':
         case 'family': return grammarFamilyPath(set.familyId);
-        case 'chapter': return grammarChapterPath(set.chapterId);
+        case 'chapter':
+        case 'practice': return grammarChapterPath(set.chapterId);
         case 'point': return grammarPath(set.grammarId);
+        case 'base': return BASE_FORMS_PATH;
         case undefined: return '/grammar/chapters';
     }
 }
@@ -40,7 +45,9 @@ function parentOf(set: DrillSet | null): string {
  * Routes /grammar/drill/... - the contrast drill (issue #249): a short quiz over one set
  * of similar points, open to every learner on every point. Its cards run on the exercise
  * engine in `drill` mode, so nothing it is answered with reaches the SRS. The summary at
- * the end is kept only on screen.
+ * the end is kept only on screen. A chapter's practice (issue #354, `practice`) runs here
+ * too, in the same frame: each point of the chapter asked as its review would ask it. So does a
+ * base form's drill (issue #360, `base`): its conjugation card over the verbs of its drill set.
  */
 export default function DrillScreen({ kind }: { kind: DrillSet['kind'] }) {
     const params = useParams();
@@ -48,6 +55,7 @@ export default function DrillScreen({ kind }: { kind: DrillSet['kind'] }) {
     const path = set ? drillPath(set) : null;
     const navigate = useNavigate();
     const { state, exercises, drillActions } = useQuiz();
+    const practice = kind === 'practice';
     // The run on this page, kept while the learner looked something up from it (ended by
     // where they go next, useDrillOrchestration): coming back resumes it in its order.
     const kept = path ? runOnPath(state.drill, path) : null;
@@ -56,7 +64,7 @@ export default function DrillScreen({ kind }: { kind: DrillSet['kind'] }) {
     const [searchParams] = useSearchParams();
     const [seed, setSeed] = useState(() => kept?.seed ?? searchParams.get('seed') ?? String(Date.now()));
     const run = kept?.seed === seed ? kept : null;
-    const loaded = useAsyncData(set && path && !run ? `${path}:${seed}` : null, () => (set ? loadDrill(set, seed) : Promise.resolve(null)));
+    const loaded = useAsyncData(set && path && !run ? `${path}:${seed}` : null, () => (set ? loadDrill(set, seed, state.progress) : Promise.resolve(null)));
 
     useEffect(() => {
         if (path && loaded.data) drillActions.startDrill(path, seed, loaded.data);
@@ -69,8 +77,10 @@ export default function DrillScreen({ kind }: { kind: DrillSet['kind'] }) {
         if (loaded.status === 'ready' && !loaded.data) {
             return (
                 <Page width="narrow">
-                    <PageHeader title="Nothing to drill here yet" parentPath={parentPath} />
-                    <p className="type-body mt-4">These points do not have enough example sentences to compare yet.</p>
+                    <PageHeader title={practice ? "Nothing to practice here yet" : "Nothing to drill here yet"} parentPath={parentPath} />
+                    <p className="type-body mt-4">
+                        {practice ? "These points have no example sentences to practice on yet." : "These points do not have enough example sentences to compare yet."}
+                    </p>
                 </Page>
             );
         }
@@ -84,13 +94,13 @@ export default function DrillScreen({ kind }: { kind: DrillSet['kind'] }) {
     return (
         <Page width="narrow">
             <PageHeader
-                title={<>Drill: <MixedText text={drill.title} /></>}
-                subtitle="Practice only: nothing you answer here changes your reviews."
+                title={<>{practice ? "Practice" : "Drill"}: <MixedText text={drill.title} /></>}
+                subtitle={CONSTANTS.quiz.practiceOnlyNote}
                 parentPath={parentPath}
                 className="mb-6"
             />
             {done ? (
-                <DrillSummary drill={drill} picks={run.picks} onAgain={() => setSeed(String(Date.now()))} />
+                <DrillSummary drill={drill} picks={run.picks} again={practice ? "Practice again" : "Drill again"} pairs={kind !== 'base'} onAgain={() => setSeed(String(Date.now()))} />
             ) : (
                 <>
                     {run.index === 0 && drill.lessons && <LessonsCovered lessons={drill.lessons} />}
@@ -119,17 +129,26 @@ function LessonsCovered({ lessons }: { lessons: NonNullable<Drill['lessons']> })
 }
 
 /**
- * The end of a drill: how many right, and which pairs were confused, each linking to where the
+ * The end of a drill: how many right, and which pairs were confused (`pairs`), each linking to where the
  * family is compared. In the question card's frame, so the column keeps its edges as the drill ends.
  */
-function DrillSummary({ drill, picks, onAgain }: { drill: Drill; picks: DrillPick[]; onAgain: () => void }) {
-    const { right, total, confusions } = drillSummary(picks);
+function DrillSummary({ drill, picks, again, pairs, onAgain }: {
+    drill: Drill;
+    picks: DrillPick[];
+    again: string;
+    /** Whether its cards pick among points, so "No pair was confused" means something: a base form's drill asks one form, and never does. */
+    pairs: boolean;
+    onAgain: () => void;
+}) {
+    const { right, total, confusions: all } = drillSummary(picks);
+    // A pair named by its markers: a practice's choice card can offer a point of another chapter, which it does not name.
+    const confusions = all.filter(c => drill.points[c.asked] && drill.points[c.picked]);
     const marker = (id: string) => drill.points[id]?.marker ?? id;
     return (
         <QuizCardFrame>
             <h2 className="type-section mb-2" data-drill-summary>{right} of {total} right</h2>
             {confusions.length === 0 ? (
-                <p className="type-body">No pair was confused.</p>
+                pairs && <p className="type-body">No pair was confused.</p>
             ) : (
                 <>
                     <p className="type-label mb-3">Confused</p>
@@ -157,7 +176,7 @@ function DrillSummary({ drill, picks, onAgain }: { drill: Drill; picks: DrillPic
                 </>
             )}
             <div className="mt-6">
-                <Button variant="secondary" onClick={onAgain}>Drill again</Button>
+                <Button variant="secondary" onClick={onAgain}>{again}</Button>
             </div>
         </QuizCardFrame>
     );

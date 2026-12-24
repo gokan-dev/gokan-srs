@@ -172,6 +172,8 @@ export function textSlot({ surface, reading, role, inflections = [], given }: Te
 export interface ChoiceSlotOptions {
     /** The text that fits. */
     answer: string;
+    /** What the right option is, shown with the wrong ones' notes (a form choice names every option's form). */
+    answerNote?: string;
     /**
      * The wrong options, each with why it does not fit: its own note, or the contrast case that
      * teaches it against the answer (a drill's case card, whose guidance is the case's, shown once).
@@ -183,8 +185,8 @@ export interface ChoiceSlotOptions {
 }
 
 /** A slot answered by picking one option (AnswerSlot.choices). The right one sits wherever the seed puts it. */
-export function choiceSlot({ answer, distractors, role, seed }: ChoiceSlotOptions): AnswerSlot {
-    const choices: SlotChoice[] = [{ text: answer }, ...distractors]
+export function choiceSlot({ answer, answerNote, distractors, role, seed }: ChoiceSlotOptions): AnswerSlot {
+    const choices: SlotChoice[] = [{ text: answer, ...(answerNote ? { note: answerNote } : {}) }, ...distractors]
         .sort((a, b) => hashString(`${seed}:${a.text}`) - hashString(`${seed}:${b.text}`) || a.text.localeCompare(b.text));
     return { ...textSlot({ surface: answer, role }), choices };
 }

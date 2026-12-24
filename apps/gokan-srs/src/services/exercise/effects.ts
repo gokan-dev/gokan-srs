@@ -19,6 +19,8 @@ import { coreSlots, isNeutral } from './grading';
 import type { MixupOutcome, MixupRecord } from '../../models/mixup.model';
 import type { ProductionCue } from '../../utils/synonymContext.utils';
 import { appendMixups } from '../../utils/mixups.utils';
+import type { GrammarMistakeRecord } from '../../models/grammarMistake.model';
+import { appendGrammarMistakes } from '../../utils/grammarMistakes.utils';
 import type { AnsweredExercise, ExerciseGrade, HostItem, SlotGrade } from './types';
 import { OUTCOME_LOOK } from './wordRelation';
 
@@ -49,7 +51,9 @@ export type Effect =
      */
     | { kind: 'reask'; item: Extract<HostItem, { kind: 'vocab' }>; label: string; result: AnswerResult }
     /** Another word was produced than the one asked: remembered in `UserProgress.mixups`, dated when written. */
-    | { kind: 'mixup'; mixup: Omit<MixupRecord, 'date'> };
+    | { kind: 'mixup'; mixup: Omit<MixupRecord, 'date'> }
+    /** A wrong form named on a grammar card (SlotGrade.diagnosis): remembered in `UserProgress.grammarMistakes`, dated when written. */
+    | { kind: 'mistake'; mistake: Omit<GrammarMistakeRecord, 'date'> };
 
 /** The directions a reinforcement credits. */
 export type ReinforcedDirection = Extract<QuizType, 'reading' | 'production'>;
@@ -82,6 +86,8 @@ export interface AnswerContext {
  *   the answer as typed and the card's sentence: a synonym grading identified
  *   (whatever it earned), or a wrong answer it did not. It names the other word
  *   only when the answer was that word (SynonymAnswer.match);
+ * - a wrong form named on a grammar card (SlotGrade.diagnosis) is a mistake, kept with its cause,
+ *   the answer as typed and the form asked, so a cause that repeats shows on the point's page;
  * - a drill's exercise (`mode: 'drill'`) has no effects at all.
  */
 export function effectsOf(exercise: AnsweredExercise, grade: ExerciseGrade, { latencyMs, hintLevels, answers, unheard = false }: AnswerContext): Effect[] {
@@ -116,11 +122,21 @@ export function effectsOf(exercise: AnsweredExercise, grade: ExerciseGrade, { la
         if (slotGrade.result === 'correct' || slotGrade.result === 'minor_error') credit(word.vocabId, word.headword, slotGrade.result);
     });
 
+    const mistakes: Effect[] = item.kind === 'grammar'
+        ? grade.slots.flatMap((slotGrade, i): Effect[] => {
+            const { diagnosis } = slotGrade;
+            const answer = (answers[i] ?? '').trim();
+            return diagnosis && answer
+                ? [{ kind: 'mistake', mistake: { grammarId: item.grammarId, cause: diagnosis.cause, answer, expected: exercise.slots[i].reveal } }]
+                : [];
+        })
+        : [];
+
     const undecided = coreSlots(exercise).every(i => isNeutral(grade.slots[i]));
     const asked: Effect = producedAnotherWord || undecided
         ? { kind: 'retry', item, label, result: grade.overall, neutral: undecided }
         : { kind: 'review', item, label, result: grade.overall, strengthModifier: grade.strengthModifier, latencyMs, blankCount: exercise.slots.length };
-    return [asked, ...credits.values(), ...mixups];
+    return [asked, ...credits.values(), ...mixups, ...mistakes];
 }
 
 /**
@@ -237,6 +253,7 @@ export function applyEffects(
     let record: AnswerRecord | null = null;
     const credited: { label: string; delta: number }[] = [];
     const mixups: MixupRecord[] = [];
+    const mistakes: GrammarMistakeRecord[] = [];
 
     for (const effect of effects) {
         switch (effect.kind) {
@@ -324,6 +341,9 @@ export function applyEffects(
             case 'mixup':
                 mixups.push({ ...effect.mixup, date: now.getTime() });
                 break;
+            case 'mistake':
+                mistakes.push({ ...effect.mistake, date: now.getTime() });
+                break;
         }
     }
 
@@ -341,6 +361,7 @@ export function applyEffects(
             calibration,
             stats: { ...progress.stats, totalReviews: progress.stats.totalReviews + vocabAnswers },
             ...(mixups.length > 0 ? { mixups: appendMixups(progress.mixups, mixups) } : {}),
+            ...(mistakes.length > 0 ? { grammarMistakes: appendGrammarMistakes(progress.grammarMistakes, mistakes) } : {}),
         },
         record,
     };
