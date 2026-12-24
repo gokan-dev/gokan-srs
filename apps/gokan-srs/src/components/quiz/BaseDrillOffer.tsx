@@ -43,7 +43,7 @@ export function BaseDrillOffer({ grammarId, cause, expected }: { grammarId: stri
     if (!loaded) return null;
     const { offer, heading, name } = loaded;
     return (
-        <div className="mt-3 pt-3 border-t border-divider" data-base-drill-offer>
+        <div className="mt-4 pt-3 border-t border-divider" data-base-drill-offer>
             <p className="text-secondary text-sm font-sans">
                 {`${offer.count} of your misses had this cause: `}
                 <MixedText text={heading.charAt(0).toLowerCase() + heading.slice(1)} unbroken />

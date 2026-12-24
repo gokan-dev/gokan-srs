@@ -30,6 +30,8 @@ let currentVocab = vocab;
 vi.mock('../../context/useQuiz', () => ({
     useQuiz: () => ({ state: { currentVocab, currentGrammarPoint: point }, currentProgress: null, currentGrammarProgress: null }),
 }));
+// The base-form drill offer loads its data after the feedback shows; a marker stands in for it, so a test sees where a card puts it.
+vi.mock('../../components/quiz/BaseDrillOffer', () => ({ BaseDrillOffer: () => <div data-base-drill-offer /> }));
 vi.mock('../../context/Responsive/useResponsive', () => ({ useResponsive: () => ({ isMobile: false }) }));
 
 /** How the fake clip's next start ends: it plays (and keeps playing until stopped), or autoplay blocks it. */
@@ -583,5 +585,33 @@ describe('the mistake a wrong form is, on the conjugation card (issue 359)', () 
             container.remove();
             vi.useRealTimers();
         }
+    });
+
+    /** Whether, on `exercise` answered 書けない with Continue showing, Continue comes before the drill offer in the card. */
+    function continueBeforeOffer(exercise: Exercise): boolean {
+        vi.useFakeTimers();
+        const container = document.createElement('div');
+        document.body.appendChild(container);
+        const root = createRoot(container);
+        try {
+            const turn = { ...newTurn(exercise), answers: ['書けない'], feedback: { grade: gradeExercise(exercise, ['書けない'], [0]), effects: [] } };
+            act(() => root.render(<MemoryRouter><ExerciseCard api={{ ...apiOf(turn, true), showContinue: true }} onVocabClick={() => undefined} /></MemoryRouter>));
+            act(() => { vi.advanceTimersByTime(CONSTANTS.quiz.incorrectAnswerRevealDelay); });
+            const offer = container.querySelector('[data-base-drill-offer]');
+            const button = [...container.querySelectorAll('button')].find(b => b.textContent?.includes('Continue'));
+            if (!offer || !button) throw new Error(`missing ${offer ? 'Continue' : 'the offer'}`);
+            return (button.compareDocumentPosition(offer) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+        } finally {
+            act(() => root.unmount());
+            container.remove();
+            vi.useRealTimers();
+        }
+    }
+
+    // The offer loads after the feedback shows: above Continue, it would push the button down as the learner reaches for it (issue #360).
+    it('puts the base-form drill offer under Continue, on a conjugation card and on a sentence card', () => {
+        expect(continueBeforeOffer(kakanai)).toBe(true);
+        const choice: Exercise = { host: kakanai.host, label: point.title, slots: kakanai.slots, kind: 'grammar-choice', cue: {} };
+        expect(continueBeforeOffer(choice)).toBe(true);
     });
 });

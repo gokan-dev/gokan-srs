@@ -13,7 +13,7 @@ import { QuizCardFrame } from "./QuizCardFrame";
 import { AnswerInput } from "./AnswerInput";
 import { FeedbackNote } from "./FeedbackNote";
 import { RegisterNote } from "./RegisterNote";
-import { MistakeNote } from "./MistakeNote";
+import { MistakeDrillOffer, MistakeNote } from "./MistakeNote";
 import { MixedText } from "../MixedText";
 import { ContinueButton, SubmitButton } from "./QuizButtons";
 import { missStyleOf } from "./quizStyles";
@@ -252,7 +252,7 @@ export function SingleAnswerCard({
                             {showCorrectAnswer && grade && <RegisterNote exercise={turn.exercise} grade={grade} className="mt-2" />}
                             {/* The mistake named, under the answer the heading labels (issue 359), and only
                                 once it shows: the note spells the asked form out, so it would give it away. */}
-                            {showCorrectAnswer && grade && <MistakeNote exercise={turn.exercise} grade={grade} className="mt-3" />}
+                            {showCorrectAnswer && grade && <MistakeNote grade={grade} className="mt-3" />}
                             {lookUp}
                         </FeedbackNote>
                     )}
@@ -301,6 +301,7 @@ export function SingleAnswerCard({
                     ) : (
                         api.showContinue && <ContinueButton buttonRef={continueRef} showEnterKey />
                     )}
+                    {showCorrectAnswer && grade && <MistakeDrillOffer exercise={turn.exercise} grade={grade} />}
                 </div>
             </CardSection>
         </QuizCardFrame>
