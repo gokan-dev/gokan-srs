@@ -16,7 +16,7 @@ function patternOf(point: GrammarPoint): string {
 /**
  * The end of a lesson (issue #361): the grammar points with the same meaning (`family.sameMeaning`
  * only, never every related point: ないでください is related to てください and means the opposite),
- * the current one in bold and the others grey links, each with how formal it sounds when that is
+ * the current one in bold and the others accent links, each with how formal it sounds when that is
  * what tells them apart. A point with none says how it differs from similar points instead
  * (`usageNote`), or nothing. `frame` draws the section and its heading, as the card or the page
  * sets them.

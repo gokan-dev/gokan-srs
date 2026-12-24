@@ -586,7 +586,7 @@ Defined once, in `components/` or `components/ui/`, never copied:
   as one), and "4 times · last on Dec 19" in `type-meta`. On the card, the mistake is one
   `text-sm` primary line in the feedback note (`MistakeNote`), shown with the revealed answer
   (never before it: it spells the asked form out); the base-form drill offer, when a cause keeps
-  coming back (`MistakeDrillOffer`), sits under Continue, above a `divider` line, never in the
+  coming back (`MistakeDrillOffer`), sits under Continue, below a `divider` line, never in the
   note, since it loads after the feedback and would push the button down; each form it names with its changed ending
   underlined as the card's forms are. A form's name never breaks at its hyphen, whether Japanese (ない-form)
   or English (causative-passive): `MixedText unbroken` keeps a Japanese run and the word a hyphen
@@ -904,7 +904,7 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   width, so no words reads as a fact, not a list that failed to show.
 - **Grammar page** (`pages/GrammarPage.svelte`, #257): the app grammar page's sections in its
   order, but for two the app's Point tab has and the dictionary leaves out: the points with the
-  same meaning, and How to form it's "Starts from" / "Contains" (not ported yet: a follow-up);
+  same meaning, and How to form it's "Starts from" / "Contains" (not ported yet: #377);
   When to use is always shown, not only beside a same-meaning list. Header as before: the title, its romaji, the JLPT and formality chips, the chapter.
   **Point** (the short explanation as the lead, the long one in place under it, "Read the full
   explanation"; How to form it (issue #361, no box: each step's label, rule and the conjugation
