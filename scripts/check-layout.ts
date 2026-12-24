@@ -771,6 +771,25 @@ async function checkLevelNavRows(tab: Tab, page: string, width: number): Promise
     }
 }
 
+/** A conjugation point of the dictionary whose How to form it holds the longest reading in a step table cell (食べさせる's たべさせる). */
+const STEP_READING_POINT = 'n4-021';
+
+/**
+ * A reading in a dictionary grammar page's step table (How to form it) never breaks inside its word:
+ * rc.26 drew 食べさせる's reading as たべ / させる at 320px. It may sit on a line of its own under the form.
+ */
+async function checkStepReadingsUnbroken(tab: Tab, base: string, width: number): Promise<void> {
+    const page = `dictionary /grammar/${STEP_READING_POINT}/`;
+    await tab.goto(`${base}/grammar/${STEP_READING_POINT}/`, 'How to form it');
+    const result = await tab.evaluate<{ count: number; broken: string[] }>(`(() => {
+        const readings = [...document.querySelectorAll('.step-table small')].filter(el => el.getClientRects().length > 0);
+        const lines = el => { const range = document.createRange(); range.selectNodeContents(el); return new Set([...range.getClientRects()].filter(r => r.width > 0).map(r => Math.round(r.top))).size; };
+        return { count: readings.length, broken: readings.filter(el => lines(el) > 1).slice(0, 3).map(el => el.textContent.trim()) };
+    })()`);
+    if (result.count === 0) failures.push(`${width}px ${page}: no step table reading (.step-table small) to check`);
+    for (const text of result.broken) failures.push(`${width}px ${page}: the step table reading ${text} breaks across lines`);
+}
+
 /**
  * A kanji's reading (components/KanjiReadings.tsx) never breaks across lines: ショ / ウ reads as
  * two readings, or one that does not exist. Lines break only between readings.
@@ -4527,6 +4546,7 @@ try {
         }
         await checkDictionaryWordTabs(tab, `http://127.0.0.1:${dictionary.port}/dictionary`, width);
         await checkFormsOneLine(tab, `http://127.0.0.1:${dictionary.port}/dictionary`, width);
+        await checkStepReadingsUnbroken(tab, `http://127.0.0.1:${dictionary.port}/dictionary`, width);
         await checkNuanceHeadsOneLine(tab, `http://127.0.0.1:${dictionary.port}/dictionary`, width);
         await checkIntroJapaneseWhole(tab, `http://127.0.0.1:${dictionary.port}/dictionary`, width);
         if (width === 375) await checkFormsHashLanding(tab, `http://127.0.0.1:${dictionary.port}/dictionary`, width);

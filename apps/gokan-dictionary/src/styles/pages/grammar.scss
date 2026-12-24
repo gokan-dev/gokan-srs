@@ -27,6 +27,12 @@
 
   .step-table {
     table-layout: fixed;
+
+    // A reading never breaks inside its word (たべ / させる at 320px, rc.26): it moves to a line of
+    // its own under the form instead, which the narrowest cell has room for.
+    small {
+      white-space: nowrap;
+    }
   }
 
   .step-note {
@@ -34,9 +40,11 @@
   }
 }
 
+// One line per way to form it, unbulleted as in the app: a single bulleted line read as an unfinished list.
 .formation-lines {
   margin: 0;
-  padding-left: $space-3;
+  padding: 0;
+  list-style: none;
 
   li + li {
     margin-top: $space-half;
