@@ -611,7 +611,7 @@ describe('the mistake a wrong form is, on the conjugation card (issue 359)', () 
     // The offer loads after the feedback shows: above Continue, it would push the button down as the learner reaches for it (issue #360).
     it('puts the base-form drill offer under Continue, on a conjugation card and on a sentence card', () => {
         expect(continueBeforeOffer(kakanai)).toBe(true);
-        const choice: Exercise = { host: kakanai.host, label: point.title, slots: kakanai.slots, kind: 'grammar-choice', cue: {} };
+        const choice: Exercise = { host: kakanai.host, label: point.title, slots: kakanai.slots, kind: 'grammar-choice', cue: {}, sentence: null };
         expect(continueBeforeOffer(choice)).toBe(true);
     });
 });
