@@ -1,5 +1,6 @@
 import { DetailSection } from "../../components/detail/DetailSection";
 import { MixedText } from "../../components/MixedText";
+import { resultTextClass } from "../../components/quiz/quizStyles";
 import type { GrammarMistakeRecord } from "../../models/grammarMistake.model";
 import { causeHeading } from "../../services/exercise/diagnosis";
 import { repeatedCauses, timesLabel } from "../../utils/grammarMistakes.utils";
@@ -25,7 +26,7 @@ export function RepeatedMistakes({ grammarId, records }: { grammarId: string; re
                         <ul className="mt-1 space-y-0.5">
                             {answers.map(({ answer, expected }) => (
                                 <li key={`${answer}\u0000${expected}`} className="font-sans text-sm text-secondary break-words">
-                                    <span lang="ja" className="font-gothic text-base text-feedback-incorrect break-all">{answer}</span>
+                                    <span lang="ja" className={`font-gothic text-base ${resultTextClass('wrong')} break-all`}>{answer}</span>
                                     {' for '}
                                     <span lang="ja" className="font-gothic text-base text-primary">{expected}</span>
                                 </li>
