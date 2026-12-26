@@ -785,13 +785,14 @@ const STEP_READING_POINTS = ['n4-021', 'n5-914'];
  * 静かじゃなかっ / た. A reading may sit on a line of its own under the form. Kept whole
  * (`white-space: nowrap`) in a fixed-layout table, one too long for its cell would spill past it into
  * the next column without splitting a line or scrolling the page, so its right edge is held within
- * its cell's too.
+ * its cell's too. Whether a word breaks depends on the font that measures it (静かじゃなかった broke on
+ * staging, not in CI's Chrome), so each is also held to `white-space: nowrap` itself.
  */
 async function checkStepReadingsUnbroken(tab: Tab, base: string, width: number): Promise<void> {
     for (const point of STEP_READING_POINTS) {
         const page = `dictionary /grammar/${point}/`;
         await tab.goto(`${base}/grammar/${point}/`, 'How to form it');
-        const result = await tab.evaluate<{ count: number; broken: string[]; overflowing: { text: string; by: number }[] }>(`(() => {
+        const result = await tab.evaluate<{ count: number; wrappable: string[]; broken: string[]; overflowing: { text: string; by: number }[] }>(`(() => {
             const readings = [...document.querySelectorAll('.step-table small, .step-table td > span[lang=ja]')].filter(el => el.getClientRects().length > 0);
             const lines = el => { const range = document.createRange(); range.selectNodeContents(el); return new Set([...range.getClientRects()].filter(r => r.width > 0).map(r => Math.round(r.top))).size; };
             const overflow = el => {
@@ -804,11 +805,13 @@ async function checkStepReadingsUnbroken(tab: Tab, base: string, width: number):
             };
             return {
                 count: readings.length,
+                wrappable: readings.filter(el => getComputedStyle(el).whiteSpace !== 'nowrap').slice(0, 3).map(el => el.textContent.trim()),
                 broken: readings.filter(el => lines(el) > 1).slice(0, 3).map(el => el.textContent.trim()),
                 overflowing: readings.map(el => ({ text: el.textContent.trim(), by: overflow(el) })).filter(o => o.by > 1).slice(0, 3),
             };
         })()`);
         if (result.count === 0) failures.push(`${width}px ${page}: no step table form or reading (.step-table td > span, small) to check`);
+        for (const text of result.wrappable) failures.push(`${width}px ${page}: the step table form or reading ${text} is not white-space: nowrap, so it can break inside its word`);
         for (const text of result.broken) failures.push(`${width}px ${page}: the step table form or reading ${text} breaks across lines`);
         for (const { text, by } of result.overflowing) failures.push(`${width}px ${page}: the step table form or reading ${text} runs ${by}px past its cell's right edge`);
     }
