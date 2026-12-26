@@ -772,25 +772,27 @@ async function checkLevelNavRows(tab: Tab, page: string, width: number): Promise
 }
 
 /**
- * Dictionary conjugation points whose How to form it holds the readings most likely to break or
- * overflow a step table cell: n4-021's たべさせる (cut as たべ / させる at 320px, rc.26), and n5-914's
- * しずかじゃなかった and げんきじゃなかった, at 9 kana the longest reading in any step table cell.
+ * Dictionary conjugation points whose How to form it holds the forms and readings most likely to
+ * break or overflow a step table cell: n4-021's たべさせる (cut as たべ / させる at 320px, rc.26), and
+ * n5-914's しずかじゃなかった and げんきじゃなかった, at 9 kana the longest reading in any step table
+ * cell, under 静かじゃなかった and 元気じゃなかった (cut as 静かじゃなかっ / た at 320px, rc.28).
  */
 const STEP_READING_POINTS = ['n4-021', 'n5-914'];
 
 /**
- * A reading in a dictionary grammar page's step table (How to form it) never breaks inside its word:
- * rc.26 drew 食べさせる's reading as たべ / させる at 320px. It may sit on a line of its own under the form.
- * Kept whole (`white-space: nowrap`) in a fixed-layout table, a reading too long for its cell would
- * spill past it into the next column without splitting a line or scrolling the page, so its right
- * edge is held within its cell's too.
+ * A form or reading in a dictionary grammar page's step table (How to form it) never breaks inside
+ * its word: rc.26 drew 食べさせる's reading as たべ / させる at 320px, rc.28 静かじゃなかった as
+ * 静かじゃなかっ / た. A reading may sit on a line of its own under the form. Kept whole
+ * (`white-space: nowrap`) in a fixed-layout table, one too long for its cell would spill past it into
+ * the next column without splitting a line or scrolling the page, so its right edge is held within
+ * its cell's too.
  */
 async function checkStepReadingsUnbroken(tab: Tab, base: string, width: number): Promise<void> {
     for (const point of STEP_READING_POINTS) {
         const page = `dictionary /grammar/${point}/`;
         await tab.goto(`${base}/grammar/${point}/`, 'How to form it');
         const result = await tab.evaluate<{ count: number; broken: string[]; overflowing: { text: string; by: number }[] }>(`(() => {
-            const readings = [...document.querySelectorAll('.step-table small')].filter(el => el.getClientRects().length > 0);
+            const readings = [...document.querySelectorAll('.step-table small, .step-table td > span[lang=ja]')].filter(el => el.getClientRects().length > 0);
             const lines = el => { const range = document.createRange(); range.selectNodeContents(el); return new Set([...range.getClientRects()].filter(r => r.width > 0).map(r => Math.round(r.top))).size; };
             const overflow = el => {
                 const cell = el.closest('td, th');
@@ -806,9 +808,9 @@ async function checkStepReadingsUnbroken(tab: Tab, base: string, width: number):
                 overflowing: readings.map(el => ({ text: el.textContent.trim(), by: overflow(el) })).filter(o => o.by > 1).slice(0, 3),
             };
         })()`);
-        if (result.count === 0) failures.push(`${width}px ${page}: no step table reading (.step-table small) to check`);
-        for (const text of result.broken) failures.push(`${width}px ${page}: the step table reading ${text} breaks across lines`);
-        for (const { text, by } of result.overflowing) failures.push(`${width}px ${page}: the step table reading ${text} runs ${by}px past its cell's right edge`);
+        if (result.count === 0) failures.push(`${width}px ${page}: no step table form or reading (.step-table td > span, small) to check`);
+        for (const text of result.broken) failures.push(`${width}px ${page}: the step table form or reading ${text} breaks across lines`);
+        for (const { text, by } of result.overflowing) failures.push(`${width}px ${page}: the step table form or reading ${text} runs ${by}px past its cell's right edge`);
     }
 }
 
@@ -2482,6 +2484,11 @@ const DETAIL_KANJI = ['一', '学', '取'];
 const HYPHEN_KUN_KANJI = '行';
 /** A construction with curated and corpus examples, and an inflection with only a few. */
 const DETAIL_GRAMMAR = [GRAMMAR_POINT, 'n5-016'];
+/**
+ * A point whose Similar grammar list names a long point ("Causative-passive form: Verb させられる"):
+ * kept on one line, it scrolled the page sideways at 320px (rc.28). Its Related tab is measured on a phone.
+ */
+const LONG_RELATED_GRAMMAR = 'n4-021';
 
 /**
  * The kanji and grammar pages from 1024px (issue 169): one full page, no tab row, each section
@@ -2536,6 +2543,12 @@ async function checkDetailTabPages(tab: Tab, app: string, width: number): Promis
         if (!(await openWordTab(tab, page, width, 'Examples'))) continue;
         await measure(tab, `${page}, examples tab`, width, PLAY_BUTTONS);
         await checkStickyTabs(tab, page, width, 'Point');
+    }
+    const related = `srs /grammar/${LONG_RELATED_GRAMMAR}`;
+    await tab.goto(`${app}/grammar/${LONG_RELATED_GRAMMAR}`, 'Meaning');
+    if (await openWordTab(tab, related, width, 'Related')) {
+        await tab.until(`document.body.innerText.includes('Similar grammar')`, `the Similar grammar list on ${related}`, 10000);
+        await measure(tab, `${related}, related tab`, width);
     }
 }
 
