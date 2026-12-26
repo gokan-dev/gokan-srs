@@ -2549,6 +2549,8 @@ async function checkDetailTabPages(tab: Tab, app: string, width: number): Promis
     if (await openWordTab(tab, related, width, 'Related')) {
         await tab.until(`document.body.innerText.includes('Similar grammar')`, `the Similar grammar list on ${related}`, 10000);
         await measure(tab, `${related}, related tab`, width);
+        // The chosen tab is remembered: back to Point, so the next grammar page opens on its Meaning.
+        await openWordTab(tab, related, width, 'Point');
     }
 }
 
