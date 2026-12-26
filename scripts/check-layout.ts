@@ -2552,9 +2552,44 @@ async function checkDetailTabPages(tab: Tab, app: string, width: number): Promis
     if (await openWordTab(tab, related, width, 'Related')) {
         await tab.until(`document.body.innerText.includes('Similar grammar')`, `the Similar grammar list on ${related}`, 10000);
         await measure(tab, `${related}, related tab`, width);
+        await checkRelatedGrammarTitlesUnbroken(tab, `${related}, related tab`, width);
         // The chosen tab is remembered: back to Point, so the next grammar page opens on its Meaning.
         await openWordTab(tab, related, width, 'Point');
     }
+}
+
+/**
+ * A Similar grammar title breaks only at its spaces, never inside a Japanese run: once the headword
+ * could shrink (rc.28), "Causative-passive form: Verb させられる" broke as "Verb さ / せられる" at 375px
+ * (rc.29). Where a line breaks depends on the font that measures it, so each headword is also held to
+ * `word-break: keep-all` itself, and each Japanese run in it to one line.
+ */
+async function checkRelatedGrammarTitlesUnbroken(tab: Tab, page: string, width: number): Promise<void> {
+    const result = await tab.evaluate<{ count: number; breakable: string[]; broken: string[] }>(`(() => {
+        const section = [...document.querySelectorAll('section')].find(el => el.querySelector('h2')?.textContent.trim().startsWith('Similar grammar'));
+        const titles = section ? [...section.querySelectorAll('a .flex-wrap > span:first-child')].filter(el => el.getClientRects().length > 0) : [];
+        const brokenRun = el => {
+            const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+            for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+                for (const match of node.textContent.matchAll(/[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff々〆ー]+/g)) {
+                    const range = document.createRange();
+                    range.setStart(node, match.index);
+                    range.setEnd(node, match.index + match[0].length);
+                    const tops = new Set([...range.getClientRects()].filter(r => r.width > 0).map(r => Math.round(r.top)));
+                    if (tops.size > 1) return match[0];
+                }
+            }
+            return null;
+        };
+        return {
+            count: titles.length,
+            breakable: titles.filter(el => getComputedStyle(el).wordBreak !== 'keep-all').slice(0, 3).map(el => el.textContent.trim()),
+            broken: titles.map(el => ({ title: el.textContent.trim(), run: brokenRun(el) })).filter(o => o.run).slice(0, 3).map(o => o.title + ' (' + o.run + ')'),
+        };
+    })()`);
+    if (result.count === 0) failures.push(`${width}px ${page}: no Similar grammar title to check`);
+    for (const text of result.breakable) failures.push(`${width}px ${page}: the Similar grammar title ${text} is not word-break: keep-all, so it can break inside a Japanese word`);
+    for (const text of result.broken) failures.push(`${width}px ${page}: the Similar grammar title ${text} breaks inside its Japanese run`);
 }
 
 /**
