@@ -29,8 +29,10 @@
   .step-table {
     table-layout: fixed;
 
-    // A reading never breaks inside its word (たべ / させる at 320px, rc.26): it moves to a line of
-    // its own under the form instead, which the narrowest cell has room for.
+    // A form or reading never breaks inside its word (たべ / させる at 320px, rc.26, 静かじゃなかっ / た,
+    // rc.28): a reading moves to a line of its own under the form instead, which the narrowest cell
+    // has room for.
+    td > span,
     small {
       white-space: nowrap;
     }
