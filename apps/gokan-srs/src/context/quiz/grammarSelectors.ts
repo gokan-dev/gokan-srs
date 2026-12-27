@@ -1,9 +1,8 @@
-import type { ConjugationDrillItem, GrammarChapter, GrammarContrastIndex, GrammarExample, GrammarExampleWord, GrammarPoint } from '@gokan/dataset-schema';
+import type { ConjugationDrillItem, ConjugationForm, FormLabel, GrammarChapter, GrammarConjugationIndex, GrammarContrastIndex, GrammarExample, GrammarExampleWord, GrammarPoint } from '@gokan/dataset-schema';
 import type { GrammarProgress } from '../../models/grammar.model';
 import type { UserProgress } from '../../models/user.model';
 import type { SessionState } from '../../models/state.model';
 import { isGrammarDue, grammarNextReviewAt, isGrammarFullyMastered } from '../../services/grammarScheduling';
-import type { PacingSettings } from '../../services/calibration';
 import { VocabularyService } from '../../services/vocabulary.service';
 import { GrammarService } from '../../services/grammar.service';
 import { CONSTANTS } from '../../commons/constants';
@@ -13,6 +12,8 @@ import { indexLearnerVocab, pickMostProductive, scoreGrammarExample, wordRole } 
 import { computeSessionState } from './sessionState';
 import { choiceSlot, endingSpellings, formSpellings, markerInflections, textSlot, wordSlot } from '../../services/exercise/slots';
 import { synonymsOf } from '../../services/exercise/wordRelation';
+import { formChoiceOf, formOptionNote, hostGlossOf, hostVocabIdOf } from '../../services/exercise/formChoice';
+import type { FormChoice, FormWordKind } from '../../services/exercise/formChoice';
 import type { MarkerToken } from '../../services/exercise/slots';
 import { inferredWord, toInflectableWord } from '../../utils/inflection.utils';
 import type { InflectableWord } from '../../utils/inflection.utils';
@@ -22,12 +23,16 @@ import type { QuizState } from './quizReducer';
 import type { ConjugationPair, GrammarBlankPlan, PendingGrammarQuizItem } from './grammarReducer';
 import { coverageOf, statusIndex, type CoverageCounts } from '../../utils/coverage.utils';
 import { firstStepOf, type FirstStep } from '../../utils/firstStep.utils';
-import { hasKanji } from '../../utils/kanji.utils';
+import { hasKanji, isKanaOnly } from '../../utils/kanji.utils';
+import { splitAtEnding, stemChange } from '../../utils/stemEnding.utils';
+import { askedFormOf, diagnosedClassOfDrill, diagnosedClassOfWord, formLabelOfDrill, looksIchidanByShape } from '../../services/exercise/diagnosis';
+import { collectActionableGrammarIds, planGrammarSessionAt, stageCandidates, type GrammarCurriculum } from './grammarStageSelectors';
 
 /** Grammar has no kanji-gated learning step, so 'learn-kanji' never applies here. */
-// 'session-complete' is excluded alongside 'learn-kanji': the per-session quiz cap
-// is a vocab concern (it exists to keep reading and meaning progressing evenly),
-// and a grammar point has a single quiz type with nothing to balance against.
+// 'session-complete' is excluded alongside 'learn-kanji': grammar's session cap
+// (CONSTANTS.srs.grammar.sessionCap, issue #354) only bounds the staged plan, and
+// what it leaves out is served once the plan is done, so a grammar session never
+// stops with work due.
 export type GrammarSessionState = Exclude<SessionState, 'learn-kanji' | 'session-complete'>;
 
 export interface GrammarNextViewResult {
@@ -48,7 +53,7 @@ function pickStableGrammar(items: GrammarProgress[]): GrammarProgress | null {
  * for queueItem (mirroring vocab); sessionState is computed independently.
  */
 export function selectNextGrammarView(
-    state: Pick<QuizState, 'progress' | 'settings' | 'grammarIntroCandidates' | 'currentGrammarPoint'>,
+    state: Pick<QuizState, 'progress' | 'settings' | 'grammarIntroCandidates' | 'currentGrammarPoint'> & Partial<Pick<QuizState, 'grammarSession'>>,
     hasMoreLearnableGrammar: boolean,
     now: Date
 ): GrammarNextViewResult {
@@ -61,7 +66,10 @@ export function selectNextGrammarView(
         const dueOrRetry = progress.grammarQueue.filter(g =>
             g.stage !== 'graduated' && (isGrammarDue(g, now, settings) || g.needsRetry)
         );
-        const picked = pickStableGrammar(dueOrRetry);
+        // A staged session (issue #354) serves its current stage first: the mix, then each
+        // chapter's block in turn. Interleaved within the stage, as the whole review was.
+        const staged = stageCandidates(state.grammarSession ?? null, new Set(dueOrRetry.map(g => g.grammarId)));
+        const picked = pickStableGrammar(staged ? dueOrRetry.filter(g => staged.has(g.grammarId)) : dueOrRetry);
         queueItem = picked ? { grammarId: picked.grammarId } : null;
     }
 
@@ -132,7 +140,8 @@ export interface ChoiceDistractor {
 
 /**
  * The wrong options `siblings` offer a blank whose answer is `answer`: each one's
- * marker as its examples write it, saying what it attaches to, once per text (two
+ * marker as its examples write it, saying what it attaches to (its plain formation, never the
+ * `formation` template the dataset parses; none without one), once per text (two
  * points can write their marker alike, から and から: the same text is no choice),
  * never the answer's own text. Ordered by a hash of `seed`, so the caller's cap
  * keeps the same ones on a recomputed card. Shared by the SRS choice card and the
@@ -143,7 +152,7 @@ export function choiceDistractors(answer: string, siblings: readonly GrammarPoin
     for (const sibling of siblings) {
         const text = markerTextOf(sibling);
         if (!text || text === answer || distractors.some(d => d.text === text)) continue;
-        distractors.push({ text, note: `attaches as: ${sibling.formation}`, pointId: sibling.id });
+        distractors.push({ text, note: sibling.plainFormation ? `attaches as: ${sibling.plainFormation}` : '', pointId: sibling.id });
     }
     return distractors.sort((a, b) => hashString(`${seed}:${a.text}`) - hashString(`${seed}:${b.text}`));
 }
@@ -419,16 +428,6 @@ export function selectModelPair(pointId: string, items: ConjugationDrillItem[], 
 }
 
 /**
- * Up to `count` solved pairs of a point, one per word class first (書く, 食べる, する),
- * in the dataset's order: the intro card's examples of what the point does.
- */
-export function selectSolvedPairs(items: ConjugationDrillItem[], count: number): ConjugationPair[] {
-    const firstOfClass = items.filter((item, i) => items.findIndex(other => other.wordClass === item.wordClass) === i);
-    const rest = items.filter(item => !firstOfClass.includes(item));
-    return [...firstOfClass, ...rest].slice(0, count).map(pairOf);
-}
-
-/**
  * Builds the drill plan for an `inflection` point - a point whose identity is a
  * derivation (て-form, causative, passive), so there is no invariant marker for
  * the cloze quiz to blank.
@@ -449,15 +448,33 @@ export async function computeConjugationPlan(point: GrammarPoint, reviewCount: n
 
     const index = hashString(`${point.id}:${reviewCount}`) % entry.items.length;
     const item = entry.items[index];
-
-    // Kana and kanji both accepted, plus whatever the dataset marked as an
-    // equally correct alternative (書かされる for the causative-passive, the
-    // colloquial 食べれる for the ichidan potential).
-    const accepted = Array.from(new Set([item.target, item.targetReading, ...(item.alternatives ?? [])].filter(Boolean)));
     // Shown, then asked: a worked pair beside the asked one until the model fades.
     const model = reviewCount < CONSTANTS.srs.grammar.modelPairReviews
         ? selectModelPair(point.id, entry.items, item, reviewCount)
         : undefined;
+    return conjugationPlanOf(point, conjugations, item, model);
+}
+
+/**
+ * The conjugation card's plan for one drill item of the point: asks `item`, with `model` worked
+ * beside it when given. Its own function so a base-form drill (issue #360) asks every item of a
+ * point, each exactly as its review would. `classHidden`: the word class waits for the answer (the
+ * base-form drill, where it would give its trap verbs away).
+ */
+export function conjugationPlanOf(point: Pick<GrammarPoint, 'id' | 'builtOn'>, conjugations: GrammarConjugationIndex, item: ConjugationDrillItem, model?: ConjugationPair, classHidden = false): GrammarBlankPlan {
+    const entry = conjugations[point.id];
+    const formLabel = cueFormLabel(entry?.formLabel ?? '');
+    // Kana and kanji both accepted, plus whatever the dataset marked as an
+    // equally correct alternative (書かされる for the causative-passive, the
+    // colloquial 食べれる for the ichidan potential).
+    const accepted = Array.from(new Set([item.target, item.targetReading, ...(item.alternatives ?? [])].filter(Boolean)));
+    // What a wrong form is named against (issue #359). Without the verb's meaning: the drill
+    // loads no word entry, and a note is not worth a download per card.
+    const asks = askedFormOf(
+        { lemma: item.lemma, lemmaReading: item.lemmaReading, wordClass: diagnosedClassOfDrill(item.wordClass, item.lemma), looksIchidan: !!item.looksIchidan },
+        { written: item.target, reading: item.targetReading, accepted },
+        stemBaseLabel(point, conjugations),
+    );
 
     return {
         // No sentence is involved; 0 keeps the field well-formed for any consumer
@@ -475,16 +492,19 @@ export async function computeConjugationPlan(point: GrammarPoint, reviewCount: n
             role: 'core',
             reveal: accepted[0] ?? '',
             // The cue label, never the dataset's: its kana parenthetical is the answer.
-            gloss: cueFormLabel(entry.formLabel),
+            gloss: formLabel,
             // No word: the form is what is tested, so another form of the right
             // word stays wrong here (大変じゃない for 大変じゃなくて).
+            ...(asks ? { asks } : {}),
         }],
         readOnly: false,
         conjugation: {
             lemma: item.lemma,
             lemmaReading: item.lemmaReading,
-            formLabel: cueFormLabel(entry.formLabel),
+            formLabel,
             wordClass: item.wordClass,
+            ...(item.looksIchidan ? { looksIchidan: true } : {}),
+            ...(classHidden ? { classHidden: true } : {}),
             target: item.target,
             targetReading: item.targetReading,
             ...(model ? { model } : {}),
@@ -705,10 +725,12 @@ export async function computeBlankPlan(point: GrammarPoint, progress: UserProgre
     // conjugation drill. Falls through to the cloze path when the dataset has no
     // items, so a partially-built dataset degrades rather than breaking.
     if (point.kind === 'inflection') {
-        // Once the form can be made, it is asked where a sentence needs it.
-        const sentencePlan = reviewCount >= CONSTANTS.srs.grammar.drillReviewsBeforeSentence
-            ? await inflectionSentencePlan(point, progress, reviewCount)
-            : null;
+        // Once the form can be made, it is asked where a sentence needs it: typed, and every
+        // other review picked among the same word in the forms it is confused with.
+        const inSentence = reviewCount >= CONSTANTS.srs.grammar.drillReviewsBeforeSentence;
+        const formPlan = inSentence && reviewCount % 2 === 1 ? await formChoicePlan(point, reviewCount) : null;
+        if (formPlan) return formPlan;
+        const sentencePlan = inSentence ? await inflectionSentencePlan(point, progress, reviewCount) : null;
         if (sentencePlan) return sentencePlan;
         const conjugationPlan = await computeConjugationPlan(point, reviewCount);
         if (conjugationPlan) return conjugationPlan;
@@ -808,8 +830,88 @@ async function choicePlan(point: GrammarPoint, progress: UserProgress | null, re
             blankWordSpans: [span],
             slots: [choiceSlot({ answer, distractors: kept, role: 'core', seed })],
             readOnly: false,
-            choice: true,
+            choice: 'pattern',
         };
+    }
+    return null;
+}
+
+/**
+ * An inflection point's form picked among the same word in the forms a learner confuses it
+ * with (issue #358, services/exercise/formChoice.ts): one of its sentences, curated or mined,
+ * that the rule table reads, rotating on the review count, its form blanked. Every option,
+ * the right one too, says once answered what form it is (its lesson's name) and what it
+ * means. Null when no sentence of the point carries one.
+ */
+async function formChoicePlan(point: GrammarPoint, reviewCount: number): Promise<GrammarBlankPlan | null> {
+    const conjugations = await GrammarService.loadConjugations();
+    const form = conjugations[point.id]?.form;
+    if (!form) return null;
+    const limits = { min: CONSTANTS.srs.grammar.minChoiceDistractors, max: CONSTANTS.srs.grammar.maxChoiceDistractors };
+
+    const mined = await GrammarService.loadMinedExamples(point.id);
+    const pool = [...point.examples, ...(mined ?? [])].flatMap(example => {
+        const choice = formChoiceOf(example, form, limits);
+        return choice ? [{ example, choice }] : [];
+    });
+    if (pool.length === 0) return null;
+    const { example, choice } = pool[hashString(`${point.id}:form:${reviewCount}`) % pool.length];
+
+    const names = await formNames(point, form, conjugations);
+    const gloss = await hostGloss(example, choice.kind, conjugations, choice);
+    const note = (option: typeof choice.answer) => formOptionNote(option, choice.kind, f => names.get(f), gloss);
+    const curatedIndex = point.examples.indexOf(example);
+    return {
+        exampleIndex: curatedIndex !== -1 ? curatedIndex : (mined?.indexOf(example) ?? -1),
+        example,
+        blankWordIndices: [choice.span[0]],
+        blankWordSpans: [choice.span],
+        slots: [choiceSlot({
+            answer: choice.answer.text,
+            answerNote: note(choice.answer),
+            distractors: choice.distractors.map(option => ({ text: option.text, note: note(option) })),
+            role: 'core',
+            seed: `${point.id}:${example.jp}`,
+        })],
+        readOnly: false,
+        choice: 'form',
+    };
+}
+
+/**
+ * Each taught form's name, as its lesson calls it (GrammarPoint.name), by the form: the asked
+ * point's own, then the points that teach the others. Two points teaching one form (the
+ * adverbial い-adjective, at N5 and N4) name it by the earlier one: the lower level, then the id.
+ */
+async function formNames(point: GrammarPoint, form: ConjugationForm, conjugations: Awaited<ReturnType<typeof GrammarService.loadConjugations>>): Promise<Map<ConjugationForm, string>> {
+    const teachers = Object.keys(conjugations).filter(id => id !== point.id);
+    const points = await GrammarService.loadGrammarPoints(teachers);
+    // jlptLevel 5 is N5, the earliest; a point with no level comes last.
+    const earliest = [...points].sort((a, b) => (b.jlptLevel ?? 0) - (a.jlptLevel ?? 0) || a.id.localeCompare(b.id));
+    const names = new Map<ConjugationForm, string>();
+    if (point.name) names.set(form, point.name);
+    for (const teacher of earliest) {
+        const taught = conjugations[teacher.id]?.form;
+        if (taught && teacher.name && !names.has(taught) && taught !== form) names.set(taught, teacher.name);
+    }
+    return names;
+}
+
+/**
+ * What the sentence's host word means, bare ("read", "quiet"), for a form choice's notes and a
+ * typed blank's mistake note (`choice` null), through hostVocabIdOf and hostGlossOf, in the card's
+ * translation's words when it can: the first of its candidate words that is the lemma's own, the example's link first, then the one the conjugation
+ * index, already loaded, gives the lemma (loaded only when the link is not the lemma's). Null when
+ * none is, and the options are named without it: no word index is searched here, since the header
+ * search's rows are a download of their own. A failed load of a word throws.
+ */
+async function hostGloss(example: GrammarExample, kind: FormWordKind, conjugations: GrammarConjugationIndex, choice: FormChoice | null): Promise<string | null> {
+    const word = hostVocabIdOf(example, choice, conjugations);
+    if (!word || !example.host) return null;
+    if ('gloss' in word) return word.gloss;
+    for (const vocabId of word.vocabIds) {
+        const gloss = hostGlossOf(await VocabularyService.loadVocab(vocabId), example.host.lemma, kind, example.en);
+        if (gloss) return gloss;
     }
     return null;
 }
@@ -853,10 +955,82 @@ async function inflectionSentencePlan(point: GrammarPoint, progress: UserProgres
     const namesHost = (example: GrammarExample) => !!example.host && example.patternWordIndices.length > 0;
     const plan = await hostedPlan(point, progress, reviewCount, namesHost);
     if (!plan) return null;
-    const drill = (await GrammarService.loadConjugations())[point.id];
+    const conjugations = await GrammarService.loadConjugations();
+    const drill = conjugations[point.id];
     const endings = endingSpellings(drill?.items ?? []);
     const formLabel = drill ? cueFormLabel(drill.formLabel) : undefined;
-    return { ...plan, slots: plan.slots.map(slot => formOnly(slot, endings, formLabel)) };
+    const baseLabel = stemBaseLabel(point, conjugations);
+    return {
+        ...plan,
+        slots: await Promise.all(plan.slots.map(async slot => {
+            const word = givenWordOf(slot, plan.example);
+            const asked = formOnly(slot, endings, formLabel);
+            const asks = asked.given && word ? sentenceAskedForm(asked, word, drill?.items ?? [], baseLabel) : undefined;
+            if (!asks || !plan.example) return asked;
+            // What the verb means, for the note: the one lookup the form choice's notes make (hostGloss).
+            const gloss = await hostGloss(plan.example, 'verb', conjugations, null);
+            return { ...asked, asks: gloss ? { ...asks, gloss } : asks };
+        })),
+    };
+}
+
+/**
+ * The form a point is built on without its ending (ずに on the ない-form, たい on the ます-form), as
+ * the rule table labels it: a stacked answer (書かないずに) is named against it.
+ */
+function stemBaseLabel(point: Pick<GrammarPoint, 'builtOn'>, conjugations: GrammarConjugationIndex): FormLabel | undefined {
+    const base = point.builtOn?.base;
+    const stem = Array.isArray(base) ? base.find(b => b.takes === 'stem') : undefined;
+    const form = stem ? conjugations[stem.point]?.form : undefined;
+    return form ? formLabelOfDrill(form) : undefined;
+}
+
+/**
+ * An inflection point's sentence blank as a diagnosis reads it: its given word, the form the
+ * sentence uses, and that form in kana. Whether the verb looks ichidan comes from the drill's own
+ * mark when the drill has the word, else from its kana (a godan verb ending in いる or える).
+ */
+function sentenceAskedForm(slot: AnswerSlot, word: InflectableWord, items: ConjugationDrillItem[], baseLabel: FormLabel | undefined) {
+    const lemma = word.written[0];
+    const reading = slot.accept.find(a => isKanaOnly(a));
+    const lemmaReading = lemma && reading ? lemmaReadingOf(word, lemma, slot.reveal, reading) : undefined;
+    if (!lemma || !lemmaReading || !reading) return undefined;
+    const wordClass = diagnosedClassOfWord(word.classes, lemma);
+    const marked = items.some(item => item.lemma === lemma && item.looksIchidan);
+    return askedFormOf(
+        { lemma, lemmaReading, wordClass, looksIchidan: marked || (wordClass !== null && looksIchidanByShape(lemmaReading, wordClass)) },
+        { written: slot.reveal, reading, accepted: slot.accept },
+        baseLabel,
+    );
+}
+
+/**
+ * The word a sentence blank asks a form of, for its diagnosis: read before formOnly, which drops
+ * the slot's inflections (a host linked to no entry, 知る, is known only through them). The blank's
+ * word when it is the given one; else (a link to another entry, 話せる for 話す) the given word read
+ * off the sentence's form of it, as a token linked to nothing is.
+ */
+function givenWordOf(slot: AnswerSlot, example: GrammarExample | undefined): InflectableWord | null {
+    const given = slot.given;
+    if (!given) return null;
+    const own = [slot.inflections?.[0]?.word, slot.word?.lemma].find(w => w?.written.includes(given));
+    if (own) return own;
+    const surface = example?.host ? example.words[example.host.wordIndices[0]]?.surface : undefined;
+    return surface ? inferredWord(given, surface) : null;
+}
+
+/**
+ * The given word in kana: its own reading, or, for a token linked to no entry (whose word is read
+ * off the sentence in kanji only, inferredWord), the form's reading with the form's ending swapped
+ * for the dictionary form's: 知る from 知らない read しらない is しる. Undefined when the ending is
+ * not kana on both.
+ */
+function lemmaReadingOf(word: InflectableWord, lemma: string, written: string, reading: string): string | undefined {
+    const own = word.readings.find(r => isKanaOnly(r));
+    if (own) return own;
+    const { lemmaEnding, formEnding } = stemChange(lemma, written);
+    const { stemReading } = splitAtEnding(written, reading, formEnding);
+    return stemReading && lemmaEnding && isKanaOnly(lemmaEnding) ? stemReading + lemmaEnding : undefined;
 }
 
 /**
@@ -950,17 +1124,6 @@ export function selectCurrentGrammarProgress(
     return state.progress.grammarQueue.find(g => g.grammarId === state.currentGrammarPoint!.id) ?? null;
 }
 
-/** Every grammar point actionable right now (due, or awaiting a retry), as grammar ids - grammar's equivalent of collectActionableTaskKeys. */
-export function collectActionableGrammarIds(
-    queue: GrammarProgress[],
-    settings: Partial<PacingSettings> | null | undefined,
-    now: Date
-): string[] {
-    return queue
-        .filter(g => g.stage !== 'graduated' && (isGrammarDue(g, now, settings) || g.needsRetry))
-        .map(g => g.grammarId);
-}
-
 export interface GrammarSessionStats {
     /** Committed session points the user has cleared (answered, deferred, or graduated out). */
     done: number;
@@ -1014,16 +1177,22 @@ export interface NextGrammarSessionPreview {
     firstStep: FirstStep;
 }
 
-/** Preview of the next grammar session's contents, mirroring selectNextSessionPreview - shown on the Main hub's grammar activity card. */
+/**
+ * Preview of the next grammar session's contents, mirroring selectNextSessionPreview - shown on
+ * the Main hub's grammar activity card. Counted over the plan the session commits
+ * (planGrammarSessionAt, capped), so the count shown is what runs.
+ */
 export function selectNextGrammarSessionPreview(
     state: Pick<QuizState, 'progress' | 'settings'>,
-    now: Date
+    now: Date,
+    curriculum: GrammarCurriculum | null = null,
 ): NextGrammarSessionPreview {
     const firstStep = firstStepOf(state.progress);
     if (!state.progress) return { review: 0, new: 0, retries: 0, firstStep };
 
+    const planned = new Set(planGrammarSessionAt(state.progress.grammarQueue, state.settings, curriculum, now).ids);
     return {
-        ...computeSessionPreview(state.progress.grammarQueue, {
+        ...computeSessionPreview(state.progress.grammarQueue.filter(g => planned.has(g.grammarId)), {
             isGraduated: g => g.stage === 'graduated',
             isRetry: g => !!g.needsRetry,
             isNew: g => g.totalReviews === 0,

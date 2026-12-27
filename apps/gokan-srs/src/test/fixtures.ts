@@ -15,6 +15,7 @@ import { DEFAULT_SRS_ENTRY, DEFAULT_VOCABULARY_PROGRESS, type ReviewLog, type SR
 import type { ProgressWithMetadata } from '../services/sync/types';
 import type { AnswerSlot } from '../services/exercise/types';
 import type { MixupRecord } from '../models/mixup.model';
+import type { GrammarMistakeRecord } from '../models/grammarMistake.model';
 
 export function srsEntry(overrides: Partial<SRSEntry> = {}): SRSEntry {
     return { ...DEFAULT_SRS_ENTRY, history: [], ...overrides };
@@ -27,6 +28,10 @@ export function reviewLog(overrides: Partial<ReviewLog> = {}): ReviewLog {
 /** 光る typed on a 輝く gloss card, accepted out of context. */
 export function mixupRecord(overrides: Partial<MixupRecord> = {}): MixupRecord {
     return { asked: '1224020', answer: '光る', outcome: 'accepted', typed: '1272820', date: Date.UTC(2026, 5, 10), ...overrides };
+}
+
+export function grammarMistakeRecord(overrides: Partial<GrammarMistakeRecord> = {}): GrammarMistakeRecord {
+    return { grammarId: 'n5-906', cause: 'form:potential>negative', answer: '書けない', expected: '書かない', date: Date.UTC(2026, 11, 19), ...overrides };
 }
 
 /** A learning word with all three directions present (production inert until activated). */

@@ -1,11 +1,13 @@
 import { insertAtFraction } from '../../utils/insertAtFraction';
 import type { UserProgress } from '../../models/user.model';
-import type { ConjugationDrillItem, GrammarExample, GrammarPoint } from '@gokan/dataset-schema';
+import type { ConjugationDrillItem, GrammarExample, GrammarPoint, GrammarWordClass } from '@gokan/dataset-schema';
 import type { ShownResult } from '../../services/exercise/effects';
 import { GrammarSRSService } from '../../services/grammarSrs.service';
 import type { QuizState, SessionGains } from './quizReducer';
 import type { AnswerSlot, Exercise } from '../../services/exercise/types';
 import { clearedTurn, newTurn, withTurn } from './exerciseReducer';
+import type { GrammarSessionBlock, GrammarStageChapter, StagedSession } from './grammarStageSelectors';
+import { withBlockStarted } from './grammarSession';
 
 /** A dictionary form and one of its forms, solved: the drill's model, the intro card's examples. */
 export type ConjugationPair = Pick<ConjugationDrillItem, 'lemma' | 'lemmaReading' | 'target' | 'targetReading'>;
@@ -15,7 +17,14 @@ export interface GrammarConjugationPrompt {
     lemmaReading: string;
     /** Shown as the prompt, e.g. "て-form". */
     formLabel: string;
-    wordClass: 'godan' | 'ichidan' | 'irregular' | 'i-adjective' | 'na-adjective';
+    wordClass: GrammarWordClass;
+    /** A godan verb that looks ichidan (帰る, 知る), as the dataset marks it: named so once a base-form drill's card is answered. */
+    looksIchidan?: true;
+    /**
+     * The word class waits for the answer (a base-form drill, issue #360): shown up front, "Godan
+     * verb" over 知る would give its trap away.
+     */
+    classHidden?: true;
     /** The canonical answer, revealed by the hint and shown in feedback. */
     target: string;
     /**
@@ -76,8 +85,12 @@ export interface GrammarBlankPlan {
      * engine's pure gradeExercise.
      */
     slots: AnswerSlot[];
-    /** True when the pattern is picked among options rather than typed: the plan's one slot carries the choices. */
-    choice?: boolean;
+    /**
+     * Set when the answer is picked among options rather than typed, the plan's one slot carrying
+     * the choices: `pattern`, the point's marker among its siblings' (choicePlan); `form`, on an
+     * inflection point, the same word in other forms (formChoicePlan).
+     */
+    choice?: 'pattern' | 'form';
     /** True when no word in ANY of the point's examples resolved to a vocab id - nothing gradable, rendered as read-only study material instead of a quiz. */
     readOnly: boolean;
     /**
@@ -130,8 +143,14 @@ export interface PendingGrammarQuizItem {
  * has a single SRSEntry/quiz type, so the committed set is just grammar ids
  * (no per-quiz-type task keys the way vocab needs).
  */
-export interface GrammarSessionTracking {
+export interface GrammarSessionTracking extends StagedSession {
+    /** The session's points, in stage order (GrammarSessionPlan.ids), plus any learned during it. */
     committed: string[];
+    /**
+     * Its stages (issue #354): the mix, then each unsettled chapter's block. Absent or empty
+     * without a teaching order, when the session is one interleaved review.
+     */
+    blocks?: GrammarSessionBlock[];
     /** Epoch ms at which a consult page paused the session; absent while it runs. See SessionTracking. */
     suspendedAt?: number;
 }
@@ -181,13 +200,29 @@ export type GrammarQuizAction =
         type: 'GRAMMAR_INTRO_CHOICE'; grammarId: string; choice: 'learn' | 'skip'; grammarPoint?: GrammarPoint;
         /** Where (0..1) a point added from outside the candidates is slotted in among them. Random, chosen by the caller. */
         insertionFraction?: number;
+        /** The point's chapter, so a staged session serves a point learned during it in its chapter's block. */
+        chapter?: GrammarStageChapter;
     }
-    | { type: 'GRAMMAR_SESSION_START'; payload: { grammarIds: string[]; progress?: UserProgress } }
+    | { type: 'GRAMMAR_SESSION_START'; payload: { grammarIds: string[]; blocks?: GrammarSessionBlock[]; progress?: UserProgress } }
+    /** The learner continues past the pause between the mix and the chapter blocks. */
+    | { type: 'GRAMMAR_STAGE_CONTINUE' }
+    /**
+     * The learner continues past a chapter's reference card, at the start of its block. `shown: false`:
+     * the block was already on screen when the card list arrived, so it begins without its card.
+     */
+    | { type: 'GRAMMAR_CHAPTER_CARD_SEEN'; payload: { chapterId: string; shown?: boolean } }
     | { type: 'GRAMMAR_SESSION_END' }
     | { type: 'GRAMMAR_SESSION_SUSPEND'; payload: { now: number } }
     | { type: 'GRAMMAR_SESSION_RESUME' }
     | { type: 'GRAMMAR_CHAPTER_COMPLETE'; payload: { chapterId: string } }
     | { type: 'GRAMMAR_RESET_PROGRESS'; payload: { progress: UserProgress } };
+
+/** A staged session's blocks with a point learned during it in its chapter's block, a new one at the end if the chapter has none. */
+function withLearned(blocks: GrammarSessionBlock[], chapter: GrammarStageChapter, grammarId: string): GrammarSessionBlock[] {
+    const at = blocks.findIndex(b => b.chapter?.id === chapter.id);
+    if (at < 0) return [...blocks, { chapter, ids: [grammarId] }];
+    return blocks.map((b, i) => (i === at ? { ...b, ids: [...b.ids, grammarId] } : b));
+}
 
 /** Every grammar action is prefixed GRAMMAR_ so quizReducer can delegate to this module without the two action unions needing to know about each other's cases. */
 export function isGrammarAction(action: { type: string }): action is GrammarQuizAction {
@@ -228,13 +263,28 @@ export function grammarReducer(state: QuizState, action: GrammarQuizAction): Qui
             return {
                 ...state,
                 ...(action.payload.progress ? { progress: action.payload.progress } : {}),
-                grammarSession: { committed: action.payload.grammarIds },
+                grammarSession: {
+                    committed: action.payload.grammarIds,
+                    blocks: action.payload.blocks ?? [],
+                    // The pause comes between a mix and the chapters after it, never before a lone stage.
+                    pauseAfterMix: action.payload.blocks?.[0]?.chapter === null && action.payload.blocks.some(b => b.chapter !== null),
+                    cardsSeen: [],
+                },
                 // Fresh session -> fresh ticker, so the gains/losses summary reflects
                 // only this session's answers.
                 grammarSessionHistory: [],
                 grammarSessionGains: { net: 0, gained: 0, lost: 0, vocab: 0 },
             };
 
+        case 'GRAMMAR_STAGE_CONTINUE':
+            return state.grammarSession?.pauseAfterMix ? { ...state, grammarSession: { ...state.grammarSession, pauseAfterMix: false } } : state;
+        case 'GRAMMAR_CHAPTER_CARD_SEEN': {
+            const session = state.grammarSession;
+            if (!session || session.cardsSeen?.includes(action.payload.chapterId)) return state;
+            const cardsSeen = [...(session.cardsSeen ?? []), action.payload.chapterId];
+            const shown = action.payload.shown ?? true;
+            return { ...state, grammarSession: shown ? { ...session, cardsSeen, cardJustShown: action.payload.chapterId } : { ...session, cardsSeen } };
+        }
         case 'GRAMMAR_SESSION_END':
             return state.grammarSession ? { ...state, grammarSession: null } : state;
 
@@ -298,10 +348,16 @@ export function grammarReducer(state: QuizState, action: GrammarQuizAction): Qui
             // A point the user chooses to Learn becomes part of the current session's
             // committed workload (its single entry is now due immediately), mirroring
             // VOCAB_INTRO_CHOICE. Skipped points graduate straight away and add nothing.
-            let nextGrammarSession = state.grammarSession;
+            // A lesson chosen ends what a reference card just announced (withBlockStarted).
+            let nextGrammarSession = state.grammarSession && withBlockStarted(state.grammarSession, []);
             if (nextGrammarSession && action.choice === 'learn') {
                 if (!nextGrammarSession.committed.includes(action.grammarId)) {
-                    nextGrammarSession = { ...nextGrammarSession, committed: [...nextGrammarSession.committed, action.grammarId] };
+                    nextGrammarSession = {
+                        ...nextGrammarSession,
+                        committed: [...nextGrammarSession.committed, action.grammarId],
+                        ...(nextGrammarSession.blocks?.length && action.chapter
+                            ? { blocks: withLearned(nextGrammarSession.blocks, action.chapter, action.grammarId) } : {}),
+                    };
                 }
             }
 

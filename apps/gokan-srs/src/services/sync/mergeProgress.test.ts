@@ -5,7 +5,7 @@ import type { ProgressWithMetadata } from './types';
 import type { SRSEntry } from '../../models/vocabulary.model';
 import type { GrammarProgress } from '../../models/grammar.model';
 import { DEFAULT_SETTINGS, PACING_EPOCH, type UserSettings } from '../../models/user.model';
-import { grammarProgress, mixupRecord, srsEntry, userProgress, userSettings, vocabProgress } from '../../test/fixtures';
+import { grammarMistakeRecord, grammarProgress, mixupRecord, srsEntry, userProgress, userSettings, vocabProgress } from '../../test/fixtures';
 
 const makeEntry = (overrides: Partial<SRSEntry> = {}): SRSEntry => srsEntry({ memoryStrength: 10, interval: 5, ...overrides });
 
@@ -399,6 +399,16 @@ describe('mergeProgress (top-level)', () => {
         expect(merged.mixups?.map(m => [m.answer, m.date])).toEqual([['光る', 100], ['ひかる', 100], ['てらす', 200]]);
         expect(merged.mixups?.[0]).toEqual(both);
         expect(mergeProgress(makeProgress(), makeProgress())!.mixups).toBeUndefined();
+    });
+
+    it('grammar mistakes merge as a union, so neither device loses one (issue #359)', () => {
+        const both = grammarMistakeRecord({ date: 100 });
+        const local = makeProgress({ grammarMistakes: [both, grammarMistakeRecord({ answer: '読めない', expected: '読まない', date: 150 })] });
+        const remote = makeProgress({ grammarMistakes: [{ ...both }, grammarMistakeRecord({ cause: 'stack:ずに:ない', answer: '書かないずに', expected: '書かずに', date: 200 })] });
+
+        const merged = mergeProgress(local, remote)!;
+        expect(merged.grammarMistakes?.map(m => [m.answer, m.date])).toEqual([['書けない', 100], ['読めない', 150], ['書かないずに', 200]]);
+        expect(mergeProgress(makeProgress(), makeProgress())!.grammarMistakes).toBeUndefined();
     });
 
     it('watchedEpisodes stays absent when neither side has used the listening library', () => {

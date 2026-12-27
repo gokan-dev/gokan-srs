@@ -3,7 +3,9 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DrillLink } from './DrillLink';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { DrillButton, DrillLink } from './DrillLink';
+import { MixedText } from './MixedText';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -49,5 +51,15 @@ describe('DrillLink', () => {
         // Every chapter row's link reads "Drill": its accessible name says which point it drills.
         expect(link?.textContent).toBe('Drill');
         expect(link?.getAttribute('aria-label')).toBe('Drill だれか against its siblings');
+    });
+
+    it('draws a label with markup as one flex item, so the space before a Japanese run stays (rc.23: "Drill theて-form")', () => {
+        const html = renderToStaticMarkup(<MemoryRouter><DrillButton set={{ kind: 'base', grammarId: 'n5-046' }} text name="Drill the て-form" label={<MixedText text="Drill the て-form" />} /></MemoryRouter>);
+        const host = document.createElement('div');
+        host.innerHTML = html;
+        const link = host.querySelector('a');
+        expect(link?.children).toHaveLength(1);
+        expect(link?.children[0]?.tagName).toBe('SPAN');
+        expect(link?.children[0]?.textContent).toBe('Drill the て-form');
     });
 });

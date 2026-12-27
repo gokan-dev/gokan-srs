@@ -10,6 +10,7 @@ import type { ProductionCloze } from '../../utils/productionCloze.utils';
 import type { Vocabulary } from '@gokan/dataset-schema';
 import { inferredWord } from '../../utils/inflection.utils';
 import { answerSlot, vocabulary } from '../../test/fixtures';
+import { askedFormOf } from './diagnosis';
 
 const grade = (slot: AnswerSlot, input: string, cue: ProductionCue = {}) => gradeSlot(slot, input, 0, cue);
 
@@ -619,5 +620,47 @@ describe('a slot answered by picking (AnswerSlot.choices)', () => {
     it('leaves a typed card at full gain', () => {
         const typed: GradedExercise = { kind: 'grammar-cloze', label: 'test point', slots: [textSlot({ surface: 'ので', role: 'core' })], cue: {} };
         expect(gradeExercise(typed, ['ので'], [0]).strengthModifier).toBe(1);
+    });
+});
+
+describe('a wrong form named (issue #359)', () => {
+    const asks = askedFormOf(
+        { lemma: '書く', lemmaReading: 'かく', wordClass: 'godan', looksIchidan: false },
+        { written: '書かない', reading: 'かかない', accepted: ['書かない', 'かかない'] },
+    );
+    const slot = answerSlot({ accept: ['書かない', 'かかない'], leniency: 'lenient', ...(asks ? { asks } : {}) });
+    const bare = answerSlot({ accept: ['書かない', 'かかない'], leniency: 'lenient' });
+    const conjugation = (s: AnswerSlot): GradedExercise => ({ kind: 'conjugation', label: 'ない-form', slots: [s], cue: {} });
+
+    it('names a miss it can explain, and grades it as without the name', () => {
+        const named = gradeExercise(conjugation(slot), ['書けない'], [0]);
+        const unnamed = gradeExercise(conjugation(bare), ['書けない'], [0]);
+        expect(named.slots[0].diagnosis?.cause).toBe('form:potential>negative');
+        expect({ ...named, slots: named.slots.map(({ diagnosis: _, ...rest }) => rest) }).toEqual(unnamed);
+    });
+
+    it('keeps the feedback as it was for a miss it cannot explain', () => {
+        const graded = gradeExercise(conjugation(slot), ['食べない'], [0]);
+        expect(graded.slots[0].diagnosis).toBeUndefined();
+        expect(graded).toEqual(gradeExercise(conjugation(bare), ['食べない'], [0]));
+    });
+
+    it('names a near miss that is a form mistake, its grade kept', () => {
+        // One key from まつ's またない, so typo tolerance calls it close: it is still the wrong sound.
+        const matsu = askedFormOf(
+            { lemma: '待つ', lemmaReading: 'まつ', wordClass: 'godan', looksIchidan: false },
+            { written: '待たない', reading: 'またない', accepted: ['待たない', 'またない'] },
+        );
+        const lenient = answerSlot({ accept: ['待たない', 'またない'], leniency: 'lenient', ...(matsu ? { asks: matsu } : {}) });
+        const graded = grade(lenient, 'まったない');
+        expect(graded.result).toBe('minor_error');
+        expect(graded.diagnosis?.cause).toBe('sound:つ:た:ない');
+    });
+
+    it('names nothing on a right answer, a slip it cannot explain, a skip or a revealed hint', () => {
+        expect(grade(slot, '書かない').diagnosis).toBeUndefined();
+        expect(grade(slot, 'かかなi').diagnosis).toBeUndefined();
+        expect(grade(slot, '').diagnosis).toBeUndefined();
+        expect(gradeSlot(slot, '書けない', 2, {}).diagnosis).toBeUndefined();
     });
 });

@@ -41,6 +41,7 @@ const KEY_CODES = {
     memoryStrength: 'ms', interval: 'iv', difficulty: 'd', dueDate: 'dd',
     date: 'dt', result: 'rs', latency: 'lt', source: 'so', usuallyKana: 'uk',
     mixups: 'mx', asked: 'ak', typed: 'ty', answer: 'an', outcome: 'oc', cue: 'cq',
+    grammarMistakes: 'gm', cause: 'ca', expected: 'ex',
 } as const satisfies Record<string, string>;
 
 const CODE_KEYS: ReadonlyMap<string, string> = new Map(Object.entries(KEY_CODES).map(([key, code]) => [code, key]));

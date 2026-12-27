@@ -124,8 +124,10 @@ export function ExerciseCard({ api, onVocabClick }: ExerciseCardProps) {
                 />
             );
 
-        case 'grammar-cloze':
-            if (!point) return null;
+        case 'grammar-cloze': {
+            // A chapter practice's card names its own point (issue #354) and moves no mastery.
+            const shown = exercise.point ?? point;
+            if (!shown) return null;
             return (
                 <SentenceClozeCard
                     api={api}
@@ -133,12 +135,12 @@ export function ExerciseCard({ api, onVocabClick }: ExerciseCardProps) {
                     header={(
                         <>
                             <GrammarCardHeader
-                                point={point}
-                                memoryStrength={grammarStrength}
+                                point={shown}
+                                memoryStrength={exercise.mode === 'drill' ? null : grammarStrength}
                                 answered={answered}
                                 // The register of the realization shown: the only thing
                                 // telling どこにも from どこへも on the card.
-                                formalityLevel={exercise.realization?.formalityLevel ?? point.formalityLevel}
+                                formalityLevel={exercise.realization?.formalityLevel ?? shown.formalityLevel}
                                 realization={exercise.realization}
                             />
                             <SentenceCue
@@ -148,19 +150,26 @@ export function ExerciseCard({ api, onVocabClick }: ExerciseCardProps) {
                             />
                         </>
                     )}
-                    feedbackExtra={point.usageNote && (
-                        <UsageNote note={point.usageNote} />
+                    feedbackExtra={shown.usageNote && (
+                        <UsageNote note={shown.usageNote} />
                     )}
                     onVocabClick={onVocabClick}
                 />
             );
+        }
 
-        case 'grammar-choice': {
+        case 'grammar-choice':
+        case 'form-choice': {
             // A drill's card names its own point (the drill's, not the session's) and moves no mastery.
             const shown = exercise.point ?? point;
             if (!shown) return null;
             const picked = exercise.slots[0]?.choices?.find(c => c.text === api.turn?.answers[0]);
             const contrast = answered ? picked?.contrast : undefined;
+            // One card, its data deciding (never a separate flow): a pattern's translation would
+            // answer the card, so it comes with the feedback; a form choice's options are all the
+            // same word, so the translation says which form is meant, in front of the learner (the
+            // form is never named before answering, since its name would be the answer).
+            const english = exercise.kind === 'form-choice' || answered ? exercise.sentence?.sentence.en[0]?.text : undefined;
             return (
                 <SentenceClozeCard
                     api={api}
@@ -169,12 +178,8 @@ export function ExerciseCard({ api, onVocabClick }: ExerciseCardProps) {
                         <>
                             <GrammarCardHeader point={shown} memoryStrength={exercise.mode === 'drill' ? null : grammarStrength} answered={answered} />
                             {exercise.sentence ? (
-                                // The translation would answer the card: it comes with the feedback.
-                                <SentenceCue
-                                    instruction="Choose what fits the sentence"
-                                    english={answered ? exercise.sentence.sentence.en[0]?.text : undefined}
-                                />
-                            ) : exercise.situation && <SituationCue situation={exercise.situation} />}
+                                <SentenceCue instruction="Choose what fits the sentence" english={english} />
+                            ) : exercise.kind === 'grammar-choice' && exercise.situation && <SituationCue situation={exercise.situation} />}
                         </>
                     )}
                     feedbackExtra={(contrast || shown.usageNote) && (
@@ -188,8 +193,9 @@ export function ExerciseCard({ api, onVocabClick }: ExerciseCardProps) {
             );
         }
 
-        case 'conjugation':
-            if (!point) return null;
+        case 'conjugation': {
+            const shown = exercise.point ?? point;
+            if (!shown) return null;
             return (
                 <SingleAnswerCard
                     api={api}
@@ -205,10 +211,11 @@ export function ExerciseCard({ api, onVocabClick }: ExerciseCardProps) {
                     revealable
                     onVocabClick={onVocabClick}
                 >
-                    <GrammarCardHeader point={point} memoryStrength={grammarStrength} answered={answered} />
+                    <GrammarCardHeader point={shown} memoryStrength={exercise.mode === 'drill' ? null : grammarStrength} answered={answered} />
                     <ConjugationPrompt prompt={exercise.prompt} answered={answered} />
                 </SingleAnswerCard>
             );
+        }
 
         case 'study':
             if (!point) return null;

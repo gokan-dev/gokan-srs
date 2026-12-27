@@ -400,6 +400,9 @@ gokan-srs, everything else:
   `closenessOf` (`CLOSENESS_LABEL`). Mix-ups are recorded only by the `mixup` effect
   (`effects.ts`), stored through `utils/mixups.utils.ts` (cap, Drive union, a word's history and
   counts) and shown by `pages/vocab/YourMixups.tsx`.
+- Grammar labels: how formal a point sounds through `utils/grammarFormality.utils.ts`
+  (`FORMALITY_LABEL`, `byFormality`), a kind of word ("Godan verb", "い-adjectives") through
+  `utils/grammarWordClass.utils.ts` (`wordClassLabel`; enforced: `one-word-class-label`).
 - Words learned in kana in the learning orders: `utils/usuallyKana.utils.ts`
   (`orderIncludesUsuallyKana`, the per-session pacer); scheduling asks `isReadingRelevant`.
 - Test fixtures: `src/test/fixtures.ts` (`vocabProgress`, `grammarProgress`, `userProgress`,
@@ -418,6 +421,8 @@ gokan-dictionary:
   `pages/GrammarList.svelte` (every list of grammar points), `pages/WordListPage.svelte` (the frame of a
   list of words over pages: a JLPT level's, a most common words list), `pages/Tiles.svelte` (every tile:
   `columns`, `levels` for a row of the five JLPT levels, a tile's `hreflang`; enforced: `one-tile`),
+  `pages/MixedText.svelte` (Japanese runs inside English text, each `lang="ja"`: a pattern, a step's
+  label, a nuance line; the counterpart of gokan-srs's `components/MixedText.tsx`, enforced: `one-mixed-text`),
   `pages/LevelLinks.svelte` (every row of sibling links led by a word, "Other levels:", "Jump to:";
   enforced: `one-level-nav`), `pages/DownloadLine.svelte` (every list download's line, the markup
   check-build finds downloads by; enforced: `one-download-line`), `pages/Lookalikes.svelte` (a kanji's and a

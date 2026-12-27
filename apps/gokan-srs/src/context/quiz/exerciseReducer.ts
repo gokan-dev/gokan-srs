@@ -4,6 +4,7 @@ import type { Exercise, ExerciseGrade } from '../../services/exercise/types';
 import { applyEffects } from '../../services/exercise/effects';
 import type { Effect } from '../../services/exercise/effects';
 import { addToGains } from './sessionGains';
+import { withBlockStarted } from './grammarSession';
 
 /** What serves exercises: the two activities and the contrast drill. Each has at most one exercise on screen. */
 export type ExerciseHost = 'vocab' | 'grammar' | 'drill';
@@ -51,6 +52,13 @@ export function clearedTurn(turn: ExerciseTurn): ExerciseTurn {
 
 export function withTurn(state: QuizState, host: ExerciseHost, turn: ExerciseTurn | null): QuizState {
     return { ...state, turns: { ...state.turns, [host]: turn } };
+}
+
+/** The grammar session once a grammar card is answered (or studied): its chapter's block has begun. */
+function grammarSessionAfter(state: QuizState, host: ExerciseHost, effects: readonly Effect[]): QuizState['grammarSession'] {
+    if (host !== 'grammar' || !state.grammarSession) return state.grammarSession;
+    const grammarIds = effects.flatMap(e => ('item' in e && e.item.kind === 'grammar' ? [e.item.grammarId] : []));
+    return withBlockStarted(state.grammarSession, grammarIds);
 }
 
 export type ExerciseAction =
@@ -103,8 +111,13 @@ export function exerciseReducer(state: QuizState, action: ExerciseAction): QuizS
         case 'EXERCISE_UNHEARD':
             return turn && !turn.feedback && !turn.unheard ? withTurn(state, action.host, { ...turn, unheard: true }) : state;
 
-        case 'EXERCISE_SUBMITTED':
-            return turn ? withTurn(state, action.host, { ...turn, feedback: action.feedback, isEvaluating: false }) : state;
+        case 'EXERCISE_SUBMITTED': {
+            if (!turn) return state;
+            // Graded is begun: from here the chapter's reference card, should its list arrive
+            // only now, never replaces the feedback on screen (Continue records it again, for a studied card).
+            const answered = withTurn(state, action.host, { ...turn, feedback: action.feedback, isEvaluating: false });
+            return { ...answered, grammarSession: grammarSessionAfter(state, action.host, action.feedback.effects) };
+        }
 
         case 'EXERCISE_CONTINUE': {
             if (!state.progress) return state;
@@ -113,9 +126,11 @@ export function exerciseReducer(state: QuizState, action: ExerciseAction): QuizS
             const newlyRead = reasked.filter(id => !state.readAsWritten.includes(id));
             // Held back only from the card right after its miss: the next continue releases it.
             const heldBack = state.heldBack.length === 0 && reasked.length === 0 ? state.heldBack : reasked;
+            const grammarSession = grammarSessionAfter(state, action.host, action.effects);
             const next = {
                 ...withTurn(state, action.host, turn && clearedTurn(turn)),
                 progress,
+                grammarSession,
                 ...(newlyRead.length > 0 ? { readAsWritten: [...state.readAsWritten, ...newlyRead] } : {}),
                 heldBack,
             };

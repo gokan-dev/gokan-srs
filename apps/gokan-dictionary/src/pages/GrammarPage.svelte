@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { grammarHeading, plainFormationLines } from '@gokan/dataset-schema';
   import type { GrammarPageProps as Props } from '../lib/pageProps';
   import { langOf } from '../lib/documentShell';
   import { RELATION_LABELS } from '../lib/grammarVariants';
@@ -10,6 +11,7 @@
   import FuriganaToggle from './FuriganaToggle.svelte';
   import GrammarExamples from './GrammarExamples.svelte';
   import GrammarList from './GrammarList.svelte';
+  import MixedText from './MixedText.svelte';
   import SectionSearch from './SectionSearch.svelte';
 
   const { urls, messages } = pageLocale();
@@ -23,6 +25,13 @@
    * (folded in a disclosure, so its rows are out of sight). Nothing is paged: every row ships.
    */
   const EXAMPLES_VISIBLE = 5;
+
+  /** A named point is headed by its name, its pattern under it, as in the app (issue #361). */
+  const heading = $derived(grammarHeading(point));
+  const steps = $derived(point.steps ?? []);
+  const formationLines = $derived(steps.length === 0 && point.plainFormation ? plainFormationLines(point.plainFormation) : []);
+  /** What a step's table heads its forms with: the point's name ("て-form"), else "How to form it", never nothing. */
+  const formColumn = $derived(point.name ?? point.derives ?? messages.grammar.howToForm);
 
   const hasLongExplanation = $derived(
     point.longExplanation.trim() !== '' && point.longExplanation.trim() !== point.shortExplanation.trim(),
@@ -41,9 +50,14 @@
   ]);
 </script>
 
-<PageLayout trail={[{ label: messages.chrome.sections.grammar, href: urls.grammarIndexPath() }, { label: point.title, jp: true }]} section="grammar" wide {voice}>
+<PageLayout trail={[{ label: messages.chrome.sections.grammar, href: urls.grammarIndexPath() }, { label: heading.title, jp: heading.pattern === undefined }]} section="grammar" wide {voice}>
   <header class="entry-head">
-    <h1 lang="ja">{point.title}</h1>
+    {#if heading.pattern !== undefined}
+      <h1><MixedText text={heading.title} /></h1>
+      <p class="entry-sub"><MixedText text={heading.pattern} /></p>
+    {:else}
+      <h1 lang="ja">{heading.title}</h1>
+    {/if}
     {#if point.romaji}<p class="entry-sub">{point.romaji}</p>{/if}
     <p class="chips">
       <Chip label={`JLPT N${point.jlptLevel}`} href={`${urls.grammarIndexPath()}#n${point.jlptLevel}`} />
@@ -62,12 +76,7 @@
 
   <div class="grammar-body" data-detail-panels>
     <div id="point" class="detail-panel" data-default-panel>
-      <section class="formation" aria-label="Formation">
-        <h2 class="formation-label">Formation</h2>
-        <p lang="ja">{point.formation}</p>
-      </section>
-
-      <p class="lead">{point.shortExplanation}</p>
+      <p class="lead"><MixedText text={point.shortExplanation} /></p>
       {#if hasLongExplanation}
         <!-- The full explanation in place, under the short one it expands. -->
         <details class="disclosure explanation">
@@ -76,10 +85,42 @@
         </details>
       {/if}
 
+      <!-- How to form it: a conjugation point's steps, any other point's plain formation; never the formation template the dataset parses. -->
+      {#if steps.length > 0 || formationLines.length > 0}
+        <section class="section formation" aria-labelledby="form-heading">
+          <h2 id="form-heading">{messages.grammar.howToForm}</h2>
+          {#each steps as step, index (index)}
+            <p class="meta step-label"><MixedText text={messages.grammar.stepLabels[step.kind]} /></p>
+            <p><MixedText text={step.rule} /></p>
+            {#if step.pairs.length > 0}
+              <table class="conjugation-table step-table">
+                <thead>
+                  <tr><th scope="col">{messages.grammar.dictionaryForm}</th><th scope="col"><MixedText text={formColumn} /></th></tr>
+                </thead>
+                <tbody>
+                  {#each step.pairs as pair (pair.from)}
+                    <tr>
+                      <td><span lang="ja">{pair.from}</span> <small lang="ja">{pair.fromReading}</small></td>
+                      <td><span lang="ja">{pair.to}</span> <small lang="ja">{pair.toReading}</small></td>
+                    </tr>
+                  {/each}
+                </tbody>
+              </table>
+            {/if}
+          {/each}
+          {#if point.stepNote}<p class="step-note"><MixedText text={point.stepNote} /></p>{/if}
+          {#if formationLines.length > 0}
+            <ul class="formation-lines">
+              {#each formationLines as line (line)}<li><MixedText text={line} /></li>{/each}
+            </ul>
+          {/if}
+        </section>
+      {/if}
+
       {#if point.usageNote}
         <section class="section">
           <h2>When to use</h2>
-          <p>{point.usageNote}</p>
+          <p><MixedText text={point.usageNote} /></p>
         </section>
       {/if}
 

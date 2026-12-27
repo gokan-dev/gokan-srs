@@ -3,13 +3,14 @@ import { applyEffects, effectsOf } from './effects';
 import type { Effect } from './effects';
 import { gradeExercise, SUPPORT_COEFFICIENT_FLOOR } from './grading';
 import { meaningSlot, wordSlot } from './slots';
+import { askedFormOf } from './diagnosis';
 import type { AnswerSlot, Exercise, HostItem, SynonymCandidate, WordForms } from './types';
 import { SRSService } from '../srs.service';
 import { productionClozeSentence } from '../../utils/clozeSentence.utils';
 import type { AnswerResult } from '../../utils/answerMatching';
 import { CONSTANTS } from '../../commons/constants';
 import type { VocabProgress } from '../../models/vocabulary.model';
-import { answerSlot, grammarProgress, mixupRecord, reviewLog, sentence, srsEntry, userProgress, userSettings, vocabProgress } from '../../test/fixtures';
+import { answerSlot, grammarMistakeRecord, grammarProgress, mixupRecord, reviewLog, sentence, srsEntry, userProgress, userSettings, vocabProgress } from '../../test/fixtures';
 
 const now = new Date('2026-06-10T00:00:00Z');
 const settings = userSettings({ enableMeaningQuiz: true, enableProductionQuiz: true });
@@ -231,6 +232,37 @@ describe('effectsOf', () => {
         it('adds no field to progress that never mixed a word up', () => {
             const { progress: next } = applyEffects(userProgress({ learningQueue: [word('semai')] }), answer(semaiCard('x'), ['せまい']), { now, settings });
             expect(next).not.toHaveProperty('mixups');
+        });
+    });
+
+    describe('a wrong form named on a grammar card (issue #359)', () => {
+        const point: HostItem = { kind: 'grammar', grammarId: 'n5-906' };
+        const asks = askedFormOf(
+            { lemma: '書く', lemmaReading: 'かく', wordClass: 'godan', looksIchidan: false },
+            { written: '書かない', reading: 'かかない', accepted: ['書かない', 'かかない'] },
+        );
+        const drill = (mode?: 'drill'): Answered => ({
+            kind: 'conjugation', host: point, label: 'ない-form', cue: {}, ...(mode ? { mode } : {}),
+            slots: [answerSlot({ accept: ['書かない', 'かかない'], ...(asks ? { asks } : {}) })],
+        });
+        const mistakesOf = (effects: Effect[]) => effects.flatMap(e => (e.kind === 'mistake' ? [e.mistake] : []));
+
+        it('is remembered with its cause, the answer as typed and the form asked', () => {
+            expect(mistakesOf(answer(drill(), [' 書けない ']))).toEqual([{ grammarId: 'n5-906', cause: 'form:potential>negative', answer: '書けない', expected: '書かない' }]);
+        });
+
+        it('is not remembered when nothing was named, nor on a contrast drill', () => {
+            expect(mistakesOf(answer(drill(), ['食べない']))).toEqual([]);
+            expect(mistakesOf(answer(drill(), ['書かない']))).toEqual([]);
+            expect(answer(drill('drill'), ['書けない'])).toEqual([]);
+        });
+
+        it('is written dated, after the existing ones, by applyEffects', () => {
+            const progress = userProgress({ grammarQueue: [grammarProgress({ grammarId: 'n5-906', introductionAt: now })], grammarMistakes: [grammarMistakeRecord({ date: 1 })] });
+            const { progress: next } = applyEffects(progress, answer(drill(), ['書けない']), { now, settings });
+            expect(next.grammarMistakes).toEqual([grammarMistakeRecord({ date: 1 }), { grammarId: 'n5-906', cause: 'form:potential>negative', answer: '書けない', expected: '書かない', date: now.getTime() }]);
+            const { progress: clean } = applyEffects(userProgress({ grammarQueue: progress.grammarQueue }), answer(drill(), ['食べない']), { now, settings });
+            expect(clean).not.toHaveProperty('grammarMistakes');
         });
     });
 

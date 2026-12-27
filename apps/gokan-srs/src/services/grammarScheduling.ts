@@ -1,4 +1,6 @@
 import type { GrammarProgress } from "../models/grammar.model";
+import type { ReviewLog } from "../models/vocabulary.model";
+import { CONSTANTS } from "../commons/constants";
 import type { PacingSettings } from "./calibration";
 import { effectiveDueDate, isEntryMastered } from "./scheduling";
 
@@ -63,4 +65,25 @@ export function clearStaleGrammarNeedsRetry(
     });
 
     return changed ? next : queue;
+}
+
+/** A review that kept the point: right, or right with a small slip. */
+const PASSED: ReadonlySet<ReviewLog['result']> = new Set(['correct', 'minor_error']);
+
+/**
+ * Whether a grammar point holds (issue #354): its last reviews passed and its interval has
+ * grown past the first days' (CONSTANTS.srs.grammar.holdPassedReviews, holdIntervalDays).
+ * A point skipped as known (graduated) or mastered holds. Reinforcement logs are not the
+ * point's own reviews and are skipped. Derived from the entry every time, never stored:
+ * a point that lapses stops holding at its next wrong answer, and holds again once two
+ * passes have taken its interval back past the bar.
+ */
+export function grammarPointHolds(progress: Pick<GrammarProgress, 'entry' | 'stage' | 'introductionAt'>): boolean {
+    if (!progress.introductionAt) return false;
+    if (progress.stage === 'graduated' || isGrammarFullyMastered(progress)) return true;
+    const { holdPassedReviews, holdIntervalDays } = CONSTANTS.srs.grammar;
+    if (progress.entry.interval < holdIntervalDays) return false;
+    const reviews = progress.entry.history.filter(log => log.source !== 'reinforcement');
+    if (reviews.length < holdPassedReviews) return false;
+    return reviews.slice(-holdPassedReviews).every(log => PASSED.has(log.result));
 }

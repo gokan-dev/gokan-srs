@@ -2,6 +2,7 @@ import { isKanjiOrderId } from "@gokan/dataset-schema";
 import type { IntervalModifierChange, KanjiKnowledge, UserProgress, UserSettings } from "../models/user.model";
 import type { WatchedEpisode } from "../models/media.model";
 import type { MixupRecord } from "../models/mixup.model";
+import type { GrammarMistakeRecord } from "../models/grammarMistake.model";
 import type { NeedsRetryFlags, ReviewLog, SRSEntry, VocabProgress } from "../models/vocabulary.model";
 import { DEFAULT_SRS_ENTRY, DEFAULT_VOCABULARY_PROGRESS } from "../models/vocabulary.model";
 import { DEFAULT_PROGRESS, PACING_EPOCH } from "../models/user.model";
@@ -231,6 +232,16 @@ export function hydrateMixups(stored: Stored<MixupRecord[]> | undefined): MixupR
             ...(typeof meaning === 'string' ? { meaning } : {}),
             ...(typeof cue === 'string' ? { cue } : {}),
         }];
+    });
+}
+
+/** The grammar mistakes (issue #359). Absent stays absent; a record missing any field is dropped, never guessed. */
+export function hydrateGrammarMistakes(stored: Stored<GrammarMistakeRecord[]> | undefined): GrammarMistakeRecord[] | undefined {
+    if (!stored) return undefined;
+    return stored.flatMap((record): GrammarMistakeRecord[] => {
+        const { grammarId, cause, answer, expected, date } = record;
+        if (typeof grammarId !== 'string' || typeof cause !== 'string' || typeof answer !== 'string' || typeof expected !== 'string' || typeof date !== 'number') return [];
+        return [{ grammarId, cause, answer, expected, date }];
     });
 }
 

@@ -130,9 +130,12 @@ export function RelatedEntryList({ sections, wrapDescription = false, groupHeadi
                     <div className="flex flex-col -mx-3">
                         {section.entries.map(entry => (
                             <ListRow key={entry.key} to={entry.to} trailing={entry.trailing} lookup={entry.lookup}>
-                                {/* One wrapping line: what does not fit after the headword starts again at the row's edge. */}
+                                {/* One wrapping line: what does not fit after the headword starts again at the row's edge.
+                                    The headword may shrink only when it alone is wider than the row (a long grammar title,
+                                    "Causative-passive form: Verb させられる"): held whole, it scrolled the page sideways at 320px (rc.28).
+                                    Shrunk, it broke inside its kana as "Verb さ / せられる" (rc.29): `break-keep` breaks it only at its spaces. */}
                                 <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 min-w-0">
-                                    <span className="font-mincho text-lg text-primary shrink-0">{entry.primary}</span>
+                                    <span className="font-mincho text-lg text-primary min-w-0 break-keep">{entry.primary}</span>
                                     {entry.secondary}
                                 </div>
                                 {entry.description && <div className={`type-support ${wrapDescription ? 'break-words' : 'truncate'}`}>{entry.description}</div>}

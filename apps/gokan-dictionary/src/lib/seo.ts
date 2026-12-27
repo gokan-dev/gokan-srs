@@ -24,8 +24,14 @@ export function truncate(value: string, maxLength: number): string {
 /** The separators of a list of glosses: "to think, to consider", "想；认为", "思う、考える". */
 const LIST_SEPARATOR = /\s*(?:[,;、，；])\s*/;
 
+/** A quote that opens: not inside a word ("isn't"), nor the possessive written alone ("like 's"). */
+const OPEN_QUOTE = String.raw`(?<![A-Za-z])'(?!s\b)`;
+
 /** A single quote, not an apostrophe: none inside a word ("isn't"), nor before a possessive s ("from...'s"). */
-export const QUOTE = /(?<![A-Za-z])'(?!s\b)|(?<=[A-Za-z])'(?![A-Za-z])/g;
+export const QUOTE = new RegExp(String.raw`${OPEN_QUOTE}|(?<=[A-Za-z])'(?![A-Za-z])`, 'g');
+
+/** A quoted run: an opening quote, then the shortest text up to a quote no letter follows. */
+const QUOTED = new RegExp(String.raw`${OPEN_QUOTE}(.+?)'(?![A-Za-z])`, 'g');
 
 /**
  * Whether `text` closes every parenthesis and quote it opens: a cut never falls inside
@@ -142,10 +148,11 @@ export function explanationSentence(explanation: string): string {
 /**
  * The quoted English equivalents in a short explanation ("Means 'regardless of' or
  * 'irrespective of'." -> "regardless of, irrespective of"), at most two. The lookarounds keep
- * an apostrophe inside a word ("isn't") from closing a quote.
+ * an apostrophe inside a word ("isn't") from closing a quote, and the possessive written alone
+ * ("like 's or 'of'") from opening one: the opening quote is QUOTE's own (`OPEN_QUOTE`).
  */
 export function quotedGlosses(explanation: string): string | undefined {
-    const glosses = [...explanation.matchAll(/(?<![A-Za-z])'(.+?)'(?![A-Za-z])/g)]
+    const glosses = [...explanation.matchAll(QUOTED)]
         .map(match => match[1].trim())
         .filter(gloss => gloss.length > 0)
         .slice(0, 2);

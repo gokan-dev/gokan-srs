@@ -15,6 +15,7 @@ import {
     hydrateGrammarProgress,
     hydrateWatchedEpisodes,
     hydrateMixups,
+    hydrateGrammarMistakes,
     hydrateKanjiKnowledge,
     hydrateSRSEntry,
     hydrateStats,
@@ -78,11 +79,13 @@ const MERGED_VOCAB_VERSION = 8;
  *           the JLPT lists and anime both name another reading (9 words: 内 うち, 否
  *           いや, 丈 だけ, 御 お, 等 など...). Every other base moved by 14 and 15 moves
  *           back (縁 えん, 開く ひらく, 側 がわ, 様 さま), so the remap runs once more.
+ * 16 -> 17: the grammar revamp (gokan-dev/gokan-dataset#83) teaches the potential at N4
+ *           (n4-906), so n1-178, where it was taught at N1, is now an alias of it.
  *
  * The vocab remap is gated on this version too: BUMP THIS whenever the dataset's
  * `index/merged-map.json` gains an entry for an id that used to be a base.
  */
-export const CURRENT_FORMAT_VERSION = 16;
+export const CURRENT_FORMAT_VERSION = 17;
 
 /**
  * Migration service to handle data format upgrades
@@ -292,6 +295,7 @@ export class MigrationService {
             dailyOverride: progress.dailyOverride ?? DEFAULT_PROGRESS.dailyOverride,
             watchedEpisodes: hydrateWatchedEpisodes(progress.watchedEpisodes),
             mixups: hydrateMixups(progress.mixups),
+            grammarMistakes: hydrateGrammarMistakes(progress.grammarMistakes),
             learningQueue: migratedQueue,
             grammarQueue: migratedGrammarQueue,
             // Purely additive, like grammarQueue itself - just default to [] on

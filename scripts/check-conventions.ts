@@ -13,7 +13,10 @@ import { BRANCH_CI_EVENTS } from './lib/fixCiGate';
 import { looseIssueReadLines } from './lib/releaseMembers';
 import { agentCiWaitProblems, missedEvents, strandedListenerKeys, workflowEvents } from './lib/workflowYaml';
 import { listItemDropsRole } from './lib/listItemRole';
+import { handDrillLinkLines } from './lib/handDrillLink';
+import { greyLinkLines } from './lib/greyLink';
 import { ENGLISH_TEXT, leadingTextOf } from './lib/leadingText';
+import { markupTextsOn } from './lib/markupText';
 import { leafRules, sharedComponentRestyles } from './lib/pageSheetRules';
 
 interface Violation {
@@ -81,8 +84,6 @@ const GOKAN_SRS_SOURCE = /^apps\/gokan-srs\/src\/.*\.tsx?$/;
  */
 const COPY_SOURCE = /^apps\/(gokan-srs|gokan-dictionary)\/src\/.*\.(tsx?|svelte)$|^apps\/gokan-srs\/release\/(changelog\.ts|changelog\.d\/.*\.md)$/;
 const STRING_LITERAL = /(['"`])((?:(?!\1)[^\\\n]|\\.)*)\1/g;
-const MARKUP_TEXT = />([^<>{}\n]*)</g;
-const MARKUP_TAIL = /<\/[\w.]+>([^<>{}\n]*[.?!])\s*$/;
 /**
  * A clause-joining semicolon: after a word or a closing bracket (or opening a fragment), before a
  * word or a symbol a clause can open with ("card; = and ≈ are accepted").
@@ -96,16 +97,7 @@ function copySemicolonOn(line: string, file: string): boolean {
     if (NOT_COPY_LINE.test(line)) return false;
     if (file.endsWith('.md')) return CLAUSE_SEMICOLON.test(line);
     const texts = [...line.matchAll(STRING_LITERAL)].map(m => m[2]);
-    if (file.endsWith('.tsx') || file.endsWith('.svelte')) {
-        texts.push(...[...line.matchAll(MARKUP_TEXT)].map(m => m[1]).filter(t => !/[=(]/.test(t) && !/^\s*[;,]/.test(t)));
-        // Markup text after an element's closing tag that runs on to the next line, ended as a
-        // sentence is ("…</span> card: = and ≈ are accepted."): its "=" is copy, not code.
-        const tail = MARKUP_TAIL.exec(line);
-        if (tail) texts.push(tail[1]);
-        // A line of markup text on its own, between a JSX or Svelte element's tags.
-        const bare = line.trim();
-        if (/^\p{L}/u.test(bare) && !/[=(){}<>]|[;,{]$/.test(bare)) texts.push(bare);
-    }
+    texts.push(...markupTextsOn(line, file));
     return texts.some(t => !CSS_DECLARATIONS.test(t) && CLAUSE_SEMICOLON.test(t));
 }
 
@@ -137,6 +129,22 @@ const DATASET_URL_HELPER = 'apps/gokan-srs/src/services/http.ts';
  * downloaded the same 36k words twice (1.69.0 review: useIndexSearch still fetched it).
  */
 const SECOND_WORD_INDEX = /['"`/]index\/search\.json['"`]/;
+/**
+ * A word a quiz's selector loads is one the dataset names (an example's link, a drill's item), so
+ * a failed load is a dataset or network fault, and data integrity fails loudly: a selector never
+ * swallows it into a card that quietly lacks the word (#358 review: a form choice card lost its
+ * meanings). Prefetches outside the selectors may still catch.
+ */
+const QUIZ_SELECTOR = /^apps\/gokan-srs\/src\/context\/quiz\/[^/]*Selectors\.ts$/;
+const SWALLOWED_WORD_LOAD = /VocabularyService\.loadVocabs?\([^)]*\)\s*\.catch\(/;
+/**
+ * The header search's module (services/search.service.ts) imports its whole word index
+ * (virtual:gokan-search-entries, about 1.1 MB gzipped), loaded with the first search. Only the
+ * search UI imports it, so nothing else makes a learner wait on that download (#358 review: a form
+ * choice card looked its host word up there before it was shown).
+ */
+const SEARCH_SERVICE_IMPORT = /(?:from\s+|import\(\s*|vi\.mock\(\s*)['"][^'"]*\/search\.service['"]/;
+const SEARCH_SERVICE_IMPORTERS = /^apps\/gokan-srs\/src\/(?:components\/SearchBar(?:\.test)?\.tsx|components\/search\/[^/]+\.tsx?|services\/search\.service(?:\.[^/]*)?\.ts)$/;
 /**
  * A clip is served at one path on the shared host, for both apps: one builder names it
  * (`audioUrl`, `@gokan/dataset-schema`), so the app and the dictionary cannot ask for a clip at
@@ -202,6 +210,11 @@ const DOWNLOAD_LINE_CLASS = /\bclass=(?:"[^"]*|\{[^}]*)(?<![\w-])list-download(?
 // the two pages first wrote the section each, line for line (#352 review). Its catalog words read
 // anywhere else is such a copy.
 const LOOKALIKES_COMPONENT = 'apps/gokan-dictionary/src/pages/Lookalikes.svelte';
+// Japanese inside English text is MixedText.svelte's on every dictionary page, the counterpart of
+// gokan-srs's components/MixedText.tsx: GrammarPage and VocabPage first split their runs each, the
+// same markup twice (#361 review).
+const MIXED_TEXT_COMPONENT = 'apps/gokan-dictionary/src/pages/MixedText.svelte';
+const JAPANESE_RUNS_CALL = /\bjapaneseRuns\(/;
 const LOOKALIKES_MESSAGES = /\bmessages\.lookalikes\b/;
 // A page sheet's rule another page sheet repeats (same selector, same declarations) is one rule
 // two page types use: app.scss, or a _tokens.scss mixin each includes (DESIGN_SYSTEM.md section 8,
@@ -612,6 +625,29 @@ const KEIGO_DATA = /\.keigo(Forms)?\b|\[\s*['"`]keigo(Forms)?['"`]\s*\]/;
 const SHARED_KEIGO_READERS = new Set(['packages/dataset-schema/src/keigo.ts', 'packages/dataset-schema/src/vocabulary.ts']);
 const KEIGO_READER = 'apps/gokan-srs/src/services/exercise/keigo.ts';
 /**
+ * A kind of word (godan verb, い-adjective) is named only by utils/grammarWordClass.utils.ts
+ * (`wordClassLabel`, its singular and plural), so the conjugation card and a lesson's steps say it
+ * alike (#361 review: two tables of the same names, one in the plural, about to drift as the
+ * formality labels had). The dictionary's catalogs say them through its locale, not this rule's.
+ */
+const WORD_CLASS_TABLE = /\bRecord<\s*(GrammarWordClass|GrammarConjugationPrompt\[\s*['"]wordClass['"]\s*\])\s*,|'godan'\s*\|\s*'ichidan'/;
+const WORD_CLASS_HOME = 'apps/gokan-srs/src/utils/grammarWordClass.utils.ts';
+/** Where a link to a drill is drawn (`handDrillLinkLines`, scripts/lib/handDrillLink.ts, says why). */
+const DRILL_LINK_HOME = 'apps/gokan-srs/src/components/DrillLink.tsx';
+/**
+ * A kind of word written into prose ("but it is godan"): a string or template literal, or markup
+ * text (`markupTextsOn`, as no-semicolon-copy reads it), naming godan or ichidan with a space in
+ * it. A bare union member or key ('godan', 'class:looks-ichidan') has
+ * none, so it stays allowed.
+ */
+const WORD_CLASS_PROSE = /(['"`])((?:(?!\1).)*)\1/g;
+const namesWordClassInProse = (line: string, file: string): boolean =>
+    [
+        // A template's interpolations are code (wordClassLabel('godan')), not its prose.
+        ...[...line.matchAll(WORD_CLASS_PROSE)].map(m => (m[2] ?? '').replace(/\$\{[^}]*\}/g, '')),
+        ...markupTextsOn(line, file),
+    ].some(prose => /\s/.test(prose) && /\b(godan|ichidan)\b/i.test(prose));
+/**
  * The keigo words and sides have one home, the package's keigo.ts (`KEIGO_KIND_LABEL`, `KEIGO_WORDS`,
  * `keigoSideOf`), so a page, the intro card and a quiz's feedback say a kind alike and agree on
  * whose family a pair word is said of (#316: the quiz had copied both, and drifted). Outside it, no
@@ -950,6 +986,16 @@ function check(files: string[]): Violation[] {
                 add({ file, line, rule: 'one-word-index', message: 'Reads index/search.json. The app\'s one word index is the header search\'s rows (virtual:gokan-search-entries): read a word\'s row through SearchService.wordRows (services/search.service.ts), so a learner downloads the words once.' }));
         }
 
+        if (QUIZ_SELECTOR.test(file)) {
+            eachLine(text, l => SWALLOWED_WORD_LOAD.test(l) && !/^\s*(\/\/|\*|\/\*)/.test(l), line =>
+                add({ file, line, rule: 'word-load-fails-loudly', message: 'Swallows a failed VocabularyService load in a quiz selector. The word is one the dataset names, so a failed load is a fault that must surface (data integrity fails loudly): drop the .catch and let it throw.' }));
+        }
+
+        if (file.startsWith('apps/gokan-srs/src/') && !SEARCH_SERVICE_IMPORTERS.test(file)) {
+            eachLine(text, l => SEARCH_SERVICE_IMPORT.test(l) && !/^\s*(\/\/|\*|\/\*)/.test(l), line =>
+                add({ file, line, rule: 'search-service-importers', message: 'Imports services/search.service, which loads the whole header-search word index. Only the search UI imports it (components/SearchBar.tsx, components/search/ and their tests): read a word another way (VocabularyService, a dataset file), so no other screen waits on that download.' }));
+        }
+
         if (AUDIO_URL_SOURCE.test(file) && file !== AUDIO_URL_HELPER && !/\.test\.tsx?$/.test(file)) {
             eachLine(text, l => l.includes('/audio/') && !/^\s*(\/\/|\*|\/\*)/.test(l), line =>
                 add({ file, line, rule: 'audio-url', message: 'Build audio clip URLs with audioUrl() (@gokan/dataset-schema, audio.ts), the one place both apps learn where clips are served.' }));
@@ -1001,6 +1047,11 @@ function check(files: string[]): Violation[] {
         if (/^apps\/gokan-dictionary\/src\/.*\.svelte$/.test(file) && file !== LOOKALIKES_COMPONENT) {
             eachLine(text, l => LOOKALIKES_MESSAGES.test(l), line =>
                 add({ file, line, rule: 'one-lookalikes', message: 'Writes the "Do not confuse with" section by hand. Use Lookalikes (pages/Lookalikes.svelte: the look-alikes and the path a linked one goes to), so a kanji\'s and a word\'s section stay alike.' }));
+        }
+
+        if (DICTIONARY_PAGE_COMPONENT.test(file) && file !== MIXED_TEXT_COMPONENT) {
+            eachLine(text, l => JAPANESE_RUNS_CALL.test(l), line =>
+                add({ file, line, rule: 'one-mixed-text', message: 'Splits Japanese runs out of English text by hand. Use MixedText (pages/MixedText.svelte), so every page marks a Japanese run with lang="ja" alike.' }));
         }
 
         if (DICTIONARY_PAGE_COMPONENT.test(file) && file !== WORD_LIST_COMPONENT) {
@@ -1196,6 +1247,23 @@ function check(files: string[]): Violation[] {
                 add({ file, line, rule: 'one-keigo-words', message: 'Maps a keigo kind to a side. Use keigoSideOf (@gokan/dataset-schema), so a word page and a quiz agree on whose family a pair word is said of.' }));
             eachLine(text, l => KEIGO_TABLE.test(l) && !/^\s*(\/\/|\*|\/\*)/.test(l), line =>
                 add({ file, line, rule: 'one-keigo-words', message: 'A table keyed by a keigo kind or side. Build the words from KEIGO_KIND_LABEL and KEIGO_WORDS (@gokan/dataset-schema), adding a shape there if needed, so every product says a kind alike.' }));
+        }
+
+        if (GOKAN_SRS_SOURCE.test(file) && file !== WORD_CLASS_HOME && !/\.test\.tsx?$/.test(file)) {
+            eachLine(text, l => (WORD_CLASS_TABLE.test(l) || namesWordClassInProse(l, file)) && !/^\s*(\/\/|\*|\/\*)/.test(l), line =>
+                add({ file, line, rule: 'one-word-class-label', message: 'Names the kinds of word (or redeclares them) by hand, in a table or in a sentence. Use wordClassLabel (utils/grammarWordClass.utils.ts) and GrammarWordClass (@gokan/dataset-schema), so every screen names a kind of word alike.' }));
+        }
+
+        if (GOKAN_SRS_SOURCE.test(file) && file.endsWith('.tsx') && file !== DRILL_LINK_HOME && !file.endsWith('.test.tsx')) {
+            for (const line of handDrillLinkLines(text)) {
+                add({ file, line, rule: 'one-drill-link', message: 'Links to a drill by hand. Use DrillButton (or DrillLink, which asks hasDrill first) from components/DrillLink.tsx, so every way into a drill has one size and one label layout.' });
+            }
+        }
+
+        if (GOKAN_SRS_SOURCE.test(file) && file.endsWith('.tsx') && !file.endsWith('.test.tsx')) {
+            for (const line of greyLinkLines(text)) {
+                add({ file, line, rule: 'no-grey-link', message: 'A link drawn in text-secondary or text-tertiary. A link is accent (text-accent hover:underline): grey reads as metadata, never as something to click (docs/DESIGN_SYSTEM.md section 2).' });
+            }
         }
 
         if (GOKAN_SRS_SOURCE.test(file) && !DUE_DATE_READERS.has(file) && !/\.test\.tsx?$/.test(file)) {

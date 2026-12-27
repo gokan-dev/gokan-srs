@@ -312,6 +312,9 @@ export const zhHans: Messages = {
     grammar: {
         allExamples: n => `全部 ${grouped(n)} 个例句`,
         examplesSearch: { label: '搜索例句', placeholder: '用英文或日文搜索' },
+        howToForm: '构成方法',
+        stepLabels: { 'godan': '五段动词', 'ichidan': '一段动词', 'irregular': '不规则动词', 'i-adjective': 'い形容词', 'na-adjective': 'な形容词' },
+        dictionaryForm: '辞书形',
     },
     vocab: {
         usuallyKana: '通常写作假名。汉字写法',

@@ -79,12 +79,15 @@ export function grammarFamilyPath(familyId: string): string {
     return `/grammar/family/${encodeURIComponent(familyId)}`;
 }
 
+/** The Grammar home's Base forms tab (issue #360): one row per base form, each opening its drill. */
+export const BASE_FORMS_PATH = '/grammar/bases';
+
 /** The chapter browser, open on one chapter. */
 export function grammarChapterPath(chapterId: string): string {
     return `/grammar/chapters?chapter=${encodeURIComponent(chapterId)}`;
 }
 
-/** A contrast drill's page (issue #249): a lesson, a whole family, a chapter's related points, or a point against its siblings. */
+/** A contrast drill's page (issue #249): a lesson, a whole family, a chapter's related points, a point against its siblings, a chapter's practice (issue #354), or a base form's (issue #360). */
 export function drillPath(set: DrillSet): string {
     const part = encodeURIComponent;
     switch (set.kind) {
@@ -92,5 +95,7 @@ export function drillPath(set: DrillSet): string {
         case 'family': return `/grammar/drill/family/${part(set.familyId)}`;
         case 'chapter': return `/grammar/drill/chapter/${part(set.chapterId)}`;
         case 'point': return `/grammar/drill/point/${part(set.grammarId)}`;
+        case 'practice': return `/grammar/drill/practice/${part(set.chapterId)}`;
+        case 'base': return `/grammar/drill/base/${part(set.grammarId)}`;
     }
 }

@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { GrammarContrastCase, GrammarContrastIndex, GrammarExample, GrammarPoint } from '@gokan/dataset-schema';
-import { grammarExample, grammarPoint } from '../../test/fixtures';
+import { grammarExample, grammarPoint, grammarProgress, userProgress } from '../../test/fixtures';
 import { CONSTANTS } from '../../commons/constants';
 import { GrammarService } from '../../services/grammar.service';
 import type { DrillPointInfo, DrillSet } from '../../models/grammar.model';
-import { caseFor, drillCardsOf, drillSummary, hasDrill, interleave, lessonsCovered, loadDrill, optionPointsOf, pickOf, rulesOut, withSharedFamily } from './drillSelectors';
-import type { DrillSource } from './drillSelectors';
+import { baseDrillItems, caseFor, drillCardsOf, drillSummary, hasDrill, interleave, lessonsCovered, loadDrill, optionPointsOf, pickOf, rulesOut, withSharedFamily } from './drillSelectors';
+import type { DrillCard, DrillSource } from './drillSelectors';
 import { publishedFetch, publishedFiles } from '../../test/datasetFiles';
 
 /** An example written as its tokens, the pattern at `pattern`. */
@@ -17,7 +17,7 @@ const example = (tokens: string[], pattern: number[], ruledOut?: string[]): Gram
 });
 
 const point = (id: string, title: string, examples: GrammarExample[], overrides: Partial<GrammarPoint> = {}): GrammarPoint =>
-    grammarPoint({ id, title, formation: `Clause + ${title}`, examples, family: { id: 'reason', name: 'Reason', relatedPoints: [] }, ...overrides });
+    grammarPoint({ id, title, formation: `Clause + ${title}`, plainFormation: `Clause + ${title}`, examples, family: { id: 'reason', name: 'Reason', relatedPoints: [] }, ...overrides });
 
 // から and ので stand in the same place of a sentence: either may fit, so neither is
 // ever the other's wrong answer. からです ends a sentence, so it never fits theirs.
@@ -32,7 +32,7 @@ const sourcesOf = (...points: GrammarPoint[]): DrillSource[] => points.map(p => 
 const optionsOf = (cards: ReturnType<typeof drillCardsOf>, pointId: string) =>
     cards.filter(c => c.point.id === pointId).map(c => optionPointsOf(c).sort());
 /** A card's wrong options, by the text the learner picks. */
-const choicesOf = (card: ReturnType<typeof drillCardsOf>[number]) => card.slots[0].choices ?? [];
+const choicesOf = (card: Pick<DrillCard, 'slots'>) => card.slots[0].choices ?? [];
 
 describe('rulesOut', () => {
     it('rules a sibling out where its example says so, or where the two are authored to stand in different places', () => {
@@ -243,7 +243,7 @@ describe('pickOf', () => {
 describe('hasDrill', () => {
     afterEach(() => { vi.restoreAllMocks(); });
 
-    const all = [kara, node, karadesu, okage];
+    const all = [kara, node, karadesu, okage, point('bare', 'ばかり', [])];
     const contrasts: GrammarContrastIndex = {
         reason: {
             name: 'Reason',
@@ -263,7 +263,11 @@ describe('hasDrill', () => {
             return found ? Promise.resolve(found) : Promise.reject(new Error('missing'));
         });
         vi.spyOn(GrammarService, 'loadMinedExamples').mockResolvedValue(null);
-        vi.spyOn(GrammarService, 'loadTeachingOrder').mockResolvedValue({ order: [], chapters: [{ id: 'c1', title: 'Reasons', summary: '', jlptLevel: 5, points: ['kara', 'karadesu'] }] });
+        vi.spyOn(GrammarService, 'loadTeachingOrder').mockResolvedValue({ order: [], chapters: [
+            { id: 'c1', title: 'Reasons', summary: '', jlptLevel: 5, points: ['kara', 'karadesu'] },
+            // A point with no example to ask: a chapter of it alone has nothing to practice.
+            { id: 'c2', title: 'Nothing to ask', summary: '', jlptLevel: 5, points: ['bare'] },
+        ] });
     };
 
     it('agrees with loadDrill on every set, whatever its seed', async () => {
@@ -283,6 +287,22 @@ describe('hasDrill', () => {
         }
         // Both answers occur, so the agreement says something.
         expect(new Set(answers.map(([has]) => has))).toEqual(new Set([true, false]));
+    });
+
+    it('agrees with loadDrill on a chapter\'s practice, whatever the learner\'s reviews', async () => {
+        mockDataset();
+        // Reviewed points take another path through their review plan (a choice card on odd counts, a productive one from 1).
+        const reviewed = (count: number) => userProgress({ grammarQueue: all.map(p => grammarProgress({ grammarId: p.id, totalReviews: count })) });
+        const sets: DrillSet[] = [{ kind: 'practice', chapterId: 'c1' }, { kind: 'practice', chapterId: 'c2' }, { kind: 'practice', chapterId: 'none' }];
+        const answers: boolean[] = [];
+        for (const set of sets) {
+            const has = await hasDrill(set);
+            answers.push(has);
+            for (const progress of [null, reviewed(1), reviewed(2), reviewed(5)]) {
+                for (const seed of ['x', 'y']) expect((await loadDrill(set, seed, progress)) !== null, `${JSON.stringify(set)} ${seed}`).toBe(has);
+            }
+        }
+        expect(answers).toEqual([true, false, false]);
     });
 
     it('stops reading points once one has a card', async () => {
@@ -322,7 +342,7 @@ describe('the who family (dataset checkout)', () => {
         return drill;
     };
     const asksSomeoneAnyone = (drill: Awaited<ReturnType<typeof loadDrill>>) =>
-        drill?.cards.some(card => ['n5-091', 'n5-092', 'n5-094'].includes(card.point.id) && card.situation !== undefined);
+        drill?.cards.some(card => ['n5-091', 'n5-092', 'n5-094'].includes(card.point.id) && card.kind === 'grammar-choice' && card.situation !== undefined);
 
     it('drills the だれか / だれでも / だれも lesson on its contrast case', async () => {
         expect(asksSomeoneAnyone(await load({ kind: 'lesson', familyId: 'who', lessonId: 'someone-anyone-no-one' }))).toBe(true);
@@ -334,8 +354,8 @@ describe('the who family (dataset checkout)', () => {
             const drill = await loadDrill({ kind: 'lesson', familyId: 'who', lessonId: 'someone-anyone-no-one' }, seed);
             GrammarService.clearCache();
             const dareMo = drill?.cards.filter(card => card.point.id === 'n5-094') ?? [];
-            expect(dareMo.some(card => card.sentence), seed).toBe(true);
-            expect(dareMo.some(card => card.situation !== undefined), seed).toBe(true);
+            expect(dareMo.some(card => card.kind === 'grammar-choice' && card.sentence), seed).toBe(true);
+            expect(dareMo.some(card => card.kind === 'grammar-choice' && card.situation !== undefined), seed).toBe(true);
         }
     });
 
@@ -406,5 +426,58 @@ describe('the drill check:layout walks', () => {
     it('meets it on some card\'s first option under the seed the walk pins (?seed=layout), since the walk picks each first option', async () => {
         const drill = await load('layout');
         expect(drill?.cards.some(card => choicesOf(card)[0]?.contrast !== undefined)).toBe(true);
+    });
+});
+
+describe('baseDrillItems', () => {
+    const item = (lemma: string, looksIchidan = false) => ({ lemma, ...(looksIchidan ? { looksIchidan: true as const } : {}) });
+
+    it('asks every item when they fit under the cap, in an order the seed decides', () => {
+        const items = ['思う', '見る', '知る'].map(l => item(l, l === '知る'));
+        expect(baseDrillItems(items, 'a').map(i => i.lemma).sort()).toEqual(['思う', '知る', '見る']);
+        expect(baseDrillItems(items, 'a')).toEqual(baseDrillItems(items, 'a'));
+    });
+
+    it('keeps the verbs that look ichidan when the cap cuts', () => {
+        const many = Array.from({ length: CONSTANTS.srs.grammar.drillMaxCards + 4 }, (_, i) => item(`v${i}`));
+        const traps = [item('帰る', true), item('切る', true)];
+        const kept = baseDrillItems([...many, ...traps], 'seed');
+        expect(kept).toHaveLength(CONSTANTS.srs.grammar.drillMaxCards);
+        expect(kept.map(i => i.lemma)).toEqual(expect.arrayContaining(['帰る', '切る']));
+    });
+});
+
+describe('a base form\'s drill (dataset checkout)', () => {
+    afterEach(() => {
+        vi.unstubAllGlobals();
+        GrammarService.clearCache();
+    });
+
+    const files = publishedFiles(import.meta.glob(
+        '../../../dataset/compiled/{,text/en/}grammar/{conjugations,index/contrasts,points/n5-901,points/n4-031}.json',
+        { eager: true, import: 'default' },
+    ));
+    const served = () => vi.stubGlobal('fetch', publishedFetch(files));
+
+    it('asks the ます-form of every verb of its set, the trap verbs among them, each card in drill mode with its class held back', async () => {
+        served();
+        const drill = await loadDrill({ kind: 'base', grammarId: 'n5-901' }, 'seed');
+        expect(drill?.title).toBe('ます-form');
+        expect(drill?.cards).toHaveLength(12);
+        const prompts = drill?.cards.flatMap(card => (card.kind === 'conjugation' ? [card.prompt] : [])) ?? [];
+        expect(prompts).toHaveLength(12);
+        expect(drill?.cards.every(card => card.mode === 'drill' && card.point.id === 'n5-901')).toBe(true);
+        expect(prompts.every(p => p.classHidden && !p.model)).toBe(true);
+        expect(prompts.filter(p => p.looksIchidan).map(p => p.lemma).sort()).toEqual(['切る', '知る']);
+    });
+
+    it('agrees with hasDrill: a construction has no base-form drill', async () => {
+        for (const grammarId of ['n5-901', 'n4-031']) {
+            served();
+            const has = await hasDrill({ kind: 'base', grammarId });
+            expect((await loadDrill({ kind: 'base', grammarId }, 'x')) !== null).toBe(has);
+            expect(has).toBe(grammarId === 'n5-901');
+            GrammarService.clearCache();
+        }
     });
 });

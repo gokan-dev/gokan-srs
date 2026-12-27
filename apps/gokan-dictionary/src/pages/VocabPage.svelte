@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { VocabPageProps as Props } from '../lib/pageProps';
-  import { CLOSENESS_LABEL, formsClassOf, keigoLinesOf, keigoTagsSaid, japaneseRuns, shortGloss, frequencyBand, synonymsSearchable, frequencyTop, headwordOf, primaryPitchAccent, secondaryForm, summaryGloss, textbookLessonsLabel, wordFrequencyRank } from '@gokan/dataset-schema';
+  import { CLOSENESS_LABEL, formsClassOf, keigoLinesOf, keigoTagsSaid, shortGloss, frequencyBand, synonymsSearchable, frequencyTop, headwordOf, primaryPitchAccent, secondaryForm, summaryGloss, textbookLessonsLabel, wordFrequencyRank } from '@gokan/dataset-schema';
   import type { KeigoLine, Sentence } from '@gokan/dataset-schema';
   import { valueText, type DefinitionSense } from '@gokan/dataset-schema/text';
   import { pageLocale } from './pageLocale';
@@ -21,6 +21,7 @@
   import DetailTabs from './DetailTabs.svelte';
   import ConjugationForms from './ConjugationForms.svelte';
   import KeigoTable from './KeigoTable.svelte';
+  import MixedText from './MixedText.svelte';
   import FuriganaToggle from './FuriganaToggle.svelte';
   import HowCommon from './HowCommon.svelte';
   import SectionSearch from './SectionSearch.svelte';
@@ -194,7 +195,7 @@
 
 {#snippet nuanceLine(nuance: string)}
   <!-- English, each Japanese run its own lang="ja" span (the app's MixedText): a run stays whole on its line. -->
-  <span class="nuance-line" lang={englishLang}>{#each japaneseRuns(nuance) as run, index (index)}{#if run.japanese}<span lang="ja">{run.text}</span>{:else}{run.text}{/if}{/each}</span>
+  <span class="nuance-line" lang={englishLang}><MixedText text={nuance} /></span>
 {/snippet}
 
 {#snippet synonymGroup(group: SynonymGroup, rows: number | undefined)}

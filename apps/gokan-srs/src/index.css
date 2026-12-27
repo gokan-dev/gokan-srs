@@ -276,6 +276,28 @@ body {
   }
 }
 /*
+  A pane that scrolls sideways shows a shadow on the edge that hides content, and only while
+  it hides some (issue #361: a reference card's forms table on a phone). No script: the covers
+  scroll with the content (`local`) and hide the shadows (`scroll`) once an edge is reached.
+  The covers take the colour the pane sits on: the page by default, a card with
+  `scroll-fade-surface`. It must be the pane's real background (GrammarReferenceCard's `ground`):
+  a wrong one draws a band of the wrong colour over the ends, which check:layout does not see. check:layout finds the pane by `data-scroll-fade`.
+*/
+.scroll-fade {
+  --scroll-fade-ground: var(--background);
+  --scroll-fade-shadow: color-mix(in srgb, var(--primary) 18%, transparent);
+  background:
+    linear-gradient(to right, var(--scroll-fade-ground) 30%, transparent) left center / 2.5rem 100% no-repeat local,
+    linear-gradient(to left, var(--scroll-fade-ground) 30%, transparent) right center / 2.5rem 100% no-repeat local,
+    linear-gradient(to right, var(--scroll-fade-shadow), transparent) left center / 1rem 100% no-repeat scroll,
+    linear-gradient(to left, var(--scroll-fade-shadow), transparent) right center / 1rem 100% no-repeat scroll;
+}
+
+.scroll-fade-surface {
+  --scroll-fade-ground: var(--surface);
+}
+
+/*
   Subtle scrollbar for in-page scroll panes (the kanji grid, chiefly).
   Chrome/Edge draw a wide, opaque track by default, which reads as a bright
   band next to a dark pane; Firefox's `scrollbar-width: thin` already behaves.

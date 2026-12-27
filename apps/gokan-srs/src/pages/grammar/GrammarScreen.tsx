@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useQuiz } from "../../context/useQuiz";
 import { ActivityStatusCard } from "../../components/ActivityStatusCard";
@@ -6,6 +7,7 @@ import type { SessionHistoryEntry } from "../../components/SessionProgress";
 import { GrammarIntroCard } from "./GrammarIntroCard";
 import { ExerciseCard } from "../exercise/ExerciseCard";
 import { GrammarChapterLessonCard } from "./GrammarChapterLessonCard";
+import { GrammarChapterCard, GrammarStageChange, GrammarStageLine } from "./GrammarStage";
 import { useIntroducedGrammarIds } from "../../hooks/useIntroducedGrammarIds";
 import { useNow } from "../../hooks/useNow";
 import { formatMinutes, minutesUntil } from "../../utils/time.utils";
@@ -44,6 +46,7 @@ export function GrammarScreen({ onVocabClick }: GrammarScreenProps) {
         grammarSessionStats,
         pendingGrammarChapterLesson,
         nextGrammarSessionPreview,
+        grammarStage,
     } = useQuiz();
 
     const knownGrammarIds = useIntroducedGrammarIds();
@@ -96,6 +99,38 @@ export function GrammarScreen({ onVocabClick }: GrammarScreenProps) {
                 );
             }
 
+            const history: SessionHistoryEntry[] = state.grammarSessionHistory.map((item, index) => ({
+                key: `${item.grammarId}-${index}`,
+                href: grammarPath(item.grammarId),
+                label: item.title,
+                result: item.result,
+                delta: item.delta,
+                vocabDelta: item.vocabDelta,
+                vocabBreakdown: item.vocabBreakdown,
+            }));
+
+            // The session's bar and counter stay over every card of the session, the pause between stages too.
+            const sessionFrame = (card: ReactNode) => (
+                <div className="flex flex-col flex-1 items-center w-full">
+                    <SessionProgress stats={grammarSessionStats} history={history} gains={state.grammarSessionGains} waitingNoun="grammar points" />
+
+                    <div className="flex-1 flex flex-col items-center justify-center py-6 w-full">
+                        {card}
+                    </div>
+                </div>
+            );
+
+            // The mix is done and chapter blocks follow (issue #354): a pause naming them, while the next card loads behind it.
+            if (grammarStage?.kind === 'stage-change') {
+                return sessionFrame(<GrammarStageChange upcoming={grammarStage.upcoming} onContinue={grammarActions.continueGrammarStage} />);
+            }
+
+            // A chapter's block opens on its reference card (issue #361), while its first card loads behind it.
+            if (grammarStage?.kind === 'chapter-card') {
+                const { chapter } = grammarStage;
+                return sessionFrame(<GrammarChapterCard key={chapter.id} chapter={chapter} onContinue={() => grammarActions.continueGrammarChapterCard(chapter.id)} />);
+            }
+
             if (state.isLoadingGrammar || !state.currentGrammarPoint) {
                 return (
                     <div className="flex items-center justify-center">
@@ -114,24 +149,11 @@ export function GrammarScreen({ onVocabClick }: GrammarScreenProps) {
                 );
             }
 
-            const history: SessionHistoryEntry[] = state.grammarSessionHistory.map((item, index) => ({
-                key: `${item.grammarId}-${index}`,
-                href: grammarPath(item.grammarId),
-                label: item.title,
-                result: item.result,
-                delta: item.delta,
-                vocabDelta: item.vocabDelta,
-                vocabBreakdown: item.vocabBreakdown,
-            }));
-
-            return (
-                <div className="flex flex-col flex-1 items-center w-full">
-                    <SessionProgress stats={grammarSessionStats} history={history} gains={state.grammarSessionGains} waitingNoun="grammar points" />
-
-                    <div className="flex-1 flex items-center justify-center py-6 w-full">
-                        <ExerciseCard api={exercises.grammar} onVocabClick={onVocabClick} />
-                    </div>
-                </div>
+            return sessionFrame(
+                <>
+                    {grammarStage && <GrammarStageLine stage={grammarStage} />}
+                    <ExerciseCard api={exercises.grammar} onVocabClick={onVocabClick} />
+                </>,
             );
         }
 

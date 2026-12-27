@@ -1,9 +1,10 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { ClozeBlank } from './ClozeBlank';
+import { blankWidthEm } from '../../utils/blankWidth';
 
 /** A blank asking a form of する, asked or answered (feedback shown, or the answer revealed). */
-function blankOf({ feedbackShown = false, hintLevel = 0, value = '' } = {}): string {
+function blankOf({ feedbackShown = false, hintLevel = 0, value = '', givenForm = 'causative passive' } = {}): string {
     return renderToStaticMarkup(
         <ClozeBlank
             value={value}
@@ -15,6 +16,7 @@ function blankOf({ feedbackShown = false, hintLevel = 0, value = '' } = {}): str
             onHint={() => undefined}
             gloss=""
             given="する"
+            givenForm={givenForm}
             reveal={<span data-reveal>させられる</span>}
         />,
     );
@@ -23,16 +25,18 @@ function blankOf({ feedbackShown = false, hintLevel = 0, value = '' } = {}): str
 const inputOf = (html: string) => /<input[^>]*>/.exec(html)?.[0] ?? '';
 
 describe('ClozeBlank with a given word (issue 279)', () => {
-    it('starts from the given word, drawn in a Japanese face', () => {
-        const input = inputOf(blankOf());
-        expect(input).toContain('placeholder="する"');
-        expect(input).toContain('placeholder:font-gothic');
-        expect(input).not.toContain('placeholder:font-sans');
+    it('starts empty, the given word over it only, never repeated inside it (issue 354)', () => {
+        expect(inputOf(blankOf())).not.toContain('placeholder=');
+        expect(inputOf(blankOf({ feedbackShown: true, value: 'させる' }))).not.toContain('placeholder=');
     });
 
-    it('drops the placeholder once answered or revealed, so the blank never reads as holding the given word', () => {
-        expect(inputOf(blankOf({ feedbackShown: true, value: 'させる' }))).not.toContain('placeholder=');
-        expect(inputOf(blankOf({ hintLevel: 2, value: 'させられる' }))).not.toContain('placeholder=');
+    it('is sized to fit the given word, whatever the answer\'s length', () => {
+        expect(inputOf(blankOf())).toContain(`width:${blankWidthEm('する')}em`);
+    });
+
+    it('names the given word and the form asked to a screen reader', () => {
+        expect(inputOf(blankOf())).toContain('aria-label="する, causative passive"');
+        expect(inputOf(blankOf({ givenForm: '' }))).toContain('aria-label="する"');
     });
 
     it('once answered empty, leaves only the revealed form inline: no given word, no empty field', () => {

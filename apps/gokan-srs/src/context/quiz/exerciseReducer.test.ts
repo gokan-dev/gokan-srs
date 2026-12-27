@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { initialState, quizReducer, taskKey } from './quizReducer';
 import type { QuizState } from './quizReducer';
 import type { ExerciseFeedback, ExerciseHost } from './exerciseReducer';
+import { selectGrammarStage } from './grammarStageSelectors';
 import { DEFAULT_SETTINGS } from '../../models/user.model';
 import { grammarExercise, vocabExercise } from '../../services/exercise/builders';
 import type { Effect } from '../../services/exercise/effects';
@@ -220,6 +221,26 @@ describe('exerciseReducer (via quizReducer)', () => {
             expect(next.grammarSessionHistory[0]).toMatchObject({ grammarId: 'n5-001', title: 'A が いちばん～', result: 'correct' });
             expect(next.grammarSessionHistory[0].vocabBreakdown?.[0].label).toBe('寿司');
             expect(next.grammarSessionGains.vocab).toBe(next.grammarSessionHistory[0].vocabDelta);
+        });
+
+        // issue #361: a wrong answer keeps its point actionable, so the block's start is recorded, not inferred.
+        it('records the answered point\'s chapter block as begun, so its reference card never opens after it', () => {
+            const blocks = [{ chapter: { id: 'c2', number: 2, title: 'Title of c2' }, ids: ['n5-001', 'n5-002'] }];
+            const state: QuizState = { ...initialState, progress: studying(), grammarSession: { committed: ['n5-001', 'n5-002'], blocks, cardsSeen: [] } };
+            const next = continueWith(state, 'grammar', [{ kind: 'retry', item: point, label: 'A が いちばん～', result: 'wrong', neutral: false }]);
+            expect(next.grammarSession?.cardsSeen).toEqual(['c2']);
+            expect(selectGrammarStage(next.grammarSession, new Set(['n5-001', 'n5-002']), () => true)).toMatchObject({ kind: 'chapter', position: 1 });
+        });
+
+        // The card list can arrive while the feedback is on screen: the block has begun at Submit, not Continue.
+        it('records the block as begun as soon as its first answer is graded, before Continue', () => {
+            const blocks = [{ chapter: { id: 'c2', number: 2, title: 'Title of c2' }, ids: ['n5-001', 'n5-002'] }];
+            const state: QuizState = { ...withGrammarCard(), progress: studying(), grammarSession: { committed: ['n5-001', 'n5-002'], blocks, cardsSeen: [] } };
+            const submitted = quizReducer(state, {
+                type: 'EXERCISE_SUBMITTED', host: 'grammar', feedback: feedbackOf([{ kind: 'retry', item: point, label: 'A が いちばん～', result: 'wrong', neutral: false }]),
+            });
+            expect(submitted.turns.grammar?.feedback).not.toBeNull();
+            expect(selectGrammarStage(submitted.grammarSession, new Set(['n5-001', 'n5-002']), () => true)).toMatchObject({ kind: 'chapter', position: 1 });
         });
 
         it('leaves the ticker and the gains untouched on the study card (no credit)', () => {

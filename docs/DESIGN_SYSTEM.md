@@ -56,6 +56,9 @@ Rules that follow from the table:
 
 - Text in `text-accent` is always a link or an action. A plain-text or chip usage of
   accent is a bug: fix the colour, not the rule.
+- The converse holds too: a link is never grey. A `<Link>`, `<NavLink>` or `<a>` whose own
+  colour is `text-secondary` or `text-tertiary` fails check:conventions (`no-grey-link`, rc.26:
+  the same-meaning list's other points were grey links).
 - A link in running text (any `<a>` inside a `<p>`) is also underlined, so it is never
   told apart from the words around it by colour alone (one base rule, `p a`, in
   `index.css`, as in the dictionary, #128; a utility on the link still wins). Rows, cards,
@@ -126,8 +129,8 @@ browser).
   Japanese UI text (`font-gothic`). A field typed in Japanese names its placeholder's face,
   because the placeholder inherits the field's: `placeholder:font-sans` for an English
   placeholder ("Type the reading..."), `placeholder:font-gothic` for a Japanese one (the
-  dictionary form a conjugation starts from, 飲む: `SingleAnswerCard`'s `placeholderLang`, a
-  `ClozeBlank` with `given`). Enforced (`placeholder-font`).
+  dictionary form a conjugation starts from, 飲む: `SingleAnswerCard`'s `placeholderLang`).
+  Enforced (`placeholder-font`).
 - `--font-serif`: `"Source Serif 4", Georgia, serif` - page and section titles, the logo.
 - `--font-mincho`: `"Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", "MS PMincho",
   serif` - Japanese display (headwords, sentences). `font-serif` has no CJK glyphs; never
@@ -361,25 +364,27 @@ logo (enforced, `no-tracking-wide`); use `type-label` instead. Weights in use: 4
     never accent; the heading names no meaning relation. Absent data, no section. The dictionary's
     kanji and word pages have the same section in word list rows (section 8).
 - **Grammar page** (`pages/grammar/GrammarDetailScreen.tsx`, issue 169): the same two arrangements.
-  - Header: the title, its romaji, the JLPT chip, then the facts row: Formality, Position (the
-    chapter, "Chapter 18, point 3 of 5", a link to it), Kind (construction, inflection,
-    lexical); then the status line or "Learn this grammar point".
-  - Tabs: Point (Formation; the short explanation and "Read the full explanation" in place;
-    When to use; 2 examples and "All N examples →", which opens Examples; the id in a folded
-    "Dataset details" at its foot), Examples (`#examples`: the curated examples and the
+  - Header: a named point's name (serif) with its pattern under it (`secondary`), an unnamed one
+    its pattern (mincho), both through `grammarHeading`; its romaji, the JLPT chip, then the facts
+    row: Formality, Position (the chapter, "Chapter 18, point 3 of 5", a link to it), Kind
+    ("Pattern", "Form of a word" or "Word"); then the status line or "Learn this grammar point".
+  - Tabs: Point (in a lesson's order, issue #361: Meaning, the short explanation and "Read the
+    full explanation" in place; How to form it; 2 examples and "All N examples →", which opens
+    Examples; then the same-meaning points (with When to use under them) or how it differs; the
+    id in a folded "Dataset details" at its foot), Examples (`#examples`: the curated examples and the
     corpus's as one searchable list, curated first, 10 at a time, each marked "Curated example"
     or "From the corpus" on its romaji line), Related (`#related`: Similar grammar, Other
     forms), Study (`#study`, a point in study: the compact Your study, one ring; a due point says its
     stage in Study, the header says Due now, so the page says it once).
-  - Full page: main Point (Formation, the short explanation with the full one in place, When
-    to use: no examples, since Examples, the next section, opens with the same two, and its
+  - Full page: main Point (Meaning with the full explanation in place, How to form it, the
+    same-meaning points, When to use: no examples, since Examples, the next section, opens with the same two, and its
     "Examples" heading would be the page's second), then under a `divider` line Examples, 5 at
     a time; side Study, then Related, then "Dataset details" folded (at the foot of Point it
     would sit between two lines). The point with the most curated and corpus examples measured, n5-001, is about
     1,600px tall at 1280px (`check:layout` holds it under 2,000px).
-  - The Formation box stays, the one boxed block on these pages: it is an object, a pattern to
-    copy (principle 5), not a card around a section, so the "no cards" direction does not
-    reach it.
+  - No box: the formation template is gone (issue #361). How to form it is text, each step a
+    `type-meta` label, its rule, its words in mincho with the changed ending underlined, as on
+    the intro card; a construction's plain formation one line per way.
 - **Readings**: on in katakana, kun in hiragana with the okurigana in parentheses, まな(ぶ),
   through `kunReadingLabel` in both apps (enforced, `kun-reading`). Parentheses, not a
   colour: every colour already means something (section 2). A reading beside its headword is
@@ -394,9 +399,25 @@ logo (enforced, `no-tracking-wide`); use `type-label` instead. Weights in use: 4
   and stacked a long word's kana (乗り換える, issue 239). `check:layout` holds a five-character
   headword to one line inside its card at 320px, 375px and 1280px.
 - **Session cards**: every card of a study session (each exercise, both intro cards, the
-  chapter review, the kanji unlock) is drawn in `QuizCardFrame`, which owns one width
-  (`w-full max-w-2xl`, on the animated wrapper too) and one padding, so a card's size
-  never depends on what it contains.
+  chapter review, the kanji unlock, the grammar review's pause after the mix) is drawn in
+  `QuizCardFrame`, which owns one width (`w-full max-w-2xl`, on the animated wrapper too) and
+  one padding, so a card's size never depends on what it contains.
+- **A grammar review's stages** (issue #354, `pages/grammar/GrammarStage.tsx`): over each review
+  card, as wide as the card, a stage line: "Mixed review" (`type-label`) and "· chapters you know well"
+  (`type-meta`) in the mix, "Chapter 41 ·" (`type-meta`) and the chapter's title (`type-label`, its
+  Japanese through `MixedText`) in a chapter's block, with the card's place in that stage on the
+  right ("5 of 12", `type-meta`, tabular). The session counter above stays the whole session's,
+  over the pause too. When the mix ends and chapters follow, one pause card ("Mixed review done",
+  "Next, one chapter at a time", in `type-section`) lists them, each with its number, title and cards left, divided rows, and waits for
+  Continue (Enter too); a move from one block to the next is shown by the stage line alone. Which
+  chapters are settled is never labelled anywhere else: it is derived, and moves with every answer.
+- **Practice outside the SRS**: an expanded chapter in the curriculum offers "Practice this
+  chapter" first and, where its points share a family, "Drill the related points" beside it (both
+  secondary `touch` buttons, wrapping on a phone), with one `type-meta` note under them: "Practice
+  only: nothing you answer here changes your reviews." (`CONSTANTS.quiz.practiceOnlyNote`, the
+  practice page's subtitle too). The block shows only once one of them is known to have
+  cards, so the note never stands alone. The practice page is the drill page's frame (title
+  "Practice: <chapter>", the same subtitle, "Card 2 of 5"), and its cards have no mastery ring.
 - **Settings**: Account, Storage (only where the browser can keep progress from being
   cleared: the one place persistent storage is asked for), Appearance (theme), Typing answers
   (romaji as kana; how to add a Japanese keyboard, in a collapsed `Disclosure`), Review pacing,
@@ -558,6 +579,18 @@ Defined once, in `components/` or `components/ui/`, never copied:
   in `type-meta`. Five, then "Show all mix-ups". It is an answer history, so the grading uses
   the feedback pair (accepted correct, marked wrong incorrect, the words being the second cue);
   "no penalty" is neither and stays secondary.
+- **Mistakes that repeat** (`pages/grammar/RepeatedMistakes.tsx`, issue #359): in a grammar
+  page's Study tab, under Your study, only the causes named twice or more, most frequent first.
+  Each is the card's rule as its heading (`text-base` primary), what was typed for what (the
+  answer in `text-feedback-incorrect`, the form asked in primary, neither a link, so neither reads
+  as one), and "4 times · last on Dec 19" in `type-meta`. On the card, the mistake is one
+  `text-sm` primary line in the feedback note (`MistakeNote`), shown with the revealed answer
+  (never before it: it spells the asked form out); the base-form drill offer, when a cause keeps
+  coming back (`MistakeDrillOffer`), sits under Continue, below a `divider` line, never in the
+  note, since it loads after the feedback and would push the button down; each form it names with its changed ending
+  underlined as the card's forms are. A form's name never breaks at its hyphen, whether Japanese (ない-form)
+  or English (causative-passive): `MixedText unbroken` keeps a Japanese run and the word a hyphen
+  joins to it on one line, and each hyphenated English word.
 - **`KanjiTile`** (`KanjiTile.tsx`): one glyph, a word's kanji or a kanji's components. A
   box (surface, divider border, accent on hover and focus) only when it links to the glyph's
   page; a glyph with no page (氵) is drawn plain at the same size, so nothing unclickable
@@ -642,12 +675,28 @@ Defined once, in `components/` or `components/ui/`, never copied:
   the field alone (not its "?") and set out of flow, no wider than the field, so the sentence stays
   one line of Japanese; on an inflection point the form's name (`givenForm`) goes in the cue line
   ("Translate into Japanese · causative-passive", the name kept whole after the dot). The blank
-  starts from the word as its placeholder (in `font-gothic`). Once answered the word has done its
+  starts empty (issue #354: the word over it already says it, and repeated inside the field it
+  read as the same prompt twice), still sized to fit the word so its width gives nothing of the
+  answer away, and labelled for a screen reader with the word and the form ("食べる, passive",
+  `aria-label`). Once answered the word has done its
   work: the label goes, and a field left empty goes too, so a revealed form sits inline on the
   sentence's line (a wrong answer keeps its field, the right form under it on the sentence's
   baseline, so the text after the blank sits on the right form's line). The intro card
-  of an inflection point shows up to three solved pairs (one per word class first) as rows of the
-  same arrow, with furigana, the formation as their caption in the same box.
+  (issue #361) is left-aligned, a lesson read as text: the chapter on its first point above a
+  line, the name in the serif with its pattern under it, the meaning, How to form it (each step
+  of a conjugation point: its `type-meta` label, its rule, its pairs on one wrapping row of the
+  same arrow, furigana, the changed endings underlined), In a sentence (no romaji line), then
+  under a line "Grammar points with the same meaning" (`type-subsection`, no box: the current
+  point bold, the others accent links, formality in `type-meta` only when it differs) or "How it
+  differs from similar points". A chapter's reference card, at its block's start in a review or
+  under an open chapter in the curriculum, has no box either: each section a `type-subsection`
+  title, a forms table (the ending underlined), a sounds column, situations with the target in the
+  accent highlight, dialogues with the speaker in `type-meta`. A forms table fits a desktop card
+  whole (a 16px gap between columns). Wider than a phone, it scrolls in its own box, a shadow on
+  the edge that hides columns while it hides some (`scroll-fade`, its cover the colour the card
+  sits on), so a cut-off table never reads as whole; the box takes keyboard focus (the accent
+  ring), so the hidden columns can be reached without a pointer. The lesson right after a
+  chapter's card does not repeat the chapter: the card has just announced it.
 - **Option grids with a long tail** (the kanji method picker): the few options most
   learners pick in an `OptionGrid`, the rest in a collapsed "More ..." `Disclosure`, opened
   when the current choice is among them.
@@ -854,9 +903,12 @@ The dictionary speaks the same visual language as the app, in SCSS instead of Ta
   section's gap and one line ("No word in this dictionary uses this kanji yet."), shown at every
   width, so no words reads as a fact, not a list that failed to show.
 - **Grammar page** (`pages/GrammarPage.svelte`, #257): the app grammar page's sections in its
-  order. Header as before: the title, its romaji, the JLPT and formality chips, the chapter.
-  **Point** (Formation, the one boxed block; the short explanation as the lead, the long one in
-  place under it, "Read the full explanation"; When to use; 2 examples, curated
+  order, but for two the app's Point tab has and the dictionary leaves out: the points with the
+  same meaning, and How to form it's "Starts from" / "Contains" (not ported yet: #377);
+  When to use is always shown, not only beside a same-meaning list. Header as before: the title, its romaji, the JLPT and formality chips, the chapter.
+  **Point** (the short explanation as the lead, the long one in place under it, "Read the full
+  explanation"; How to form it (issue #361, no box: each step's label, rule and the conjugation
+  table, or the plain formation's lines); When to use; 2 examples, curated
   first, then the corpus's for a point with none curated, and "All N examples →" to Examples, in
   tabs only; N counts every corpus example, as "Corpus examples (N)" does, not only the 25 shipped), **Examples** (`#examples`: every curated example, then the
   corpus's in "Corpus examples (N)", searchable when there are more than 5 or any from the corpus),
@@ -1156,7 +1208,7 @@ word page's Kanji tab) breaks across lines, a sentence word hovered with a mouse
 keeps its hover while its lookup card opens, a due word's page has no Review now, and a sentence word tapped on a word
 page opens its lookup card as a bottom sheet inside the viewport, its Close and its links (Open
 word page) 44px, and a drill's way in (`DrillLink`, the button size `touch`, measured on a
-chapter's "Drill the related points" and a grammar point header's "Drill against its siblings")
+chapter's "Practice this chapter" and "Drill the related points" and a grammar point header's "Drill against its siblings")
 44px on a phone, and the In keigo tables (いらっしゃる's set and 母's pair, `checkKeigoTables`) in
 both apps at 320 and 375px, every link in them 44px. A new page type or main route is added to its lists.
 

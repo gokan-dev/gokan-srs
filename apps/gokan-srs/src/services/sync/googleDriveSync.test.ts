@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { GoogleDriveSync } from './googleDriveSync';
+import { GrammarSRSService } from '../grammarSrs.service';
 import { toPlainProgressJSON } from '../progressSerialization';
 import { CURRENT_FORMAT_VERSION, MigrationService } from '../migration.service';
 import type { StoredProgress } from '../progressHydration';
@@ -335,6 +336,25 @@ describe('GoogleDriveSync', () => {
         // Not reported as a remote pull: nothing was taken from the remote copy,
         // so the UI must not reconcile (which would reload the active card).
         expect(result!.pulledRemoteChanges).toBe(false);
+    });
+
+    it('an authoritative sync of a grammar reset publishes no mistakes, though the remote copy holds some (issue #359)', async () => {
+        const remoteEnvelope = makeEnvelope(5, {
+            grammarQueue: [{ grammarId: 'n5-040', stage: 'learning', totalReviews: 3, entry: {} }],
+            grammarMistakes: [{ grammarId: 'n5-040', cause: 'stem:ない', answer: '書けない', expected: '書かない', date: 100 }],
+        });
+        const upload: { body: { progress?: StoredProgress } | null } = { body: null };
+        vi.stubGlobal('fetch', createFetchRouter(singleFileRoutes(() => stored(remoteEnvelope), async (_i, _url, init) => {
+            upload.body = await uploadedFile(init);
+            return jsonResponse({ id: 'file-1' });
+        })));
+
+        const local = makeEnvelope(6, { grammarMistakes: [{ grammarId: 'n5-040', cause: 'stem:ない', answer: '書けない', expected: '書かない', date: 100 }] });
+        const reset = { ...local, progress: GrammarSRSService.resetProgress(local.progress) };
+        const result = await new GoogleDriveSync('token').sync(reset, { authoritative: true });
+
+        expect(result!.envelope.progress.grammarMistakes ?? []).toEqual([]);
+        expect(upload.body?.progress?.grammarMistakes ?? []).toEqual([]);
     });
 
     it('an authoritative sync leaves vocab and kanji alone', async () => {

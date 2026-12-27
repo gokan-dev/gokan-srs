@@ -18,8 +18,7 @@ export function isRareSense(sense: Pick<Sense, 'misc'>): boolean {
 export function summaryGloss(senses: readonly Sense[]): string {
     const seen = new Set<string>();
     const glosses: string[] = [];
-    const ordered = [...senses.filter(sense => !isRareSense(sense)), ...senses.filter(isRareSense)];
-    for (const gloss of ordered.flatMap(sense => sense.glosses)) {
+    for (const gloss of orderedGlosses(senses)) {
         const key = gloss.toLowerCase();
         if (seen.has(key)) continue;
         seen.add(key);
@@ -27,4 +26,17 @@ export function summaryGloss(senses: readonly Sense[]): string {
         if (glosses.length === 4) break;
     }
     return glosses.join('; ');
+}
+
+/** Every gloss, the common senses' first and the rare senses' after: the order a word is summed up in. */
+function orderedGlosses(senses: readonly Sense[]): string[] {
+    return [...senses.filter(sense => !isRareSense(sense)), ...senses.filter(isRareSense)].flatMap(sense => sense.glosses);
+}
+
+/**
+ * The one gloss that sums a word up ("to read"), the first of summaryGloss's order: a common
+ * sense's, else a rare one's. Null for a word with no gloss.
+ */
+export function leadGloss(senses: readonly Sense[]): string | null {
+    return orderedGlosses(senses)[0] ?? null;
 }

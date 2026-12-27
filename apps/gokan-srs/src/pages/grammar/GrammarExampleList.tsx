@@ -30,9 +30,10 @@ const PAGE = 10;
 /**
  * Example sentences on a grammar point's page: each word links to its vocab page, the point's
  * pattern is highlighted in accent (the current item), with romaji and its source, then the
- * translation (a search's matches marked in it).
+ * translation (a search's matches marked in it). `plain`: no romaji or source line, as a lesson
+ * shows its examples (the intro card's "In a sentence").
  */
-export function GrammarExampleList({ examples, query = null }: { examples: readonly ListedExample[]; query?: ExploreQuery | null }) {
+export function GrammarExampleList({ examples, query = null, plain = false }: { examples: readonly ListedExample[]; query?: ExploreQuery | null; plain?: boolean }) {
     const navigate = useNavigate();
     return (
         // Spaced, not ruled, like a word page's examples: nothing draws a line inside a level.
@@ -50,7 +51,7 @@ export function GrammarExampleList({ examples, query = null }: { examples: reado
                             />
                         </div>
                     </SentenceWithPlay>
-                    <p className="type-meta mt-1">{[example.romaji, SOURCE_LABEL[source]].filter(Boolean).join(' · ')}</p>
+                    {!plain && <p className="type-meta mt-1">{[example.romaji, SOURCE_LABEL[source]].filter(Boolean).join(' · ')}</p>}
                     <p className="type-support"><Marked text={example.en} ranges={englishRanges(query, example.en)} /></p>
                 </div>
             ))}

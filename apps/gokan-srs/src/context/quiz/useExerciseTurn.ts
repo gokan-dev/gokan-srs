@@ -45,6 +45,7 @@ function submitsEmpty(kind: ExerciseKind): boolean {
         case 'production-cloze':
         case 'listening-cloze':
         case 'grammar-choice':
+        case 'form-choice':
         case 'study':
             return false;
     }

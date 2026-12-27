@@ -53,7 +53,7 @@ export function seasonedCounts(): AnswerCounts {
 /** Every key the counts have: a Record, so a new exercise kind fails to compile until it is listed. */
 const COUNTED: Record<ExerciseKind | 'vocab' | 'grammar', true> = {
     'vocab': true, 'grammar': true, 'reading': true, 'meaning': true, 'production': true, 'production-cloze': true,
-    'listening-cloze': true, 'grammar-cloze': true, 'grammar-choice': true, 'conjugation': true, 'study': true,
+    'listening-cloze': true, 'grammar-cloze': true, 'grammar-choice': true, 'form-choice': true, 'conjugation': true, 'study': true,
 };
 
 /**

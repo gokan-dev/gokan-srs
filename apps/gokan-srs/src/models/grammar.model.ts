@@ -59,15 +59,21 @@ export const DEFAULT_GRAMMAR_PROGRESS: GrammarProgress = {
     entry: { ...DEFAULT_SRS_ENTRY },
 };
 
-/** What a contrast drill (issue #249) covers: a lesson (the set meant for it), a whole family, a chapter, or a point against its siblings. */
+/**
+ * What a contrast drill (issue #249) covers: a lesson (the set meant for it), a whole family, a chapter, or a point against its siblings.
+ * `practice` is a chapter practised by choice (issue #354): each of its points asked as its review would ask it, outside the SRS.
+ * `base` is one base form (issue #360), a conjugation point other points are built on: its conjugation card over every verb of its drill set.
+ */
 export type DrillSet =
     | { kind: 'lesson'; familyId: string; lessonId: string }
     | { kind: 'family'; familyId: string }
     | { kind: 'chapter'; chapterId: string }
-    | { kind: 'point'; grammarId: string };
+    | { kind: 'point'; grammarId: string }
+    | { kind: 'practice'; chapterId: string }
+    | { kind: 'base'; grammarId: string };
 
 /** A point of a contrast drill, as its cards and its summary name it. */
-export interface DrillPointInfo extends Pick<GrammarPoint, 'id' | 'title' | 'jlptLevel' | 'usageNote'> {
+export interface DrillPointInfo extends Pick<GrammarPoint, 'id' | 'title' | 'jlptLevel' | 'usageNote' | 'formalityLevel'> {
     /** The point as its options write it (から, not ～から、～), for the summary. */
     marker: string;
     /** The family page that compares it, when its family has lessons there; null otherwise. */

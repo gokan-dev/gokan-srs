@@ -3,7 +3,7 @@ import { compactProgress, expandProgress, isCompactProgress } from './progressCo
 import { migrateAndHydrateProgress, toPlainProgressJSON } from './progressSerialization';
 import { toStoredProgress, type StoredProgress } from './progressHydration';
 import { MIXUP_LIMIT } from '../utils/mixups.utils';
-import { grammarProgress, mixupRecord, reviewLog, srsEntry, userProgress, userSettings, vocabProgress } from '../test/fixtures';
+import { grammarMistakeRecord, grammarProgress, mixupRecord, reviewLog, srsEntry, userProgress, userSettings, vocabProgress } from '../test/fixtures';
 import { SRSService, type AnswerResult } from './srs.service';
 import type { UserProgress } from '../models/user.model';
 import type { ReviewLog, SRSEntry, VocabProgress } from '../models/vocabulary.model';
@@ -57,6 +57,10 @@ function realisticProgress(vocabCount = 40): UserProgress {
             mixupRecord({ date: T0 }),
             mixupRecord({ typed: undefined, answer: 'てらす', outcome: 'wrong', cue: 'The sun shines on the sea.', date: T0 + 1 }),
             mixupRecord({ outcome: 'neutral', meaning: 'shine', cue: 'Her eyes shone.', date: T0 + 2 }),
+        ],
+        grammarMistakes: [
+            grammarMistakeRecord({ date: T0 }),
+            grammarMistakeRecord({ cause: 'sound:つ:た:ない', answer: 'まったない', expected: '待たない', date: T0 + 3 }),
         ],
         stats: { newLearnedToday: 3, totalLearned: 0, totalReviews: 120 },
         dailyOverride: true,
@@ -172,6 +176,15 @@ describe('progress compaction', () => {
         expect(compact).not.toContain('"asked"');
         expect(compact).not.toContain('"accepted"');
         expect(migrateAndHydrateProgress(storageRoundTrip(toPlainProgressJSON(progress)), settings).mixups).toEqual(progress.mixups);
+    });
+
+    it('stores grammar mistakes under short codes, and restores them (issue #359)', () => {
+        const progress = realisticProgress();
+        const compact = JSON.stringify(compactProgress(toPlainProgressJSON(progress)));
+        expect(compact).toContain('"gm":');
+        expect(compact).not.toContain('"cause"');
+        expect(compact).not.toContain('"expected"');
+        expect(migrateAndHydrateProgress(storageRoundTrip(toPlainProgressJSON(progress)), settings).grammarMistakes).toEqual(progress.grammarMistakes);
     });
 
     it('keeps a full history of mix-ups small: MIXUP_LIMIT records, each with a sentence', () => {

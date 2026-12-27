@@ -18,6 +18,8 @@ interface ClozeBlankProps {
     gloss: string;
     /** The dictionary form the blank asks a form of (AnswerSlot.given), shown over it. */
     given?: string;
+    /** The form asked of `given` (AnswerSlot.givenForm), named with it to a screen reader. */
+    givenForm?: string;
     /** Shown under the blank once answered, e.g. the correct form. */
     reveal?: ReactNode;
 }
@@ -27,15 +29,17 @@ interface ClozeBlankProps {
  * (never from the answer, which would leak its length), a "?" hint that shows the gloss
  * then the answer, and a slot under it for the correct form after answering. Shared by
  * the grammar cloze and the vocab production cloze. A blank that asks for a form of
- * a named word carries that word directly over it, with the drill's arrow (飲む ↓), and
- * starts from it as its placeholder until answered: the field visibly belongs to the word
- * it changes (issue #279). The form's name goes in the card's cue line, never over the
+ * a named word carries that word directly over it, with the drill's arrow (飲む ↓): the field
+ * visibly belongs to the word it changes (issue #279). The field starts empty (issue #354: the
+ * word over it already says it, and repeated inside it read as twice the same prompt), still
+ * sized to fit the word, so its width gives away nothing of the answer; a screen reader hears
+ * the word and the form asked as its label ("食べる, passive"). The form's name goes in the card's cue line, never over the
  * blank, so the label stays no wider than the field and the sentence reads as one line.
  * The word is centred over the field alone. Once answered the given word has done its work:
  * the label goes, an empty field (a reveal) goes too, leaving the revealed form inline on the
  * sentence's line, and a typed answer sits over the right form, which stays on that line.
  */
-export function ClozeBlank({ value, onChange, convertsRomaji, inputRef, borderClass, feedbackShown, hintLevel, onHint, gloss, given, reveal }: ClozeBlankProps) {
+export function ClozeBlank({ value, onChange, convertsRomaji, inputRef, borderClass, feedbackShown, hintLevel, onHint, gloss, given, givenForm, reveal }: ClozeBlankProps) {
     const revealed = hintLevel >= 2;
     const answered = feedbackShown || revealed;
     const showsGiven = !!given && !answered;
@@ -50,11 +54,10 @@ export function ClozeBlank({ value, onChange, convertsRomaji, inputRef, borderCl
             onValueChange={onChange}
             convertsRomaji={convertsRomaji}
             disabled={answered}
-            // Once answered the blank holds nothing: the given word as its placeholder would read as its answer.
-            placeholder={answered ? undefined : given}
-            // Wide enough for the placeholder: the given word is on screen already, so it leaks nothing.
+            aria-label={given ? [given, givenForm].filter(Boolean).join(', ') : undefined}
+            // Wide enough for the given word: it is on screen already, so it leaks nothing.
             style={{ width: `${blankWidthEm(value || given || '')}em` }}
-            className={`border-b-2 bg-transparent text-center focus:outline-none transition-colors font-gothic caret-accent placeholder:text-input-placeholder ${given ? 'placeholder:font-gothic' : 'placeholder:font-sans'} ${borderClass}`}
+            className={`border-b-2 bg-transparent text-center focus:outline-none transition-colors font-gothic caret-accent ${borderClass}`}
         />
     );
     // An answered given blank stacks the typed answer over the right form as plain rows of an
